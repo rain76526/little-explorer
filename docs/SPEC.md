@@ -132,3 +132,6 @@ area: math / logic / story；attempts 為成功前錯誤提交次數加一。僅
 | STORY-01 | 主線與章節進度 | 依 STORY.md 解鎖章節，存檔保留進度 |
 
 資料新增 avatarVariant: boy / girl、chapterProgress、hintCount；舊存檔需相容。以上均待實作與測試。主線詳見 [STORY.md](STORY.md)。
+
+## 14. 完整遊戲系統
+[GDD.md](GDD.md) 為玩法規格，GDD-01–17 與 G01–12 為新增功能及驗收基準。背包、日誌、智慧之樹、探索事件、農場、換裝均待實作；資料模型及交付順序依 GDD 第5、8節。舊原型狀態不變，新增需求不得標為已完成。
