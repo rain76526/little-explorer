@@ -32,7 +32,7 @@ python -m http.server 8000
 | 友誼花園 | 情緒、合作、尊重 | 規劃 |
 | 自然農場 | 自然探索、生活任務 | 規劃 |
 
-其他已寫入功能：角色點擊移動、任務 TTS、每次成功 +5 金幣及 +1 星、本機存檔、家長完成數及首次成功數。所有功能尚待驗收。
+其他已寫入功能：角色點擊移動、任務 TTS、首次完成 +5 金幣及獎狀、每輪 3 星起算答錯扣星且 3 次錯誤重來、本機存檔、家長完成數及一次全對數與獎狀清單。所有功能尚待驗收。
 
 ## 美術
 2D 童話繪本風格，柔和森林色、圓潤角色、大型觸控按鈕。
@@ -58,7 +58,7 @@ python -m http.server 8000
 | 測試 | 尚無自動化 | Vitest + Playwright |
 | 後端 | 無 | 有跨裝置需求再評估 ASP.NET Core / SQLite |
 
-現有資料 key 為 explorer-v2（schemaVersion 2：coins、stars、records、furniture、firstRewards、migration）；舊版的 explorer-v1 只在首次升級時讀取，不會被新版改動。清除瀏覽器網站資料會失去進度。語音可用性依裝置而異。無登入、無分析追蹤或伺服器端個資收集。
+現有資料 key 為 explorer-v3（schemaVersion 3：coins、stars、records、furniture、firstRewards、certificates、migration）；舊版的 explorer-v2 與 explorer-v1 只在升級時讀取，不會被新版改動。清除瀏覽器網站資料會失去進度。語音可用性依裝置而異。無登入、無分析追蹤或伺服器端個資收集。
 
 ### 專案結構
 ```text
