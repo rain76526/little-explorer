@@ -656,3 +656,36 @@ test('round2-2: previous text unreadable -> a failed verify neither removes nor 
   assert.equal(a.log.filter((e) => e[0] === 'set' && e[1] === K2).length, 1, 'only our one write, no restore write');
   assert.notEqual(a.data[K2], undefined, 'K2 still present');
 });
+
+// ---------- lastFailure must not outlive the situation it described ----------
+const failOnce = (a) => { a.fail.corruptAfterSet = [K2]; a.fail.corruptTimes = 1; };
+
+test('lastFailure is cleared by load()', () => {
+  const a = createMemoryAdapter();
+  const s = mk(a); s.load();
+  failOnce(a);
+  assert.equal(s.save(S.freshSaveV2()), 'failed');
+  assert.equal(s.lastFailure(), 'verify-failed');
+  s.load();
+  assert.equal(s.lastFailure(), null);
+});
+
+test('startFresh(): a failed attempt records its reason, a later success clears it', () => {
+  const a = createMemoryAdapter({ [K1]: '{bad' });
+  const s = mk(a); s.load();
+  failOnce(a);
+  assert.equal(s.startFresh().ok, false);
+  assert.equal(s.lastFailure(), 'verify-failed');
+  assert.equal(s.startFresh().ok, true);
+  assert.equal(s.lastFailure(), null);
+});
+
+test('rebuildFromV1(): a failed attempt records its reason, a later success clears it', () => {
+  const a = createMemoryAdapter({ [K1]: v1raw(), [K2]: '{bad' });
+  const s = mk(a); s.load();
+  failOnce(a);
+  assert.equal(s.rebuildFromV1().ok, false);
+  assert.equal(s.lastFailure(), 'verify-failed');
+  assert.equal(s.rebuildFromV1().ok, true);
+  assert.equal(s.lastFailure(), null);
+});

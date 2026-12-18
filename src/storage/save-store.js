@@ -60,8 +60,9 @@
     // On a read-back mismatch it tries to put the key back to `prev` (the text it held before,
     // or null for "was absent"), but only when that is safe:
     //  - prev must be known (undefined = the earlier read failed: touch nothing);
-    //  - compare-and-swap: the key must still hold exactly what we read back after our write.
-    //    If it holds something else, another tab wrote in between: leave it, reason 'conflict'.
+    //  - best-effort compare-before-restore (not atomic): the key must still hold exactly what we
+    //    read back after our write. If it holds something else, another tab wrote in between:
+    //    leave it, reason 'conflict'. A write landing after that second read can still be overwritten.
     // Restoring overwrites (it does not depend on remove()). Callers check the key afterwards.
     function writeVerified(key, text, prev) {
       try { adapter.set(key, text); } catch (e) { return writeFailReason(e); }
@@ -138,6 +139,7 @@
     // status: 'new' | 'ok' | 'migrated' | 'readonly' | 'blocked' | 'unavailable'
     function load() {
       mode = 'rw';
+      lastFail = null;
       // K2 unreadable = storage is not usable (V0.1 behaviour). K1 unreadable is a separate case:
       // it must not hide a valid K2, and without K2 we cannot tell whether an old save exists.
       var r2 = readKey(K2);
@@ -217,6 +219,7 @@
       if (!last || !last.actions.startFresh) return { ok: false, reason: 'not-allowed' };
       var fresh = saveRules.freshSaveV2();
       var fail = writeVerified(K2, JSON.stringify(fresh), null);
+      lastFail = fail;
       if (fail) return { ok: false, reason: fail };
       mode = 'rw';
       result(fresh, 'ok');
@@ -235,6 +238,7 @@
       if (!mig.ok) return { ok: false, reason: mig.reason };
       if (!backup(raw2)) return { ok: false, reason: 'backup-failed' };
       var fail = writeVerified(K2, JSON.stringify(mig.state), raw2);
+      lastFail = fail;
       if (fail) {
         var now2 = readKey(K2);
         return { ok: false, reason: fail, restored: now2.ok && now2.value === raw2 };
