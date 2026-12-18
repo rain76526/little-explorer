@@ -515,3 +515,93 @@ test('rebuild result: certificates start empty and rebuilt state is valid v3', (
   assert.deepEqual(r.state.certificates, []);
   assert.equal(r.source, 'v2');
 });
+
+// ---------- rewards through the store (step 2-4) ----------
+test('commitWin: first win saves coins, stars and the certificate together; the stored text reads back as valid v3', () => {
+  const a = createMemoryAdapter();
+  const s = mk(a);
+  const w = s.commitWin(s.load().state, inst(FRUIT), 1, D);
+  assert.equal(w.saved, 'saved');
+  const stored = JSON.parse(a.data[K3]);
+  assert.equal(S.classify(stored), 'v3');
+  assert.deepEqual([stored.coins, stored.stars], [5, 2]);
+  assert.deepEqual(stored.certificates, [{ taskId: FRUIT, stars: 2, date: D }]);
+});
+
+test('commitWin: a failed round (3 wrong) writes nothing and changes nothing, in every mode', () => {
+  const a = createMemoryAdapter();
+  const s = mk(a);
+  const st = s.load().state;
+  const before = anyWrites(a);
+  const w = s.commitWin(st, inst(FRUIT), 3, D);
+  assert.equal(w.settled, false);
+  assert.equal(w.reason, 'failed');
+  assert.equal(w.saved, null);
+  assert.equal(w.state, st);
+  assert.equal(anyWrites(a), before);
+  s.continueWithoutSaving(); // not readonly: stays rw
+  assert.equal(s.mode(), 'rw');
+});
+
+test('commitWin: readonly and blocked give no certificate, no coins and no writes, even for a perfect round', () => {
+  const ro = createMemoryAdapter({ [K3]: '{bad' });
+  const s1 = mk(ro);
+  const st1 = s1.load().state;
+  const w1 = s1.commitWin(st1, inst(FRUIT), 0, D);
+  assert.deepEqual([w1.settled, w1.reason, w1.certificate === undefined || w1.certificate === null], [false, 'readonly', true]);
+  assert.equal(w1.state, st1);
+  assert.equal(anyWrites(ro), 0);
+  const bl = createMemoryAdapter({ [K3]: JSON.stringify({ schemaVersion: 9 }) });
+  const s2 = mk(bl);
+  const st2 = s2.load().state;
+  const w2 = s2.commitWin(st2, inst(FRUIT), 0, D);
+  assert.deepEqual([w2.settled, w2.reason], [false, 'blocked']);
+  assert.equal(anyWrites(bl), 0);
+});
+
+test('commitWin: ephemeral settles in memory with certificate, writes nothing', () => {
+  const a = createMemoryAdapter({ [K3]: '{bad' });
+  const s = mk(a);
+  const st = s.load().state;
+  s.continueWithoutSaving();
+  const w = s.commitWin(st, inst(FRUIT), 0, D);
+  assert.equal(w.settled, true);
+  assert.equal(w.saved, 'skipped');
+  assert.deepEqual(w.certificate, { taskId: FRUIT, stars: 3, change: 'new' });
+  assert.equal(anyWrites(a), 0);
+});
+
+test('failed write, reload, same task again: the first reward shows up again on screen but only one is ever persisted', () => {
+  const a = createMemoryAdapter();
+  const s = mk(a);
+  const st = s.load().state;
+  a.fail.set = true;
+  const w1 = s.commitWin(st, inst(FRUIT, 1), 0, D);
+  assert.equal(w1.saved, 'failed');
+  assert.equal(w1.coinsGiven, 5, 'shown on screen');
+  a.fail.set = false;
+  const s2 = mk(a); // page reload: the failed progress is gone
+  const st2 = s2.load().state;
+  assert.equal(st2.coins, 0);
+  const w2 = s2.commitWin(st2, inst(FRUIT, 2), 0, D);
+  assert.equal(w2.saved, 'saved');
+  assert.equal(w2.coinsGiven, 5, 'first reward again on screen');
+  const stored = JSON.parse(a.data[K3]);
+  assert.equal(stored.coins, 5, 'persistent result: one reward, never two');
+  assert.equal(stored.certificates.length, 1);
+  assert.equal(stored.records.length, 1);
+});
+
+test('older v2 save with a claimed first reward and no certificate: the next win saves 0 coins and the certificate', () => {
+  const raw2 = v2raw({ coins: 5, stars: 1, records: [rec(1)], firstRewards: [FRUIT] });
+  const a = createMemoryAdapter({ [K2]: raw2 });
+  const s = mk(a);
+  const w = s.commitWin(s.load().state, inst(FRUIT, 2), 1, D);
+  assert.equal(w.saved, 'saved');
+  assert.equal(w.coinsGiven, 0);
+  const stored = JSON.parse(a.data[K3]);
+  assert.deepEqual([stored.coins, stored.stars], [5, 3]);
+  assert.deepEqual(stored.certificates, [{ taskId: FRUIT, stars: 2, date: D }]);
+  assert.deepEqual(stored.firstRewards, [FRUIT]);
+  assert.equal(a.data[K2], raw2);
+});

@@ -342,17 +342,17 @@ test('2: v2 -> v1 -> v2 cycles: flag stays on, v2 numbers follow only new-build 
   const a = createMemoryAdapter({ [K1]: v1raw({ coins: 5, stars: 1, records: [row('math')] }) });
   let s = mk(a);
   let st = s.load().state;
-  st = s.commitWin(st, inst('math.count.fruit', 1), 0, D).state; // new build: 10/2
+  st = s.commitWin(st, inst('math.count.fruit', 1), 0, D).state; // new build: 5 coins (first reward already claimed), 1+3 stars
   const oldPlay = (coins, stars, n) => { a.data[K1] = v1raw({ coins, stars, records: Array.from({ length: n }, () => row('math')) }); };
   oldPlay(10, 2, 2); // old build: 10/2 (its own count)
   s = mk(a); let r = s.load();
   assert.equal(r.v1Changed, true);
-  assert.deepEqual([r.state.coins, r.state.stars], [10, 2]);
-  r.state = s.commitWin(r.state, inst('math.count.fruit', 2), 0, D).state; // new build: 15/3
+  assert.deepEqual([r.state.coins, r.state.stars], [5, 4], 'new build numbers, not the old build ones');
+  r.state = s.commitWin(r.state, inst('math.count.fruit', 2), 0, D).state; // new build: replay, 5 coins, 7 stars
   oldPlay(15, 3, 3); // old build again
   s = mk(a); r = s.load();
   assert.equal(r.v1Changed, true);
-  assert.deepEqual([r.state.coins, r.state.stars], [15, 3]);
+  assert.deepEqual([r.state.coins, r.state.stars], [5, 7]);
   assert.equal(r.state.records.length, 3);
   assert.deepEqual(r.state.firstRewards, ['math.count.fruit']);
 });
@@ -490,7 +490,8 @@ test('review 1 (cost of the alternative, documented): after a failed write the s
   const w2 = s.commitWin(w1.state, inst('math.count.fruit', 2), 0, D);
   assert.equal(w2.saved, 'saved');
   const stored = JSON.parse(a.data[K3]);
-  assert.equal(stored.coins, 10);
+  assert.equal(stored.coins, 5, 'first reward once, the failed save did not make a second one');
+  assert.equal(stored.stars, 6);
   assert.equal(stored.records.length, 2);
 });
 
@@ -591,7 +592,8 @@ test('review 5 (kept as is, behaviour pinned): after v1Changed the new build kee
   assert.equal(r.v1Changed, true);
   const w = s.commitWin(r.state, inst('math.count.fruit'), 0, D);
   assert.equal(w.saved, 'saved');
-  assert.equal(JSON.parse(a.data[K3]).coins, 10);
+  assert.equal(JSON.parse(a.data[K3]).coins, 5);
+  assert.equal(JSON.parse(a.data[K3]).stars, 4);
   assert.equal(a.data[K1], changed);
   assert.equal(mk(a).load().v1Changed, true, 'the note keeps showing on every load');
 });

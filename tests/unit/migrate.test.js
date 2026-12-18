@@ -105,24 +105,25 @@ test('migration is deterministic', () => {
 });
 
 // ---- exact numbers across migration + play (decision point 5 transition) ----
-test('a: v1 with math played once migrates to 5/1, firstRewards [math]; b: replay -> 10/2, no duplicate mark', () => {
-  let s = mig(v1({ coins: 5, stars: 1, records: [row('math')] })).state;
-  assert.equal(s.coins, 5); assert.equal(s.stars, 1);
-  s = settleWin(s, inst('math.count.fruit'), 0, D).state;
-  assert.equal(s.coins, 10); assert.equal(s.stars, 2);
+test('a: v1 with math played once migrates to 5/1, firstRewards [math]; b: replay -> still 5 coins, stars 4, no duplicate mark', () => {
+  const m = migrateV1toV3(v1({ coins: 5, stars: 1, records: [row('math')] }), 'r', AT).state;
+  assert.equal(m.coins, 5); assert.equal(m.stars, 1);
+  const s = settleWin(m, inst('math.count.fruit'), 0, D).state;
+  assert.equal(s.coins, 5, 'replay of a task whose first reward is claimed: no coins');
+  assert.equal(s.stars, 4, '3 stars of the round go into the history total');
   assert.deepEqual(s.firstRewards, ['math.count.fruit']);
   assert.equal(s.records.length, 2);
 });
 
-test('c: v1 with one story played -> 5/1 and nothing marked; wash-hands 10/2 mark; again 15/3; help-friend 20/4 mark', () => {
-  let s = mig(v1({ coins: 5, stars: 1, records: [row('story')] })).state;
+test('c: v1 with one story played -> 5/1 and nothing marked; wash-hands 10/4 mark; again 10/7 no coins; help-friend 15/10 mark', () => {
+  let s = migrateV1toV3(v1({ coins: 5, stars: 1, records: [row('story')] }), 'r', AT).state;
   assert.deepEqual([s.coins, s.stars, s.firstRewards.length], [5, 1, 0]);
   let r = settleWin(s, inst('story.sequence.wash-hands', 1), 0, D); s = r.state;
-  assert.deepEqual([s.coins, s.stars, r.firstReward], [10, 2, true]);
+  assert.deepEqual([s.coins, s.stars, r.firstReward], [10, 4, true]);
   r = settleWin(s, inst('story.sequence.wash-hands', 2), 0, D); s = r.state;
-  assert.deepEqual([s.coins, s.stars, r.firstReward], [15, 3, false]);
+  assert.deepEqual([s.coins, s.stars, r.firstReward], [10, 7, false]);
   r = settleWin(s, inst('story.social.help-friend', 3), 0, D); s = r.state;
-  assert.deepEqual([s.coins, s.stars, r.firstReward], [20, 4, true]);
+  assert.deepEqual([s.coins, s.stars, r.firstReward], [15, 10, true]);
   assert.deepEqual(s.firstRewards, ['story.sequence.wash-hands', 'story.social.help-friend']);
 });
 
