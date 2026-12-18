@@ -45,7 +45,7 @@
     return {
       state: Object.assign({}, state, {
         coins: state.coins + def.reward.coins,
-        stars: state.stars + def.reward.stars,
+        stars: state.stars + REWARD.stars,
         records: records.concat([{
           area: def.area, taskId: def.id, instanceId: instance.instanceId,
           attempts: wrongCount + 1, date: nowIso

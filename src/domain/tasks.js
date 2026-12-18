@@ -11,7 +11,7 @@
   var AREAS = Object.freeze(['math', 'logic', 'story']);
 
   function def(id, area, title) {
-    return Object.freeze({ id: id, area: area, title: title, reward: Object.freeze({ coins: 5, stars: 1 }) });
+    return Object.freeze({ id: id, area: area, title: title, reward: Object.freeze({ coins: 5 }) });
   }
 
   var DEFINITIONS = Object.freeze([

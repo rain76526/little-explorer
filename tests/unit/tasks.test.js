@@ -13,13 +13,13 @@ test('task id table is fixed: five ids, exact strings', () => {
   ]);
 });
 
-test('each definition has id, area, title and the current reward', () => {
+test('each definition has id, area, title and the first-completion coin reward (stars come from the round, not the task)', () => {
   for (const d of T.DEFINITIONS) {
     assert.equal(typeof d.id, 'string');
     assert.ok(['math', 'logic', 'story'].includes(d.area));
     assert.equal(d.id.split('.')[0], d.area, 'id prefix matches area');
     assert.equal(typeof d.title, 'string');
-    assert.deepEqual(d.reward, { coins: 5, stars: 1 });
+    assert.deepEqual(d.reward, { coins: 5 });
   }
 });
 
