@@ -2,7 +2,7 @@
 // In-memory storage adapter for tests, with failure injection.
 function createMemoryAdapter(initial) {
   var data = Object.assign({}, initial || {});
-  var fail = { get: false, set: false, remove: false, keys: false, setKeys: null, setError: null, getKeys: null, corruptAfterSet: null, corruptTimes: Infinity };
+  var fail = { get: false, set: false, remove: false, keys: false, setKeys: null, setError: null, getKeys: null, corruptAfterSet: null, corruptTimes: Infinity, afterGet: null, getThrowOnce: null };
   var log = [];
   return {
     data: data,
@@ -11,7 +11,10 @@ function createMemoryAdapter(initial) {
     get: function (k) {
       log.push(['get', k]);
       if (fail.get || (fail.getKeys && fail.getKeys.indexOf(k) !== -1)) throw new Error('get denied');
-      return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null;
+      if (fail.getThrowOnce === k) { fail.getThrowOnce = null; throw new Error('get denied once'); }
+      var value = Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null;
+      if (fail.afterGet) { var h = fail.afterGet; fail.afterGet = null; h(k, data); } // another tab writes right after this read
+      return value;
     },
     set: function (k, v) {
       log.push(['set', k]);

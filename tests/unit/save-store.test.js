@@ -424,8 +424,10 @@ test('SAVE-02: store works with any adapter exposing get/set/remove/keys', () =>
   };
   const s = createSaveStore(adapter);
   s.load(); s.save(S.freshSaveV2());
-  // load reads both keys; save reads the previous text, writes, and reads back to verify
-  assert.deepEqual(calls, ['get', 'get', 'get', 'set', 'get']);
+  // load reads both keys; save reads the previous text, writes, reads back (this fake never stores, so it also tries to restore)
+  assert.deepEqual(calls.slice(0, 2), ['get', 'get']);
+  assert.ok(calls.includes('set'));
+  assert.ok(calls.every((c) => ['get', 'set', 'remove', 'keys'].includes(c)));
 });
 
 test('write failure during play (quota): save returns failed and does not throw', () => {
@@ -582,4 +584,75 @@ test('review 5 (kept as is, behaviour pinned): after v1Changed the new build kee
   assert.equal(JSON.parse(a.data[K2]).coins, 10);
   assert.equal(a.data[K1], changed);
   assert.equal(mk(a).load().v1Changed, true, 'the note keeps showing on every load');
+});
+
+// ---------- second review round: restore must be a compare-and-swap, and never act on an unknown state ----------
+test('round2-1: verify fails, then another tab writes before we restore -> no restore, failed + conflict', () => {
+  const a = createMemoryAdapter();
+  const s = mk(a);
+  s.load(); s.save(S.freshSaveV2());
+  const newer = JSON.stringify(Object.assign(S.freshSaveV2(), { coins: 40, stars: 8 }));
+  // our write reads back wrong; right after that read another tab writes `newer`
+  a.fail.corruptAfterSet = [K2];
+  a.fail.corruptTimes = 1;
+  a.fail.afterGet = (k, data) => { if (k === K2) data[K2] = newer; };
+  // the hook must fire on the verify read, not the earlier prev read, so arm it after prev is read:
+  const origGet = a.get;
+  let reads = 0;
+  a.get = (k) => { reads++; if (reads === 1) { const h = a.fail.afterGet; a.fail.afterGet = null; const v = origGet(k); a.fail.afterGet = h; return v; } return origGet(k); };
+  const r = s.save(Object.assign(S.freshSaveV2(), { coins: 5 }));
+  assert.equal(r, 'failed');
+  assert.equal(s.lastFailure(), 'conflict');
+  assert.equal(a.data[K2], newer, 'the newer data is left alone');
+});
+
+test('round2-1: no conflict -> lastFailure is verify-failed and the previous text is restored (unchanged behaviour)', () => {
+  const a = createMemoryAdapter();
+  const s = mk(a);
+  s.load(); s.save(S.freshSaveV2());
+  const good = a.data[K2];
+  a.fail.corruptAfterSet = [K2]; a.fail.corruptTimes = 1;
+  assert.equal(s.save(Object.assign(S.freshSaveV2(), { coins: 5 })), 'failed');
+  assert.equal(s.lastFailure(), 'verify-failed');
+  assert.equal(a.data[K2], good);
+});
+
+test('round2-1: a good save clears lastFailure', () => {
+  const a = createMemoryAdapter();
+  const s = mk(a);
+  s.load();
+  a.fail.corruptAfterSet = [K2]; a.fail.corruptTimes = 1;
+  s.save(S.freshSaveV2());
+  assert.equal(s.lastFailure(), 'verify-failed');
+  assert.equal(s.save(S.freshSaveV2()), 'saved');
+  assert.equal(s.lastFailure(), null);
+});
+
+test('round2-1: rebuild: another tab writes between our bad read-back and the restore -> conflict, damaged text NOT written back over it', () => {
+  const a = createMemoryAdapter({ [K1]: v1raw(), [K2]: '{bad' });
+  const s = mk(a); s.load();
+  const newer = JSON.stringify(Object.assign(S.freshSaveV2(), { coins: 40, stars: 8 }));
+  a.fail.corruptAfterSet = [K2]; a.fail.corruptTimes = 1;
+  const origSet = a.set;
+  a.set = (k, v) => { origSet(k, v); if (k === K2) a.fail.afterGet = (kk, data) => { if (kk === K2) data[K2] = newer; }; };
+  const r = s.rebuildFromV1();
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, 'conflict');
+  assert.equal(r.restored, false);
+  assert.equal(a.data[K2], newer);
+});
+
+test('round2-2: previous text unreadable -> a failed verify neither removes nor overwrites K2', () => {
+  const a = createMemoryAdapter();
+  const s = mk(a);
+  s.load(); s.save(S.freshSaveV2());
+  const existing = a.data[K2];
+  a.log.length = 0;
+  a.fail.getThrowOnce = K2;              // the "previous text" read throws
+  a.fail.corruptAfterSet = [K2]; a.fail.corruptTimes = 1;
+  assert.equal(s.save(Object.assign(S.freshSaveV2(), { coins: 5 })), 'failed');
+  assert.equal(s.lastFailure(), 'verify-failed');
+  assert.equal(a.log.filter((e) => e[0] === 'remove').length, 0, 'no remove');
+  assert.equal(a.log.filter((e) => e[0] === 'set' && e[1] === K2).length, 1, 'only our one write, no restore write');
+  assert.notEqual(a.data[K2], undefined, 'K2 still present');
 });

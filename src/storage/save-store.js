@@ -52,25 +52,31 @@
 
     var mode = 'rw';
     var last = null; // last load() result, kept for action preconditions
+    var lastFail = null; // reason of the last failed save(): write/quota/verify-failed/conflict, null after a good one
 
     function nowIso() { return new Date(now()).toISOString(); }
 
     // Writes text and reads it back; returns null on success or a failure reason.
-    // On a read-back mismatch it puts the key back to `prev` (the text it held before, or null
-    // for "was absent"): by overwriting when there was a previous text, by removing otherwise.
-    // Overwriting does not depend on remove() working. Callers can check the key afterwards.
+    // On a read-back mismatch it tries to put the key back to `prev` (the text it held before,
+    // or null for "was absent"), but only when that is safe:
+    //  - prev must be known (undefined = the earlier read failed: touch nothing);
+    //  - compare-and-swap: the key must still hold exactly what we read back after our write.
+    //    If it holds something else, another tab wrote in between: leave it, reason 'conflict'.
+    // Restoring overwrites (it does not depend on remove()). Callers check the key afterwards.
     function writeVerified(key, text, prev) {
       try { adapter.set(key, text); } catch (e) { return writeFailReason(e); }
       var back;
       try { back = adapter.get(key); } catch (e) { back = undefined; }
-      if (back !== text) {
-        try {
-          if (typeof prev === 'string') adapter.set(key, prev);
-          else adapter.remove(key);
-        } catch (e) { /* the caller reports what state the key is in */ }
-        return 'verify-failed';
-      }
-      return null;
+      if (back === text) return null;
+      if (prev === undefined || back === undefined) return 'verify-failed';
+      var cur;
+      try { cur = adapter.get(key); } catch (e) { return 'verify-failed'; }
+      if (cur !== back) return 'conflict';
+      try {
+        if (typeof prev === 'string') adapter.set(key, prev);
+        else adapter.remove(key);
+      } catch (e) { /* the caller reports what state the key is in */ }
+      return 'verify-failed';
     }
 
     function readKey(key) {
@@ -181,7 +187,9 @@
       if (mode === 'blocked' || mode === 'readonly') return 'blocked';
       if (mode === 'ephemeral') return 'skipped';
       var prev = readKey(K2);
-      return writeVerified(K2, JSON.stringify(state), prev.ok ? prev.value : undefined) === null ? 'saved' : 'failed';
+      var fail = writeVerified(K2, JSON.stringify(state), prev.ok ? prev.value : undefined);
+      lastFail = fail;
+      return fail === null ? 'saved' : 'failed';
     }
 
     function canSettle() { return mode === 'rw' || mode === 'ephemeral'; }
@@ -239,6 +247,7 @@
     return {
       load: load, save: save, commitWin: commitWin, canSettle: canSettle,
       mode: function () { return mode; },
+      lastFailure: function () { return lastFail; },
       continueWithoutSaving: continueWithoutSaving, startFresh: startFresh, rebuildFromV1: rebuildFromV1,
       backup: backup
     };
