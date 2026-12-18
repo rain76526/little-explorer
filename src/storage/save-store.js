@@ -56,15 +56,25 @@
     function nowIso() { return new Date(now()).toISOString(); }
 
     // Writes text and reads it back; returns null on success or a failure reason.
-    function writeVerified(key, text) {
+    // On a read-back mismatch it puts the key back to `prev` (the text it held before, or null
+    // for "was absent"): by overwriting when there was a previous text, by removing otherwise.
+    // Overwriting does not depend on remove() working. Callers can check the key afterwards.
+    function writeVerified(key, text, prev) {
       try { adapter.set(key, text); } catch (e) { return writeFailReason(e); }
       var back;
       try { back = adapter.get(key); } catch (e) { back = undefined; }
       if (back !== text) {
-        try { adapter.remove(key); } catch (e) { /* nothing more to do */ }
+        try {
+          if (typeof prev === 'string') adapter.set(key, prev);
+          else adapter.remove(key);
+        } catch (e) { /* the caller reports what state the key is in */ }
         return 'verify-failed';
       }
       return null;
+    }
+
+    function readKey(key) {
+      try { return { ok: true, value: adapter.get(key) }; } catch (e) { return { ok: false, value: null }; }
     }
 
     // Copies raw text to a new timestamped key (never overwrites an existing backup),
@@ -122,21 +132,23 @@
     // status: 'new' | 'ok' | 'migrated' | 'readonly' | 'blocked' | 'unavailable'
     function load() {
       mode = 'rw';
-      var raw2, raw1;
-      try {
-        raw2 = adapter.get(K2);
-        raw1 = adapter.get(K1);
-      } catch (e) {
+      // K2 unreadable = storage is not usable (V0.1 behaviour). K1 unreadable is a separate case:
+      // it must not hide a valid K2, and without K2 we cannot tell whether an old save exists.
+      var r2 = readKey(K2);
+      if (!r2.ok) {
         mode = 'ephemeral';
         return result(saveRules.freshSaveV2(), 'unavailable');
       }
+      var raw2 = r2.value;
+      var r1 = readKey(K1);
+      var raw1 = r1.value;
 
       if (raw2 !== null) {
         var parsed2 = parseJson(raw2);
         var kind = parsed2 === undefined ? 'damaged' : saveRules.classify(parsed2);
         if (kind === 'v2') {
           var m = parsed2.migration;
-          var changed = raw1 !== null && (m === null || saveRules.fingerprint(raw1) !== m.v1Fingerprint);
+          var changed = r1.ok && raw1 !== null && (m === null || saveRules.fingerprint(raw1) !== m.v1Fingerprint);
           return result(parsed2, 'ok', { v1Changed: changed });
         }
         if (kind === 'future') {
@@ -145,32 +157,31 @@
         }
         if (kind === 'unsupported') return readonly(saveRules.freshSaveV2(), 'unsupported');
         // v2 key present but unusable (damaged, or a v1-shaped file under the v2 key).
-        var canRebuild = raw1 !== null && migrateRawV1(raw1).ok;
+        var canRebuild = r1.ok && raw1 !== null && migrateRawV1(raw1).ok;
         return readonly(saveRules.freshSaveV2(), 'v2-damaged', { actions: { rebuild: canRebuild } });
       }
 
+      if (!r1.ok) return readonly(saveRules.freshSaveV2(), 'read-failed');
       if (raw1 === null) return result(saveRules.freshSaveV2(), 'new');
 
       var mig = migrateRawV1(raw1);
       if (!mig.ok) {
         // v1 stays untouched either way; a fresh v2 start loses nothing that is on disk.
-        return readonly(saveRules.freshSaveV2(), mig.reason, { actions: { startFresh: mig.reason === 'v1-damaged' } });
+        return readonly(saveRules.freshSaveV2(), mig.reason, { actions: { startFresh: true } });
       }
-      var fail = writeVerified(K2, JSON.stringify(mig.state));
+      var fail = writeVerified(K2, JSON.stringify(mig.state), null);
       if (fail) return readonly(mig.state, fail); // migrated copy shown, nothing persisted
       return result(mig.state, 'migrated');
     }
 
     // 'saved' | 'skipped' (ephemeral: by design) | 'blocked' (readonly/blocked) | 'failed'
+    // A write counts as saved only after reading it back. A failed write leaves the mode at 'rw'
+    // (V0.1 behaviour: warn the parent and keep playing); the previous good text is put back.
     function save(state) {
       if (mode === 'blocked' || mode === 'readonly') return 'blocked';
       if (mode === 'ephemeral') return 'skipped';
-      try {
-        adapter.set(K2, JSON.stringify(state));
-        return 'saved';
-      } catch (e) {
-        return 'failed';
-      }
+      var prev = readKey(K2);
+      return writeVerified(K2, JSON.stringify(state), prev.ok ? prev.value : undefined) === null ? 'saved' : 'failed';
     }
 
     function canSettle() { return mode === 'rw' || mode === 'ephemeral'; }
@@ -197,7 +208,7 @@
     function startFresh() {
       if (!last || !last.actions.startFresh) return { ok: false, reason: 'not-allowed' };
       var fresh = saveRules.freshSaveV2();
-      var fail = writeVerified(K2, JSON.stringify(fresh));
+      var fail = writeVerified(K2, JSON.stringify(fresh), null);
       if (fail) return { ok: false, reason: fail };
       mode = 'rw';
       result(fresh, 'ok');
@@ -215,11 +226,10 @@
       var mig = migrateRawV1(raw1);
       if (!mig.ok) return { ok: false, reason: mig.reason };
       if (!backup(raw2)) return { ok: false, reason: 'backup-failed' };
-      var fail = writeVerified(K2, JSON.stringify(mig.state));
+      var fail = writeVerified(K2, JSON.stringify(mig.state), raw2);
       if (fail) {
-        // writeVerified removed a bad copy only on verify failure; restore the damaged text if so.
-        try { if (adapter.get(K2) === null) adapter.set(K2, raw2); } catch (e) { /* backup holds it */ }
-        return { ok: false, reason: fail };
+        var now2 = readKey(K2);
+        return { ok: false, reason: fail, restored: now2.ok && now2.value === raw2 };
       }
       mode = 'rw';
       result(mig.state, 'migrated', { rebuilt: true });

@@ -135,13 +135,6 @@ test('v1 damaged (no v2): readonly v1-damaged, v1 untouched, startFresh offered;
   assert.equal(S.classify(JSON.parse(a.data[K2])), 'v2');
 });
 
-test('v1 valid shape but unmigratable (record area outside the three): readonly v1-unmigratable, no fresh start offered', () => {
-  const a = createMemoryAdapter({ [K1]: v1raw({ records: [{ area: 'home', attempts: 1, date: D }] }) });
-  const r = mk(a).load();
-  assert.equal(r.reason, 'v1-unmigratable');
-  assert.equal(r.actions.startFresh, false);
-});
-
 // ---------- v2 present but unusable ----------
 test('1: v2 damaged + v1 complete: readonly v2-damaged, original kept, NOT overwritten, NOT auto-backed-up-and-replaced', () => {
   const a = createMemoryAdapter({ [K1]: v1raw({ coins: 5, stars: 1, records: [row('math')] }), [K2]: '{bad' });
@@ -315,7 +308,7 @@ test('normal mode: commitWin settles and saves; duplicate instance is refused an
   assert.equal(JSON.parse(a.data[K2]).coins, 5);
 });
 
-test('normal mode: save failure during play is reported as failed, state kept in memory (old behaviour)', () => {
+test('normal mode: a failed write during play is reported as failed and play continues in memory with a warning. This is the V0.1 behaviour (develop: save() catches the error and calls warnSave(), the game goes on); kept on purpose, see review item 1', () => {
   const a = createMemoryAdapter();
   const s = mk(a);
   const st = s.load().state;
@@ -431,7 +424,8 @@ test('SAVE-02: store works with any adapter exposing get/set/remove/keys', () =>
   };
   const s = createSaveStore(adapter);
   s.load(); s.save(S.freshSaveV2());
-  assert.deepEqual(calls, ['get', 'get', 'set']);
+  // load reads both keys; save reads the previous text, writes, and reads back to verify
+  assert.deepEqual(calls, ['get', 'get', 'get', 'set', 'get']);
 });
 
 test('write failure during play (quota): save returns failed and does not throw', () => {
@@ -439,4 +433,153 @@ test('write failure during play (quota): save returns failed and does not throw'
   const s = mk(a); s.load();
   a.fail.set = true;
   assert.equal(s.save(S.freshSaveV2()), 'failed');
+});
+
+// ---------- review fixes (Codex review of b9b75ab) ----------
+test('review 1: a write that reads back wrong is reported as failed and the previous good save is put back', () => {
+  const a = createMemoryAdapter();
+  const s = mk(a);
+  const st = s.load().state;
+  assert.equal(s.save(st), 'saved');
+  const good = a.data[K2];
+  const next = Object.assign({}, st, { coins: 5, stars: 1 });
+  a.fail.corruptAfterSet = [K2];
+  a.fail.corruptTimes = 1;
+  assert.equal(s.save(next), 'failed');
+  assert.equal(a.data[K2], good, 'old save restored, not left half-written');
+});
+
+test('review 1: corrupt write with nothing stored before: the bad text is removed', () => {
+  const a = createMemoryAdapter();
+  const s = mk(a); s.load();
+  a.fail.corruptAfterSet = [K2];
+  assert.equal(s.save(S.freshSaveV2()), 'failed');
+  assert.equal(K2 in a.data, false);
+});
+
+test('review 1: corrupt write and the restore also fails: still reported failed, never throws', () => {
+  const a = createMemoryAdapter();
+  const s = mk(a);
+  s.load(); s.save(S.freshSaveV2());
+  a.fail.corruptAfterSet = [K2];
+  a.fail.remove = true;
+  assert.doesNotThrow(() => s.save(Object.assign(S.freshSaveV2(), { coins: 5 })));
+});
+
+test('review 1 (cost of the alternative, documented): after a failed write the store stays rw, so a later successful save stores the whole state', () => {
+  const a = createMemoryAdapter();
+  const s = mk(a);
+  let st = s.load().state;
+  a.fail.set = true;
+  const w1 = s.commitWin(st, inst('math.count.fruit', 1), 0, D);
+  assert.equal(w1.saved, 'failed');
+  assert.equal(s.mode(), 'rw');
+  a.fail.set = false;
+  const w2 = s.commitWin(w1.state, inst('math.count.fruit', 2), 0, D);
+  assert.equal(w2.saved, 'saved');
+  const stored = JSON.parse(a.data[K2]);
+  assert.equal(stored.coins, 10);
+  assert.equal(stored.records.length, 2);
+});
+
+test('review 2: K2 valid but reading K1 throws -> normal load, not a fresh ephemeral state', () => {
+  const a = createMemoryAdapter();
+  const s0 = mk(a); s0.load();
+  s0.save(Object.assign(S.freshSaveV2(), { coins: 15, stars: 3 }));
+  const b = createMemoryAdapter({ [K2]: a.data[K2] });
+  b.fail.getKeys = [K1];
+  const r = mk(b).load();
+  assert.equal(r.status, 'ok');
+  assert.equal(r.mode, 'rw');
+  assert.equal(r.state.coins, 15);
+  assert.equal(r.v1Changed, false, 'cannot tell, so no claim');
+});
+
+test('review 2: K2 absent and K1 unreadable -> readonly read-failed (an old save may exist), nothing written', () => {
+  const b = createMemoryAdapter({ [K1]: v1raw({ coins: 5 }) });
+  b.fail.getKeys = [K1];
+  const s = mk(b);
+  const r = s.load();
+  assert.equal(r.status, 'readonly');
+  assert.equal(r.reason, 'read-failed');
+  assert.equal(r.actions.continueWithoutSaving, true);
+  assert.equal(r.actions.startFresh, false);
+  assert.equal(K2 in b.data, false);
+  assert.equal(b.log.filter((e) => e[0] === 'set' || e[0] === 'remove').length, 0);
+});
+
+test('review 2: K2 damaged and K1 unreadable -> v2-damaged without rebuild', () => {
+  const b = createMemoryAdapter({ [K2]: '{bad', [K1]: v1raw() });
+  b.fail.getKeys = [K1];
+  const r = mk(b).load();
+  assert.equal(r.reason, 'v2-damaged');
+  assert.equal(r.actions.rebuild, false);
+});
+
+test('review 2: K2 read throwing is still "storage unavailable" (V0.1 behaviour)', () => {
+  const b = createMemoryAdapter();
+  b.fail.getKeys = [K2];
+  const r = mk(b).load();
+  assert.equal(r.status, 'unavailable');
+  assert.equal(r.mode, 'ephemeral');
+});
+
+test('review 3: a v1 file the old validator accepts (record without date, odd area) still migrates; v1 stays byte-equal', () => {
+  const raw = JSON.stringify({ coins: 10, stars: 2, records: [{ area: 'math', attempts: 1 }, { area: 'mystery', attempts: 2, date: D }], furniture: [] });
+  const a = createMemoryAdapter({ [K1]: raw });
+  const r = mk(a).load();
+  assert.equal(r.status, 'migrated');
+  assert.equal(r.state.coins, 10);
+  assert.equal(r.state.stars, 2);
+  assert.equal(r.state.records.length, 1, 'the unknown-area row is left out of v2; v1 keeps it');
+  assert.equal(r.state.records[0].date, '');
+  assert.deepEqual(r.state.firstRewards, ['math.count.fruit']);
+  assert.equal(a.data[K1], raw);
+});
+
+test('review 4: rebuild verify failure and remove() also failing: damaged text is put back by overwriting, K2 === original', () => {
+  const a = createMemoryAdapter({ [K1]: v1raw(), [K2]: '{bad' });
+  const s = mk(a); s.load();
+  a.fail.corruptAfterSet = [K2];
+  a.fail.corruptTimes = 1;
+  a.fail.remove = true;
+  const r = s.rebuildFromV1();
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, 'verify-failed');
+  assert.equal(r.restored, true);
+  assert.equal(a.data[K2], '{bad');
+  assert.equal(s.mode(), 'readonly');
+});
+
+test('review 4: rebuild where even the restore fails: reported restored:false, stays readonly, backup holds the original', () => {
+  const a = createMemoryAdapter({ [K1]: v1raw(), [K2]: '{bad' });
+  const s = mk(a); s.load();
+  a.fail.corruptAfterSet = [K2];
+  a.fail.remove = true;
+  const r = s.rebuildFromV1();
+  assert.equal(r.ok, false);
+  assert.equal(r.restored, false);
+  assert.equal(s.mode(), 'readonly');
+  assert.equal(backups(a).map((k) => a.data[k]).includes('{bad'), true);
+  // next load: the leftover is just another damaged v2, still recoverable from v1
+  a.fail.corruptAfterSet = null; a.fail.remove = false;
+  const r2 = mk(a).load();
+  assert.equal(r2.reason, 'v2-damaged');
+  assert.equal(r2.actions.rebuild, true);
+});
+
+test('review 5 (kept as is, behaviour pinned): after v1Changed the new build keeps writing v2 only and never touches v1', () => {
+  const raw = v1raw({ coins: 5, stars: 1, records: [row('math')] });
+  const a = createMemoryAdapter({ [K1]: raw });
+  mk(a).load();
+  const changed = v1raw({ coins: 50, stars: 9, records: [row('math')] });
+  a.data[K1] = changed;
+  const s = mk(a);
+  const r = s.load();
+  assert.equal(r.v1Changed, true);
+  const w = s.commitWin(r.state, inst('math.count.fruit'), 0, D);
+  assert.equal(w.saved, 'saved');
+  assert.equal(JSON.parse(a.data[K2]).coins, 10);
+  assert.equal(a.data[K1], changed);
+  assert.equal(mk(a).load().v1Changed, true, 'the note keeps showing on every load');
 });
