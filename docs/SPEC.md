@@ -69,11 +69,16 @@ public/assets/
 遊戲場景不得直接修改存檔；由 domain service 處理任務結算與購買。內容資料與呈現分離。所有隨機題目可注入 seed 供測試。
 
 ## 7. 資料規格
-現況 localStorage key: explorer-v1
+現況 localStorage key: explorer-v2（V0.2 步驟 2 起）。舊的 explorer-v1 只在首次升級時讀取並遷移，之後不再被新版寫入、刪除或備份，作為升級前的完整副本。
 ```json
-{"coins":0,"stars":0,"records":[{"area":"math","attempts":1,"date":"2026-12-17T00:00:00.000Z"}],"furniture":[]}
+{"schemaVersion":2,"coins":0,"stars":0,"records":[{"area":"math","taskId":"math.count.fruit","instanceId":"math.count.fruit@<time>-<seq>-<rand>","attempts":1,"date":"2026-12-17T00:00:00.000Z"}],"furniture":[],"firstRewards":["math.count.fruit"],"migration":{"v1Fingerprint":"<hash>-<length>","at":"<ISO time>"}}
 ```
-area: math / logic / story；attempts 為成功前錯誤提交次數加一。僅記錄完成任務，不包含中途離開。家具目前為圖示字串。
+- area: math / logic / story；attempts 為成功前錯誤提交次數加一。僅記錄完成任務，不包含中途離開。家具目前為圖示字串。
+- taskId 必須是 TaskDefinition 表內的固定 id（math.count.fruit、logic.pattern.abab、story.sequence.wash-hands、story.social.help-friend、story.cause-effect.grow-plant）；taskId 與 instanceId 必須成對，instanceId 的 `@` 前段必須等於 taskId；instanceId 不可重複。遷移來的舊紀錄沒有這兩欄。
+- records 是歷程的唯一來源；firstRewards 只記「哪些任務已領首次獎勵」，與歷程分開。
+- 驗證依 schemaVersion 分流：缺欄位＝v1（舊規則，允許未知欄位）、2＝v2（嚴格，未知欄位視為 unsupported 唯讀，不當作損壞）、大於 2＝未來版本（不載入、不寫入、不可開始任務）。
+- v1→v2 遷移（M3）：數學、邏輯區有紀錄就標記該題已領首次獎勵；故事區有三題，舊紀錄分不出是哪題，不猜。coins、stars、furniture 原樣帶過。
+- 遷移或儲存失敗時為唯讀（可玩但不計分、不寫入）；v2 損壞時保留原檔，若 v1 完整可由家長確認後重建（損壞原檔先備份）。回退舊版後 v1 被改動時，新版只偵測並在家長頁提示，不自動合併（合併策略未決）。
 目標資料模型：
 - SaveGame: schemaVersion, profileId（本機匿名 ID）, coins, stars, inventory, placements, skillProgress, attempts。
 - TaskDefinition: id, version, skillId, difficulty, type, instruction, payload, answerRule, reward。

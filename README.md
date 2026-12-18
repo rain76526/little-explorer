@@ -58,7 +58,7 @@ python -m http.server 8000
 | 測試 | 尚無自動化 | Vitest + Playwright |
 | 後端 | 無 | 有跨裝置需求再評估 ASP.NET Core / SQLite |
 
-現有資料 key 為 explorer-v1，含 coins、stars、records、furniture。清除瀏覽器網站資料會失去進度。語音可用性依裝置而異。無登入、無分析追蹤或伺服器端個資收集。
+現有資料 key 為 explorer-v2（schemaVersion 2：coins、stars、records、furniture、firstRewards、migration）；舊版的 explorer-v1 只在首次升級時讀取，不會被新版改動。清除瀏覽器網站資料會失去進度。語音可用性依裝置而異。無登入、無分析追蹤或伺服器端個資收集。
 
 ### 專案結構
 ```text
