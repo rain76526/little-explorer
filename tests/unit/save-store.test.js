@@ -237,7 +237,7 @@ test('4: v2 with unknown top-level field: unsupported readonly, kept as is, no r
 });
 
 test('5: future schema: blocked, nothing read into the game, save blocked, zero writes, raw kept', () => {
-  const raw = JSON.stringify({ schemaVersion: 3, coins: 99, whatever: true });
+  const raw = JSON.stringify({ schemaVersion: 4, coins: 99, whatever: true });
   const a = createMemoryAdapter({ [K2]: raw, [K1]: v1raw() });
   const s = mk(a);
   const r = s.load();

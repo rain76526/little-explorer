@@ -46,5 +46,37 @@
     return saveRules.validateV2(out) ? { ok: true, state: out, reason: null } : fail();
   }
 
-  return { migrateV1toV2: migrateV1toV2 };
+  // ---- v2 -> v3 (step 2-4) ----
+  // Pure: never mutates its input, shares no arrays or objects with it, and gives the same result
+  // for the same input. A valid v3 object passes through unchanged. v2Raw is the exact stored text
+  // of the v2 save (fingerprinted so a later change can be noticed); pass null when `v2` is only an
+  // in-memory step of the v1 chain. certificates start empty: old saves do not know their stars.
+  function migrateV2toV3(v2, v2Raw, nowIso) {
+    if (v2 && typeof v2 === 'object' && v2.schemaVersion === 3) {
+      return saveRules.classify(v2) === 'v3' ? { ok: true, state: v2, reason: null } : fail();
+    }
+    if (saveRules.classify(v2) !== 'v2') return fail();
+    var f1 = v2.migration ? v2.migration.v1Fingerprint : null;
+    var f2 = typeof v2Raw === 'string' ? saveRules.fingerprint(v2Raw) : null;
+    var out = {
+      schemaVersion: 3,
+      coins: v2.coins,
+      stars: v2.stars,
+      records: v2.records.map(function (r) { return Object.assign({}, r); }),
+      furniture: v2.furniture.slice(),
+      firstRewards: v2.firstRewards.slice(),
+      certificates: [],
+      migration: (f1 === null && f2 === null) ? null : { v1Fingerprint: f1, v2Fingerprint: f2, at: nowIso }
+    };
+    return saveRules.validateV3(out) ? { ok: true, state: out, reason: null } : fail();
+  }
+
+  // v1 -> v3 in one go: the v1 chain (M3) and then v2 -> v3. The v1 fingerprint is kept.
+  function migrateV1toV3(v1, v1Raw, nowIso) {
+    var a = migrateV1toV2(v1, v1Raw, nowIso);
+    if (!a.ok) return a;
+    return migrateV2toV3(a.state, null, nowIso);
+  }
+
+  return { migrateV1toV2: migrateV1toV2, migrateV2toV3: migrateV2toV3, migrateV1toV3: migrateV1toV3 };
 });
