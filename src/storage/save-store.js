@@ -3,9 +3,11 @@
    Adapter interface: { get(key) -> string|null, set(key, value), remove(key), keys() -> string[] }.
    Any adapter method may throw (storage denied, quota full); the store handles it.
 
-   Keys: v2 data lives in `explorer-v2`. The old `explorer-v1` key is only ever READ (to migrate
-   from it); this store never writes, removes or backs it up, so it stays as a complete copy of the
-   pre-upgrade save and an older build that still uses it is never disturbed.
+   Keys (the key name is the version): data lives in `explorer-v3`. `explorer-v2` and `explorer-v1`
+   are only ever READ (to migrate from them); this store never writes, removes or backs them up, so
+   each stays a complete copy of what an older build saved. Load order: v3, else v2 (migrated in
+   memory, written to v3 only when something is really saved), else v1. A valid v3 always wins; an
+   older key that changed afterwards only raises a note (v1Changed / v2Changed), nothing is merged.
 
    Modes (store.mode()):
      'rw'        normal: settle and save.
@@ -43,16 +45,97 @@
     try { return JSON.parse(raw); } catch (e) { return undefined; }
   }
 
+  function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+  function isInt(n) { return Number.isInteger(n) && n >= 0; }
+  function strs(a) { return Array.isArray(a) && a.every(function (x) { return typeof x === 'string'; }); }
+
+  // Lenient read of a damaged save text, for the parent's "what would be lost" comparison only.
+  // Every field is either { ok: true, value } or { ok: false } (cannot be read reliably).
+  // Records and certificates become sorted strings that include every field that matters
+  // (task, instance, attempts, date / task, stars, date) so equal-looking counts cannot hide a difference.
+  function peek(raw) {
+    var p = parseJson(raw);
+    if (!isObj(p)) return { readable: false, fields: {} };
+    var no = { ok: false };
+    var f = {};
+    f.coins = isInt(p.coins) ? { ok: true, value: p.coins } : no;
+    f.stars = isInt(p.stars) ? { ok: true, value: p.stars } : no;
+    f.furniture = strs(p.furniture) ? { ok: true, value: p.furniture.slice().sort() } : no;
+    f.firstRewards = strs(p.firstRewards) ? { ok: true, value: p.firstRewards.slice().sort() } : no;
+    f.records = no;
+    if (Array.isArray(p.records) && p.records.every(function (r) {
+      return isObj(r) && typeof r.area === 'string' && isInt(r.attempts) &&
+        (r.taskId === undefined || typeof r.taskId === 'string') &&
+        (r.instanceId === undefined || typeof r.instanceId === 'string') &&
+        (r.date === undefined || typeof r.date === 'string');
+    })) f.records = { ok: true, value: p.records.map(recordKey).sort() };
+    // A v2 file has no certificates by design: absent is an empty list, a wrong shape is unreadable.
+    if (p.certificates === undefined) f.certificates = { ok: true, value: [] };
+    else if (Array.isArray(p.certificates) && p.certificates.every(function (c) {
+      return isObj(c) && typeof c.taskId === 'string' && isInt(c.stars) && (c.date === undefined || typeof c.date === 'string');
+    })) f.certificates = { ok: true, value: p.certificates.map(certKey).sort() };
+    else f.certificates = no;
+    return { readable: true, fields: f };
+  }
+
+  function recordKey(r) { return [r.taskId || '', r.instanceId || '', r.area, r.attempts, r.date === undefined ? '' : r.date].join('|'); }
+  function certKey(c) { return [c.taskId, c.stars, c.date === undefined ? '' : c.date].join('|'); }
+
+  function fieldsOf(state) {
+    return {
+      coins: { ok: true, value: state.coins },
+      stars: { ok: true, value: state.stars },
+      furniture: { ok: true, value: state.furniture.slice().sort() },
+      firstRewards: { ok: true, value: state.firstRewards.slice().sort() },
+      records: { ok: true, value: state.records.map(recordKey).sort() },
+      certificates: { ok: true, value: state.certificates.map(certKey).sort() }
+    };
+  }
+
+  // Multiset: how many items of `a` have no partner in `b`.
+  function missingFrom(a, b) {
+    var left = b.slice(), missing = 0;
+    a.forEach(function (x) { var i = left.indexOf(x); if (i === -1) missing++; else left.splice(i, 1); });
+    return missing;
+  }
+
+  var FIELD_ORDER = ['coins', 'stars', 'furniture', 'records', 'firstRewards', 'certificates'];
+
+  // Row status: 'same' | 'candidate-more' | 'loss' (the damaged copy has something the rebuilt one lacks)
+  // | 'unreadable'. Overall risk: 'unknown' if anything cannot be read or compared, else 'loss' if any
+  // row loses data, else 'none'.
+  function compare(damaged, candidateState) {
+    var cand = fieldsOf(candidateState);
+    var rows = FIELD_ORDER.map(function (name) {
+      var d = damaged.fields[name] || { ok: false }, c = cand[name];
+      var row = { field: name, damaged: d.ok ? d.value : null, candidate: c.value, status: 'unreadable' };
+      if (!d.ok) return row;
+      if (typeof c.value === 'number') {
+        row.status = d.value === c.value ? 'same' : (d.value > c.value ? 'loss' : 'candidate-more');
+      } else {
+        var lost = missingFrom(d.value, c.value), extra = missingFrom(c.value, d.value);
+        row.status = lost > 0 ? 'loss' : (extra > 0 ? 'candidate-more' : 'same');
+      }
+      return row;
+    });
+    var risk = 'none';
+    if (!damaged.readable || rows.some(function (r) { return r.status === 'unreadable'; })) risk = 'unknown';
+    else if (rows.some(function (r) { return r.status === 'loss'; })) risk = 'loss';
+    return { rows: rows, risk: risk };
+  }
+
   function createSaveStore(adapter, opts) {
     opts = opts || {};
-    var K2 = saveRules.SAVE_KEY_V2, K1 = saveRules.LEGACY_KEY;
-    var keepBackups = opts.keepBackups >= 1 ? opts.keepBackups : 3;
+    var K3 = saveRules.SAVE_KEY_V3, K2 = saveRules.SAVE_KEY_V2, K1 = saveRules.LEGACY_KEY;
+    var maxDamaged = opts.keepDamaged >= 1 ? opts.keepDamaged : 3;
     var now = opts.now || Date.now;
-    var backupPrefix = K2 + '-backup-';
+    var damagedPrefix = K3 + '-damaged-';
 
     var mode = 'rw';
     var last = null; // last load() result, kept for action preconditions
-    var lastFail = null; // reason of the last failed save(): write/quota/verify-failed/conflict, null after a good one
+    var lastFail = null; // reason of the last failed save(): write/quota/verify-failed/conflict/invalid-state, null after a good one
+    var pending = false; // the in-memory state came from v2 and explorer-v3 does not exist yet
+    var plan = null; // snapshot taken by rebuildPlan(), checked again by rebuild()
 
     function nowIso() { return new Date(now()).toISOString(); }
 
@@ -84,38 +167,31 @@
       try { return { ok: true, value: adapter.get(key) }; } catch (e) { return { ok: false, value: null }; }
     }
 
-    // Copies raw text to a new timestamped key (never overwrites an existing backup),
-    // verifies it, then prunes to the newest N. A pruning error does not fail the backup
-    // and the backup just written is never a pruning candidate.
+    // Keeps the text of a damaged save before it is replaced. The key is derived from the text
+    // (fingerprint), so the same text is stored once. It is never pruned and never overwritten:
+    // an existing key with different text stops the rebuild instead of trusting the wrong copy,
+    // and when the room is full (maxDamaged copies) the rebuild is refused.
+    // Returns { ok, key } or { ok:false, reason: 'backup-failed' | 'backup-mismatch' | 'backup-full' }.
     function backup(raw) {
-      var key = null;
+      var key = damagedPrefix + saveRules.fingerprint(raw);
       try {
-        var base = backupPrefix + now();
-        key = base;
-        for (var i = 1; adapter.get(key) !== null; i++) {
-          if (i > 50) return false;
-          key = base + '-' + i;
-        }
+        var existing = adapter.get(key);
+        if (existing !== null) return existing === raw ? { ok: true, key: key } : { ok: false, reason: 'backup-mismatch' };
+        var count = adapter.keys().filter(function (k) { return k.indexOf(damagedPrefix) === 0; }).length;
+        if (count >= maxDamaged) return { ok: false, reason: 'backup-full' };
         adapter.set(key, raw);
-        if (adapter.get(key) !== raw) return false;
+        if (adapter.get(key) === raw) return { ok: true, key: key };
+        try { adapter.remove(key); } catch (e) { /* a leftover reads as a mismatch next time: safe */ }
+        return { ok: false, reason: 'backup-failed' };
       } catch (e) {
-        return false;
+        return { ok: false, reason: 'backup-failed' };
       }
-      try {
-        var mine = key;
-        adapter.keys()
-          .filter(function (k) { return k.indexOf(backupPrefix) === 0 && k !== mine; })
-          .sort()
-          .slice(0, -(keepBackups - 1) || undefined)
-          .forEach(function (k) { adapter.remove(k); });
-      } catch (e) { /* keep going: the backup itself is safe */ }
-      return true;
     }
 
     function result(state, status, extra) {
       var r = Object.assign({
         state: state, status: status, mode: mode, reason: null,
-        v1Changed: false, backup: null,
+        v1Changed: false, v2Changed: false,
         actions: { rebuild: false, startFresh: false, continueWithoutSaving: false }
       }, extra || {});
       r.mode = mode;
@@ -132,52 +208,91 @@
     function migrateRawV1(raw1) {
       var parsed = parseJson(raw1);
       if (saveRules.classify(parsed) !== 'v1') return { ok: false, reason: 'v1-damaged' };
-      var m = migrator.migrateV1toV2(parsed, raw1, nowIso());
+      var m = migrator.migrateV1toV3(parsed, raw1, nowIso());
       return m.ok ? { ok: true, state: m.state } : { ok: false, reason: 'v1-unmigratable' };
     }
 
-    // status: 'new' | 'ok' | 'migrated' | 'readonly' | 'blocked' | 'unavailable'
+    // The rebuilt state for a damaged save: a valid v2 (newer) first, else a valid v1.
+    function candidateFrom(raw2, raw1) {
+      if (typeof raw2 === 'string') {
+        var p2 = parseJson(raw2);
+        if (p2 !== undefined && saveRules.classify(p2) === 'v2') {
+          var m2 = migrator.migrateV2toV3(p2, raw2, nowIso());
+          if (m2.ok) return { ok: true, source: 'v2', state: m2.state };
+        }
+      }
+      if (typeof raw1 === 'string') {
+        var m1 = migrateRawV1(raw1);
+        if (m1.ok) return { ok: true, source: 'v1', state: m1.state };
+      }
+      return { ok: false, source: null, state: null };
+    }
+
+    // An older key that changed after the v3 save was made from it: a note only, never merged.
+    function changeFlags(m, r1, r2) {
+      return {
+        v1Changed: r1.ok && r1.value !== null && (m === null || m.v1Fingerprint === null || saveRules.fingerprint(r1.value) !== m.v1Fingerprint),
+        v2Changed: r2.ok && r2.value !== null && (m === null || m.v2Fingerprint === null || saveRules.fingerprint(r2.value) !== m.v2Fingerprint)
+      };
+    }
+
+    // status: 'new' | 'ok' | 'migrated' | 'migrated-pending' | 'readonly' | 'blocked' | 'unavailable'
     function load() {
       mode = 'rw';
       lastFail = null;
-      // K2 unreadable = storage is not usable (V0.1 behaviour). K1 unreadable is a separate case:
-      // it must not hide a valid K2, and without K2 we cannot tell whether an old save exists.
-      var r2 = readKey(K2);
-      if (!r2.ok) {
+      pending = false;
+      plan = null;
+      var fresh = saveRules.freshSaveV3;
+      // K3 unreadable = storage is not usable (V0.1 behaviour). K2 / K1 unreadable are separate
+      // cases: they must not hide a valid K3, and without K3 we cannot tell whether an old save exists.
+      var r3 = readKey(K3);
+      if (!r3.ok) {
         mode = 'ephemeral';
-        return result(saveRules.freshSaveV2(), 'unavailable');
+        return result(fresh(), 'unavailable');
       }
-      var raw2 = r2.value;
-      var r1 = readKey(K1);
-      var raw1 = r1.value;
+      var r2 = readKey(K2), r1 = readKey(K1);
 
-      if (raw2 !== null) {
-        var parsed2 = parseJson(raw2);
-        var kind = parsed2 === undefined ? 'damaged' : saveRules.classify(parsed2);
-        if (kind === 'v2') {
-          var m = parsed2.migration;
-          var changed = r1.ok && raw1 !== null && (m === null || saveRules.fingerprint(raw1) !== m.v1Fingerprint);
-          return result(parsed2, 'ok', { v1Changed: changed });
-        }
-        if (kind === 'future') {
+      if (r3.value !== null) {
+        var parsed3 = parseJson(r3.value);
+        var kind3 = parsed3 === undefined ? 'damaged' : saveRules.classify(parsed3);
+        if (kind3 === 'v3') return result(parsed3, 'ok', changeFlags(parsed3.migration, r1, r2));
+        if (kind3 === 'future') {
           mode = 'blocked';
-          return result(saveRules.freshSaveV2(), 'blocked', { reason: 'future' });
+          return result(fresh(), 'blocked', { reason: 'future' });
         }
-        if (kind === 'unsupported') return readonly(saveRules.freshSaveV2(), 'unsupported');
-        // v2 key present but unusable (damaged, or a v1-shaped file under the v2 key).
-        var canRebuild = r1.ok && raw1 !== null && migrateRawV1(raw1).ok;
-        return readonly(saveRules.freshSaveV2(), 'v2-damaged', { actions: { rebuild: canRebuild } });
+        if (kind3 === 'unsupported') return readonly(fresh(), 'unsupported');
+        // Anything else under the v3 key (broken, or an older shape) is unusable. It is kept as it is.
+        return readonly(fresh(), 'v3-damaged', { actions: { rebuild: candidateFrom(r2.value, r1.value).ok } });
       }
 
-      if (!r1.ok) return readonly(saveRules.freshSaveV2(), 'read-failed');
-      if (raw1 === null) return result(saveRules.freshSaveV2(), 'new');
+      if (!r2.ok) return readonly(fresh(), 'read-failed');
+      if (r2.value !== null) {
+        var parsed2 = parseJson(r2.value);
+        var kind2 = parsed2 === undefined ? 'damaged' : saveRules.classify(parsed2);
+        if (kind2 === 'v2') {
+          var m2 = migrator.migrateV2toV3(parsed2, r2.value, nowIso());
+          if (m2.ok) {
+            pending = true; // nothing is written until something is really saved
+            return result(m2.state, 'migrated-pending', changeFlags(m2.state.migration, r1, r2));
+          }
+        } else if (kind2 === 'future') {
+          mode = 'blocked';
+          return result(fresh(), 'blocked', { reason: 'future' });
+        } else if (kind2 === 'unsupported') {
+          return readonly(fresh(), 'unsupported');
+        }
+        return readonly(fresh(), 'v2-damaged', { actions: { rebuild: candidateFrom(null, r1.value).ok } });
+      }
 
-      var mig = migrateRawV1(raw1);
+      if (!r1.ok) return readonly(fresh(), 'read-failed');
+      if (r1.value === null) return result(fresh(), 'new');
+
+      var mig = migrateRawV1(r1.value);
       if (!mig.ok) {
-        // v1 stays untouched either way; a fresh v2 start loses nothing that is on disk.
-        return readonly(saveRules.freshSaveV2(), mig.reason, { actions: { startFresh: true } });
+        // v1 stays untouched either way; a fresh v3 start loses nothing that is on disk.
+        return readonly(fresh(), mig.reason, { actions: { startFresh: true } });
       }
-      var fail = writeVerified(K2, JSON.stringify(mig.state), null);
+      var fail = writeVerified(K3, JSON.stringify(mig.state), null);
       if (fail) return readonly(mig.state, fail); // migrated copy shown, nothing persisted
       return result(mig.state, 'migrated');
     }
@@ -185,12 +300,17 @@
     // 'saved' | 'skipped' (ephemeral: by design) | 'blocked' (readonly/blocked) | 'failed'
     // A write counts as saved only after reading it back. A failed write leaves the mode at 'rw'
     // (V0.1 behaviour: warn the parent and keep playing); the previous good text is put back.
+    // Only a valid v3 state is ever written, and only to the v3 key.
     function save(state) {
       if (mode === 'blocked' || mode === 'readonly') return 'blocked';
       if (mode === 'ephemeral') return 'skipped';
-      var prev = readKey(K2);
-      var fail = writeVerified(K2, JSON.stringify(state), prev.ok ? prev.value : undefined);
+      if (!saveRules.validateV3(state)) { lastFail = 'invalid-state'; return 'failed'; }
+      var prev = readKey(K3);
+      // The v3 key was absent when this state was made from v2. If it exists now, another tab made it.
+      if (pending && prev.ok && prev.value !== null) { lastFail = 'conflict'; return 'failed'; }
+      var fail = writeVerified(K3, JSON.stringify(state), prev.ok ? prev.value : undefined);
       lastFail = fail;
+      if (fail === null) pending = false;
       return fail === null ? 'saved' : 'failed';
     }
 
@@ -214,11 +334,14 @@
       return true;
     }
 
-    // Parent action for v1-damaged: start a fresh v2 save. v1 is untouched, so nothing on disk is lost.
+    // Parent action for v1-damaged: start a fresh v3 save. v1 is untouched, so nothing on disk is lost.
     function startFresh() {
       if (!last || !last.actions.startFresh) return { ok: false, reason: 'not-allowed' };
-      var fresh = saveRules.freshSaveV2();
-      var fail = writeVerified(K2, JSON.stringify(fresh), null);
+      var cur = readKey(K3);
+      if (!cur.ok) return { ok: false, reason: 'unavailable' };
+      if (cur.value !== null) return { ok: false, reason: 'changed' };
+      var fresh = saveRules.freshSaveV3();
+      var fail = writeVerified(K3, JSON.stringify(fresh), null);
       lastFail = fail;
       if (fail) return { ok: false, reason: fail };
       mode = 'rw';
@@ -226,36 +349,73 @@
       return { ok: true, state: fresh };
     }
 
-    // Parent action for v2-damaged when a complete v1 exists: keep the damaged v2 text in a
-    // backup (required), then rebuild v2 from v1. Fails closed: any step failing leaves the
-    // damaged v2 text where it was.
-    function rebuildFromV1() {
+    function snapshot() {
+      var a = readKey(K3), b = readKey(K2), c = readKey(K1);
+      if (!a.ok || !b.ok || !c.ok) return null;
+      return { raw3: a.value, raw2: b.value, raw1: c.value };
+    }
+
+    function sameSnapshot(a, b) { return a.raw3 === b.raw3 && a.raw2 === b.raw2 && a.raw1 === b.raw1; }
+
+    // Read-only step before a rebuild: what would be rebuilt, from which older save, and how it
+    // compares with the damaged text field by field. Nothing is written. rebuild() only runs on
+    // the snapshot taken here. `defaultRebuild` is false whenever the comparison is not clean:
+    // the page then leads with "do not rebuild".
+    function rebuildPlan() {
+      plan = null;
       if (!last || !last.actions.rebuild) return { ok: false, reason: 'not-allowed' };
-      var raw2, raw1;
-      try { raw2 = adapter.get(K2); raw1 = adapter.get(K1); } catch (e) { return { ok: false, reason: 'unavailable' }; }
-      if (raw2 === null || raw1 === null) return { ok: false, reason: 'changed' };
-      var mig = migrateRawV1(raw1);
-      if (!mig.ok) return { ok: false, reason: mig.reason };
-      if (!backup(raw2)) return { ok: false, reason: 'backup-failed' };
-      var fail = writeVerified(K2, JSON.stringify(mig.state), raw2);
+      var snap = snapshot();
+      if (!snap) return { ok: false, reason: 'unavailable' };
+      var cand = candidateFrom(snap.raw2, snap.raw1);
+      if (!cand.ok) return { ok: false, reason: 'no-source' };
+      var overwrites = snap.raw3 !== null; // a damaged v3 would be replaced; a damaged v2 is left alone
+      var damagedRaw = overwrites ? snap.raw3 : snap.raw2;
+      if (damagedRaw === null) return { ok: false, reason: 'changed' };
+      var cmp = compare(peek(damagedRaw), cand.state);
+      plan = { snap: snap };
+      return {
+        ok: true, source: cand.source, overwrites: overwrites,
+        rows: cmp.rows, risk: cmp.risk, defaultRebuild: cmp.risk === 'none'
+      };
+    }
+
+    // Parent action for a damaged save when an older complete save exists. Order: re-read all three
+    // keys and stop if anything changed since the plan; keep the damaged v3 text (required, verified);
+    // then write the rebuilt v3. Fails closed: any step failing leaves the damaged text where it was.
+    // v2 and v1 are never written.
+    function rebuild() {
+      if (!plan || !last || !last.actions.rebuild) return { ok: false, reason: 'not-allowed' };
+      var snap = snapshot();
+      if (!snap) return { ok: false, reason: 'unavailable' };
+      if (!sameSnapshot(snap, plan.snap)) { plan = null; return { ok: false, reason: 'changed' }; }
+      var cand = candidateFrom(snap.raw2, snap.raw1);
+      if (!cand.ok) return { ok: false, reason: 'no-source' };
+      if (snap.raw3 !== null) {
+        var b = backup(snap.raw3);
+        if (!b.ok) return { ok: false, reason: b.reason };
+      }
+      var fail = writeVerified(K3, JSON.stringify(cand.state), snap.raw3);
       lastFail = fail;
       if (fail) {
-        var now2 = readKey(K2);
-        return { ok: false, reason: fail, restored: now2.ok && now2.value === raw2 };
+        var now3 = readKey(K3);
+        return { ok: false, reason: fail, restored: now3.ok && now3.value === snap.raw3 };
       }
       mode = 'rw';
-      result(mig.state, 'migrated', { rebuilt: true });
-      return { ok: true, state: mig.state };
+      pending = false;
+      plan = null;
+      result(cand.state, 'migrated', { rebuilt: true });
+      return { ok: true, state: cand.state, source: cand.source };
     }
 
     return {
       load: load, save: save, commitWin: commitWin, canSettle: canSettle,
       mode: function () { return mode; },
       lastFailure: function () { return lastFail; },
-      continueWithoutSaving: continueWithoutSaving, startFresh: startFresh, rebuildFromV1: rebuildFromV1,
+      continueWithoutSaving: continueWithoutSaving, startFresh: startFresh,
+      rebuildPlan: rebuildPlan, rebuild: rebuild,
       backup: backup
     };
   }
 
-  return { createSaveStore: createSaveStore, createLocalStorageAdapter: createLocalStorageAdapter };
+  return { createSaveStore: createSaveStore, createLocalStorageAdapter: createLocalStorageAdapter, peek: peek };
 });
