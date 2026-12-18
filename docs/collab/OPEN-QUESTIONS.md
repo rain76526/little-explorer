@@ -11,7 +11,7 @@
 | Q-004 | 損壞存檔橫幅的「開始全新進度」覆寫原存檔（靜態閱讀，未重現）。SAVE-06 需求已入 SPEC，但現有程式是否修、怎麼修未定 | 未修程式 | 選項 A：備份失敗時不顯示該按鈕，成功時需二次確認；開 `fix/` 分支並補重現測試 | no | docs/questions/2026-12-18-fresh-start-overwrites-save.md |
 | Q-005 | 「完整語音」是否留在 V0.2（SPEC 現文包含；使用者尚未明確回答） | 未決 | 留在 V0.2，最後一步做；聽感需實機 | no | docs/questions/2026-12-18-decision-complete-speech-in-v02.md |
 | Q-006 | 素材生成工具、日期、授權「待補」；原檔只在 repo 外 | 未決 | 整合時建立 `assets/CREDITS.md` 標「待補」；對外散布前補齊；請另存原檔 | yes（素材授權） | docs/questions/2026-12-18-decision-asset-provenance.md |
-| Q-007 | 重玩任務的獎勵規則 | 未決 | 首次完整獎勵，重玩只給星星或降額 | yes（經濟設計屬產品方向） | docs/questions/2026-12-18-replay-reward-economy.md |
+| Q-007 | 重玩任務的獎勵規則 | **已決（D-018，Ryder 2026-12-18 選 A）**；規格文字（REW-01）與「同一題」定義待同步 | 首次完整獎勵，重玩只給星星或降額 | yes（經濟設計屬產品方向） | docs/questions/2026-12-18-replay-reward-economy.md |
 | Q-008 | 章節是否鎖區域：**已決**（D-006，Ryder 2026-12-18 確認區域全開）。剩餘工作：GDD／SPEC 文字同步，已於 commit ce6f539 完成，待 `docs/ios-target-spec` 合併 | 已決；文件已改（未合併） | 無；合併前提醒使用者 | yes（合併須使用者同意） | [0001](0001-decision-areas-open-records-per-area.md)；docs/questions/2026-12-18-chapter-gating-vs-open-areas.md |
 | Q-009 | 存檔匯出／匯入（SAVE-05）提前到哪個版本；Safari 儲存回收需實機確認 | 需求已列，時程未定 | V0.2 後段加入匯出／匯入，並請使用者在 iPad 實測放置多日後的狀況 | no | docs/questions/2026-12-18-storage-eviction-and-export.md |
 | Q-010 | GDD-03、G02 驗收案例、README 第 98 行仍寫法鬥「跟隨」，未標 V0.2／V0.3 階段 | 未改 | 各加「（V0.2 簡化同步，V0.3 完整跟隨）」 | no | docs/ios-target-spec commit d1f1858 回報 |
