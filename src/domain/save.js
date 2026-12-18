@@ -8,11 +8,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (tasks) {
   'use strict';
 
-  var SAVE_KEY = 'explorer-v1';
-
-  function freshSave() {
-    return { coins: 0, stars: 0, records: [], furniture: [] };
-  }
+  var SAVE_KEY = 'explorer-v2'; // current key; the v1 key is LEGACY_KEY, read only for migration
 
   function isNonNegInt(n) {
     return Number.isInteger(n) && n >= 0;
@@ -114,7 +110,7 @@
 
   return {
     SAVE_KEY: SAVE_KEY, LEGACY_KEY: LEGACY_KEY, SAVE_KEY_V2: SAVE_KEY_V2,
-    freshSave: freshSave, freshSaveV2: freshSaveV2,
+    freshSave: freshSaveV2, freshSaveV2: freshSaveV2,
     isNonNegInt: isNonNegInt,
     isValidSave: validateV1, validateV1: validateV1, validateV2: validateV2,
     classify: classify, fingerprint: fingerprint
