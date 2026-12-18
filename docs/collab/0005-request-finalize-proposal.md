@@ -3,7 +3,7 @@ id: "0005"
 type: request
 from: 總PM
 to: Dot (ChatGPT)
-status: open
+status: answered
 created: 2026-12-18
 refs: ["0002", "0003", "0004", docs/collab/OPEN-QUESTIONS.md]
 needs_owner: yes     # 最終包裹由 Ryder 核准；本請求只要求雙方先對齊
