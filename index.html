@@ -26,7 +26,7 @@ const showVal=v=>v===null?'讀不到':Array.isArray(v)?v.length+' 項':String(v)
 function rebuildSection(note){const p=store.rebuildPlan();if(!p.ok){note('目前無法重建。'+(planFail[p.reason]||''));return}
 note('可以用'+(p.source==='v2'?'上一版（v2）':'最舊版（v1）')+'的進度重建。下面是損壞的存檔和重建後的比較：');
 p.rows.forEach(r=>note(fieldName[r.field]+'：損壞檔 '+showVal(r.damaged)+' → 重建後 '+showVal(r.candidate)+'　'+statusText[r.status]));
-note(p.overwrites?'重建後，損壞檔的內容在遊戲內無法還原。原文會先備份保留，但需要請人協助才能取出。':'損壞的舊版存檔不會被改動；重建後遊戲只使用新的存檔。');
+note(p.overwrites?'重建後，損壞檔的內容在遊戲內無法還原。原文會先備份保留，但需要請人協助才能取出。':'損壞的舊版存檔（v2）原檔保留、不會被改動，但沒有另外備份；重建後遊戲只使用新的存檔。');
 if(!p.defaultRebuild)note('⚠ 重建可能讓損壞檔裡比較新的進度消失，建議先不要重建。');
 const keep=()=>button('先不要重建',welcome),go=()=>confirmButton(p.defaultRebuild?'用舊進度重建':'仍要重建（無法在遊戲內還原）',()=>{const r=store.rebuild();if(r.ok){info=Object.assign({},info,{reason:null,actions:{rebuild:false,startFresh:false,continueWithoutSaving:false}});state=r.state;balance();showModeNotice();parentPage()}else $('feedback').textContent=rebuildFail[r.reason]||'重建沒有成功，原檔沒有被改動。'});
 if(p.defaultRebuild){go();keep()}else{keep();go()}}

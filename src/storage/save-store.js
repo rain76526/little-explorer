@@ -135,6 +135,7 @@
     var last = null; // last load() result, kept for action preconditions
     var lastFail = null; // reason of the last failed save(): write/quota/verify-failed/conflict/invalid-state, null after a good one
     var pending = false; // the in-memory state came from v2 and explorer-v3 does not exist yet
+    var pendingRaw = null; // the exact v2 text that state was made from; it must still be there at the first write
     var plan = null; // snapshot taken by rebuildPlan(), checked again by rebuild()
 
     function nowIso() { return new Date(now()).toISOString(); }
@@ -241,6 +242,7 @@
       mode = 'rw';
       lastFail = null;
       pending = false;
+      pendingRaw = null;
       plan = null;
       var fresh = saveRules.freshSaveV3;
       // K3 unreadable = storage is not usable (V0.1 behaviour). K2 / K1 unreadable are separate
@@ -273,6 +275,7 @@
           var m2 = migrator.migrateV2toV3(parsed2, r2.value, nowIso());
           if (m2.ok) {
             pending = true; // nothing is written until something is really saved
+            pendingRaw = r2.value;
             return result(m2.state, 'migrated-pending', changeFlags(m2.state.migration, r1, r2));
           }
         } else if (kind2 === 'future') {
@@ -292,6 +295,10 @@
         // v1 stays untouched either way; a fresh v3 start loses nothing that is on disk.
         return readonly(fresh(), mig.reason, { actions: { startFresh: true } });
       }
+      // Write only if v3 is still absent and v1 is still the text this state was made from.
+      var again1 = readKey(K1), again3 = readKey(K3);
+      if (!again1.ok || !again3.ok) return readonly(mig.state, 'verify-failed');
+      if (again1.value !== r1.value || again3.value !== null) return readonly(mig.state, 'conflict');
       var fail = writeVerified(K3, JSON.stringify(mig.state), null);
       if (fail) return readonly(mig.state, fail); // migrated copy shown, nothing persisted
       return result(mig.state, 'migrated');
@@ -307,10 +314,18 @@
       if (!saveRules.validateV3(state)) { lastFail = 'invalid-state'; return 'failed'; }
       var prev = readKey(K3);
       // The v3 key was absent when this state was made from v2. If it exists now, another tab made it.
-      if (pending && prev.ok && prev.value !== null) { lastFail = 'conflict'; return 'failed'; }
+      if (pending) {
+        if (!prev.ok) { lastFail = 'verify-failed'; return 'failed'; }
+        if (prev.value !== null) { lastFail = 'conflict'; return 'failed'; }
+        // The state was made from this v2 text. If v2 is gone or different, or cannot be read to
+        // check, do not write: the state stays in memory (same as a failed write).
+        var src = readKey(K2);
+        if (!src.ok) { lastFail = 'verify-failed'; return 'failed'; }
+        if (src.value !== pendingRaw) { lastFail = 'conflict'; return 'failed'; }
+      }
       var fail = writeVerified(K3, JSON.stringify(state), prev.ok ? prev.value : undefined);
       lastFail = fail;
-      if (fail === null) pending = false;
+      if (fail === null) { pending = false; pendingRaw = null; }
       return fail === null ? 'saved' : 'failed';
     }
 
@@ -402,6 +417,7 @@
       }
       mode = 'rw';
       pending = false;
+      pendingRaw = null;
       plan = null;
       result(cand.state, 'migrated', { rebuilt: true });
       return { ok: true, state: cand.state, source: cand.source };

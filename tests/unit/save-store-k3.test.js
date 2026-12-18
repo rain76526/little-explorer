@@ -605,3 +605,106 @@ test('older v2 save with a claimed first reward and no certificate: the next win
   assert.deepEqual(stored.firstRewards, [FRUIT]);
   assert.equal(a.data[K2], raw2);
 });
+
+// ---------- the source must still be what it was at the first write (review round 3) ----------
+test('pending v2: v2 changed before the first save -> failed/conflict, v3 not created, state stays in memory, v2Changed shows on reload', () => {
+  const raw2 = v2raw({ coins: 5, firstRewards: [FRUIT] });
+  const a = createMemoryAdapter({ [K2]: raw2 });
+  const s = mk(a);
+  const st = s.load().state;
+  const changed = v2raw({ coins: 50 });
+  a.data[K2] = changed; // an older build played on
+  const w = s.commitWin(st, inst(FRUIT), 0, D);
+  assert.equal(w.settled, true, 'settled in memory (V0.1 rule for a failed write)');
+  assert.equal(w.saved, 'failed');
+  assert.equal(s.lastFailure(), 'conflict');
+  assert.equal(K3 in a.data, false);
+  assert.equal(a.data[K2], changed);
+  assert.equal(writesTo(a, K2), 0);
+  assert.equal(s.mode(), 'rw');
+  const r = mk(a).load(); // reload: the changed v2 is read and migrated again
+  assert.equal(r.status, 'migrated-pending');
+  assert.equal(r.state.coins, 50);
+});
+
+test('pending v2: v2 deleted or unreadable at the first save -> failed, nothing written', () => {
+  const a = createMemoryAdapter({ [K2]: v2raw({ coins: 5 }) });
+  const s = mk(a);
+  const st = s.load().state;
+  delete a.data[K2];
+  assert.equal(s.save(st), 'failed');
+  assert.equal(s.lastFailure(), 'conflict');
+  const b = createMemoryAdapter({ [K2]: v2raw({ coins: 5 }) });
+  const t = mk(b);
+  const st2 = t.load().state;
+  b.fail.getKeys = [K2];
+  assert.equal(t.save(st2), 'failed');
+  assert.equal(t.lastFailure(), 'verify-failed');
+  assert.equal(K3 in b.data, false);
+  assert.equal(anyWrites(b), 0);
+});
+
+test('pending v2: v2 unchanged -> the write still goes through; after a failed conflict, putting the text back lets a retry succeed', () => {
+  const raw2 = v2raw({ coins: 5 });
+  const a = createMemoryAdapter({ [K2]: raw2 });
+  const s = mk(a);
+  const st = s.load().state;
+  a.data[K2] = 'x';
+  assert.equal(s.save(st), 'failed');
+  a.data[K2] = raw2;
+  assert.equal(s.save(st), 'saved');
+  assert.equal(S.classify(JSON.parse(a.data[K3])), 'v3');
+  assert.equal(a.data[K2], raw2);
+});
+
+test('pending v2: another tab creates v3 first -> conflict, theirs kept (also when v2 was changed)', () => {
+  const a = createMemoryAdapter({ [K2]: v2raw({ coins: 5 }) });
+  const s = mk(a);
+  const st = s.load().state;
+  a.data[K3] = v3raw({ coins: 9 });
+  assert.equal(s.save(st), 'failed');
+  assert.equal(s.lastFailure(), 'conflict');
+  assert.equal(a.data[K3], v3raw({ coins: 9 }));
+});
+
+// wraps an adapter so that `hook` runs right after the first read of `key`
+const afterFirstRead = (a, key, hook) => {
+  let done = false;
+  const get = a.get;
+  a.get = (k) => { const v = get(k); if (!done && k === key) { done = true; hook(); } return v; };
+  return a;
+};
+
+test('v1 direct migration: v1 changed between the read and the write -> readonly conflict, v3 not written, v1 is the new text', () => {
+  const a = createMemoryAdapter({ [K1]: v1raw({ coins: 5, records: [{ area: 'math', attempts: 1, date: D }] }) });
+  const changed = v1raw({ coins: 77 });
+  afterFirstRead(a, K1, () => { a.data[K1] = changed; });
+  const r = mk(a).load();
+  assert.equal(r.status, 'readonly');
+  assert.equal(r.reason, 'conflict');
+  assert.equal(K3 in a.data, false);
+  assert.equal(a.data[K1], changed);
+  assert.equal(anyWrites(a), 0);
+  assert.equal(mk(a).load().state.coins, 77, 'the next load migrates the current v1');
+});
+
+test('v1 direct migration: v3 created by another tab between read and write -> readonly conflict, theirs kept', () => {
+  const a = createMemoryAdapter({ [K1]: v1raw({ coins: 5 }) });
+  const theirs = v3raw({ coins: 9 });
+  afterFirstRead(a, K1, () => { a.data[K3] = theirs; });
+  const r = mk(a).load();
+  assert.equal(r.reason, 'conflict');
+  assert.equal(a.data[K3], theirs);
+  assert.equal(anyWrites(a), 0);
+});
+
+test('v1 direct migration: v1 or v3 unreadable at the write check -> readonly, nothing written', () => {
+  const a = createMemoryAdapter({ [K1]: v1raw({ coins: 5 }) });
+  let n = 0;
+  const get = a.get;
+  a.get = (k) => { if (k === K1 && ++n === 2) throw new Error('get denied'); return get(k); };
+  const r = mk(a).load();
+  assert.equal(r.status, 'readonly');
+  assert.equal(r.reason, 'verify-failed');
+  assert.equal(anyWrites(a), 0);
+});
