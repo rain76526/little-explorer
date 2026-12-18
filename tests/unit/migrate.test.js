@@ -1,0 +1,115 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const M = require('../../src/domain/migrate.js');
+const S = require('../../src/domain/save.js');
+const T = require('../../src/domain/tasks.js');
+const { settleWin } = require('../../src/domain/rewards.js');
+
+const D = '2026-12-18T00:00:00.000Z';
+const AT = '2026-12-19T00:00:00.000Z';
+const v1 = (o) => Object.assign({ coins: 0, stars: 0, records: [], furniture: [] }, o);
+const row = (area, attempts) => ({ area, attempts: attempts || 1, date: D });
+const mig = (obj) => M.migrateV1toV2(obj, JSON.stringify(obj), AT);
+const inst = (taskId, n) => ({ instanceId: taskId + '@t-' + (n || 1) + '-aaaaaa', taskId, area: T.getDefinition(taskId).area, params: {} });
+const deepFreeze = (o) => { Object.freeze(o); Object.values(o).forEach((v) => { if (v && typeof v === 'object' && !Object.isFrozen(v)) deepFreeze(v); }); return o; };
+
+test('M3: empty records -> no first rewards, schemaVersion 2, valid v2', () => {
+  const r = mig(v1());
+  assert.equal(r.ok, true);
+  assert.equal(S.classify(r.state), 'v2');
+  assert.deepEqual(r.state.firstRewards, []);
+});
+
+test('M3: only math played -> math marked, logic and story not', () => {
+  assert.deepEqual(mig(v1({ coins: 5, stars: 1, records: [row('math')] })).state.firstRewards, ['math.count.fruit']);
+});
+
+test('M3: only logic played -> logic marked', () => {
+  assert.deepEqual(mig(v1({ coins: 5, stars: 1, records: [row('logic')] })).state.firstRewards, ['logic.pattern.abab']);
+});
+
+test('M3: only story played (1 or many times) -> nothing guessed', () => {
+  assert.deepEqual(mig(v1({ coins: 5, stars: 1, records: [row('story')] })).state.firstRewards, []);
+  assert.deepEqual(mig(v1({ coins: 15, stars: 3, records: [row('story'), row('story'), row('story')] })).state.firstRewards, []);
+});
+
+test('M3: math + logic + story -> math and logic only', () => {
+  const r = mig(v1({ records: [row('story'), row('math'), row('logic'), row('math')] }));
+  assert.deepEqual(r.state.firstRewards, ['math.count.fruit', 'logic.pattern.abab']);
+});
+
+test('coins, stars, furniture are copied unchanged; records keep area/attempts/date, no ids invented', () => {
+  const src = v1({ coins: 12, stars: 3, furniture: ['a', 'b'], records: [row('math', 2), row('story')] });
+  const r = mig(src);
+  assert.equal(r.state.coins, 12);
+  assert.equal(r.state.stars, 3);
+  assert.deepEqual(r.state.furniture, ['a', 'b']);
+  assert.deepEqual(r.state.records, src.records);
+  assert.equal(r.state.records[0].taskId, undefined);
+});
+
+test('migration field records the v1 fingerprint and time', () => {
+  const src = v1({ coins: 5, stars: 1, records: [row('math')] });
+  const r = M.migrateV1toV2(src, 'RAWTEXT', AT);
+  assert.deepEqual(r.state.migration, { v1Fingerprint: S.fingerprint('RAWTEXT'), at: AT });
+});
+
+test('input is never mutated (deep-frozen input works) and output shares no arrays with it', () => {
+  const src = deepFreeze(v1({ records: [row('math')], furniture: ['a'] }));
+  const r = mig(src);
+  assert.equal(r.ok, true);
+  r.state.records.push({}); r.state.furniture.push('z');
+  assert.equal(src.records.length, 1);
+  assert.equal(src.furniture.length, 1);
+});
+
+test('unknown extra fields in v1 are dropped, not carried into v2 (strict v2)', () => {
+  const r = mig(v1({ avatarVariant: 'girl', records: [{ area: 'math', attempts: 1, date: D, hint: 2 }] }));
+  assert.equal(r.ok, true);
+  assert.equal(S.classify(r.state), 'v2');
+  assert.deepEqual(r.state.records, [row('math')]);
+});
+
+test('idempotent: migrating the v2 result again returns it unchanged', () => {
+  const first = mig(v1({ records: [row('math')] }));
+  const again = M.migrateV1toV2(first.state, '{}', AT);
+  assert.equal(again.ok, true);
+  assert.deepEqual(again.state, first.state);
+});
+
+test('unmigratable input is reported, not thrown: record with area outside the three, or not v1', () => {
+  for (const bad of [null, 'x', v1({ records: [{ area: 'home', attempts: 1, date: D }] }), v1({ coins: -1 }), v1({ records: [{ area: 'math', attempts: 1 }] })]) {
+    const r = M.migrateV1toV2(bad, 'raw', AT);
+    assert.equal(r.ok, false);
+    assert.equal(r.state, null);
+    assert.equal(r.reason, 'unmigratable');
+  }
+});
+
+test('migration is deterministic', () => {
+  const src = v1({ records: [row('math'), row('logic')] });
+  assert.deepEqual(M.migrateV1toV2(src, 'r', AT), M.migrateV1toV2(src, 'r', AT));
+});
+
+// ---- exact numbers across migration + play (decision point 5 transition) ----
+test('a: v1 with math played once migrates to 5/1, firstRewards [math]; b: replay -> 10/2, no duplicate mark', () => {
+  let s = mig(v1({ coins: 5, stars: 1, records: [row('math')] })).state;
+  assert.equal(s.coins, 5); assert.equal(s.stars, 1);
+  s = settleWin(s, inst('math.count.fruit'), 0, D).state;
+  assert.equal(s.coins, 10); assert.equal(s.stars, 2);
+  assert.deepEqual(s.firstRewards, ['math.count.fruit']);
+  assert.equal(s.records.length, 2);
+});
+
+test('c: v1 with one story played -> 5/1 and nothing marked; wash-hands 10/2 mark; again 15/3; help-friend 20/4 mark', () => {
+  let s = mig(v1({ coins: 5, stars: 1, records: [row('story')] })).state;
+  assert.deepEqual([s.coins, s.stars, s.firstRewards.length], [5, 1, 0]);
+  let r = settleWin(s, inst('story.sequence.wash-hands', 1), 0, D); s = r.state;
+  assert.deepEqual([s.coins, s.stars, r.firstReward], [10, 2, true]);
+  r = settleWin(s, inst('story.sequence.wash-hands', 2), 0, D); s = r.state;
+  assert.deepEqual([s.coins, s.stars, r.firstReward], [15, 3, false]);
+  r = settleWin(s, inst('story.social.help-friend', 3), 0, D); s = r.state;
+  assert.deepEqual([s.coins, s.stars, r.firstReward], [20, 4, true]);
+  assert.deepEqual(s.firstRewards, ['story.sequence.wash-hands', 'story.social.help-friend']);
+});
