@@ -50,12 +50,12 @@ python -m http.server 8000
 ### 技術架構
 | 層級 | 現況 | 目標 |
 |---|---|---|
-| UI | HTML/CSS/DOM | React + TypeScript |
-| 遊戲 | 原生 JavaScript | Phaser 3 |
-| 建置 | 無 | Vite |
-| 存檔 | localStorage | IndexedDB + migration |
-| 語音 | Web Speech API zh-TW | 可替換 TTS adapter |
-| 測試 | 尚無自動化 | Vitest + Playwright |
+| UI | HTML/CSS/DOM、傳統 JavaScript 模組 | V0.3 起評估 Vite + TypeScript；React 暫緩 |
+| 遊戲 | 原生 JavaScript | Phaser 暫不使用，符合重新評估條件時才評估 |
+| 建置 | 無 | V0.3 符合條件時評估 Vite + TypeScript |
+| 存檔 | localStorage | 儲存介面須可替換；IndexedDB 或其他實作另行評估 |
+| 語音 | Web Speech API zh-TW | Web Speech API 或預錄音檔，無 TTS 時仍可操作 |
+| 測試 | 尚無自動化 | Node 內建測試及手動驗收 |
 | 後端 | 無 | 有跨裝置需求再評估 ASP.NET Core / SQLite |
 
 現有資料 key 為 explorer-v1，含 coins、stars、records、furniture。清除瀏覽器網站資料會失去進度。語音可用性依裝置而異。無登入、無分析追蹤或伺服器端個資收集。
@@ -78,9 +78,9 @@ little-explorer/
 
 ### 版本路線
 - V0.1：原型、美術基礎、文件、實機驗收與修正。
-- V0.2：React/TS 模組化、題庫、完整語音、測試。
-- V0.3：Phaser 地圖、拖曳、動畫、家園布置。
-- V0.4：自適應難度、家長管理、離線生活任務。
+- V0.2：零依賴傳統 script 模組化、題庫資料化、可替換存檔與語音介面、完整語音功能、測試及正式素材整合。
+- V0.3：地圖、拖曳、動畫、家園布置；依啟動條件評估 Vite + TypeScript；維持 DOM/CSS 為預設渲染；Phaser 暫不使用。
+- V0.4：自適應難度、家長管理、離線生活任務；V0.4 驗收通過後才評估 Capacitor iOS 打包。
 - V1.0：完整美術、PWA、跨裝置驗收與教育內容審查。
 
 ### 開發流程
@@ -90,7 +90,7 @@ main 保留穩定版本；develop 為整合分支；新功能建議使用 featur
 先讀 README、SPEC、ART 及現有程式碼；確認現況後再修改。保留既有存檔相容性，優先分離遊戲規則、內容、UI、儲存。新素材須符合 ART 規格。每次交付說明修改檔案、測試結果、已知限制及未完成項目。不得將金幣、完成率當成學習成效。
 
 ## 測試與部署
-目前需依 SPEC 的 T01–T12 手動驗收，尤其 iPad Safari、Android Chrome、存檔、語音及重複獎勵。尚未建立 CI 或部署流程；GitHub Pages 是否可用需確認 Private Repo 方案，亦可評估其他私人靜態部署。未設定專案授權條款，勿假定可對外散布。
+依 SPEC 測試案例驗收（iPad Safari、Android Chrome、存檔、語音、觸控版面）。repo 維持私人，不公開、不部署公開網址。最終目標為可移植至 Capacitor 並打包成 iOS app；App Store 上架屬公開動作，須使用者明確同意。詳見 [SPEC 第 15 節](docs/SPEC.md)。尚未建立 CI 或部署流程；GitHub Pages 是否可用需確認 Private Repo 方案，亦可評估其他私人靜態部署。未設定專案授權條款，勿假定可對外散布。
 
 ## 最新劇情與角色需求
 - [主線劇本 STORY.md](docs/STORY.md)：失落的星光島、序章至終章、角色對話與法鬥提示。
