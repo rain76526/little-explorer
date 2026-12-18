@@ -77,7 +77,7 @@ public/assets/
 - taskId 必須是 TaskDefinition 表內的固定 id（math.count.fruit、logic.pattern.abab、story.sequence.wash-hands、story.social.help-friend、story.cause-effect.grow-plant）；taskId 與 instanceId 必須成對，instanceId 的 `@` 前段必須等於 taskId；instanceId 不可重複。遷移來的舊紀錄沒有這兩欄。
 - records 是歷程的唯一來源；firstRewards 只記「哪些任務已領首次獎勵」，與歷程分開。
 - 驗證依 schemaVersion 分流：缺欄位＝v1（舊規則，允許未知欄位）、2＝v2（嚴格，未知欄位視為 unsupported 唯讀，不當作損壞）、大於 2＝未來版本（不載入、不寫入、不可開始任務）。
-- v1→v2 遷移（M3）：數學、邏輯區有紀錄就標記該題已領首次獎勵；故事區有三題，舊紀錄分不出是哪題，不猜。coins、stars、furniture 原樣帶過。
+- v1→v2 遷移（M3）：數學、邏輯區有紀錄就標記該題已領首次獎勵；故事區有三題，舊紀錄分不出是哪題，不猜。coins、stars、furniture 原樣帶過。舊驗證放行的檔都能遷移：缺 date 的紀錄補空字串，area 不是三個領域之一的紀錄不帶入 v2（v1 副本仍保有）。
 - 遷移或儲存失敗時為唯讀（可玩但不計分、不寫入）；v2 損壞時保留原檔，若 v1 完整可由家長確認後重建（損壞原檔先備份）。回退舊版後 v1 被改動時，新版只偵測並在家長頁提示，不自動合併（合併策略未決）。
 目標資料模型：
 - SaveGame: schemaVersion, profileId（本機匿名 ID）, coins, stars, inventory, placements, skillProgress, attempts。

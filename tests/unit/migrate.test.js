@@ -78,13 +78,25 @@ test('idempotent: migrating the v2 result again returns it unchanged', () => {
   assert.deepEqual(again.state, first.state);
 });
 
-test('unmigratable input is reported, not thrown: record with area outside the three, or not v1', () => {
-  for (const bad of [null, 'x', v1({ records: [{ area: 'home', attempts: 1, date: D }] }), v1({ coins: -1 }), v1({ records: [{ area: 'math', attempts: 1 }] })]) {
+test('unmigratable input is reported, not thrown: not a v1 save at all', () => {
+  for (const bad of [null, 'x', v1({ coins: -1 }), v1({ records: [{ area: 'math', attempts: 0, date: D }] })]) {
     const r = M.migrateV1toV2(bad, 'raw', AT);
     assert.equal(r.ok, false);
     assert.equal(r.state, null);
     assert.equal(r.reason, 'unmigratable');
   }
+});
+
+test('review 3: whatever validateV1 accepts migrates: missing/odd date becomes "", unknown area rows are left out, coins/stars kept', () => {
+  const src = v1({ coins: 10, stars: 3, records: [{ area: 'math', attempts: 1 }, { area: 'home', attempts: 1, date: D }, { area: 'story', attempts: 2, date: 7 }] });
+  assert.equal(S.validateV1(src), true);
+  const r = mig(src);
+  assert.equal(r.ok, true);
+  assert.equal(S.classify(r.state), 'v2');
+  assert.deepEqual(r.state.records, [{ area: 'math', attempts: 1, date: '' }, { area: 'story', attempts: 2, date: '' }]);
+  assert.equal(r.state.coins, 10);
+  assert.equal(r.state.stars, 3);
+  assert.deepEqual(r.state.firstRewards, ['math.count.fruit']);
 });
 
 test('migration is deterministic', () => {
