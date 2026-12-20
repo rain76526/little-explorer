@@ -1,30 +1,288 @@
-/* UI: playing a level (round rendering, win/fail panels), starting an area, the map. */
-// ---- a round of a level (rules: src/game/round.js, content: src/content/levels.js) ----
-let round=null,lvl=null,seedUsed=0;
-function needText(v){return lvl.answer.type==='count'?'還要放 '+v.need+' 顆':'請先選一個'}
-function itemButton(it,inSlot){const b=document.createElement('button');b.className='item'+(inSlot?' sel':'');b.setAttribute('aria-label',it.label+(inSlot?'（已選，再按一下拿出來）':''));b.dataset.item=it.id;b.innerHTML=(it.glyph?'<span class="g">'+it.glyph+'</span>':'')+'<small>'+it.label+'</small>';b.onclick=()=>onItem(it.id);return b}
-function renderRound(){const v=round.view();roundView=v;$('visual').replaceChildren();$('choices').replaceChildren();
- if(lvl.sequence){const q=document.createElement('div');q.className='fruit';q.setAttribute('aria-label','寶石順序');q.textContent=lvl.sequence.join(' ')+' ❓';$('visual').append(q)}
- v.slots.forEach(s=>{const def=lvl.slots.find(x=>x.id===s.id);const d=document.createElement('div');d.className='slot';d.dataset.slot=s.id;d.setAttribute('aria-label',def.glyph==='🧺'?'籃子':'答案');const g=document.createElement('span');g.className='g';g.textContent=def.glyph;d.append(g);s.items.forEach(it=>d.append(itemButton(it,true)));for(let i=s.items.length;i<s.capacity;i++){const e=document.createElement('span');e.className='empty';e.setAttribute('aria-hidden','true');d.append(e)}
-  if(lvl.answer.type==='count'){const c=document.createElement('span');c.className='dots';c.setAttribute('aria-label','籃子裡有 '+s.items.length+' 顆');c.textContent='●'.repeat(s.items.length)+'○'.repeat(s.capacity-s.items.length);d.append(c)}
-  $('visual').append(d)});
- v.tray.forEach(it=>$('choices').append(itemButton(it,false)));
- const done=document.createElement('button');done.id='done';done.textContent='完成';done.disabled=!v.canComplete;done.onclick=onDone;$('choices').append(done);
- const why=document.createElement('span');why.id='why';why.textContent=v.canComplete?'':needText(v);why.style.cssText='font-size:16px;align-self:center';$('choices').append(why)}
-function onItem(id){if(!round)return;const r=round.tap(id);if(r.speak.length)say(r.speak);const msg=r.action==='full'?'已經夠了，可以拿出一個再換。':'';renderRound();$('feedback').textContent=msg}
-function onDone(){if(!round)return;const c=round.complete();if(c.outcome==='ignored')return;
- if(c.outcome==='not-ready'){$('feedback').textContent=needText(round.view());return}
- if(c.outcome==='correct')return win(c);
- if(c.outcome==='failed')return fail();
- renderRound();$('feedback').textContent=c.speak.length?LE.voiceLines.textOf(c.speak[0]):'再試一次，慢慢想就好。';say(c.speak)}
-function win(c){const area=current.area;renderRound();$('choices').replaceChildren();const r=store.commitWin(state,current,c.wrongCount,new Date().toISOString());
- if(r.settled){state=r.state;if(r.saved==='failed')warnSave();balance();$('feedback').textContent=winText(r)}else $('feedback').textContent='任務完成！目前存檔無法使用，這次先不計分。';
- say(c.speak);button('再玩一次',()=>start(area));button('回村莊',welcome)}
-function fail(){const area=current.area,id=current.levelId,sd=seedUsed;$('choices').replaceChildren();$('feedback').textContent='沒關係，我們再試一次。';say(['common.fail']);
- button('再試一次',()=>play(id,sd));button('回村莊',welcome)}
-function play(levelId,seed){const L=LE.tasks.getLevel(levelId);lvl=LE.levels.get(levelId);active=L.area;seedUsed=seed===undefined?Math.floor(Math.random()*4294967296):seed;
- current=instances.make(L,{seed:seedUsed});clear(lvl.title,lvl.prompt,[lvl.voice.instruction]);round=LE.round.createRound(lvl,{seed:seedUsed});renderRound();say(spoken,false)}
-function start(area){active=area;if(store.mode()==='blocked'){active='';clear('需要更新遊戲','這份存檔來自較新版本，請家長先更新遊戲。');return}
- if(area==='home'){clear('我的家園','使用探險獲得的金幣布置房間。',['common.home']);say(spoken,false);$('visual').textContent='🏡 '+state.furniture.join(' ');$('visual').className='fruit';if(!store.canSettle())$('feedback').textContent='目前存檔無法使用，暫時不能買家具。';LE.shop.FURNITURE.forEach(f=>{const b=button(f+' '+LE.shop.PRICE+' 金幣',()=>{if(!store.canSettle())return;const r=LE.shop.buyFurniture(state,f);if(r.ok){state=r.state;save();start('home')}});b.disabled=!store.canSettle()||!LE.shop.canBuy(state,f)});return}
- const id=LE.levels.startLevelFor(area);if(id)play(id)}
-document.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{$('hero').style.left=b.style.left;$('hero').style.top=b.style.top;start(b.dataset.place)});$('map').addEventListener('click',e=>{if(e.target!==$('map'))return;const r=$('map').getBoundingClientRect();$('hero').style.left=(e.clientX-r.left)/r.width*100+'%';$('hero').style.top=(e.clientY-r.top)/r.height*100+'%'});function confirmButton(label,fn){let armed=false;const b=button(label,()=>{if(!armed){armed=true;b.textContent='再按一次確認：'+label;return}fn()});return b}
+/* UI: the level list of an area, playing a level (tap, hold-and-place, drag), the win and fail panels, the home
+   screen, the map. Rules are in src/game/round.js, content in src/content/levels*.js, unlocking in src/domain/unlock.js. */
+let round = null, lvl = null, seedUsed = 0, held = null, fullTimer = null, drag = null;
+
+// ---------- the list of levels of an area ----------
+function levelNodeLabel(p, hasContent) {
+  if (!hasContent) return '第 ' + p.order + ' 關 尚未開放';
+  if (!p.unlocked) return '第 ' + p.order + ' 關 還沒解鎖，先完成上一關';
+  return '第 ' + p.order + ' 關' + (p.bestStars ? '，最佳 ' + p.bestStars + ' 顆星' : '，還沒玩過');
+}
+function showArea(area) {
+  active = area;
+  clear(area === 'math' ? '兔子的水果商店' : area === 'logic' ? '狐狸的智慧森林' : '小熊故事屋', '選一關開始。完成前一關就會打開下一關。', []);
+  LE.tasks.byArea(area).forEach(def => {
+    const row = document.createElement('div');
+    row.className = 'taskrow';
+    row.dataset.task = def.id;
+    if (LE.tasks.byArea(area).length > 1) {
+      const h = document.createElement('strong');
+      h.textContent = def.title;
+      row.append(h);
+    }
+    LE.unlock.taskProgress(state.levels, def.id).forEach(p => {
+      const has = LE.levels.has(p.levelId);
+      const b = document.createElement('button');
+      b.className = 'node' + (has && p.unlocked ? '' : ' off');
+      b.dataset.level = p.levelId;
+      b.setAttribute('aria-label', levelNodeLabel(p, has));
+      b.disabled = !(has && p.unlocked);
+      b.innerHTML = '<span class="n">' + (has && !p.unlocked ? '🔒' : p.order) + '</span><small>' + (has ? '★'.repeat(p.bestStars) + '☆'.repeat(3 - p.bestStars) : '尚未開放') + '</small>';
+      b.onclick = () => play(p.levelId);
+      row.append(b);
+    });
+    $('visual').append(row);
+  });
+  button('回村莊', welcome);
+}
+
+// ---------- a round ----------
+function needText(v) {
+  const countLevel = LE.round.clausesOf(lvl).some(c => c.type === 'count' || c.type === 'min-kind');
+  if (!countLevel && lvl.slots.length === 1 && lvl.slots[0].capacity === 1) return '請先選一個';
+  return '還要放 ' + v.need + ' ' + (lvl.unit || '個');
+}
+function itemButton(it, inSlot, fixed) {
+  const b = document.createElement('button');
+  b.className = 'item' + (inSlot ? ' sel' : '') + (fixed ? ' fixed' : '') + (held === it.id ? ' held' : '');
+  b.setAttribute('aria-label', it.label + (fixed ? '（本來就在這裡）' : inSlot ? '（已選，再按一下拿出來）' : held === it.id ? '（拿在手上，點一個空格放下）' : ''));
+  b.dataset.item = it.id;
+  b.innerHTML = (it.glyph ? '<span class="g">' + it.glyph + '</span>' : '') + '<small>' + it.label + '</small>';
+  if (fixed) { b.disabled = true; return b; }
+  b.onclick = () => { if (drag && drag.moved) return; onItem(it.id); };
+  b.addEventListener('pointerdown', e => startDrag(e, it.id));
+  return b;
+}
+function slotElement(s, def) {
+  const d = document.createElement('div');
+  d.className = 'slot' + (held ? ' target' : '');
+  d.dataset.slot = s.id;
+  d.setAttribute('aria-label', def.glyph === '🧺' ? '籃子' : '答案');
+  const g = document.createElement('span');
+  g.className = 'g';
+  g.textContent = def.glyph;
+  d.append(g);
+  s.items.forEach((it, i) => d.append(itemButton(it, true, s.fixed[i])));
+  for (let i = s.items.length; i < s.capacity; i++) {
+    const e = document.createElement('span');
+    e.className = 'empty';
+    e.setAttribute('aria-hidden', 'true');
+    d.append(e);
+  }
+  if (LE.round.clausesOf(lvl).some(c => c.type === 'count')) {
+    const c = document.createElement('span');
+    c.className = 'dots';
+    c.setAttribute('aria-label', '籃子裡有 ' + s.items.length + ' 顆');
+    c.textContent = '●'.repeat(s.items.length) + '○'.repeat(s.capacity - s.items.length);
+    d.append(c);
+  }
+  d.onclick = e => { if (held && e.target.closest('.item') === null) onSlot(s.id); };
+  return d;
+}
+function renderRound() {
+  const v = round.view();
+  $('visual').replaceChildren();
+  $('choices').replaceChildren();
+  const slotView = {};
+  v.slots.forEach(s => { slotView[s.id] = s; });
+  const defOf = id => lvl.slots.find(x => x.id === id);
+  if (lvl.sequence) {
+    const row = document.createElement('div');
+    row.className = 'seq';
+    row.setAttribute('aria-label', '要看的順序');
+    lvl.sequence.forEach(c => {
+      if (c.slot) { row.append(slotElement(slotView[c.slot], defOf(c.slot))); return; }
+      const cellEl = document.createElement('span');
+      cellEl.className = 'cell';
+      cellEl.setAttribute('role', 'img');
+      cellEl.setAttribute('aria-label', c.label);
+      cellEl.textContent = c.glyph;
+      row.append(cellEl);
+    });
+    $('visual').append(row);
+  } else {
+    v.slots.forEach(s => $('visual').append(slotElement(s, defOf(s.id))));
+  }
+  v.tray.forEach(it => $('choices').append(itemButton(it, false, false)));
+  const done = document.createElement('button');
+  done.id = 'done';
+  done.textContent = '完成';
+  done.disabled = !v.canComplete;
+  done.onclick = onDone;
+  $('choices').append(done);
+  const why = document.createElement('span');
+  why.id = 'why';
+  why.textContent = v.canComplete ? '' : needText(v);
+  why.style.cssText = 'font-size:16px;align-self:center';
+  $('choices').append(why);
+}
+function showFull() {
+  $('feedback').textContent = '已經夠了，可以拿出一個再換。';
+  clearTimeout(fullTimer);
+  fullTimer = setTimeout(() => { if ($('feedback').textContent === '已經夠了，可以拿出一個再換。') $('feedback').textContent = ''; }, 800);
+}
+function afterMove(r) {
+  if (r.speak.length) say(r.speak);
+  held = null;
+  renderRound();
+  $('feedback').textContent = '';
+  if (r.action === 'full') showFull();
+}
+// a tap on an item: in a slot -> take it out; on the tray -> into its slot, or pick it up when it could go to several slots
+function onItem(id) {
+  if (!round) return;
+  const inSlot = round.view().slots.some(s => s.items.some(i => i.id === id));
+  if (inSlot) {
+    if (held) { const s = round.view().slots.find(x => x.items.some(i => i.id === id)); return onSlot(s.id); }
+    return afterMove(round.tap(id));
+  }
+  if (held === id) { held = null; renderRound(); return; }
+  const targets = round.targetsFor(id);
+  if (targets.length > 1) {
+    held = id;
+    const it = lvl.items.find(i => i.id === id);
+    if (it.voice) say([it.voice]);
+    renderRound();
+    $('feedback').textContent = '選一個空格，把它放下去。';
+    return;
+  }
+  afterMove(round.tap(id));
+}
+function onSlot(slotId) {
+  if (!round || !held) return;
+  afterMove(round.place(held, slotId));
+}
+// ---------- dragging (pointer events: mouse, pen and touch). Tap and hold-and-place work without it. ----------
+function startDrag(e, id) {
+  if (e.button !== undefined && e.button !== 0) return;
+  drag = { id, x: e.clientX, y: e.clientY, moved: false, ghost: null, pointer: e.pointerId };
+  window.addEventListener('pointermove', moveDrag);
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', cancelDrag);
+}
+function moveDrag(e) {
+  if (!drag || e.pointerId !== drag.pointer) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+  if (!drag.moved) {
+    drag.moved = true;
+    const src = document.querySelector('[data-item="' + drag.id + '"]');
+    drag.ghost = src.cloneNode(true);
+    drag.ghost.className = 'item ghost';
+    drag.ghost.removeAttribute('data-item');
+    drag.ghost.style.cssText = 'position:fixed;pointer-events:none;z-index:9;transform:translate(-50%,-50%) scale(1.1)';
+    document.body.append(drag.ghost);
+  }
+  drag.ghost.style.left = e.clientX + 'px';
+  drag.ghost.style.top = e.clientY + 'px';
+  document.querySelectorAll('.slot.over').forEach(x => x.classList.remove('over'));
+  const t = slotAt(e.clientX, e.clientY);
+  if (t) t.classList.add('over');
+}
+function slotAt(x, y) {
+  const el = document.elementFromPoint(x, y);
+  return el ? el.closest('[data-slot]') : null;
+}
+function finishDrag() {
+  window.removeEventListener('pointermove', moveDrag);
+  window.removeEventListener('pointerup', endDrag);
+  window.removeEventListener('pointercancel', cancelDrag);
+  if (drag && drag.ghost) drag.ghost.remove();
+  document.querySelectorAll('.slot.over').forEach(x => x.classList.remove('over'));
+}
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.pointer) return;
+  const d = drag;
+  const target = d.moved ? slotAt(e.clientX, e.clientY) : null;
+  finishDrag();
+  if (!d.moved) { drag = null; return; }
+  setTimeout(() => { drag = null; }, 0); // swallow the click that follows a drag
+  if (!round) return;
+  const inSlot = round.view().slots.some(s => s.items.some(i => i.id === d.id));
+  if (target) afterMove(round.place(d.id, target.dataset.slot));
+  else if (inSlot) afterMove(round.tap(d.id));   // dropped away from every slot: take it out
+  else renderRound();                              // dropped nowhere: it springs back
+}
+function cancelDrag() { finishDrag(); drag = null; }
+
+function onDone() {
+  if (!round) return;
+  const c = round.complete();
+  if (c.outcome === 'ignored') return;
+  if (c.outcome === 'not-ready') { $('feedback').textContent = needText(round.view()); return; }
+  if (c.outcome === 'correct') return win(c);
+  if (c.outcome === 'failed') return fail();
+  renderRound();
+  $('feedback').textContent = c.speak.length ? LE.voiceLines.textOf(c.speak[0]) : '再試一次，慢慢想就好。';
+  say(c.speak);
+}
+function nextLevelId() {
+  const next = LE.tasks.levelIdOf(current.taskId, LE.tasks.getLevel(current.levelId).order + 1);
+  return next && LE.levels.has(next) && LE.unlock.isUnlocked(state.levels, next) ? next : null;
+}
+function panelButtons(area) {
+  const next = nextLevelId();
+  if (next) button('下一關', () => play(next));
+  button('再玩一次', () => play(current.levelId));
+  button('回關卡', () => showArea(area));
+  button('回村莊', welcome);
+}
+function win(c) {
+  const area = current.area;
+  renderRound();
+  $('choices').replaceChildren();
+  const r = store.commitWin(state, current, c.wrongCount, new Date().toISOString());
+  if (r.settled) { state = r.state; if (r.saved === 'failed') warnSave(); balance(); $('feedback').textContent = winText(r); }
+  else $('feedback').textContent = '任務完成！目前存檔無法使用，這次先不計分。';
+  say(c.speak);
+  panelButtons(area);
+}
+function fail() {
+  const area = current.area, id = current.levelId, sd = seedUsed;
+  $('choices').replaceChildren();
+  $('feedback').textContent = '沒關係，我們再試一次。';
+  say(['common.fail']);
+  button('再試一次', () => play(id, sd));
+  button('回關卡', () => showArea(area));
+  button('回村莊', welcome);
+}
+function play(levelId, seed) {
+  const L = LE.tasks.getLevel(levelId);
+  if (!L || !LE.levels.has(levelId) || !LE.unlock.isUnlocked(state.levels, levelId)) return;
+  lvl = LE.levels.get(levelId);
+  active = L.area;
+  held = null;
+  seedUsed = seed === undefined ? Math.floor(Math.random() * 4294967296) : seed;
+  current = instances.make(L, { seed: seedUsed });
+  clear(lvl.title, lvl.prompt, [lvl.voice.instruction]);
+  round = LE.round.createRound(lvl, { seed: seedUsed });
+  renderRound();
+  say(spoken, false);
+}
+function start(area) {
+  active = area;
+  if (store.mode() === 'blocked') { active = ''; clear('需要更新遊戲', '這份存檔來自較新版本，請家長先更新遊戲。'); return; }
+  if (area === 'home') {
+    clear('我的家園', '使用探險獲得的金幣布置房間。', ['common.home']);
+    say(spoken, false);
+    $('visual').textContent = '🏡 ' + state.furniture.join(' ');
+    $('visual').className = 'fruit';
+    if (!store.canSettle()) $('feedback').textContent = '目前存檔無法使用，暫時不能買家具。';
+    LE.shop.FURNITURE.forEach(f => {
+      const b = button(f + ' ' + LE.shop.PRICE + ' 金幣', () => {
+        if (!store.canSettle()) return;
+        const r = LE.shop.buyFurniture(state, f);
+        if (r.ok) { state = r.state; save(); start('home'); }
+      });
+      b.disabled = !store.canSettle() || !LE.shop.canBuy(state, f);
+    });
+    return;
+  }
+  showArea(area);
+}
+document.querySelectorAll('[data-place]').forEach(b => b.onclick = () => { $('hero').style.left = b.style.left; $('hero').style.top = b.style.top; start(b.dataset.place); });
+$('map').addEventListener('click', e => { if (e.target !== $('map')) return; const r = $('map').getBoundingClientRect(); $('hero').style.left = (e.clientX - r.left) / r.width * 100 + '%'; $('hero').style.top = (e.clientY - r.top) / r.height * 100 + '%'; });
+function confirmButton(label, fn) {
+  let armed = false;
+  const b = button(label, () => { if (!armed) { armed = true; b.textContent = '再按一次確認：' + label; return; } fn(); });
+  return b;
+}

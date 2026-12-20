@@ -47,6 +47,7 @@
   add({
     levelId: 'math.count.fruit.L1',
     title: '兔子的水果商店',
+    unit: '顆',
     prompt: '兔子要三顆蘋果。把蘋果放進籃子，排好後按完成。',
     items: apples(6),
     slots: [{ id: 'basket', capacity: 3, min: 3, glyph: '🧺' }],

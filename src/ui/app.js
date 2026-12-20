@@ -6,7 +6,7 @@ function showModeNotice(){const m=store.mode();if(m==='readonly')notice('modenot
 if(info.status==='unavailable')warnSave();showModeNotice();
 let active='';function balance(){$('balance').textContent='⭐ 累計星數 '+state.stars+'（歷程，非貨幣）　🪙 金幣 '+state.coins}function save(){if(store.save(state)==='failed')warnSave();balance()}if(info.status==='new')save();else balance();
 const voice=LE.voice.createVoicePlayer({speech:window.speechSynthesis,Utterance:window.SpeechSynthesisUtterance,createAudio:()=>new Audio(),setTimeout:window.setTimeout.bind(window),clearTimeout:window.clearTimeout.bind(window)});
-let spoken=['common.welcome'],roundView=null;
+let spoken=['common.welcome'];
 function say(ids,showMissing){const r=ids&&ids.length?voice.play(ids,{onUnavailable:()=>{if(showMissing)$('feedback').textContent='此瀏覽器不支援語音朗讀。'}}):voice.speakText($('prompt').textContent,{onUnavailable:()=>{if(showMissing)$('feedback').textContent='此瀏覽器不支援語音朗讀。'}});return r}
 function speak(){say(spoken,true)}$('speak').onclick=speak;
 function clear(title,prompt,ids){voice.stop();spoken=ids||[];round=null;$('title').textContent=title;$('prompt').textContent=prompt;$('visual').replaceChildren();$('visual').className='';$('choices').replaceChildren();$('feedback').textContent=''}
