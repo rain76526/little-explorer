@@ -1,0 +1,206 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createVoicePlayer } = require('../../src/voice/voice-player.js');
+const VL = require('../../src/content/voice-lines.js');
+
+function fakeSpeech() {
+  const s = { spoken: [], cancels: 0, throwOnSpeak: false };
+  s.cancel = () => { s.cancels += 1; s.spoken.length = 0; };
+  s.speak = (u) => { if (s.throwOnSpeak) throw new Error('boom'); s.spoken.push(u); };
+  return s;
+}
+class Utt { constructor(text) { this.text = text; } }
+function fakeAudio(behaviour) {
+  const made = [];
+  const create = () => {
+    const a = { src: '', plays: [], pauses: 0, onended: null, onerror: null, onplaying: null };
+    a.play = () => { a.plays.push(a.src); return behaviour && behaviour.play ? behaviour.play(a) : Promise.resolve(); };
+    a.pause = () => { a.pauses += 1; };
+    made.push(a);
+    return a;
+  };
+  return { create, made };
+}
+function fakeTimers() {
+  const t = { list: [], id: 0 };
+  t.setTimeout = (fn, ms) => { t.id += 1; t.list.push({ id: t.id, fn, ms }); return t.id; };
+  t.clearTimeout = (id) => { t.list = t.list.filter((x) => x.id !== id); };
+  t.fire = () => { const l = t.list.slice(); t.list = []; l.forEach((x) => x.fn()); };
+  return t;
+}
+const lines = (audio) => ({
+  has: VL.has, textOf: VL.textOf,
+  audioFile: (id) => (audio && audio[id]) || null
+});
+const FULL = { 'common.fail': 'fail.mp3', 'common.correct': 'correct.mp3' };
+
+test('default lines have no recordings: every line is spoken by speech synthesis in zh-TW at the slow rate', () => {
+  assert.deepEqual({ ...VL.AUDIO }, {});
+  const sp = fakeSpeech();
+  const p = createVoicePlayer({ speech: sp, Utterance: Utt });
+  assert.deepEqual(p.play('common.fail'), { via: 'speech' });
+  assert.equal(sp.spoken.length, 1);
+  assert.equal(sp.spoken[0].text, VL.textOf('common.fail'));
+  assert.equal(sp.spoken[0].lang, 'zh-TW');
+  assert.equal(sp.spoken[0].rate, 0.8);
+});
+
+test('a list of ids is spoken in order, the previous speech cancelled first', () => {
+  const sp = fakeSpeech();
+  const p = createVoicePlayer({ speech: sp, Utterance: Utt });
+  p.play(['common.correct', 'common.fail']);
+  assert.deepEqual(sp.spoken.map((u) => u.text), [VL.textOf('common.correct'), VL.textOf('common.fail')]);
+  assert.equal(sp.cancels >= 1, true);
+});
+
+test('onDone is called when the last utterance ends', () => {
+  const sp = fakeSpeech();
+  let done = 0;
+  const p = createVoicePlayer({ speech: sp, Utterance: Utt });
+  p.play('common.fail', { onDone: (via) => { done += 1; assert.equal(via, 'speech'); } });
+  assert.equal(done, 0);
+  sp.spoken[0].onend();
+  assert.equal(done, 1);
+});
+
+test('recordings: every id has a file -> played one after another from the audio folder, no speech', () => {
+  const sp = fakeSpeech(), au = fakeAudio();
+  let done = null;
+  const p = createVoicePlayer({ lines: lines(FULL), speech: sp, Utterance: Utt, createAudio: au.create, base: 'a/' });
+  assert.deepEqual(p.play(['common.correct', 'common.fail'], { onDone: (v) => { done = v; } }), { via: 'audio' });
+  const a = au.made[0];
+  assert.deepEqual(a.plays, ['a/correct.mp3']);
+  a.onended();
+  assert.deepEqual(a.plays, ['a/correct.mp3', 'a/fail.mp3']);
+  assert.equal(done, null);
+  a.onended();
+  assert.equal(done, 'audio');
+  assert.equal(sp.spoken.length, 0);
+  assert.equal(au.made.length, 1, 'one Audio element is reused');
+});
+
+test('a call is never half recording, half machine voice: one id without a file sends the whole call to speech', () => {
+  const sp = fakeSpeech(), au = fakeAudio();
+  const p = createVoicePlayer({ lines: lines({ 'common.correct': 'correct.mp3' }), speech: sp, Utterance: Utt, createAudio: au.create });
+  assert.deepEqual(p.play(['common.correct', 'common.fail']), { via: 'speech' });
+  assert.equal(au.made.length === 0 || au.made[0].plays.length === 0, true);
+  assert.equal(sp.spoken.length, 2);
+});
+
+test('play() rejected by the browser (no tap yet, blocked): falls back to speech for the whole call', async () => {
+  const sp = fakeSpeech(), au = fakeAudio({ play: () => Promise.reject(new Error('NotAllowedError')) });
+  const p = createVoicePlayer({ lines: lines(FULL), speech: sp, Utterance: Utt, createAudio: au.create });
+  p.play(['common.correct', 'common.fail']);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(sp.spoken.length, 2);
+  assert.equal(au.made[0].pauses >= 1, true);
+  assert.equal(p.last().via, 'speech');
+});
+
+test('audio error event (404, undecodable): falls back to speech', () => {
+  const sp = fakeSpeech(), au = fakeAudio();
+  const p = createVoicePlayer({ lines: lines(FULL), speech: sp, Utterance: Utt, createAudio: au.create });
+  p.play('common.fail');
+  au.made[0].onerror();
+  assert.deepEqual(sp.spoken.map((u) => u.text), [VL.textOf('common.fail')]);
+});
+
+test('audio that never starts within the time limit falls back to speech; one that started does not', () => {
+  const tm = fakeTimers();
+  let sp = fakeSpeech(), au = fakeAudio();
+  let p = createVoicePlayer({ lines: lines(FULL), speech: sp, Utterance: Utt, createAudio: au.create, setTimeout: tm.setTimeout, clearTimeout: tm.clearTimeout, startTimeoutMs: 1234 });
+  p.play('common.fail');
+  assert.equal(tm.list[0].ms, 1234);
+  tm.fire();
+  assert.equal(sp.spoken.length, 1);
+  sp = fakeSpeech(); au = fakeAudio();
+  p = createVoicePlayer({ lines: lines(FULL), speech: sp, Utterance: Utt, createAudio: au.create, setTimeout: tm.setTimeout, clearTimeout: tm.clearTimeout });
+  p.play('common.fail');
+  au.made[0].onplaying();
+  tm.fire();
+  assert.equal(sp.spoken.length, 0);
+});
+
+test('no speech and no audio: onUnavailable is told, nothing throws, the call returns none', () => {
+  let why = null;
+  const p = createVoicePlayer({});
+  assert.deepEqual(p.play('common.fail', { onUnavailable: (r) => { why = r; } }), { via: 'none' });
+  assert.equal(why, 'no-voice');
+  assert.doesNotThrow(() => p.stop());
+});
+
+test('speech that throws is treated as unavailable', () => {
+  const sp = fakeSpeech(); sp.throwOnSpeak = true;
+  let why = null;
+  const p = createVoicePlayer({ speech: sp, Utterance: Utt });
+  assert.deepEqual(p.play('common.fail', { onUnavailable: (r) => { why = r; } }), { via: 'none' });
+  assert.equal(why, 'no-voice');
+});
+
+test('an unknown id says no-line and does not speak', () => {
+  const sp = fakeSpeech();
+  let why = null;
+  const p = createVoicePlayer({ speech: sp, Utterance: Utt });
+  p.play('nope.nothing', { onUnavailable: (r) => { why = r; } });
+  assert.equal(why, 'no-line');
+  assert.equal(sp.spoken.length, 0);
+  p.play(['nope', 'common.fail']);
+  assert.equal(sp.spoken.length, 1, 'unknown ids are skipped, known ones still play');
+});
+
+test('a new call cancels the old one: a late event of the old audio does nothing', () => {
+  const sp = fakeSpeech(), au = fakeAudio();
+  const p = createVoicePlayer({ lines: lines(FULL), speech: sp, Utterance: Utt, createAudio: au.create });
+  let oldDone = 0;
+  p.play(['common.correct', 'common.fail'], { onDone: () => { oldDone += 1; } });
+  const a = au.made[0];
+  const lateEnded = a.onended;
+  const lateError = a.onerror;
+  p.play('common.fail');
+  lateEnded();
+  lateError();
+  assert.equal(oldDone, 0);
+  assert.equal(sp.spoken.length, 0, 'the late error of the old call did not start speech');
+});
+
+test('stop() silences speech and audio and cancels pending callbacks', () => {
+  const sp = fakeSpeech(), au = fakeAudio();
+  const p = createVoicePlayer({ lines: lines(FULL), speech: sp, Utterance: Utt, createAudio: au.create });
+  let done = 0;
+  p.play('common.fail', { onDone: () => { done += 1; } });
+  const cancels = sp.cancels;
+  p.stop();
+  assert.equal(sp.cancels > cancels, true);
+  assert.equal(au.made[0].pauses >= 1, true);
+  const sp2 = fakeSpeech();
+  const p2 = createVoicePlayer({ speech: sp2, Utterance: Utt });
+  p2.play('common.fail', { onDone: () => { done += 1; } });
+  const u = sp2.spoken[0];
+  p2.stop();
+  u.onend();
+  assert.equal(done, 0);
+});
+
+test('speakText speaks free text with speech only', () => {
+  const sp = fakeSpeech();
+  const p = createVoicePlayer({ speech: sp, Utterance: Utt });
+  assert.deepEqual(p.speakText('你好'), { via: 'speech' });
+  assert.equal(sp.spoken[0].text, '你好');
+  let why = null;
+  assert.deepEqual(p.speakText('', { onUnavailable: (r) => { why = r; } }), { via: 'none' });
+  assert.equal(why, 'no-line');
+});
+
+test('voice lines: ids are unique strings with non-empty text; textOf and has agree', () => {
+  for (const [id, text] of Object.entries(VL.LINES)) {
+    assert.equal(typeof text, 'string');
+    assert.notEqual(text.trim(), '', id);
+    assert.equal(VL.has(id), true);
+    assert.equal(VL.textOf(id), text);
+  }
+  assert.equal(VL.has('toString'), false);
+  assert.equal(VL.has('__proto__'), false);
+  assert.equal(VL.textOf('nope'), null);
+  assert.equal(VL.audioFile('common.fail'), null);
+});

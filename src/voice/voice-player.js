@@ -1,0 +1,127 @@
+/* Voice player: plays a voice id (or a list of ids, one after another).
+   Order of attempts, for every call:
+     1. a recorded file, only if EVERY id of the call has one (a call is never half recording, half machine voice);
+     2. speech synthesis (zh-TW) of the line text;
+     3. nothing: the caller is told through onUnavailable and keeps showing the text. The game never waits on sound.
+   A new play() or stop() cancels whatever is still going: late callbacks of an old call are ignored.
+   The first play() should happen inside a tap (browsers only unlock audio there); one Audio element is reused.
+   Nothing here touches storage. Dependencies are injected so it can be tested without a browser. */
+(function (root, factory) {
+  var deps = (typeof module === 'object' && module.exports) ? { voiceLines: require('../content/voice-lines.js') } : root.LE;
+  var api = factory(deps.voiceLines);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.LE = root.LE || {}; root.LE.voice = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (defaultLines) {
+  'use strict';
+
+  // env: { lines, createAudio(), speech (speechSynthesis-like), Utterance, setTimeout, clearTimeout, base, startTimeoutMs, rate, lang }
+  function createVoicePlayer(env) {
+    env = env || {};
+    var lines = env.lines || defaultLines;
+    var base = env.base || 'assets/audio/zh-TW/';
+    var startTimeoutMs = env.startTimeoutMs > 0 ? env.startTimeoutMs : 3000;
+    var setT = env.setTimeout || (typeof setTimeout === 'function' ? setTimeout : null);
+    var clearT = env.clearTimeout || (typeof clearTimeout === 'function' ? clearTimeout : null);
+    var gen = 0;
+    var audio = null;
+    var last = { via: null, ok: null }; // how the last call went: 'audio' | 'speech' | 'none'
+
+    function speechOk() { return !!(env.speech && env.Utterance); }
+
+    function getAudio() {
+      if (!audio && typeof env.createAudio === 'function') { try { audio = env.createAudio(); } catch (e) { audio = null; } }
+      return audio;
+    }
+
+    function stopAudio() {
+      if (!audio) return;
+      try { audio.pause(); } catch (e) { /* nothing to stop */ }
+      audio.onended = null; audio.onerror = null; audio.onplaying = null;
+    }
+
+    function stopSpeech() {
+      if (speechOk()) { try { env.speech.cancel(); } catch (e) { /* ignore */ } }
+    }
+
+    function stop() { gen += 1; stopAudio(); stopSpeech(); }
+
+    // Speaks the texts in order; returns false when speech is not possible at all.
+    function speakTexts(texts, myGen, done) {
+      if (!speechOk()) return false;
+      try {
+        env.speech.cancel();
+        texts.forEach(function (t, i) {
+          var u = new env.Utterance(t);
+          u.lang = env.lang || 'zh-TW';
+          u.rate = env.rate || 0.8;
+          if (i === texts.length - 1) u.onend = function () { if (myGen === gen && done) done(); };
+          env.speech.speak(u);
+        });
+      } catch (e) { return false; }
+      return true;
+    }
+
+    // ids: string | string[]. opts: { onDone(via), onUnavailable(reason) }. Returns { via } at once for the first
+    // attempt ('audio' | 'speech' | 'none'); audio can still fall back to speech later, see last().
+    function play(ids, opts) {
+      opts = opts || {};
+      var list = (Array.isArray(ids) ? ids : [ids]).filter(function (id) { return lines.has(id); });
+      stop();
+      var myGen = gen;
+      if (!list.length) { last = { via: 'none' }; if (opts.onUnavailable) opts.onUnavailable('no-line'); return { via: 'none' }; }
+      var texts = list.map(function (id) { return lines.textOf(id); });
+      var files = list.map(function (id) { return lines.audioFile(id); });
+
+      function viaSpeech() {
+        if (myGen !== gen) return;
+        var ok = speakTexts(texts, myGen, function () { if (opts.onDone) opts.onDone('speech'); });
+        last = { via: ok ? 'speech' : 'none' };
+        if (!ok && opts.onUnavailable) opts.onUnavailable('no-voice');
+      }
+
+      if (files.every(function (f) { return typeof f === 'string' && f !== ''; }) && getAudio()) {
+        var idx = 0, started = false, timer = null;
+        var a = audio;
+        var fallback = function () {
+          if (myGen !== gen) return;
+          if (timer && clearT) clearT(timer);
+          stopAudio();
+          viaSpeech();
+        };
+        var next = function () {
+          if (myGen !== gen) return;
+          if (idx >= files.length) { if (timer && clearT) clearT(timer); last = { via: 'audio' }; if (opts.onDone) opts.onDone('audio'); return; }
+          a.onended = function () { idx += 1; next(); };
+          a.onerror = fallback;
+          a.onplaying = function () { started = true; if (timer && clearT) clearT(timer); timer = null; };
+          try {
+            a.src = base + files[idx];
+            var p = a.play();
+            if (p && typeof p.catch === 'function') p.catch(fallback);
+          } catch (e) { fallback(); }
+        };
+        if (setT) timer = setT(function () { if (!started) fallback(); }, startTimeoutMs);
+        last = { via: 'audio' };
+        next();
+        return { via: 'audio' };
+      }
+      viaSpeech();
+      return { via: last.via };
+    }
+
+    // Speaks a free text with speech synthesis only (screens that have no voice id).
+    function speakText(text, opts) {
+      opts = opts || {};
+      stop();
+      var myGen = gen;
+      var ok = typeof text === 'string' && text !== '' && speakTexts([text], myGen, opts.onDone);
+      last = { via: ok ? 'speech' : 'none' };
+      if (!ok && opts.onUnavailable) opts.onUnavailable(speechOk() ? 'no-line' : 'no-voice');
+      return { via: last.via };
+    }
+
+    return { play: play, speakText: speakText, stop: stop, last: function () { return last; } };
+  }
+
+  return { createVoicePlayer: createVoicePlayer };
+});
