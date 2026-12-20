@@ -33,7 +33,7 @@ const lines = (audio) => ({
   has: VL.has, textOf: VL.textOf,
   audioFile: (id) => (audio && audio[id]) || null
 });
-const FULL = { 'common.fail': 'fail.mp3', 'common.correct': 'correct.mp3' };
+const FULL = { 'common.fail': 'fail.mp3', 'common.complete-choice': 'correct.mp3' };
 
 test('default lines have no recordings: every line is spoken by speech synthesis in zh-TW at the slow rate', () => {
   assert.deepEqual({ ...VL.AUDIO }, {});
@@ -49,8 +49,8 @@ test('default lines have no recordings: every line is spoken by speech synthesis
 test('a list of ids is spoken in order, the previous speech cancelled first', () => {
   const sp = fakeSpeech();
   const p = createVoicePlayer({ speech: sp, Utterance: Utt });
-  p.play(['common.correct', 'common.fail']);
-  assert.deepEqual(sp.spoken.map((u) => u.text), [VL.textOf('common.correct'), VL.textOf('common.fail')]);
+  p.play(['common.complete-choice', 'common.fail']);
+  assert.deepEqual(sp.spoken.map((u) => u.text), [VL.textOf('common.complete-choice'), VL.textOf('common.fail')]);
   assert.equal(sp.cancels >= 1, true);
 });
 
@@ -68,7 +68,7 @@ test('recordings: every id has a file -> played one after another from the audio
   const sp = fakeSpeech(), au = fakeAudio();
   let done = null;
   const p = createVoicePlayer({ lines: lines(FULL), speech: sp, Utterance: Utt, createAudio: au.create, base: 'a/' });
-  assert.deepEqual(p.play(['common.correct', 'common.fail'], { onDone: (v) => { done = v; } }), { via: 'audio' });
+  assert.deepEqual(p.play(['common.complete-choice', 'common.fail'], { onDone: (v) => { done = v; } }), { via: 'audio' });
   const a = au.made[0];
   assert.deepEqual(a.plays, ['a/correct.mp3']);
   a.onended();
@@ -82,8 +82,8 @@ test('recordings: every id has a file -> played one after another from the audio
 
 test('a call is never half recording, half machine voice: one id without a file sends the whole call to speech', () => {
   const sp = fakeSpeech(), au = fakeAudio();
-  const p = createVoicePlayer({ lines: lines({ 'common.correct': 'correct.mp3' }), speech: sp, Utterance: Utt, createAudio: au.create });
-  assert.deepEqual(p.play(['common.correct', 'common.fail']), { via: 'speech' });
+  const p = createVoicePlayer({ lines: lines({ 'common.complete-choice': 'correct.mp3' }), speech: sp, Utterance: Utt, createAudio: au.create });
+  assert.deepEqual(p.play(['common.complete-choice', 'common.fail']), { via: 'speech' });
   assert.equal(au.made.length === 0 || au.made[0].plays.length === 0, true);
   assert.equal(sp.spoken.length, 2);
 });
@@ -91,7 +91,7 @@ test('a call is never half recording, half machine voice: one id without a file 
 test('play() rejected by the browser (no tap yet, blocked): falls back to speech for the whole call', async () => {
   const sp = fakeSpeech(), au = fakeAudio({ play: () => Promise.reject(new Error('NotAllowedError')) });
   const p = createVoicePlayer({ lines: lines(FULL), speech: sp, Utterance: Utt, createAudio: au.create });
-  p.play(['common.correct', 'common.fail']);
+  p.play(['common.complete-choice', 'common.fail']);
   await new Promise((r) => setImmediate(r));
   assert.equal(sp.spoken.length, 2);
   assert.equal(au.made[0].pauses >= 1, true);
@@ -126,7 +126,7 @@ test('several recordings: every segment has its own start limit; the second not 
   const tm = fakeTimers();
   const sp = fakeSpeech(), au = fakeAudio();
   const p = createVoicePlayer({ lines: lines(FULL), speech: sp, Utterance: Utt, createAudio: au.create, setTimeout: tm.setTimeout, clearTimeout: tm.clearTimeout });
-  p.play(['common.correct', 'common.fail']);
+  p.play(['common.complete-choice', 'common.fail']);
   const a = au.made[0];
   a.onplaying();                       // first segment starts
   assert.equal(tm.list.length, 0, 'its limit is cleared');
@@ -134,7 +134,7 @@ test('several recordings: every segment has its own start limit; the second not 
   assert.equal(tm.list.length, 1, 'a new limit is armed for the second segment');
   assert.equal(sp.spoken.length, 0);
   tm.fire();                           // ...and never starts
-  assert.deepEqual(sp.spoken.map((u) => u.text), [VL.textOf('common.correct'), VL.textOf('common.fail')]);
+  assert.deepEqual(sp.spoken.map((u) => u.text), [VL.textOf('common.complete-choice'), VL.textOf('common.fail')]);
   assert.equal(p.last().via, 'speech');
 });
 
@@ -143,7 +143,7 @@ test('several recordings that all start in time never touch speech and leave no 
   const sp = fakeSpeech(), au = fakeAudio();
   let done = null;
   const p = createVoicePlayer({ lines: lines(FULL), speech: sp, Utterance: Utt, createAudio: au.create, setTimeout: tm.setTimeout, clearTimeout: tm.clearTimeout });
-  p.play(['common.correct', 'common.fail'], { onDone: (v) => { done = v; } });
+  p.play(['common.complete-choice', 'common.fail'], { onDone: (v) => { done = v; } });
   const a = au.made[0];
   a.onplaying(); a.onended(); a.onplaying(); a.onended();
   assert.equal(done, 'audio');
@@ -182,7 +182,7 @@ test('a new call cancels the old one: a late event of the old audio does nothing
   const sp = fakeSpeech(), au = fakeAudio();
   const p = createVoicePlayer({ lines: lines(FULL), speech: sp, Utterance: Utt, createAudio: au.create });
   let oldDone = 0;
-  p.play(['common.correct', 'common.fail'], { onDone: () => { oldDone += 1; } });
+  p.play(['common.complete-choice', 'common.fail'], { onDone: () => { oldDone += 1; } });
   const a = au.made[0];
   const lateEnded = a.onended;
   const lateError = a.onerror;

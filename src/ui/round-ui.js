@@ -178,9 +178,10 @@ function renderRound() {
   $('choices').append(why);
 }
 function showFull() {
-  $('feedback').textContent = '已經夠了，可以拿出一個再換。';
+  const text = LE.voiceLines.textOf('common.full');
+  $('feedback').textContent = text;
   clearTimeout(fullTimer);
-  fullTimer = setTimeout(() => { if ($('feedback').textContent === '已經夠了，可以拿出一個再換。') $('feedback').textContent = ''; }, 800);
+  fullTimer = setTimeout(() => { if ($('feedback').textContent === text) $('feedback').textContent = ''; }, 800);
 }
 function afterMove(r) {
   if (r.speak.length) say(r.speak);

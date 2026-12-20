@@ -1,0 +1,44 @@
+'use strict';
+// Every voice line is used by something, every id used exists, and the home texts match the catalog.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const VL = require('../../src/content/voice-lines.js');
+const L = require('../../src/content/levels.js');
+const H = require('../../src/domain/home.js');
+
+const ids = Object.keys(VL.LINES);
+const fromLevels = new Set();
+L.ids().forEach((id) => {
+  const l = L.get(id);
+  [].concat(l.voice.instruction, l.voice.complete, l.voice.correct, l.voice.hints, l.items.map((i) => i.voice)).forEach((v) => fromLevels.add(v));
+});
+// ids that pages and the engine ask for by name
+const byName = ['common.welcome', 'common.home', 'common.full', 'common.fail'];
+
+test('no line is orphaned: each id belongs to a level, the engine/page by name, or the home', () => {
+  const orphans = ids.filter((i) => !fromLevels.has(i) && !byName.includes(i) && !i.startsWith('furniture.') && !i.startsWith('ui.home.'));
+  assert.deepEqual(orphans, []);
+});
+
+test('every id a level asks for exists; no two lines say the same words', () => {
+  assert.deepEqual([...fromLevels].filter((i) => !VL.has(i)), []);
+  assert.equal(new Set(ids.map((i) => VL.LINES[i])).size, ids.length);
+});
+
+test('the lines nobody speaks were removed (answer line, think-again hints)', () => {
+  ['common.correct', 'common.hint.think-1', 'common.hint.think-2'].forEach((i) => assert.equal(VL.has(i), false, i));
+});
+
+test('home: every piece has its name line, equal to the catalog name; the status messages exist', () => {
+  H.CATALOG.concat([H.DEFAULT_WALL]).forEach((c) => assert.equal(VL.textOf('furniture.' + c.id), c.name, c.id));
+  ['bought', 'placed', 'recalled', 'short', 'cert', 'nosave'].forEach((k) => assert.equal(VL.has('ui.home.' + k), true, k));
+  assert.match(VL.textOf('ui.home.short'), /\{n\}/);
+  assert.match(VL.textOf('ui.home.cert'), /\{task\}/);
+});
+
+test('the pages hold no Chinese sentence of their own for the home messages (they come from the lines)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../src/ui/home-ui.js'), 'utf8');
+  ['買好了', '換好了', '收起來了', '金幣還不夠'].forEach((w) => assert.equal(src.includes(w), false, w));
+});
