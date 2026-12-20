@@ -18,12 +18,13 @@ const COUNT = {
 const PICK = L.get('logic.pattern.abab.L1');
 const tapKinds = (r, ids) => ids.map((id) => r.tap(id));
 
-test('every phase-1 level is a playable description and a known level id with known voice ids', () => {
-  assert.equal(L.ids().length, 5);
+test('every level with content is a playable description and a known level id with known voice ids', () => {
+  assert.equal(L.ids().length, 8);
   for (const id of L.ids()) {
     const lv = L.get(id);
     assert.equal(R.checkLevel(lv), true, id);
     assert.equal(T.isKnownLevelId(id), true, id);
+    assert.equal(L.has(id), true);
     assert.equal(lv.levelId, id);
     const used = [lv.voice.instruction, lv.voice.complete, lv.voice.correct].concat(lv.voice.hints, lv.items.map((i) => i.voice));
     for (const v of used) assert.equal(VL.has(v), true, id + ' -> ' + v);
@@ -33,14 +34,16 @@ test('every phase-1 level is a playable description and a known level id with kn
   assert.equal(L.get('nope'), null);
   assert.equal(L.get('__proto__'), null);
   assert.equal(L.get('math.count.fruit.L2'), null, 'levels without content yet are not invented');
+  assert.equal(L.has('math.count.fruit.L2'), false);
 });
 
-test('level start: math and logic have their first level, story picks one of three, home has none', () => {
-  assert.equal(L.startLevelFor('math'), 'math.count.fruit.L1');
-  assert.equal(L.startLevelFor('logic'), 'logic.pattern.abab.L1');
-  assert.deepEqual([0, 0.34, 0.67, 0.999].map((x) => L.startLevelFor('story', () => x)), [L.STORY_LEVELS[0], L.STORY_LEVELS[1], L.STORY_LEVELS[2], L.STORY_LEVELS[2]]);
-  assert.equal(L.startLevelFor('home'), null);
-  assert.equal(L.get('story.social.help-friend.L1').provisional, true);
+test('story placeholders are marked provisional and their wrong options have kinds of their own', () => {
+  for (const id of ['story.sequence.wash-hands.L1', 'story.social.help-friend.L1', 'story.cause-effect.grow-plant.L1']) {
+    const lv = L.get(id);
+    assert.equal(lv.provisional, true);
+    const kinds = lv.items.map((i) => i.kind);
+    assert.equal(new Set(kinds).size, kinds.length, id);
+  }
   assert.equal(L.get('math.count.fruit.L1').provisional, undefined);
 });
 

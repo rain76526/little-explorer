@@ -1,16 +1,16 @@
 /* Level content for the round engine (phase 1). Content only: ids, candidates, slots, the answer rule and
    the voice ids; no rules (src/game/round.js) and no save knowledge (src/domain). A level id must be a
    valid <taskId>.L1..L4 id (src/domain/tasks.js); what a level contains may change, its id may not.
-   Phase 1 has three kinds of content:
-     - math.count.fruit.L1 and logic.pattern.abab.L1: the first levels, written from the 20-level spec.
-     - three story levels marked provisional: the three V0.1 questions, only so the story area stays
+   Content so far: logic.pattern.abab.L1 to L4 (levels-logic.js); math.count.fruit.L1 from phase 1 (the spec
+   for the fruit shop is being revised, so L2 to L4 wait); and three story levels marked provisional: the three V0.1 questions, only so the story area stays
        playable until the real story levels exist.
    Classic script: window.LE.levels and require() in node. */
 (function (root, factory) {
-  var api = factory();
+  var deps = (typeof module === 'object' && module.exports) ? { logic: require('./levels-logic.js') } : { logic: root.LE.levelsLogic };
+  var api = factory(deps.logic);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.LE = root.LE || {}; root.LE.levels = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (logic) {
   'use strict';
 
   function apples(n) {
@@ -59,39 +59,15 @@
     }
   });
 
-  add({
-    levelId: 'logic.pattern.abab.L1',
-    title: '狐狸的智慧森林',
-    prompt: '寶石火車要照規律走。紅、藍、紅、藍，下一顆是什麼？',
-    sequence: ['🔴', '🔵', '🔴', '🔵'],
-    items: [gem('red', '🔴', '紅色寶石'), gem('blue', '🔵', '藍色寶石'), gem('yellow', '🟡', '黃色寶石'), gem('green', '🟢', '綠色寶石')],
-    slots: [{ id: 'gap', capacity: 1, min: 1, glyph: '❓' }],
-    answer: { type: 'one-of', slot: 'gap', kinds: ['red'] },
-    voice: {
-      instruction: 'logic.pattern.abab.L1.instruction',
-      complete: 'logic.pattern.abab.L1.complete',
-      correct: 'logic.pattern.abab.L1.correct',
-      hints: ['logic.pattern.abab.L1.hint.1', 'logic.pattern.abab.L1.hint.2']
-    }
-  });
-
   add(story('story.sequence.wash-hands.L1', '小熊故事屋', '小熊先洗手，再拿盤子，最後吃蛋糕。第一件事是什麼？', ['吃蛋糕', '洗手', '拿盤子'], 1));
   add(story('story.social.help-friend.L1', '小熊故事屋', '小兔看到朋友跌倒了。牠可以怎麼做？', ['笑牠', '走開', '問牠還好嗎'], 2));
   add(story('story.cause-effect.grow-plant.L1', '小熊故事屋', '小狐狸種下種子，每天澆水。後來長出了什麼？', ['小植物', '石頭', '鞋子'], 0));
 
-  var STORY_LEVELS = ['story.sequence.wash-hands.L1', 'story.social.help-friend.L1', 'story.cause-effect.grow-plant.L1'];
-  var FIRST = { math: 'math.count.fruit.L1', logic: 'logic.pattern.abab.L1' };
+  logic.LEVELS.forEach(add);
 
   function get(levelId) { return typeof levelId === 'string' && Object.prototype.hasOwnProperty.call(LEVELS, levelId) ? LEVELS[levelId] : null; }
+  function has(levelId) { return get(levelId) !== null; }
   function ids() { return Object.keys(LEVELS); }
 
-  // The level a visit to an area starts: the first level of the only task (math, logic), or a random
-  // story level (rng() in [0,1)). There is no level choice screen yet.
-  function startLevelFor(area, rng) {
-    if (FIRST[area]) return FIRST[area];
-    if (area === 'story') return STORY_LEVELS[Math.floor((rng || Math.random)() * STORY_LEVELS.length) % STORY_LEVELS.length];
-    return null;
-  }
-
-  return { get: get, ids: ids, startLevelFor: startLevelFor, STORY_LEVELS: STORY_LEVELS };
+  return { get: get, has: has, ids: ids };
 });
