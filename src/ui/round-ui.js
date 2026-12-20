@@ -38,6 +38,7 @@ function showArea(area) {
 
 // ---------- a round ----------
 function needText(v) {
+  if (lvl.minPlaced) return '先放一些東西進去';
   const countLevel = LE.round.clausesOf(lvl).some(c => c.type === 'count' || c.type === 'min-kind');
   if (!countLevel && lvl.slots.length === 1 && lvl.slots[0].capacity === 1) return '請先選一個';
   return '還要放 ' + v.need + ' ' + (lvl.unit || '個');
@@ -57,7 +58,7 @@ function slotElement(s, def) {
   const d = document.createElement('div');
   d.className = 'slot' + (held ? ' target' : '');
   d.dataset.slot = s.id;
-  d.setAttribute('aria-label', def.glyph === '🧺' ? '籃子' : '答案');
+  d.setAttribute('aria-label', def.label || '答案');
   const g = document.createElement('span');
   g.className = 'g';
   g.textContent = def.glyph;
@@ -69,7 +70,7 @@ function slotElement(s, def) {
     e.setAttribute('aria-hidden', 'true');
     d.append(e);
   }
-  if (LE.round.clausesOf(lvl).some(c => c.type === 'count')) {
+  if (lvl.dots) {
     const c = document.createElement('span');
     c.className = 'dots';
     c.setAttribute('aria-label', '籃子裡有 ' + s.items.length + ' 顆');
@@ -86,6 +87,14 @@ function renderRound() {
   const slotView = {};
   v.slots.forEach(s => { slotView[s.id] = s; });
   const defOf = id => lvl.slots.find(x => x.id === id);
+  if (lvl.goal) {
+    const g = document.createElement('div');
+    g.className = 'goal';
+    g.setAttribute('role', 'img');
+    g.setAttribute('aria-label', lvl.goal.label);
+    g.textContent = lvl.goal.glyphs.join(' ');
+    $('visual').append(g);
+  }
   if (lvl.sequence) {
     const row = document.createElement('div');
     row.className = 'seq';
