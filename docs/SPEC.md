@@ -69,6 +69,19 @@ public/assets/
 遊戲場景不得直接修改存檔；由 domain service 處理任務結算與購買。內容資料與呈現分離。所有隨機題目可注入 seed 供測試。
 
 ## 7. 資料規格
+### 7.0 v4 補充（關卡框架第一階段，覆蓋下方 v3 敘述中與之衝突的部分）
+現況 key 為 explorer-v4（schemaVersion 4）。載入順序 explorer-v4 → v3 → v2 → v1；舊 key 永不被改寫，沒有 v4 時於記憶體遷移、第一次存檔才寫入 v4（v1 僅有時立即遷移寫入）。
+```json
+{"schemaVersion":4,"coins":0,"stars":0,"furniture":[],"records":[{"area":"math","taskId":"math.count.fruit","levelId":"math.count.fruit.L1","instanceId":"math.count.fruit.L1-…","attempts":1,"date":"…"}],"levels":{"math.count.fruit.L1":{"bestStars":3,"coinsEarned":5}},"certificates":[{"taskId":"math.count.fruit","date":"…"}],"placements":{},"migration":null}
+```
+- 關卡 id＝`<taskId>.L1`～`.L4`（共 20 關）。levels 只記最佳星數（1～3）與該關已領金幣（0～5，不得超過該星數對應上限）。
+- 金幣：1 星 1 枚、2 星 3 枚、3 星 5 枚；重玩只補與已領金幣的差額，每關最多 5 枚；較差的重玩不降低最佳也不扣幣。stars 仍為歷程累計，只增不減、不可花費。
+- 獎狀：同一任務四關全部三顆星才建立，每任務一張，不含星數；舊存檔不追溯補發，關卡進度從 0 開始，金幣與紀錄保留。v3 的 firstRewards 與舊獎狀不帶入 v4（仍在未動的 explorer-v3 內）。
+- 失敗（第三次不同的錯誤答案）整輪不寫入任何東西；重試是同一關、同一種子（同樣的候選順序與規則）。
+- 回退舊版：舊版讀 explorer-v3，看不到 explorer-v4，不會被擋也不會認為存檔損壞，會繼續玩自己的 v3 存檔，兩邊各玩各的；再升回新版時只會提示「舊版存檔在升級後被改過」，不合併。（這與先前「舊版把 v4 判為較新版而擋下」的設想不同。）
+- placements（家具擺放）欄位先預留，只做形狀驗證，第一階段沒有擺放畫面。
+- 語音：文字在 src/content/voice-lines.js；播放器先找音檔（目前沒有任何音檔），再用 speechSynthesis（zh-TW），再不行只顯示文字。
+
 現況 localStorage key: explorer-v3（V0.2 步驟 2-4 起；key 名稱就是版本）。explorer-v2 與 explorer-v1 只在升級時讀取並遷移，新版永遠不寫入、不刪除、不備份它們，作為升級前的完整副本。
 ```json
 {"schemaVersion":3,"coins":0,"stars":0,"records":[{"area":"math","taskId":"math.count.fruit","instanceId":"math.count.fruit@<time>-<seq>-<rand>","attempts":1,"date":"2026-12-17T00:00:00.000Z"}],"furniture":[],"firstRewards":["math.count.fruit"],"certificates":[{"taskId":"math.count.fruit","stars":3,"date":"2026-12-17T00:00:00.000Z"}],"migration":{"v1Fingerprint":"<hash>-<length>|null","v2Fingerprint":"<hash>-<length>|null","at":"<ISO time>"}}
