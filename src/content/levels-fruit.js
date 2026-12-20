@@ -1,0 +1,86 @@
+/* Level content: 兔子的水果商店 (math.count.fruit), levels 1 to 4, from LEVEL-SPEC-20.md section 2.1.
+   Counting levels: the child may press done with too few, wrong or too many things (only an empty table is
+   "not ready", `minPlaced`), and nothing on screen shows a running number: the goal is shown as pictures
+   (`goal`) and spoken. Content only; the rules live in src/game/round.js.
+   Classic script: window.LE.levelsFruit and require() in node. */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.LE = root.LE || {}; root.LE.levelsFruit = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var P = 'math.count.fruit.';
+  var KIND = {
+    apple: { glyph: '🍎', label: '蘋果', voice: 'item.fruit.apple' },
+    banana: { glyph: '🍌', label: '香蕉', voice: 'item.fruit.banana' },
+    leaf: { glyph: '🍃', label: '葉子', voice: 'item.fruit.leaf' }
+  };
+
+  // n pieces of a kind, ids like apple-1
+  function pieces(kind, n, extra) {
+    var out = [];
+    for (var i = 1; i <= n; i++) out.push(Object.assign({ id: kind + '-' + i, kind: kind, glyph: KIND[kind].glyph, label: KIND[kind].label, voice: KIND[kind].voice }, extra || {}));
+    return out;
+  }
+  function redApples(idPrefix, n, extra) {
+    var out = [];
+    for (var i = 1; i <= n; i++) out.push(Object.assign({ id: idPrefix + i, kind: 'apple', glyph: KIND.apple.glyph, label: '紅蘋果', voice: 'item.apple' }, extra || {}));
+    return out;
+  }
+  function voice(n) {
+    return { instruction: P + 'L' + n + '.instruction', complete: n === 1 ? P + 'L1.complete' : 'common.complete-choice', correct: P + 'L' + n + '.correct', hints: [P + 'L' + n + '.hint.1', P + 'L' + n + '.hint.2'] };
+  }
+
+  var LEVELS = [
+    {
+      levelId: P + 'L1',
+      title: '兔子的水果商店',
+      unit: '個',
+      prompt: '兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。',
+      goal: { glyphs: ['🍎', '🍎', '🍎'], label: '兔子要的蘋果' },
+      items: pieces('apple', 4).concat(pieces('banana', 2), pieces('leaf', 2)),
+      slots: [{ id: 'basket', capacity: 8, min: 0, glyph: '🧺', label: '籃子' }],
+      minPlaced: 1,
+      answer: [{ type: 'count', slot: 'basket', equals: 3, kind: 'apple' }],
+      voice: voice(1)
+    },
+    {
+      levelId: P + 'L2',
+      title: '兩種水果',
+      unit: '個',
+      prompt: '蘋果放蘋果籃，香蕉放香蕉籃。蘋果四顆，香蕉兩根，完成後按完成。',
+      items: pieces('apple', 4).concat(pieces('banana', 2)),
+      slots: [{ id: 'basket-apple', capacity: 4, min: 0, glyph: '🍎', label: '蘋果籃' }, { id: 'basket-banana', capacity: 2, min: 0, glyph: '🍌', label: '香蕉籃' }],
+      minPlaced: 1,
+      answer: [{ type: 'count', slot: 'basket-apple', equals: 4, kind: 'apple' }, { type: 'count', slot: 'basket-banana', equals: 2, kind: 'banana' }],
+      voice: voice(2)
+    },
+    {
+      levelId: P + 'L3',
+      title: '補貨',
+      unit: '個',
+      prompt: '架上已經有兩顆紅蘋果，請補到六顆。',
+      // two red apples are already on the shelf and cannot be taken out; five more apples and three bananas wait in the box
+      items: redApples('shelf-apple-', 2, { fixedIn: 'shelf' }).concat(redApples('apple-', 5), pieces('banana', 3)),
+      slots: [{ id: 'shelf', capacity: 10, min: 0, glyph: '🗄️', label: '架子' }],
+      minPlaced: 1,
+      answer: [{ type: 'count', slot: 'shelf', equals: 6, kind: 'apple' }],
+      voice: voice(3)
+    },
+    {
+      levelId: P + 'L4',
+      title: '剛剛好的一籃',
+      unit: '個',
+      prompt: '籃子要五個水果：三顆蘋果、兩根香蕉。',
+      goal: { glyphs: ['🍎', '🍎', '🍎', '🍌', '🍌'], label: '籃子要裝的水果' },
+      items: pieces('apple', 5).concat(pieces('banana', 2), pieces('leaf', 3)),
+      slots: [{ id: 'basket', capacity: 5, min: 0, glyph: '🧺', label: '籃子' }],
+      minPlaced: 1,
+      answer: [{ type: 'count', slot: 'basket', equals: 5 }, { type: 'kind-count', slot: 'basket', kind: 'apple', equals: 3 }, { type: 'kind-count', slot: 'basket', kind: 'banana', equals: 2 }],
+      voice: voice(4)
+    }
+  ];
+
+  return { LEVELS: LEVELS };
+});

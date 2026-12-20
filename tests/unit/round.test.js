@@ -19,7 +19,7 @@ const PICK = L.get('logic.pattern.abab.L1');
 const tapKinds = (r, ids) => ids.map((id) => r.tap(id));
 
 test('every level with content is a playable description and a known level id with known voice ids', () => {
-  assert.equal(L.ids().length, 8);
+  assert.equal(L.ids().length, 11);
   for (const id of L.ids()) {
     const lv = L.get(id);
     assert.equal(R.checkLevel(lv), true, id);
@@ -33,8 +33,8 @@ test('every level with content is a playable description and a known level id wi
   for (const id of ['common.full', 'common.fail']) assert.equal(VL.has(id), true);
   assert.equal(L.get('nope'), null);
   assert.equal(L.get('__proto__'), null);
-  assert.equal(L.get('math.count.fruit.L2'), null, 'levels without content yet are not invented');
-  assert.equal(L.has('math.count.fruit.L2'), false);
+  assert.equal(L.get('story.sequence.wash-hands.L2'), null, 'levels without content yet are not invented');
+  assert.equal(L.has('story.sequence.wash-hands.L2'), false);
 });
 
 test('story placeholders are marked provisional and their wrong options have kinds of their own', () => {
@@ -216,20 +216,6 @@ test('the exact answer rule: count equals, kind must match; one-of needs exactly
   assert.equal(R.judge(PICK, { gap: [{ kind: 'red' }, { kind: 'red' }] }), false);
 });
 
-test('the real fruit level: the basket holds three, "enough" at the fourth, done is blocked below three, and three is right', () => {
-  const r = R.createRound(L.get('math.count.fruit.L1'), { seed: 11 });
-  const ids = r.view().tray.map((i) => i.id);
-  assert.equal(ids.length, 6);
-  r.tap(ids[0]); r.tap(ids[1]);
-  assert.equal(r.view().canComplete, false);
-  assert.equal(r.complete().outcome, 'not-ready');
-  r.tap(ids[2]);
-  assert.equal(r.view().canComplete, true);
-  assert.equal(r.tap(ids[3]).action, 'full');
-  const c = r.complete();
-  assert.deepEqual([c.outcome, c.stars], ['correct', 3]);
-});
-
 test('the same seed gives the same tray order; retry with the seed is the same level; another seed may differ', () => {
   const lv = L.get('logic.pattern.abab.L1');
   const orders = new Set();
@@ -317,16 +303,6 @@ test('random tapping on a count level with spare room: 3 stars by luck is rare (
   }
   assert.equal(won3 / N < 0.25, true, 'three stars by luck: ' + won3 / N);
   assert.equal(failed > 0, true);
-});
-
-test('the real fruit level is easy by design (cap = target): complete is only possible with exactly three, so any complete is right', () => {
-  const lv = L.get('math.count.fruit.L1');
-  const rng = R.mulberry32(99);
-  for (let i = 0; i < 300; i++) {
-    const res = randomPlayer(lv, rng, 80);
-    assert.equal(res.status === 'failed', false);
-    assert.equal(res.wrong, 0);
-  }
 });
 
 test('stars used by the engine are the reward rule stars', () => {
