@@ -256,7 +256,7 @@ function endDrag(e) {
   const target = d.moved ? slotAt(e.clientX, e.clientY) : null;
   finishDrag();
   if (!d.moved) { drag = null; return; }
-  setTimeout(() => { drag = null; }, 0); // swallow the click that follows a drag
+  setTimeout(() => { if (drag === d) drag = null; }, 0); // swallow the click that follows a drag
   if (!round) return;
   const inSlot = round.view().slots.some(s => s.items.some(i => i.id === d.id));
   if (target) afterMove(round.place(d.id, target.dataset.slot));
