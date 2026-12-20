@@ -76,6 +76,14 @@ test('a slot with room stops at its capacity: "full", the item stays on the tray
   assert.equal(r.tap('a6').action, 'placed', 'after taking one out there is room again');
 });
 
+test('a full big slot says "enough" also when the slot is named, and never swaps', () => {
+  const r = R.createRound(COUNT, { seed: 3 });
+  ['a1', 'a2', 'a3', 'a4', 'a5'].forEach((id) => r.tap(id, 'basket'));
+  const f = r.tap('a6', 'basket');
+  assert.deepEqual([f.action, f.slotId], ['full', 'basket']);
+  assert.deepEqual(r.view().slots[0].items.map((i) => i.id), ['a1', 'a2', 'a3', 'a4', 'a5']);
+});
+
 test('a one-place slot swaps: tapping another candidate changes the choice, the first goes back to the tray, no cost', () => {
   const r = R.createRound(PICK, { seed: 4 });
   assert.equal(r.tap('gem-blue').action, 'placed');
