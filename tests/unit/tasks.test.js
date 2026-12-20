@@ -108,3 +108,59 @@ test('isInstanceIdOf: id task part must equal the taskId', () => {
   assert.equal(T.isInstanceIdOf(id, 'math.count'), false);
   assert.equal(T.isInstanceIdOf(5, 'math.count.fruit'), false);
 });
+
+// ---- levels (V0.2 phase 1) ----
+test('every task has exactly four levels with fixed ids <taskId>.L1..L4', () => {
+  assert.equal(T.LEVELS_PER_TASK, 4);
+  for (const d of T.DEFINITIONS) {
+    assert.deepEqual(T.levelIdsOf(d.id), [1, 2, 3, 4].map((n) => d.id + '.L' + n));
+  }
+  assert.equal(T.DEFINITIONS.flatMap((d) => T.levelIdsOf(d.id)).length, 20);
+});
+
+test('getLevel: known ids give taskId, area, order; everything else is null', () => {
+  assert.deepEqual({ ...T.getLevel('story.social.help-friend.L3') }, {
+    id: 'story.social.help-friend.L3', taskId: 'story.social.help-friend', area: 'story', order: 3
+  });
+  for (const bad of ['math.count.fruit', 'math.count.fruit.L0', 'math.count.fruit.L5', 'math.count.fruit.L10',
+    'nope.L1', '.L1', 'L1', '', null, undefined, 3, 'math.count.fruit.L1x', 'math.count.fruit.l1', '__proto__', 'constructor']) {
+    assert.equal(T.getLevel(bad), null, String(bad));
+    assert.equal(T.isKnownLevelId(bad), false, String(bad));
+  }
+});
+
+test('levelIdOf and levelIdsOf reject unknown tasks and bad orders', () => {
+  assert.equal(T.levelIdOf('logic.pattern.abab', 2), 'logic.pattern.abab.L2');
+  assert.equal(T.levelIdOf('logic.pattern.abab', 0), null);
+  assert.equal(T.levelIdOf('logic.pattern.abab', 5), null);
+  assert.equal(T.levelIdOf('logic.pattern.abab', 1.5), null);
+  assert.equal(T.levelIdOf('nope', 1), null);
+  assert.deepEqual(T.levelIdsOf('nope'), []);
+});
+
+test('a level is frozen and cannot be changed by callers', () => {
+  const l = T.getLevel('math.count.fruit.L2');
+  assert.throws(() => { 'use strict'; l.order = 9; });
+  assert.equal(T.getLevel('math.count.fruit.L2'), l);
+});
+
+test('a level instance carries levelId and taskId; its instanceId starts with the level id', () => {
+  const f = T.createInstanceFactory({ rng: () => 0.5, now: () => 1000 });
+  const i = f.make(T.getLevel('math.count.fruit.L1'), { seed: 7 });
+  assert.equal(i.levelId, 'math.count.fruit.L1');
+  assert.equal(i.taskId, 'math.count.fruit');
+  assert.equal(i.area, 'math');
+  assert.deepEqual(i.params, { seed: 7 });
+  assert.equal(T.isInstanceIdOf(i.instanceId, 'math.count.fruit.L1'), true);
+  assert.equal(T.isInstanceIdOf(i.instanceId, 'math.count.fruit'), false);
+  // a task instance still works and has no levelId
+  const t = f.make(T.getDefinition('math.count.fruit'));
+  assert.equal(t.levelId, undefined);
+  assert.equal(t.taskId, 'math.count.fruit');
+});
+
+test('a level definition with a wrong area or an unknown id is refused', () => {
+  const f = T.createInstanceFactory();
+  assert.throws(() => f.make({ id: 'math.count.fruit.L1', taskId: 'math.count.fruit', area: 'logic', order: 1 }));
+  assert.throws(() => f.make({ id: 'math.count.fruit.L9', area: 'math' }));
+});

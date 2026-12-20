@@ -35,6 +35,38 @@
     return DEFINITIONS.filter(function (d) { return d.area === area; });
   }
 
+  // ---- levels (V0.2 phase 1) ----
+  // Every task has four levels. A level id is fixed forever: `<taskId>.L1` .. `<taskId>.L4`.
+  // Which level ids exist follows from the task table alone; what a level contains (questions,
+  // pictures, rules) lives in src/content and may change without touching ids or the save.
+  var LEVELS_PER_TASK = 4;
+  var LEVEL_RE = /^(.+)\.L([1-4])$/;
+
+  function levelIdOf(taskId, order) {
+    return isKnownTaskId(taskId) && Number.isInteger(order) && order >= 1 && order <= LEVELS_PER_TASK
+      ? taskId + '.L' + order : null;
+  }
+
+  var levelCache = Object.create(null);
+  function getLevel(levelId) {
+    if (typeof levelId !== 'string') return null;
+    if (levelCache[levelId]) return levelCache[levelId];
+    var m = LEVEL_RE.exec(levelId);
+    var d = m ? getDefinition(m[1]) : null;
+    if (!d) return null;
+    levelCache[levelId] = Object.freeze({ id: levelId, taskId: d.id, area: d.area, order: Number(m[2]) });
+    return levelCache[levelId];
+  }
+
+  function isKnownLevelId(id) { return getLevel(id) !== null; }
+
+  function levelIdsOf(taskId) {
+    if (!isKnownTaskId(taskId)) return [];
+    var out = [];
+    for (var i = 1; i <= LEVELS_PER_TASK; i++) out.push(taskId + '.L' + i);
+    return out;
+  }
+
   // ---- instances (step 2-2) ----
   // instanceId = taskId@<time36>-<seq36>-<rand6>. Uniqueness is not left to chance:
   // the per-factory sequence separates ids made in the same millisecond, and the
@@ -51,18 +83,23 @@
     var rng = opts.rng || Math.random;
     var now = opts.now || Date.now;
     var seq = 0;
+    // `definition` is a task definition or a level ({id, taskId, area, order}); the instance id
+    // starts with that id. A level instance also carries its levelId.
     function make(definition, params) {
-      var d = definition && getDefinition(definition.id);
+      var d = definition && (getLevel(definition.id) || getDefinition(definition.id));
       if (!d || d.area !== definition.area) throw new Error('unknown task definition');
+      var isLevel = d.taskId !== undefined;
       var t = Number(now());
       if (!(t >= 0)) t = 0;
       seq += 1;
-      return {
+      var inst = {
         instanceId: d.id + '@' + Math.floor(t).toString(36) + '-' + seq.toString(36) + '-' + rand6(rng),
-        taskId: d.id,
+        taskId: isLevel ? d.taskId : d.id,
         area: d.area,
         params: Object.assign({}, params || {})
       };
+      if (isLevel) inst.levelId = d.id;
+      return inst;
     }
     return { make: make };
   }
@@ -83,6 +120,11 @@
     getDefinition: getDefinition,
     isKnownTaskId: isKnownTaskId,
     byArea: byArea,
+    LEVELS_PER_TASK: LEVELS_PER_TASK,
+    levelIdOf: levelIdOf,
+    getLevel: getLevel,
+    isKnownLevelId: isKnownLevelId,
+    levelIdsOf: levelIdsOf,
     createInstanceFactory: createInstanceFactory,
     instanceTaskId: instanceTaskId,
     isInstanceIdOf: isInstanceIdOf
