@@ -1,0 +1,21 @@
+/* UI shell: storage, save state, notices, voice helper, the welcome screen. Classic script: the top-level
+   const/let/function names are shared with the other src/ui files (load order: app, round-ui, parent). */
+const $=id=>document.getElementById(id);function warnSave(){if($('savewarn'))return;const w=document.createElement('div');w.id='savewarn';w.setAttribute('role','status');w.style.cssText='background:#fff3c4;padding:8px 16px;text-align:center;font-size:16px';w.textContent='家長請留意：進度可能無法保存。';document.body.prepend(w)}const store=LE.saveStore.createSaveStore(LE.saveStore.createLocalStorageAdapter(window)),instances=LE.tasks.createInstanceFactory();let info=store.load(),state=info.state,current=null;
+function notice(id,text){let n=$(id);if(!n){n=document.createElement('div');n.id=id;n.setAttribute('role','status');n.style.cssText='background:#fff3c4;padding:8px 16px;text-align:center;font-size:16px';document.body.prepend(n)}n.textContent=text}
+function showModeNotice(){const m=store.mode();if(m==='readonly')notice('modenote','家長請看：存檔暫時無法使用，現在玩的不會計分，也不會保存。詳情在「家長紀錄」。');else if(m==='blocked')notice('modenote','家長請看：這份存檔來自較新版本，請先更新遊戲。目前無法開始任務。');else if(m==='ephemeral'&&info.status!=='unavailable')notice('modenote','家長已選擇不保存繼續：這次的進度關掉就會消失。');else if($('modenote'))$('modenote').remove()}
+if(info.status==='unavailable')warnSave();showModeNotice();
+let active='';function balance(){$('balance').textContent='⭐ 累計星數 '+state.stars+'（歷程，非貨幣）　🪙 金幣 '+state.coins}function save(){if(store.save(state)==='failed')warnSave();balance()}if(info.status==='new')save();else balance();
+const voice=LE.voice.createVoicePlayer({speech:window.speechSynthesis,Utterance:window.SpeechSynthesisUtterance,createAudio:()=>new Audio(),setTimeout:window.setTimeout.bind(window),clearTimeout:window.clearTimeout.bind(window)});
+let spoken=['common.welcome'],roundView=null;
+function say(ids,showMissing){const r=ids&&ids.length?voice.play(ids,{onUnavailable:()=>{if(showMissing)$('feedback').textContent='此瀏覽器不支援語音朗讀。'}}):voice.speakText($('prompt').textContent,{onUnavailable:()=>{if(showMissing)$('feedback').textContent='此瀏覽器不支援語音朗讀。'}});return r}
+function speak(){say(spoken,true)}$('speak').onclick=speak;
+function clear(title,prompt,ids){voice.stop();spoken=ids||[];round=null;$('title').textContent=title;$('prompt').textContent=prompt;$('visual').replaceChildren();$('visual').className='';$('choices').replaceChildren();$('feedback').textContent=''}
+function button(label,fn,where='choices'){const b=document.createElement('button');b.textContent=label;b.onclick=fn;$(where).append(b);return b}
+const starsText=n=>'★'.repeat(n)+'☆'.repeat(3-n)+'（'+n+' 顆星）';
+const taskTitle=id=>LE.tasks.getDefinition(id).title;
+function winText(r){const t=['任務完成！本輪 '+starsText(r.starsGained)];
+ if(r.coinsGiven>0)t.push('獲得 '+r.coinsGiven+' 枚金幣（這一關累計 '+r.level.coinsEarned+' / 5）');else t.push('這一關的金幣沒有增加（要拿到更多星星才會補，最多 5 枚）');
+ t.push('這一關最佳 '+starsText(r.level.bestStars));
+ if(r.certificate)t.push('四關全部三顆星！得到「'+taskTitle(r.certificate.taskId)+'」獎狀');
+ return t.join('。')+'。'}
+function welcome(){active='';clear('歡迎來到奇幻島','點選地圖上的居民，開始探險！',['common.welcome'])}
