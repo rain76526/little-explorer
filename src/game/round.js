@@ -102,9 +102,12 @@
       level.slots.forEach(function (s) { p[s.id] = slotItems[s.id].map(function (id) { return byId[id]; }); });
       return p;
     }
+    // What makes two wrong answers "the same". Counting levels: only what kind of thing is in the slot
+    // (which apple does not matter). Choice levels: the item itself, because several wrong options may share a
+    // kind (e.g. every wrong story option is kind 'other') yet are different mistakes.
     function signature() {
-      var p = placement();
-      return level.slots.map(function (s) { return s.id + ':' + p[s.id].map(function (it) { return it.kind; }).sort().join(','); }).join(';');
+      var p = placement(), byItem = level.answer.type === 'one-of';
+      return level.slots.map(function (s) { return s.id + ':' + p[s.id].map(function (it) { return byItem ? it.id : it.kind; }).sort().join(','); }).join(';');
     }
     function missing() {
       var need = 0;

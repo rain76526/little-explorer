@@ -156,6 +156,41 @@ test('the same wrong arrangement counts once: pressing done again without changi
   assert.equal(r.complete().wrongCount, 2, 'blue was already counted, yellow is the second');
 });
 
+test('choice level whose wrong options share one kind (story): three different wrong options fail the round', () => {
+  const lv = L.get('story.sequence.wash-hands.L1');
+  const wrongIds = lv.items.filter((i) => i.kind !== 'right').map((i) => i.id);
+  assert.equal(wrongIds.length, 2, 'the placeholder has two wrong options; a third wrong arrangement needs a 4th option');
+  const four = Object.assign({}, lv, { items: lv.items.concat([{ id: 'o3', kind: 'other', glyph: '', label: '另一個', voice: lv.items[0].voice }]) });
+  const r = R.createRound(four, { seed: 21 });
+  const out = ['o0', 'o2', 'o3'].filter((id) => four.items.find((i) => i.id === id).kind !== 'right').map((id) => { r.tap(id); return r.complete(); });
+  assert.deepEqual(out.map((c) => c.outcome), ['wrong', 'wrong', 'failed']);
+  assert.deepEqual(out.map((c) => c.wrongCount), [1, 2, 3]);
+});
+
+test('choice level: the same wrong option again and again counts once; another wrong option counts separately', () => {
+  const lv = L.get('story.sequence.wash-hands.L1');
+  const wrongIds = lv.items.filter((i) => i.kind !== 'right').map((i) => i.id);
+  const r = R.createRound(lv, { seed: 22 });
+  r.tap(wrongIds[0]);
+  assert.equal(r.complete().wrongCount, 1);
+  assert.equal(r.complete().wrongCount, 1);
+  r.tap(wrongIds[1]);
+  assert.equal(r.complete().wrongCount, 2, 'a different wrong option is a new mistake');
+  r.tap(wrongIds[0]);
+  const back = r.complete();
+  assert.deepEqual([back.wrongCount, back.repeated], [2, true], 'going back to the first wrong option is not a new mistake');
+  assert.equal(r.view().status, 'playing');
+});
+
+test('choice level with three or more wrong options: picking o0, o1, o0, o2 in turn reaches the failure', () => {
+  const four = { levelId: 'story.sequence.wash-hands.L1', items: ['o0', 'o1', 'o2', 'o3'].map((id, i) => ({ id, kind: i === 3 ? 'right' : 'other', voice: 'item.apple' })),
+    slots: [{ id: 'answer', capacity: 1, min: 1 }], answer: { type: 'one-of', slot: 'answer', kinds: ['right'] }, voice: { hints: [] } };
+  const r = R.createRound(four, { seed: 23 });
+  const seq = ['o0', 'o1', 'o0', 'o2'].map((id) => { r.tap(id); return r.complete().outcome; });
+  assert.deepEqual(seq, ['wrong', 'wrong', 'wrong', 'failed']);
+  assert.equal(r.view().wrongCount, 3);
+});
+
 test('for counts, wrong arrangements are told apart by what is in the slot, not by which apple', () => {
   const r = R.createRound(COUNT, { seed: 10 });
   r.tap('a1'); r.tap('a2');
