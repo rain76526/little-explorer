@@ -6,8 +6,16 @@
 const motion = (function () {
   let pendingCerts = [];   // taskIds earned this visit, waiting for the next time the home is drawn (memory only, never saved)
 
+  // A weak device (two cores or fewer, or 2 GB of memory or less, as the browser reports them) gets no decoration
+  // either. The reported numbers are rounded and may be missing; missing means "not weak".
+  function lowPower() {
+    try {
+      const n = navigator;
+      return (typeof n.hardwareConcurrency === 'number' && n.hardwareConcurrency <= 2) || (typeof n.deviceMemory === 'number' && n.deviceMemory <= 2);
+    } catch (e) { return false; }
+  }
   function motionOn() {
-    try { return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+    try { return !lowPower() && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
   }
   function safe(fn) { try { fn(); } catch (e) { /* decoration only */ } }
   function addFor(el, cls, ms) {
@@ -60,5 +68,5 @@ const motion = (function () {
   }
   function pending() { return pendingCerts.slice(); }
 
-  return { motionOn, arrived, queueCert, hangPending, pending };
+  return { motionOn, lowPower, arrived, queueCert, hangPending, pending };
 })();

@@ -231,7 +231,7 @@ function moveDrag(e) {
     drag.ghost = src.cloneNode(true);
     drag.ghost.className = 'item ghost';
     drag.ghost.removeAttribute('data-item');
-    drag.ghost.style.cssText = 'position:fixed;pointer-events:none;z-index:9;transform:translate(-50%,-50%) scale(1.1)';
+    drag.ghost.style.cssText = 'position:fixed;pointer-events:none;z-index:9;transform:translate(-50%,-50%)' + (motion.motionOn() ? ' scale(1.1)' : '');
     document.body.append(drag.ghost);
   }
   drag.ghost.style.left = e.clientX + 'px';
