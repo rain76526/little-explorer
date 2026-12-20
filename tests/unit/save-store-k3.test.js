@@ -5,27 +5,28 @@ const assert = require('node:assert/strict');
 const { createSaveStore, peek } = require('../../src/storage/save-store.js');
 const { createMemoryAdapter } = require('../helpers/memory-adapter.js');
 const S = require('../../src/domain/save.js');
+const T = require('../../src/domain/tasks.js');
 
-const K1 = 'explorer-v1', K2 = 'explorer-v2', K3 = 'explorer-v3';
+const K1 = 'explorer-v1', K2 = 'explorer-v2', K4 = 'explorer-v4', K3 = 'explorer-v3';
 const D = '2026-12-19T00:00:00.000Z';
 const FRUIT = 'math.count.fruit';
 const v1raw = (o) => JSON.stringify(Object.assign({ coins: 0, stars: 0, records: [], furniture: [] }, o));
 const v2obj = (o) => Object.assign({ schemaVersion: 2, coins: 0, stars: 0, records: [], furniture: [], firstRewards: [], migration: null }, o);
 const v2raw = (o) => JSON.stringify(v2obj(o));
-const v3obj = (o) => Object.assign(S.freshSaveV3(), o);
-const v3raw = (o) => JSON.stringify(v3obj(o));
+const v4obj = (o) => Object.assign(S.freshSaveV4(), o);
+const v4raw = (o) => JSON.stringify(v4obj(o));
 const rec = (n, attempts) => ({ area: 'math', taskId: FRUIT, instanceId: FRUIT + '@t-' + n + '-aaaaaa', attempts: attempts || 1, date: D });
 const writesTo = (a, key) => a.log.filter((e) => (e[0] === 'set' || e[0] === 'remove') && e[1] === key).length;
 const anyWrites = (a) => a.log.filter((e) => e[0] === 'set' || e[0] === 'remove').length;
-const damagedKeys = (a) => Object.keys(a.data).filter((k) => k.startsWith(K3 + '-damaged-'));
+const damagedKeys = (a) => Object.keys(a.data).filter((k) => k.startsWith(K4 + '-damaged-'));
 let clock = 5000000;
 const mk = (a, extra) => createSaveStore(a, Object.assign({ now: () => clock++ }, extra));
-const inst = (taskId, n) => ({ instanceId: taskId + '@t-' + (n || 1) + '-bbbbbb', taskId, area: S && require('../../src/domain/tasks.js').getDefinition(taskId).area, params: {} });
+const inst = (taskId, n) => { const levelId = taskId + '.L1', l = T.getLevel(levelId); return { instanceId: levelId + '@t-' + (n || 1) + '-bbbbbb', levelId, taskId, area: l.area, params: {} }; };
 
 // ---------- load order ----------
 test('v3 present: it wins, v2 and v1 are only read; an older key changed later is only a note', () => {
-  const raw3 = v3raw({ coins: 20, stars: 3 });
-  const a = createMemoryAdapter({ [K3]: raw3, [K2]: v2raw({ coins: 99 }), [K1]: v1raw({ coins: 98 }) });
+  const raw3 = v4raw({ coins: 20, stars: 3 });
+  const a = createMemoryAdapter({ [K4]: raw3, [K2]: v2raw({ coins: 99 }), [K1]: v1raw({ coins: 98 }) });
   const r = mk(a).load();
   assert.equal(r.status, 'ok');
   assert.equal(r.state.coins, 20);
@@ -70,12 +71,13 @@ test('v2 only: migrated in memory, NOTHING is written until a real save; reading
   const r = mk(a).load();
   assert.equal(r.status, 'migrated-pending');
   assert.equal(r.mode, 'rw');
-  assert.equal(r.state.schemaVersion, 3);
+  assert.equal(r.state.schemaVersion, 4);
   assert.deepEqual(r.state.certificates, []);
+  assert.deepEqual(r.state.levels, {});
   assert.equal(r.state.coins, 5);
   assert.equal(anyWrites(a), 0);
   assert.equal(a.data[K2], raw2);
-  assert.equal(K3 in a.data, false);
+  assert.equal(K4 in a.data, false);
 });
 
 test('v2 only: browsing twice, then the first real save writes v3 only (v2 set/remove = 0, bytes equal)', () => {
@@ -90,7 +92,7 @@ test('v2 only: browsing twice, then the first real save writes v3 only (v2 set/r
   assert.equal(writesTo(a, K2), 0);
   assert.equal(writesTo(a, K1), 0);
   assert.equal(a.data[K2], raw2);
-  assert.equal(S.classify(JSON.parse(a.data[K3])), 'v3');
+  assert.equal(S.classify(JSON.parse(a.data[K4])), 'v4');
   assert.equal(mk(a).load().status, 'ok');
 });
 
@@ -99,14 +101,14 @@ test('v2 only: failed first write leaves v2 intact and the state pending, a retr
   const a = createMemoryAdapter({ [K2]: raw2 });
   const s = mk(a);
   const st = s.load().state;
-  a.fail.setKeys = [K3];
+  a.fail.setKeys = [K4];
   assert.equal(s.save(st), 'failed');
   assert.equal(s.lastFailure(), 'write-failed');
   assert.equal(a.data[K2], raw2);
-  assert.equal(K3 in a.data, false);
+  assert.equal(K4 in a.data, false);
   a.fail.setKeys = null;
   assert.equal(s.save(st), 'saved');
-  assert.equal(S.classify(JSON.parse(a.data[K3])), 'v3');
+  assert.equal(S.classify(JSON.parse(a.data[K4])), 'v4');
 });
 
 test('v2 only: read-back mismatch on the first write removes the bad v3, v2 intact', () => {
@@ -114,10 +116,10 @@ test('v2 only: read-back mismatch on the first write removes the bad v3, v2 inta
   const a = createMemoryAdapter({ [K2]: raw2 });
   const s = mk(a);
   const st = s.load().state;
-  a.fail.corruptAfterSet = [K3];
+  a.fail.corruptAfterSet = [K4];
   assert.equal(s.save(st), 'failed');
   assert.equal(s.lastFailure(), 'verify-failed');
-  assert.equal(K3 in a.data, false);
+  assert.equal(K4 in a.data, false);
   assert.equal(a.data[K2], raw2);
 });
 
@@ -125,11 +127,11 @@ test('v2 only: another tab creates v3 before our first save -> failed conflict, 
   const a = createMemoryAdapter({ [K2]: v2raw({ coins: 5 }) });
   const s = mk(a);
   const st = s.load().state;
-  const theirs = v3raw({ coins: 77 });
-  a.data[K3] = theirs;
+  const theirs = v4raw({ coins: 77 });
+  a.data[K4] = theirs;
   assert.equal(s.save(st), 'failed');
   assert.equal(s.lastFailure(), 'conflict');
-  assert.equal(a.data[K3], theirs);
+  assert.equal(a.data[K4], theirs);
 });
 
 test('v2 migration keeps the v1 fingerprint of the v2 note, so v1Changed still works', () => {
@@ -153,8 +155,8 @@ test('v1 only: migrates straight to v3 (v1 and v2 never written), note has the v
   const a = createMemoryAdapter({ [K1]: raw1 });
   const r = mk(a).load();
   assert.equal(r.status, 'migrated');
-  assert.equal(r.state.schemaVersion, 3);
-  assert.deepEqual(r.state.firstRewards, [FRUIT]);
+  assert.equal(r.state.schemaVersion, 4);
+  assert.deepEqual(r.state.levels, {});
   assert.equal(r.state.migration.v1Fingerprint, S.fingerprint(raw1));
   assert.equal(r.state.migration.v2Fingerprint, null);
   assert.equal(writesTo(a, K1), 0);
@@ -172,37 +174,37 @@ test('v1 migrated, later an older build creates v2 -> v2Changed note, v3 stays',
 });
 
 // ---------- unusable states ----------
-test('v3 damaged: readonly v3-damaged, original untouched, rebuild offered only if v2 or v1 is complete', () => {
+test('v3 damaged: readonly v4-damaged, original untouched, rebuild offered only if v2 or v1 is complete', () => {
   for (const [extra, want] of [[{}, false], [{ [K1]: '{bad' }, false], [{ [K1]: v1raw() }, true], [{ [K2]: v2raw() }, true], [{ [K2]: '{bad' }, false]]) {
-    const a = createMemoryAdapter(Object.assign({ [K3]: '{bad' }, extra));
+    const a = createMemoryAdapter(Object.assign({ [K4]: '{bad' }, extra));
     const s = mk(a);
     const r = s.load();
-    assert.equal(r.reason, 'v3-damaged');
+    assert.equal(r.reason, 'v4-damaged');
     assert.equal(r.mode, 'readonly');
     assert.equal(r.actions.rebuild, want, JSON.stringify(Object.keys(extra)));
-    assert.equal(a.data[K3], '{bad');
-    assert.equal(s.save(S.freshSaveV3()), 'blocked');
+    assert.equal(a.data[K4], '{bad');
+    assert.equal(s.save(S.freshSaveV4()), 'blocked');
     assert.equal(anyWrites(a), 0);
   }
 });
 
 test('v3 key holding another shape (v2 text, v1 text, broken certificates) is damaged, never accepted or overwritten', () => {
-  for (const raw of [v2raw(), v1raw(), v3raw({ certificates: [{ taskId: FRUIT, stars: 3, date: D }] })]) {
-    const a = createMemoryAdapter({ [K3]: raw });
+  for (const raw of [v2raw(), v1raw(), v4raw({ certificates: [{ taskId: FRUIT, date: D }] })]) {
+    const a = createMemoryAdapter({ [K4]: raw });
     const r = mk(a).load();
-    assert.equal(r.reason, 'v3-damaged');
-    assert.equal(a.data[K3], raw);
+    assert.equal(r.reason, 'v4-damaged');
+    assert.equal(a.data[K4], raw);
   }
 });
 
 test('v3 future / unsupported: blocked or readonly, kept, zero writes', () => {
   const fut = JSON.stringify({ schemaVersion: 5, coins: 1 });
-  const a = createMemoryAdapter({ [K3]: fut, [K2]: v2raw() });
+  const a = createMemoryAdapter({ [K4]: fut, [K2]: v2raw() });
   const s = mk(a);
   assert.equal(s.load().status, 'blocked');
   assert.equal(anyWrites(a), 0);
-  const uns = v3raw({ avatar: 'x' });
-  const b = createMemoryAdapter({ [K3]: uns });
+  const uns = v4raw({ avatar: 'x' });
+  const b = createMemoryAdapter({ [K4]: uns });
   assert.equal(mk(b).load().reason, 'unsupported');
   assert.equal(anyWrites(b), 0);
 });
@@ -234,7 +236,7 @@ test('v3 absent, v2 unreadable (storage error on that key) -> read-failed, not "
 });
 
 test('v3 valid but v2 unreadable -> loads normally (no changed note)', () => {
-  const a = createMemoryAdapter({ [K3]: v3raw({ coins: 4 }) });
+  const a = createMemoryAdapter({ [K4]: v4raw({ coins: 4 }) });
   a.fail.getKeys = [K2];
   const r = mk(a).load();
   assert.equal(r.status, 'ok');
@@ -245,11 +247,11 @@ test('startFresh (v1 damaged, no v2, no v3): writes v3 only; refuses if v3 appea
   const a = createMemoryAdapter({ [K1]: '{bad' });
   const s = mk(a);
   s.load();
-  const theirs = v3raw({ coins: 3 });
-  a.data[K3] = theirs;
+  const theirs = v4raw({ coins: 3 });
+  a.data[K4] = theirs;
   assert.deepEqual(s.startFresh(), { ok: false, reason: 'changed' });
-  assert.equal(a.data[K3], theirs);
-  delete a.data[K3];
+  assert.equal(a.data[K4], theirs);
+  delete a.data[K4];
   assert.equal(s.startFresh().ok, true);
   assert.equal(writesTo(a, K1), 0);
   assert.equal(writesTo(a, K2), 0);
@@ -260,7 +262,7 @@ test('save: a state that breaks the v3 rules is never written (certificate witho
   const a = createMemoryAdapter();
   const s = mk(a);
   s.load();
-  const bad = v3obj({ certificates: [{ taskId: FRUIT, stars: 3, date: D }] });
+  const bad = v4obj({ certificates: [{ taskId: FRUIT, stars: 3, date: D }] });
   assert.equal(s.save(bad), 'failed');
   assert.equal(s.lastFailure(), 'invalid-state');
   assert.equal(anyWrites(a), 0);
@@ -283,21 +285,21 @@ test('peek: reads what it can, marks the rest unreadable, never throws', () => {
 });
 
 // ---------- rebuild plan and rebuild ----------
-const damaged3 = (o) => JSON.stringify(Object.assign({ schemaVersion: 3, coins: 0, stars: 0, records: [], furniture: [], firstRewards: [], certificates: [], migration: null, extraBreak: 'x', certificates2: 1 }, o, { schemaVersion: 3, migration: 'broken' }));
+const damaged3 = (o) => JSON.stringify(Object.assign({ schemaVersion: 4, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {}, migration: null, extraBreak: 'x', certificates2: 1 }, o, { schemaVersion: 4, migration: 'broken' }));
 const planOf = (a) => { const s = mk(a); s.load(); return { s, p: s.rebuildPlan() }; };
 
-test('rebuildPlan: nothing is written; rows cover coins, stars, furniture, records, firstRewards, certificates', () => {
-  const a = createMemoryAdapter({ [K3]: damaged3({ coins: 5 }), [K1]: v1raw({ coins: 5 }) });
+test('rebuildPlan: nothing is written; rows cover coins, stars, furniture, records, levels, certificates, placements', () => {
+  const a = createMemoryAdapter({ [K4]: damaged3({ coins: 5 }), [K1]: v1raw({ coins: 5 }) });
   const { p } = planOf(a);
   assert.equal(p.ok, true);
-  assert.deepEqual(p.rows.map((r) => r.field), ['coins', 'stars', 'furniture', 'records', 'firstRewards', 'certificates']);
+  assert.deepEqual(p.rows.map((r) => r.field), ['coins', 'stars', 'furniture', 'records', 'levels', 'certificates', 'placements']);
   assert.equal(anyWrites(a), 0);
   assert.equal(p.overwrites, true);
   assert.equal(p.source, 'v1');
 });
 
 test('rebuildPlan: damaged copy has nothing more than the rebuilt one -> risk none, default rebuild allowed', () => {
-  const a = createMemoryAdapter({ [K3]: damaged3({ coins: 5, stars: 1, furniture: ['a'] }), [K2]: v2raw({ coins: 9, stars: 3, furniture: ['a', 'b'] }) });
+  const a = createMemoryAdapter({ [K4]: damaged3({ coins: 5, stars: 1, furniture: ['a'] }), [K2]: v2raw({ coins: 9, stars: 3, furniture: ['a', 'b'] }) });
   const { p } = planOf(a);
   assert.equal(p.source, 'v2', 'a valid v2 is preferred over v1');
   assert.equal(p.risk, 'none');
@@ -306,24 +308,25 @@ test('rebuildPlan: damaged copy has nothing more than the rebuilt one -> risk no
 });
 
 test('rebuildPlan: damaged copy has more coins than the rebuilt one -> risk loss, no default', () => {
-  const a = createMemoryAdapter({ [K3]: damaged3({ coins: 50 }), [K1]: v1raw({ coins: 5 }) });
+  const a = createMemoryAdapter({ [K4]: damaged3({ coins: 50 }), [K1]: v1raw({ coins: 5 }) });
   const { p } = planOf(a);
   assert.equal(p.risk, 'loss');
   assert.equal(p.defaultRebuild, false);
   assert.equal(p.rows.find((r) => r.field === 'coins').status, 'loss');
 });
 
-test('rebuildPlan: each field can be the one that loses (stars, furniture, records, firstRewards, certificates)', () => {
+test('rebuildPlan: each field can be the one that loses (stars, furniture, records, levels, certificates, placements)', () => {
   const base = { [K1]: v1raw() };
   const cases = {
     stars: { stars: 4 },
     furniture: { furniture: ['z'] },
     records: { records: [rec(1)] },
-    firstRewards: { firstRewards: [FRUIT] },
-    certificates: { certificates: [{ taskId: FRUIT, stars: 2, date: D }] }
+    levels: { levels: { [FRUIT + '.L1']: { bestStars: 2, coinsEarned: 3 } } },
+    certificates: { certificates: [{ taskId: FRUIT, date: D }] },
+    placements: { placements: { bed: 'bed-blue' } }
   };
   for (const [field, o] of Object.entries(cases)) {
-    const a = createMemoryAdapter(Object.assign({ [K3]: damaged3(o) }, base));
+    const a = createMemoryAdapter(Object.assign({ [K4]: damaged3(o) }, base));
     const { p } = planOf(a);
     assert.equal(p.rows.find((r) => r.field === field).status, 'loss', field);
     assert.equal(p.risk, 'loss', field);
@@ -333,35 +336,35 @@ test('rebuildPlan: each field can be the one that loses (stars, furniture, recor
 test('rebuildPlan: same counts but different records (instanceId / attempts / date) are still a loss', () => {
   const v1 = v1raw({ records: [{ area: 'math', attempts: 1, date: D }] });
   const raw3 = damaged3({ records: [{ area: 'math', taskId: FRUIT, instanceId: FRUIT + '@t-1-aaaaaa', attempts: 1, date: D }] });
-  const { p } = planOf(createMemoryAdapter({ [K3]: raw3, [K1]: v1 }));
+  const { p } = planOf(createMemoryAdapter({ [K4]: raw3, [K1]: v1 }));
   assert.equal(p.rows.find((r) => r.field === 'records').status, 'loss', 'counts equal (1 vs 1) but the records differ');
   const v2 = v2raw({ records: [rec(1, 1)], firstRewards: [FRUIT] });
   for (const other of [{ ...rec(1, 1), attempts: 2 }, { ...rec(1, 1), date: 'x' }, rec(2, 1)]) {
-    const { p: q } = planOf(createMemoryAdapter({ [K3]: damaged3({ records: [other] }), [K2]: v2 }));
+    const { p: q } = planOf(createMemoryAdapter({ [K4]: damaged3({ records: [other] }), [K2]: v2 }));
     assert.equal(q.rows.find((r) => r.field === 'records').status, 'loss', JSON.stringify(other));
   }
-  const { p: same } = planOf(createMemoryAdapter({ [K3]: damaged3({ records: [rec(1, 1)] }), [K2]: v2 }));
+  const { p: same } = planOf(createMemoryAdapter({ [K4]: damaged3({ records: [rec(1, 1)] }), [K2]: v2 }));
   assert.equal(same.rows.find((r) => r.field === 'records').status, 'same');
 });
 
 test('rebuildPlan: a field that cannot be read, or an unreadable file, is risk unknown, no default', () => {
-  const a = createMemoryAdapter({ [K3]: JSON.stringify({ coins: 5, stars: 'x' }), [K1]: v1raw({ coins: 5 }) });
+  const a = createMemoryAdapter({ [K4]: JSON.stringify({ coins: 5, stars: 'x' }), [K1]: v1raw({ coins: 5 }) });
   const { p } = planOf(a);
   assert.equal(p.risk, 'unknown');
   assert.equal(p.defaultRebuild, false);
   assert.equal(p.rows.find((r) => r.field === 'stars').status, 'unreadable');
-  const b = createMemoryAdapter({ [K3]: '{bad', [K1]: v1raw() });
+  const b = createMemoryAdapter({ [K4]: '{bad', [K1]: v1raw() });
   const { p: q } = planOf(b);
   assert.equal(q.risk, 'unknown');
   assert.equal(q.defaultRebuild, false);
 });
 
 test('rebuildPlan: refuses when rebuild is not on offer or storage cannot be read', () => {
-  const a = createMemoryAdapter({ [K3]: v3raw() });
+  const a = createMemoryAdapter({ [K4]: v4raw() });
   const s = mk(a);
   s.load();
   assert.deepEqual(s.rebuildPlan(), { ok: false, reason: 'not-allowed' });
-  const b = createMemoryAdapter({ [K3]: '{bad', [K1]: v1raw() });
+  const b = createMemoryAdapter({ [K4]: '{bad', [K1]: v1raw() });
   const t = mk(b);
   t.load();
   b.fail.getKeys = [K2];
@@ -370,11 +373,11 @@ test('rebuildPlan: refuses when rebuild is not on offer or storage cannot be rea
 
 test('rebuild: needs a plan first; with one it keeps the damaged text, writes v3 only, v2 and v1 untouched', () => {
   const raw1 = v1raw({ coins: 5, stars: 1, records: [{ area: 'math', attempts: 1, date: D }] });
-  const a = createMemoryAdapter({ [K3]: '{bad', [K1]: raw1 });
+  const a = createMemoryAdapter({ [K4]: '{bad', [K1]: raw1 });
   const s = mk(a);
   s.load();
   assert.deepEqual(s.rebuild(), { ok: false, reason: 'not-allowed' });
-  assert.equal(a.data[K3], '{bad');
+  assert.equal(a.data[K4], '{bad');
   s.rebuildPlan();
   const r = s.rebuild();
   assert.equal(r.ok, true);
@@ -403,13 +406,13 @@ test('rebuild: v3 absent and v2 damaged -> v3 written from v1, damaged v2 left w
 
 test('rebuild: aborts when v3, v2 or v1 changed after the plan', () => {
   const setups = [
-    (a) => { a.data[K3] = '{bad2'; },
+    (a) => { a.data[K4] = '{bad2'; },
     (a) => { a.data[K2] = v2raw({ coins: 1 }); },
     (a) => { a.data[K1] = v1raw({ coins: 77 }); },
     (a) => { delete a.data[K1]; }
   ];
   for (const change of setups) {
-    const a = createMemoryAdapter({ [K3]: '{bad', [K1]: v1raw({ coins: 5 }) });
+    const a = createMemoryAdapter({ [K4]: '{bad', [K1]: v1raw({ coins: 5 }) });
     const s = mk(a);
     s.load();
     s.rebuildPlan();
@@ -422,7 +425,7 @@ test('rebuild: aborts when v3, v2 or v1 changed after the plan', () => {
 });
 
 test('rebuild: a new plan replaces the old snapshot', () => {
-  const a = createMemoryAdapter({ [K3]: '{bad', [K1]: v1raw({ coins: 5 }) });
+  const a = createMemoryAdapter({ [K4]: '{bad', [K1]: v1raw({ coins: 5 }) });
   const s = mk(a);
   s.load();
   s.rebuildPlan();
@@ -432,20 +435,20 @@ test('rebuild: a new plan replaces the old snapshot', () => {
 });
 
 test('rebuild: backup already there with different text -> abort, damaged v3 untouched, no wrong backup trusted', () => {
-  const key = K3 + '-damaged-' + S.fingerprint('{bad');
-  const a = createMemoryAdapter({ [K3]: '{bad', [K1]: v1raw(), [key]: 'WRONG' });
+  const key = K4 + '-damaged-' + S.fingerprint('{bad');
+  const a = createMemoryAdapter({ [K4]: '{bad', [K1]: v1raw(), [key]: 'WRONG' });
   const s = mk(a);
   s.load();
   s.rebuildPlan();
   assert.deepEqual(s.rebuild(), { ok: false, reason: 'backup-mismatch' });
-  assert.equal(a.data[K3], '{bad');
+  assert.equal(a.data[K4], '{bad');
   assert.equal(a.data[key], 'WRONG');
   assert.equal(s.mode(), 'readonly');
 });
 
 test('rebuild: same damaged text backed up before is reused (ok)', () => {
-  const key = K3 + '-damaged-' + S.fingerprint('{bad');
-  const a = createMemoryAdapter({ [K3]: '{bad', [K1]: v1raw(), [key]: '{bad' });
+  const key = K4 + '-damaged-' + S.fingerprint('{bad');
+  const a = createMemoryAdapter({ [K4]: '{bad', [K1]: v1raw(), [key]: '{bad' });
   const s = mk(a);
   s.load();
   s.rebuildPlan();
@@ -455,77 +458,79 @@ test('rebuild: same damaged text backed up before is reused (ok)', () => {
 
 test('rebuild: backup room full (3 other damaged texts) -> refused, nothing pruned, damaged v3 untouched', () => {
   const pre = {};
-  for (const t of ['a1', 'b22', 'c333']) pre[K3 + '-damaged-' + S.fingerprint(t)] = t;
-  const a = createMemoryAdapter(Object.assign({ [K3]: '{bad', [K1]: v1raw() }, pre));
+  for (const t of ['a1', 'b22', 'c333']) pre[K4 + '-damaged-' + S.fingerprint(t)] = t;
+  const a = createMemoryAdapter(Object.assign({ [K4]: '{bad', [K1]: v1raw() }, pre));
   const s = mk(a);
   s.load();
   s.rebuildPlan();
   assert.deepEqual(s.rebuild(), { ok: false, reason: 'backup-full' });
-  assert.equal(a.data[K3], '{bad');
+  assert.equal(a.data[K4], '{bad');
   assert.equal(damagedKeys(a).length, 3);
   assert.equal(a.log.filter((e) => e[0] === 'remove').length, 0);
 });
 
 test('rebuild: backup cannot be written -> damaged v3 untouched', () => {
-  const a = createMemoryAdapter({ [K3]: '{bad', [K1]: v1raw() });
+  const a = createMemoryAdapter({ [K4]: '{bad', [K1]: v1raw() });
   const s = mk(a);
   s.load();
   s.rebuildPlan();
   a.fail.set = true;
   assert.deepEqual(s.rebuild(), { ok: false, reason: 'backup-failed' });
-  assert.equal(a.data[K3], '{bad');
+  assert.equal(a.data[K4], '{bad');
 });
 
 test('rebuild: v3 write fails (quota) -> damaged text still in v3 and in the backup, readonly stays', () => {
-  const a = createMemoryAdapter({ [K3]: '{bad', [K1]: v1raw() });
+  const a = createMemoryAdapter({ [K4]: '{bad', [K1]: v1raw() });
   const s = mk(a);
   s.load();
   s.rebuildPlan();
-  a.fail.setKeys = [K3];
+  a.fail.setKeys = [K4];
   a.fail.setError = Object.assign(new Error('full'), { name: 'QuotaExceededError' });
   const r = s.rebuild();
   assert.equal(r.ok, false);
   assert.equal(r.reason, 'quota');
-  assert.equal(a.data[K3], '{bad');
+  assert.equal(a.data[K4], '{bad');
   assert.equal(a.data[damagedKeys(a)[0]], '{bad');
   assert.equal(s.mode(), 'readonly');
 });
 
 test('rebuild: read-back mismatch restores the damaged text', () => {
-  const a = createMemoryAdapter({ [K3]: '{bad', [K1]: v1raw() });
+  const a = createMemoryAdapter({ [K4]: '{bad', [K1]: v1raw() });
   const s = mk(a);
   s.load();
   s.rebuildPlan();
-  a.fail.corruptAfterSet = [K3];
+  a.fail.corruptAfterSet = [K4];
   a.fail.corruptTimes = 1;
   const r = s.rebuild();
   assert.equal(r.ok, false);
   assert.equal(r.reason, 'verify-failed');
   assert.equal(r.restored, true);
-  assert.equal(a.data[K3], '{bad');
+  assert.equal(a.data[K4], '{bad');
 });
 
-test('rebuild result: certificates start empty and rebuilt state is valid v3', () => {
-  const a = createMemoryAdapter({ [K3]: '{bad', [K2]: v2raw({ coins: 5, firstRewards: [FRUIT] }) });
+test('rebuild result: levels and certificates start empty and rebuilt state is valid v4', () => {
+  const a = createMemoryAdapter({ [K4]: '{bad', [K2]: v2raw({ coins: 5, firstRewards: [FRUIT] }) });
   const s = mk(a);
   s.load();
   s.rebuildPlan();
   const r = s.rebuild();
-  assert.equal(S.validateV3(r.state), true);
+  assert.equal(S.validateV4(r.state), true);
   assert.deepEqual(r.state.certificates, []);
+  assert.deepEqual(r.state.levels, {});
   assert.equal(r.source, 'v2');
 });
 
 // ---------- rewards through the store (step 2-4) ----------
-test('commitWin: first win saves coins, stars and the certificate together; the stored text reads back as valid v3', () => {
+test('commitWin: first win saves coins, stars and the level together; the stored text reads back as valid v4', () => {
   const a = createMemoryAdapter();
   const s = mk(a);
   const w = s.commitWin(s.load().state, inst(FRUIT), 1, D);
   assert.equal(w.saved, 'saved');
-  const stored = JSON.parse(a.data[K3]);
-  assert.equal(S.classify(stored), 'v3');
-  assert.deepEqual([stored.coins, stored.stars], [5, 2]);
-  assert.deepEqual(stored.certificates, [{ taskId: FRUIT, stars: 2, date: D }]);
+  const stored = JSON.parse(a.data[K4]);
+  assert.equal(S.classify(stored), 'v4');
+  assert.deepEqual([stored.coins, stored.stars], [3, 2]);
+  assert.deepEqual(stored.levels, { [FRUIT + '.L1']: { bestStars: 2, coinsEarned: 3 } });
+  assert.deepEqual(stored.certificates, []);
 });
 
 test('commitWin: a failed round (3 wrong) writes nothing and changes nothing, in every mode', () => {
@@ -544,14 +549,14 @@ test('commitWin: a failed round (3 wrong) writes nothing and changes nothing, in
 });
 
 test('commitWin: readonly and blocked give no certificate, no coins and no writes, even for a perfect round', () => {
-  const ro = createMemoryAdapter({ [K3]: '{bad' });
+  const ro = createMemoryAdapter({ [K4]: '{bad' });
   const s1 = mk(ro);
   const st1 = s1.load().state;
   const w1 = s1.commitWin(st1, inst(FRUIT), 0, D);
   assert.deepEqual([w1.settled, w1.reason, w1.certificate === undefined || w1.certificate === null], [false, 'readonly', true]);
   assert.equal(w1.state, st1);
   assert.equal(anyWrites(ro), 0);
-  const bl = createMemoryAdapter({ [K3]: JSON.stringify({ schemaVersion: 9 }) });
+  const bl = createMemoryAdapter({ [K4]: JSON.stringify({ schemaVersion: 9 }) });
   const s2 = mk(bl);
   const st2 = s2.load().state;
   const w2 = s2.commitWin(st2, inst(FRUIT), 0, D);
@@ -559,15 +564,15 @@ test('commitWin: readonly and blocked give no certificate, no coins and no write
   assert.equal(anyWrites(bl), 0);
 });
 
-test('commitWin: ephemeral settles in memory with certificate, writes nothing', () => {
-  const a = createMemoryAdapter({ [K3]: '{bad' });
+test('commitWin: ephemeral settles in memory, writes nothing', () => {
+  const a = createMemoryAdapter({ [K4]: '{bad' });
   const s = mk(a);
   const st = s.load().state;
   s.continueWithoutSaving();
   const w = s.commitWin(st, inst(FRUIT), 0, D);
   assert.equal(w.settled, true);
   assert.equal(w.saved, 'skipped');
-  assert.deepEqual(w.certificate, { taskId: FRUIT, stars: 3, change: 'new' });
+  assert.deepEqual(w.level, { levelId: FRUIT + '.L1', bestStars: 3, previousBest: 0, improved: true, coinsEarned: 5 });
   assert.equal(anyWrites(a), 0);
 });
 
@@ -586,23 +591,23 @@ test('failed write, reload, same task again: the first reward shows up again on 
   const w2 = s2.commitWin(st2, inst(FRUIT, 2), 0, D);
   assert.equal(w2.saved, 'saved');
   assert.equal(w2.coinsGiven, 5, 'first reward again on screen');
-  const stored = JSON.parse(a.data[K3]);
+  const stored = JSON.parse(a.data[K4]);
   assert.equal(stored.coins, 5, 'persistent result: one reward, never two');
-  assert.equal(stored.certificates.length, 1);
+  assert.deepEqual(stored.levels, { [FRUIT + '.L1']: { bestStars: 3, coinsEarned: 5 } });
   assert.equal(stored.records.length, 1);
 });
 
-test('older v2 save with a claimed first reward and no certificate: the next win saves 0 coins and the certificate', () => {
+test('older v2 save with a claimed first reward: no level progress carries over, the first level win pays in full', () => {
   const raw2 = v2raw({ coins: 5, stars: 1, records: [rec(1)], firstRewards: [FRUIT] });
   const a = createMemoryAdapter({ [K2]: raw2 });
   const s = mk(a);
   const w = s.commitWin(s.load().state, inst(FRUIT, 2), 1, D);
   assert.equal(w.saved, 'saved');
-  assert.equal(w.coinsGiven, 0);
-  const stored = JSON.parse(a.data[K3]);
-  assert.deepEqual([stored.coins, stored.stars], [5, 3]);
-  assert.deepEqual(stored.certificates, [{ taskId: FRUIT, stars: 2, date: D }]);
-  assert.deepEqual(stored.firstRewards, [FRUIT]);
+  assert.equal(w.coinsGiven, 3, '2 stars pay 3 coins');
+  const stored = JSON.parse(a.data[K4]);
+  assert.deepEqual([stored.coins, stored.stars], [8, 3], 'old coins and stars are kept');
+  assert.deepEqual(stored.certificates, []);
+  assert.equal('firstRewards' in stored, false);
   assert.equal(a.data[K2], raw2);
 });
 
@@ -618,7 +623,7 @@ test('pending v2: v2 changed before the first save -> failed/conflict, v3 not cr
   assert.equal(w.settled, true, 'settled in memory (V0.1 rule for a failed write)');
   assert.equal(w.saved, 'failed');
   assert.equal(s.lastFailure(), 'conflict');
-  assert.equal(K3 in a.data, false);
+  assert.equal(K4 in a.data, false);
   assert.equal(a.data[K2], changed);
   assert.equal(writesTo(a, K2), 0);
   assert.equal(s.mode(), 'rw');
@@ -640,7 +645,7 @@ test('pending v2: v2 deleted or unreadable at the first save -> failed, nothing 
   b.fail.getKeys = [K2];
   assert.equal(t.save(st2), 'failed');
   assert.equal(t.lastFailure(), 'verify-failed');
-  assert.equal(K3 in b.data, false);
+  assert.equal(K4 in b.data, false);
   assert.equal(anyWrites(b), 0);
 });
 
@@ -653,7 +658,7 @@ test('pending v2: v2 unchanged -> the write still goes through; after a failed c
   assert.equal(s.save(st), 'failed');
   a.data[K2] = raw2;
   assert.equal(s.save(st), 'saved');
-  assert.equal(S.classify(JSON.parse(a.data[K3])), 'v3');
+  assert.equal(S.classify(JSON.parse(a.data[K4])), 'v4');
   assert.equal(a.data[K2], raw2);
 });
 
@@ -661,10 +666,10 @@ test('pending v2: another tab creates v3 first -> conflict, theirs kept (also wh
   const a = createMemoryAdapter({ [K2]: v2raw({ coins: 5 }) });
   const s = mk(a);
   const st = s.load().state;
-  a.data[K3] = v3raw({ coins: 9 });
+  a.data[K4] = v4raw({ coins: 9 });
   assert.equal(s.save(st), 'failed');
   assert.equal(s.lastFailure(), 'conflict');
-  assert.equal(a.data[K3], v3raw({ coins: 9 }));
+  assert.equal(a.data[K4], v4raw({ coins: 9 }));
 });
 
 // wraps an adapter so that `hook` runs right after the first read of `key`
@@ -682,7 +687,7 @@ test('v1 direct migration: v1 changed between the read and the write -> readonly
   const r = mk(a).load();
   assert.equal(r.status, 'readonly');
   assert.equal(r.reason, 'conflict');
-  assert.equal(K3 in a.data, false);
+  assert.equal(K4 in a.data, false);
   assert.equal(a.data[K1], changed);
   assert.equal(anyWrites(a), 0);
   assert.equal(mk(a).load().state.coins, 77, 'the next load migrates the current v1');
@@ -690,11 +695,11 @@ test('v1 direct migration: v1 changed between the read and the write -> readonly
 
 test('v1 direct migration: v3 created by another tab between read and write -> readonly conflict, theirs kept', () => {
   const a = createMemoryAdapter({ [K1]: v1raw({ coins: 5 }) });
-  const theirs = v3raw({ coins: 9 });
-  afterFirstRead(a, K1, () => { a.data[K3] = theirs; });
+  const theirs = v4raw({ coins: 9 });
+  afterFirstRead(a, K1, () => { a.data[K4] = theirs; });
   const r = mk(a).load();
   assert.equal(r.reason, 'conflict');
-  assert.equal(a.data[K3], theirs);
+  assert.equal(a.data[K4], theirs);
   assert.equal(anyWrites(a), 0);
 });
 
