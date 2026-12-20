@@ -297,6 +297,7 @@ function win(c) {
   renderRound();
   $('choices').replaceChildren();
   const r = store.commitWin(state, current, c.wrongCount, new Date().toISOString());
+  if (r.settled && r.certificate) motion.queueCert(r.certificate.taskId);
   if (r.settled) { state = r.state; if (r.saved === 'failed') warnSave(); balance(); $('feedback').textContent = winText(r); }
   else $('feedback').textContent = '任務完成！目前存檔無法使用，這次先不計分。';
   say(c.speak);

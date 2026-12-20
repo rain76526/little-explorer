@@ -1,0 +1,64 @@
+/* UI: the small animations of the home (a piece flying in, a plant growing, a certificate hanging up).
+   Rules: they only decorate. The state is already changed and saved before any of this runs, every call is wrapped
+   so that a failing animation never stops a purchase, and when the person or the device wants no motion
+   (prefers-reduced-motion, see motionOn) nothing is added at all: things just appear.
+   Classic script: shares the page's top-level names. */
+const motion = (function () {
+  let pendingCerts = [];   // taskIds earned this visit, waiting for the next time the home is drawn (memory only, never saved)
+
+  function motionOn() {
+    try { return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+  }
+  function safe(fn) { try { fn(); } catch (e) { /* decoration only */ } }
+  function addFor(el, cls, ms) {
+    if (!el) return;
+    el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), ms);
+  }
+
+  // A copy of the glyph travels from the style button to its place in the room.
+  function fly(fromRect, toEl, glyph) {
+    if (!motionOn() || !fromRect || !toEl || !toEl.getBoundingClientRect || !document.body.animate) return;
+    let c = null;
+    try {
+      const to = toEl.getBoundingClientRect();
+      c = document.createElement('span');
+      c.className = 'flier';
+      c.setAttribute('aria-hidden', 'true');
+      c.textContent = glyph;
+      c.style.cssText = 'position:fixed;left:' + (fromRect.left + fromRect.width / 2) + 'px;top:' + (fromRect.top + fromRect.height / 2) + 'px;font-size:36px;pointer-events:none;z-index:9;transform:translate(-50%,-50%)';
+      document.body.append(c);
+      const dx = to.left + to.width / 2 - (fromRect.left + fromRect.width / 2);
+      const dy = to.top + to.height / 2 - (fromRect.top + fromRect.height / 2);
+      const a = c.animate([{ transform: 'translate(-50%,-50%) scale(1)' }, { transform: 'translate(calc(-50% + ' + dx + 'px),calc(-50% + ' + dy + 'px)) scale(1.3)' }], { duration: 450, easing: 'ease-in-out' });
+      const gone = () => c.remove();
+      a.onfinish = gone; a.oncancel = gone;
+      setTimeout(gone, 700);
+    } catch (e) {
+      if (c) c.remove();   // thrown half way: do not leave the copy lying on the page
+    }
+  }
+
+  // What happened to a piece, once the room has been drawn again.
+  function arrived(action, piece, fromRect) {
+    if (!motionOn()) return;
+    safe(() => {
+      const spot = document.querySelector('[data-room="' + piece.slot + '"]');
+      if (action === 'bought') fly(fromRect, spot, piece.glyph);
+      if (spot && action !== 'recalled' && piece.slot === 'plant') addFor(spot.querySelector('.g'), 'grow', 600);
+      else if (spot && action === 'placed') addFor(spot.querySelector('.g'), 'fade', 300);
+      if (action !== 'recalled' && piece.slot === 'lamp') addFor(spot, 'glow', 600);
+    });
+  }
+
+  function queueCert(taskId) { if (typeof taskId === 'string' && pendingCerts.indexOf(taskId) === -1) pendingCerts.push(taskId); }
+  // Called after the wall has been drawn: hang each waiting certificate once.
+  function hangPending() {
+    const list = pendingCerts; pendingCerts = [];
+    if (!motionOn()) return;
+    safe(() => list.forEach(id => addFor(document.querySelector('[data-cert="' + id + '"]'), 'hang', 800)));
+  }
+  function pending() { return pendingCerts.slice(); }
+
+  return { motionOn, arrived, queueCert, hangPending, pending };
+})();

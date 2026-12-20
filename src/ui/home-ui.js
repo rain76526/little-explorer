@@ -7,12 +7,14 @@ const HOME_TAP_GAP_MS = 350;
 const homeText = (id, vars) => Object.keys(vars || {}).reduce((t, k) => t.replace('{' + k + '}', vars[k]), LE.voiceLines.textOf('ui.home.' + id));
 function homeMessage(text) { $('feedback').textContent = text; }
 
-function homeTap(id) {
+function homeTap(id, fromEl) {
   const now = Date.now();
   if (homeLast.id === id && now - homeLast.at < HOME_TAP_GAP_MS) return; // a double tap is one tap
   homeLast = { id, at: now };
   if (!store.canSettle()) { homeMessage(homeText('nosave')); return; }
   const piece = LE.home.get(id);
+  let fromRect = null;
+  try { fromRect = (fromEl || document.querySelector('[data-furniture="' + id + '"]')).getBoundingClientRect(); } catch (e) { /* no animation then */ }
   const r = LE.home.tap(state, id);
   if (!r.ok) {
     if (r.reason === 'insufficient') homeMessage(homeText('short', { n: piece.price - state.coins }));
@@ -21,8 +23,8 @@ function homeTap(id) {
   state = r.state;
   save();
   renderHome();
-  homeMessage(homeText(r.action === 'bought' ? 'bought' : r.action));
-  if (r.action !== 'recalled' && piece.slot === 'lamp') { const l = document.querySelector('[data-room="lamp"]'); if (l) l.classList.add('glow'); }
+  homeMessage(homeText(r.action));
+  motion.arrived(r.action, piece, fromRect);
 }
 
 function roomPiece(v) {
@@ -78,6 +80,7 @@ function renderHome() {
 
   $('visual').replaceChildren(room);
   $('visual').className = '';
+  motion.hangPending();
 
   $('choices').replaceChildren();
   view.forEach(v => {
@@ -94,7 +97,7 @@ function renderHome() {
       const status = s.placed ? '擺著（再點收起來）' : s.owned ? '已有（點一下換上）' : s.price + ' 枚金幣';
       b.setAttribute('aria-label', s.name + '，' + status);
       b.innerHTML = '<span class="g">' + s.glyph + '</span><small>' + s.name + '</small><small class="price">' + (s.placed ? '✔ 擺著' : s.owned ? '已有' : '🪙 ' + s.price) + '</small>';
-      b.onclick = () => homeTap(s.id);
+      b.onclick = () => homeTap(s.id, b);
       row.append(b);
     });
     $('choices').append(row);
