@@ -4,14 +4,14 @@ const assert = require('node:assert/strict');
 const M = require('../../src/domain/migrate.js');
 const S = require('../../src/domain/save.js');
 const T = require('../../src/domain/tasks.js');
-const { settleWin } = require('../../src/domain/rewards.js');
+const { settleLevelWin } = require('../../src/domain/rewards.js');
 
 const D = '2026-12-18T00:00:00.000Z';
 const AT = '2026-12-19T00:00:00.000Z';
 const v1 = (o) => Object.assign({ coins: 0, stars: 0, records: [], furniture: [] }, o);
 const row = (area, attempts) => ({ area, attempts: attempts || 1, date: D });
 const mig = (obj) => M.migrateV1toV2(obj, JSON.stringify(obj), AT);
-const inst = (taskId, n) => ({ instanceId: taskId + '@t-' + (n || 1) + '-aaaaaa', taskId, area: T.getDefinition(taskId).area, params: {} });
+const linst = (levelId, n) => ({ instanceId: levelId + '@t-' + (n || 1) + '-aaaaaa', levelId, taskId: T.getLevel(levelId).taskId, area: T.getLevel(levelId).area, params: {} });
 const deepFreeze = (o) => { Object.freeze(o); Object.values(o).forEach((v) => { if (v && typeof v === 'object' && !Object.isFrozen(v)) deepFreeze(v); }); return o; };
 
 test('M3: empty records -> no first rewards, schemaVersion 2, valid v2', () => {
@@ -104,27 +104,26 @@ test('migration is deterministic', () => {
   assert.deepEqual(M.migrateV1toV2(src, 'r', AT), M.migrateV1toV2(src, 'r', AT));
 });
 
-// ---- exact numbers across migration + play (decision point 5 transition) ----
-test('a: v1 with math played once migrates to 5/1, firstRewards [math]; b: replay -> still 5 coins, stars 4, no duplicate mark', () => {
-  const m = migrateV1toV3(v1({ coins: 5, stars: 1, records: [row('math')] }), 'r', AT).state;
+// ---- exact numbers across migration + play ----
+test('a: v1 with math played once migrates to 5 coins / 1 star; first win of fruit L1 with 3 stars: 10 coins, 4 stars, level at 3 stars, no certificate', () => {
+  const m = M.migrateV1toV4(v1({ coins: 5, stars: 1, records: [row('math')] }), 'r', AT).state;
   assert.equal(m.coins, 5); assert.equal(m.stars, 1);
-  const s = settleWin(m, inst('math.count.fruit'), 0, D).state;
-  assert.equal(s.coins, 5, 'replay of a task whose first reward is claimed: no coins');
-  assert.equal(s.stars, 4, '3 stars of the round go into the history total');
-  assert.deepEqual(s.firstRewards, ['math.count.fruit']);
-  assert.equal(s.records.length, 2);
+  const r = settleLevelWin(m, linst('math.count.fruit.L1', 1), 0, D);
+  assert.equal(r.state.coins, 10);
+  assert.equal(r.state.stars, 4);
+  assert.deepEqual(r.state.levels, { 'math.count.fruit.L1': { bestStars: 3, coinsEarned: 5 } });
+  assert.deepEqual(r.state.certificates, [], 'old play never makes a certificate');
+  assert.equal(r.state.records.length, 2);
 });
 
-test('c: v1 with one story played -> 5/1 and nothing marked; wash-hands 10/4 mark; again 10/7 no coins; help-friend 15/10 mark', () => {
-  let s = migrateV1toV3(v1({ coins: 5, stars: 1, records: [row('story')] }), 'r', AT).state;
-  assert.deepEqual([s.coins, s.stars, s.firstRewards.length], [5, 1, 0]);
-  let r = settleWin(s, inst('story.sequence.wash-hands', 1), 0, D); s = r.state;
-  assert.deepEqual([s.coins, s.stars, r.firstReward], [10, 4, true]);
-  r = settleWin(s, inst('story.sequence.wash-hands', 2), 0, D); s = r.state;
-  assert.deepEqual([s.coins, s.stars, r.firstReward], [10, 7, false]);
-  r = settleWin(s, inst('story.social.help-friend', 3), 0, D); s = r.state;
-  assert.deepEqual([s.coins, s.stars, r.firstReward], [15, 10, true]);
-  assert.deepEqual(s.firstRewards, ['story.sequence.wash-hands', 'story.social.help-friend']);
+test('b: old records give no level progress: every level starts at 0 and pays in full on its first win', () => {
+  const m = M.migrateV1toV4(v1({ coins: 40, stars: 20, records: [row('math'), row('logic'), row('story'), row('story')] }), 'r', AT).state;
+  assert.deepEqual(m.levels, {});
+  let s = m;
+  let r = settleLevelWin(s, linst('story.sequence.wash-hands.L1', 1), 1, D); s = r.state;
+  assert.deepEqual([r.coinsGiven, s.coins, s.stars], [3, 43, 22]);
+  r = settleLevelWin(s, linst('story.sequence.wash-hands.L1', 2), 1, D); s = r.state;
+  assert.deepEqual([r.coinsGiven, s.coins, s.stars], [0, 43, 24], 'same best, no coins');
 });
 
 // ---------- v2 -> v3 (step 2-4) ----------

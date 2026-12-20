@@ -13,13 +13,13 @@ test('task id table is fixed: five ids, exact strings', () => {
   ]);
 });
 
-test('each definition has id, area, title and the first-completion coin reward (stars come from the round, not the task)', () => {
+test('each definition has id, area and title; coins and stars come from the level round, not the task', () => {
   for (const d of T.DEFINITIONS) {
     assert.equal(typeof d.id, 'string');
     assert.ok(['math', 'logic', 'story'].includes(d.area));
     assert.equal(d.id.split('.')[0], d.area, 'id prefix matches area');
     assert.equal(typeof d.title, 'string');
-    assert.deepEqual(d.reward, { coins: 5 });
+    assert.equal('reward' in d, false);
   }
 });
 
@@ -45,10 +45,9 @@ test('getDefinition / isKnownTaskId', () => {
   }
 });
 
-test('table is frozen: callers cannot change ids or rewards', () => {
+test('table is frozen: callers cannot change ids', () => {
   assert.throws(() => { 'use strict'; T.DEFINITIONS.push({}); });
   assert.throws(() => { 'use strict'; T.DEFINITIONS[0].id = 'x'; });
-  assert.throws(() => { 'use strict'; T.DEFINITIONS[0].reward.coins = 99; });
 });
 
 test('AREAS lists the three playable areas', () => {

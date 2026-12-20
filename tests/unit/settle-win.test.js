@@ -1,260 +1,195 @@
 'use strict';
+// Reward settlement for levels (REW-01, V0.2 phase 1).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { settleWin, roundStars, MAX_WRONG } = require('../../src/domain/rewards.js');
-const T = require('../../src/domain/tasks.js');
+const R = require('../../src/domain/rewards.js');
 const S = require('../../src/domain/save.js');
-const M = require('../../src/domain/migrate.js');
+const T = require('../../src/domain/tasks.js');
 
-const D = '2026-12-19T00:00:00.000Z';
-const D2 = '2026-12-20T00:00:00.000Z';
-const FRUIT = 'math.count.fruit', LOGIC = 'logic.pattern.abab';
-const v3 = (o) => Object.assign(S.freshSaveV3(), o);
-const inst = (taskId, n) => {
-  const d = T.getDefinition(taskId);
-  return { instanceId: taskId + '@t-' + (n || 1) + '-aaaaaa', taskId: taskId, area: d.area, params: {} };
-};
+const D = '2026-12-20T00:00:00.000Z';
+const FRUIT = 'math.count.fruit';
+const lv = (levelId) => T.getLevel(levelId);
+let n = 0;
+const inst = (levelId) => { n += 1; const l = lv(levelId); return { instanceId: levelId + '@t-' + n + '-cccccc', levelId, taskId: l.taskId, area: l.area, params: {} }; };
+const fresh = () => S.freshSaveV4();
+const win = (state, levelId, wrong) => R.settleLevelWin(state, inst(levelId), wrong, D);
 const deepFreeze = (o) => { Object.freeze(o); Object.values(o).forEach((v) => { if (v && typeof v === 'object' && !Object.isFrozen(v)) deepFreeze(v); }); return o; };
-const cert = (taskId, stars, date) => ({ taskId, stars, date: date || D });
-const certOf = (st, id) => st.certificates.find((c) => c.taskId === id);
 
-// ---------- roundStars ----------
-test('roundStars: 0 wrong = 3, 1 = 2, 2 = 1, 3 or more = 0 (failed), junk = null', () => {
-  assert.equal(MAX_WRONG, 3);
-  assert.deepEqual([0, 1, 2, 3, 4, 100].map(roundStars), [3, 2, 1, 0, 0, 0]);
-  for (const w of [-1, 1.5, NaN, '1', null, undefined, Infinity]) assert.equal(roundStars(w), null, String(w));
+test('constants: three wrong answers fail; stars are 3 minus wrong', () => {
+  assert.equal(R.MAX_WRONG, 3);
+  assert.deepEqual([0, 1, 2, 3, 9].map(R.roundStars), [3, 2, 1, 0, 0]);
+  for (const bad of [-1, 1.5, '1', null, undefined, NaN]) assert.equal(R.roundStars(bad), null, String(bad));
 });
 
-// ---------- first completion ----------
-test('first win, no wrong answer: +5 coins, 3 stars, certificate 3, one record, task in firstRewards', () => {
-  const r = settleWin(v3(), inst(FRUIT), 0, D);
-  assert.equal(r.settled, true);
-  assert.equal(r.reason, null);
-  assert.equal(r.firstReward, true);
-  assert.equal(r.coinsGiven, 5);
-  assert.equal(r.starsGained, 3);
-  assert.deepEqual(r.certificate, { taskId: FRUIT, stars: 3, change: 'new' });
-  assert.equal(r.state.coins, 5);
-  assert.equal(r.state.stars, 3);
-  assert.deepEqual(r.state.certificates, [cert(FRUIT, 3)]);
-  assert.deepEqual(r.state.firstRewards, [FRUIT]);
-  assert.deepEqual(r.state.records, [{ area: 'math', taskId: FRUIT, instanceId: FRUIT + '@t-1-aaaaaa', attempts: 1, date: D }]);
+test('first win with 0/1/2 wrong pays 5/3/1 coins and sets the level best', () => {
+  for (const [wrong, stars, coins] of [[0, 3, 5], [1, 2, 3], [2, 1, 1]]) {
+    const r = win(fresh(), FRUIT + '.L1', wrong);
+    assert.equal(r.settled, true);
+    assert.equal(r.coinsGiven, coins, 'wrong ' + wrong);
+    assert.equal(r.starsGained, stars);
+    assert.equal(r.state.coins, coins);
+    assert.equal(r.state.stars, stars);
+    assert.deepEqual(r.state.levels[FRUIT + '.L1'], { bestStars: stars, coinsEarned: coins });
+    assert.equal(S.validateV4(r.state), true);
+    assert.deepEqual(r.level, { levelId: FRUIT + '.L1', bestStars: stars, previousBest: 0, improved: true, coinsEarned: coins });
+  }
 });
 
-test('first win with 1 wrong answer: 5 coins, 2 stars, certificate 2', () => {
-  const r = settleWin(v3(), inst(FRUIT), 1, D);
-  assert.equal(r.state.coins, 5);
-  assert.equal(r.state.stars, 2);
-  assert.deepEqual(r.state.certificates, [cert(FRUIT, 2)]);
-  assert.equal(r.state.records[0].attempts, 2);
-  assert.equal(r.certificate.change, 'new');
+test('a win records level, task, area and attempts = wrong + 1', () => {
+  const i = inst(FRUIT + '.L1');
+  const r = R.settleLevelWin(fresh(), i, 2, D);
+  assert.deepEqual(r.state.records, [{ area: 'math', taskId: FRUIT, levelId: FRUIT + '.L1', instanceId: i.instanceId, attempts: 3, date: D }]);
 });
 
-test('first win with 2 wrong answers: 5 coins, 1 star, certificate 1 (coins do not follow the stars)', () => {
-  const r = settleWin(v3(), inst(FRUIT), 2, D);
-  assert.equal(r.state.coins, 5);
-  assert.equal(r.state.stars, 1);
-  assert.deepEqual(r.state.certificates, [cert(FRUIT, 1)]);
-  assert.equal(r.state.records[0].attempts, 3);
+test('replay pays only the difference: 1 star then 3 stars pays 1 then 4; never more than 5 in total', () => {
+  let s = win(fresh(), FRUIT + '.L1', 2).state;
+  assert.deepEqual([s.coins, s.levels[FRUIT + '.L1'].coinsEarned], [1, 1]);
+  let r = win(s, FRUIT + '.L1', 0);
+  assert.equal(r.coinsGiven, 4);
+  s = r.state;
+  assert.deepEqual([s.coins, s.levels[FRUIT + '.L1']], [5, { bestStars: 3, coinsEarned: 5 }]);
+  for (let k = 0; k < 5; k++) { r = win(s, FRUIT + '.L1', 0); assert.equal(r.coinsGiven, 0); s = r.state; }
+  assert.equal(s.coins, 5);
+  assert.equal(s.levels[FRUIT + '.L1'].coinsEarned, 5);
 });
 
-test('3 wrong answers (and more) fail the round: 0 coins, no certificate, no record, the very same state object', () => {
-  for (const w of [3, 4, 50]) {
-    const s = deepFreeze(v3({ coins: 7, stars: 2 }));
-    const r = settleWin(s, inst(FRUIT), w, D);
-    assert.equal(r.settled, false, String(w));
+test('1 star then 2 stars pays 1 then 2 (3 in total); 2 stars then 3 stars pays 3 then 2', () => {
+  let s = win(fresh(), FRUIT + '.L1', 2).state;
+  let r = win(s, FRUIT + '.L1', 1); assert.equal(r.coinsGiven, 2); s = r.state;
+  assert.equal(s.coins, 3);
+  r = win(s, FRUIT + '.L1', 0); assert.equal(r.coinsGiven, 2); s = r.state;
+  assert.equal(s.coins, 5);
+});
+
+test('a worse or equal replay changes neither the best nor the coins, but still adds stars and a record', () => {
+  let s = win(fresh(), FRUIT + '.L1', 0).state;
+  const r = win(s, FRUIT + '.L1', 2);
+  assert.equal(r.coinsGiven, 0);
+  assert.equal(r.level.improved, false);
+  assert.deepEqual(r.state.levels[FRUIT + '.L1'], { bestStars: 3, coinsEarned: 5 }, 'best is not lowered');
+  assert.equal(r.state.stars, 3 + 1);
+  assert.equal(r.state.records.length, 2);
+});
+
+test('failed round (3 or more wrong): nothing changes, same state object returned', () => {
+  const s = fresh();
+  for (const w of [3, 4, 100]) {
+    const r = win(s, FRUIT + '.L1', w);
+    assert.equal(r.settled, false);
     assert.equal(r.reason, 'failed');
     assert.equal(r.state, s);
     assert.equal(r.coinsGiven, 0);
-    assert.equal(r.starsGained, 0);
-    assert.equal(r.certificate, null);
-    assert.equal(r.firstReward, false);
+    assert.equal(r.level, null);
   }
 });
 
-test('a failed round does not use up the instance: the same instance can still be won later (not a duplicate)', () => {
-  const i = inst(FRUIT);
-  assert.equal(settleWin(v3(), i, 3, D).reason, 'failed');
-  assert.equal(settleWin(v3(), i, 0, D).settled, true);
+test('the same instanceId never settles twice', () => {
+  const i = inst(FRUIT + '.L1');
+  const a = R.settleLevelWin(fresh(), i, 0, D);
+  const b = R.settleLevelWin(a.state, i, 0, D);
+  assert.equal(b.settled, false);
+  assert.equal(b.reason, 'duplicate');
+  assert.equal(b.state, a.state);
 });
 
-// ---------- replay ----------
-test('replay (new instance): 0 coins, stars still go into the history total, record added, certificate untouched', () => {
-  const a = settleWin(v3(), inst(FRUIT, 1), 1, D).state; // 5 coins, 2 stars, cert 2
-  const r = settleWin(a, inst(FRUIT, 2), 1, D2);
-  assert.equal(r.firstReward, false);
-  assert.equal(r.coinsGiven, 0);
-  assert.equal(r.starsGained, 2);
-  assert.equal(r.state.coins, 5);
-  assert.equal(r.state.stars, 4);
-  assert.equal(r.state.records.length, 2);
-  assert.deepEqual(r.state.certificates, [cert(FRUIT, 2)]);
-  assert.deepEqual(r.certificate, { taskId: FRUIT, stars: 2, change: null });
-  assert.deepEqual(r.state.firstRewards, [FRUIT]);
+test('bad input, bad state, unknown or mismatched level: rejected with a reason, state untouched', () => {
+  const s = fresh();
+  const i = inst(FRUIT + '.L1');
+  for (const w of [-1, 1.5, '0', null, undefined, NaN]) assert.equal(R.settleLevelWin(s, i, w, D).reason, 'bad-input', String(w));
+  assert.equal(R.settleLevelWin(s, i, 0, 5).reason, 'bad-input');
+  assert.equal(R.settleLevelWin(s, i, 0, undefined).reason, 'bad-input');
+  assert.equal(R.settleLevelWin(Object.assign(fresh(), { coins: -1 }), i, 0, D).reason, 'bad-state');
+  assert.equal(R.settleLevelWin(S.freshSaveV3(), i, 0, D).reason, 'bad-state', 'a v3 state is not settled');
+  assert.equal(R.settleLevelWin(null, i, 0, D).reason, 'bad-state');
+  for (const bad of [null, undefined, {}, 'x', Object.assign({}, i, { levelId: 'math.count.fruit.L9' }),
+    Object.assign({}, i, { taskId: 'logic.pattern.abab' }), Object.assign({}, i, { area: 'logic' }),
+    Object.assign({}, i, { instanceId: 'math.count.fruit.L2@t-1-aaaaaa' }), Object.assign({}, i, { instanceId: undefined }),
+    { instanceId: FRUIT + '@t-1-aaaaaa', taskId: FRUIT, area: 'math' }]) {
+    const r = R.settleLevelWin(s, bad, 0, D);
+    assert.equal(r.settled, false, JSON.stringify(bad));
+    assert.equal(r.reason, 'unknown-level');
+    assert.equal(r.state, s);
+  }
 });
 
-test('replay with a perfect round raises the certificate to 3, keeps its first date, still no coins', () => {
-  const a = settleWin(v3(), inst(FRUIT, 1), 2, D).state; // cert 1
-  const r = settleWin(a, inst(FRUIT, 2), 0, D2);
-  assert.equal(r.coinsGiven, 0);
-  assert.equal(r.state.coins, 5);
-  assert.deepEqual(r.state.certificates, [cert(FRUIT, 3, D)]);
-  assert.deepEqual(r.certificate, { taskId: FRUIT, stars: 3, change: 'upgraded' });
+test('a certificate appears with the fourth 3-star level of a task, once, and not before', () => {
+  let s = fresh();
+  const ids = T.levelIdsOf(FRUIT);
+  for (let k = 0; k < 3; k++) {
+    const r = win(s, ids[k], 0); s = r.state;
+    assert.equal(r.certificate, null, 'level ' + (k + 1));
+    assert.deepEqual(s.certificates, []);
+  }
+  const r4 = win(s, ids[3], 0); s = r4.state;
+  assert.deepEqual(r4.certificate, { taskId: FRUIT, change: 'new' });
+  assert.deepEqual(s.certificates, [{ taskId: FRUIT, date: D }]);
+  assert.equal(S.validateV4(s), true);
+  assert.equal(s.coins, 20, '4 levels x 5 coins; the certificate pays nothing');
+  const again = win(s, ids[3], 0);
+  assert.equal(again.certificate, null, 'never a second certificate');
+  assert.equal(again.state.certificates.length, 1);
 });
 
-test('certificate never goes down: 3 stars then a 1-star replay stays 3', () => {
-  const a = settleWin(v3(), inst(FRUIT, 1), 0, D).state;
-  const r = settleWin(a, inst(FRUIT, 2), 2, D2);
-  assert.deepEqual(r.state.certificates, [cert(FRUIT, 3)]);
-  assert.equal(r.certificate.change, null);
-  assert.equal(r.state.stars, 4, 'but the 1 star of this round is still history');
-});
-
-test('only a perfect round upgrades: 1-star certificate + 2-star replay stays 1; 3-star replay on 3 changes nothing', () => {
-  const a = settleWin(v3(), inst(FRUIT, 1), 2, D).state;
-  const r = settleWin(a, inst(FRUIT, 2), 1, D2);
-  assert.deepEqual(r.state.certificates, [cert(FRUIT, 1)]);
-  assert.equal(r.certificate.change, null);
-  const b = settleWin(v3(), inst(FRUIT, 1), 0, D).state;
-  const q = settleWin(b, inst(FRUIT, 2), 0, D2);
-  assert.equal(q.certificate.change, null);
-  assert.deepEqual(q.state.certificates, [cert(FRUIT, 3)]);
-});
-
-test('the failed replay changes nothing even with a certificate in place', () => {
-  const a = settleWin(v3(), inst(FRUIT, 1), 1, D).state;
-  const r = settleWin(a, inst(FRUIT, 2), 3, D2);
-  assert.equal(r.state, a);
-});
-
-// ---------- idempotency ----------
-test('same instanceId settled twice: the second is a duplicate and nothing at all changes (coins, stars, certificate)', () => {
-  const i = inst(LOGIC);
-  const a = settleWin(v3(), i, 2, D).state;
-  const r = settleWin(a, i, 0, D2); // would have upgraded the certificate if it counted
-  assert.equal(r.settled, false);
-  assert.equal(r.reason, 'duplicate');
-  assert.equal(r.state, a);
-  assert.deepEqual(certOf(r.state, LOGIC), cert(LOGIC, 1));
-  assert.equal(r.coinsGiven, 0);
+test('three 3-star levels and one 2-star level: no certificate; a later perfect replay of that level makes it', () => {
+  let s = fresh();
+  const ids = T.levelIdsOf(FRUIT);
+  s = win(s, ids[0], 0).state; s = win(s, ids[1], 0).state; s = win(s, ids[2], 0).state;
+  let r = win(s, ids[3], 1); s = r.state;
   assert.equal(r.certificate, null);
+  assert.deepEqual(s.certificates, []);
+  r = win(s, ids[3], 0); s = r.state;
+  assert.deepEqual(r.certificate, { taskId: FRUIT, change: 'new' });
+  assert.equal(r.coinsGiven, 2, '3 coins paid at 2 stars, 5 at 3 stars');
 });
 
-// ---------- tasks are independent ----------
-test('each task has its own first reward and certificate (story tasks too)', () => {
-  let r = settleWin(v3(), inst('story.sequence.wash-hands'), 0, D);
-  assert.equal(r.coinsGiven, 5);
-  r = settleWin(r.state, inst('story.social.help-friend'), 1, D);
-  assert.equal(r.coinsGiven, 5);
-  r = settleWin(r.state, inst('story.sequence.wash-hands', 2), 0, D);
-  assert.equal(r.coinsGiven, 0);
-  assert.equal(r.state.coins, 10);
-  assert.deepEqual(r.state.certificates.map((c) => [c.taskId, c.stars]), [['story.sequence.wash-hands', 3], ['story.social.help-friend', 2]]);
-  assert.deepEqual(r.state.firstRewards, ['story.sequence.wash-hands', 'story.social.help-friend']);
+test('a certificate belongs to its task only: other tasks are not affected', () => {
+  let s = fresh();
+  for (const id of T.levelIdsOf(FRUIT)) s = win(s, id, 0).state;
+  assert.equal(s.certificates.length, 1);
+  const r = win(s, 'logic.pattern.abab.L1', 0);
+  assert.equal(r.certificate, null);
+  assert.deepEqual(r.state.certificates.map((c) => c.taskId), [FRUIT]);
+  assert.equal(S.validateV4(r.state), true);
 });
 
-// ---------- older saves ----------
-test('older save (M3: math marked claimed, no certificate): next win = 0 coins, certificate made from that round', () => {
-  const v1 = { coins: 5, stars: 1, records: [{ area: 'math', attempts: 1, date: D }, { area: 'story', attempts: 1, date: D }], furniture: [] };
-  const m = M.migrateV1toV3(v1, JSON.stringify(v1), D).state;
-  assert.deepEqual(m.firstRewards, [FRUIT]);
-  assert.deepEqual(m.certificates, []);
-  const r = settleWin(m, inst(FRUIT), 1, D2);
-  assert.equal(r.firstReward, false);
-  assert.equal(r.coinsGiven, 0);
-  assert.equal(r.state.coins, 5);
-  assert.deepEqual(r.state.certificates, [cert(FRUIT, 2, D2)]);
-  assert.deepEqual(r.certificate, { taskId: FRUIT, stars: 2, change: 'new' });
-  assert.deepEqual(r.state.firstRewards, [FRUIT], 'not added twice');
-  assert.equal(S.validateV3(r.state), true);
+test('coins can never exceed 5 per level: 20 levels pay 100 in total at most', () => {
+  let s = fresh();
+  for (const d of T.DEFINITIONS) for (const id of T.levelIdsOf(d.id)) { s = win(s, id, 2).state; s = win(s, id, 1).state; s = win(s, id, 0).state; s = win(s, id, 0).state; }
+  assert.equal(s.coins, 100);
+  assert.equal(s.certificates.length, 5);
+  assert.equal(S.validateV4(s), true);
+  assert.equal(Object.keys(s.levels).length, 20);
 });
 
-test('older save (M3), story area: nothing was guessed, so the first story win gives 5 coins and a certificate', () => {
-  const v1 = { coins: 5, stars: 1, records: [{ area: 'story', attempts: 1, date: D }], furniture: [] };
-  const m = M.migrateV1toV3(v1, JSON.stringify(v1), D).state;
-  assert.deepEqual(m.firstRewards, []);
-  const r = settleWin(m, inst('story.sequence.wash-hands'), 0, D2);
-  assert.equal(r.coinsGiven, 5);
-  assert.equal(r.state.coins, 10);
-  assert.deepEqual(r.state.certificates, [cert('story.sequence.wash-hands', 3, D2)]);
-});
-
-test('older save made from v2 (firstRewards, no certificates): same rule as M3', () => {
-  const v2 = { schemaVersion: 2, coins: 10, stars: 2, records: [], furniture: [], firstRewards: [LOGIC], migration: null };
-  const m = M.migrateV2toV3(v2, JSON.stringify(v2), D).state;
-  const r = settleWin(m, inst(LOGIC), 0, D2);
-  assert.equal(r.coinsGiven, 0);
-  assert.deepEqual(r.state.certificates, [cert(LOGIC, 3, D2)]);
-});
-
-// ---------- guards ----------
-test('bad-state: a state that breaks the v3 rules is refused untouched (certificate without first reward, v2 shape, junk)', () => {
-  const bad = [
-    v3({ certificates: [cert(FRUIT, 3)] }),
-    Object.assign(S.freshSaveV2(), { coins: 1 }),
-    null, undefined, {}, v3({ coins: -1 }), v3({ certificates: undefined })
-  ];
-  for (const s of bad) {
-    const r = settleWin(s, inst(FRUIT), 0, D);
-    assert.equal(r.settled, false);
-    assert.equal(r.reason, 'bad-state');
-    assert.equal(r.state, s);
-  }
-});
-
-test('bad-input: wrongCount must be a non-negative integer, nowIso a string', () => {
-  for (const w of [-1, 1.5, NaN, '1', null, undefined]) {
-    const r = settleWin(v3(), inst(FRUIT), w, D);
-    assert.equal(r.settled, false, String(w));
-    assert.equal(r.reason, 'bad-input');
-  }
-  for (const d of [null, undefined, 5, {}]) assert.equal(settleWin(v3(), inst(FRUIT), 0, d).reason, 'bad-input');
-});
-
-test('unknown-task: unknown / missing / mismatched taskId or instanceId -> no reward', () => {
-  const s = v3();
-  const bad = [
-    null, undefined, {}, { instanceId: 'x@1-1-aaaaaa' }, { taskId: FRUIT },
-    { taskId: 'nope.nope', instanceId: 'nope.nope@t-1-aaaaaa', area: 'math' },
-    { taskId: FRUIT, instanceId: LOGIC + '@t-1-aaaaaa', area: 'math' },
-    { taskId: FRUIT, instanceId: FRUIT + '@t-1-aaaaaa', area: 'logic' },
-    { taskId: FRUIT, instanceId: 5, area: 'math' }
-  ];
-  for (const b of bad) {
-    const r = settleWin(s, b, 0, D);
-    assert.equal(r.settled, false, JSON.stringify(b));
-    assert.equal(r.reason, 'unknown-task');
-    assert.equal(r.state, s);
-  }
-});
-
-test('zero side effects: frozen input state, instance and certificate list are never mutated', () => {
-  const s = deepFreeze(v3({ coins: 5, stars: 1, firstRewards: [FRUIT], certificates: [cert(FRUIT, 1)], records: [{ area: 'math', attempts: 3, date: D }] }));
-  const i = deepFreeze(inst(FRUIT, 2));
-  const r = settleWin(s, i, 0, D2);
-  assert.equal(r.settled, true);
-  assert.notEqual(r.state, s);
-  assert.notEqual(r.state.certificates, s.certificates);
-  assert.equal(s.certificates[0].stars, 1);
-  assert.equal(r.state.certificates[0].stars, 3);
-  assert.equal(s.records.length, 1);
-});
-
-test('result state is always a valid v3 (invariant holds after every kind of settlement)', () => {
-  let s = v3();
-  const plan = [[FRUIT, 2], [FRUIT, 0], [FRUIT, 1], [LOGIC, 1], [LOGIC, 3], [LOGIC, 0], ['story.sequence.wash-hands', 2]];
-  plan.forEach(([id, w], n) => {
-    const r = settleWin(s, inst(id, n + 1), w, D);
-    if (r.settled) s = r.state;
-    assert.equal(S.validateV3(s), true, id + ' ' + w);
+test('old coins, star history, furniture, placements and old-style records are carried through', () => {
+  const base = Object.assign(fresh(), {
+    coins: 7, stars: 4, furniture: ['🪴'], placements: { plant: '🪴' },
+    records: [{ area: 'math', taskId: FRUIT, instanceId: FRUIT + '@t-1-aaaaaa', attempts: 1, date: D }, { area: 'story', attempts: 1, date: D }]
   });
-  assert.equal(s.coins, 15);
-  assert.equal(s.stars, 1 + 3 + 2 + 2 + 3 + 1);
+  const r = win(base, FRUIT + '.L1', 0);
+  assert.equal(r.state.coins, 12);
+  assert.equal(r.state.stars, 7);
+  assert.deepEqual(r.state.furniture, ['🪴']);
+  assert.deepEqual(r.state.placements, { plant: '🪴' });
+  assert.equal(r.state.records.length, 3);
+  assert.deepEqual(r.state.records.slice(0, 2), base.records);
 });
 
-test('shop uses coins only: lots of stars do not buy anything', () => {
-  const { buyFurniture } = require('../../src/domain/shop.js');
-  const r = buyFurniture(v3({ stars: 99, coins: 4 }), require('../../src/domain/shop.js').FURNITURE[0]);
-  assert.equal(r.ok, false);
-  assert.equal(r.reason, 'insufficient');
+test('settling does not mutate its input or share arrays/objects with the result', () => {
+  const base = deepFreeze(Object.assign(fresh(), { furniture: ['🪴'], placements: { plant: '🪴' } }));
+  const r = win(base, FRUIT + '.L1', 0);
+  assert.equal(r.settled, true);
+  assert.notEqual(r.state.furniture, base.furniture);
+  assert.notEqual(r.state.placements, base.placements);
+  assert.notEqual(r.state.levels, base.levels);
+  r.state.furniture.push('x'); r.state.placements.k = 'v';
+  assert.deepEqual(base.furniture, ['🪴']);
+  assert.deepEqual(base.placements, { plant: '🪴' });
+});
+
+test('replaying a level does not change other levels', () => {
+  let s = win(fresh(), 'logic.pattern.abab.L1', 1).state;
+  const before = JSON.stringify(s.levels['logic.pattern.abab.L1']);
+  s = win(s, FRUIT + '.L1', 0).state;
+  assert.equal(JSON.stringify(s.levels['logic.pattern.abab.L1']), before);
 });
