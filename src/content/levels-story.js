@@ -566,7 +566,7 @@
           "story.social.help-friend.L1.instruction",
           "story.social.help-friend.L1.instruction.2"
         ],
-        "complete": "common.complete-choice",
+        "complete": "story.social.help-friend.L1.complete",
         "correct": "story.social.help-friend.L1.correct",
         "hints": [
           "story.social.help-friend.L1.hint.1",
@@ -985,7 +985,7 @@
           "story.cause-effect.grow-plant.L1.instruction",
           "story.cause-effect.grow-plant.L1.instruction.2"
         ],
-        "complete": "common.complete-choice",
+        "complete": "story.cause-effect.grow-plant.L1.complete",
         "correct": "story.cause-effect.grow-plant.L1.correct",
         "hints": [
           "story.cause-effect.grow-plant.L1.hint.1",
