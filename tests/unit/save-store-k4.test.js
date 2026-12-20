@@ -340,3 +340,32 @@ test('a valid v4 is not hidden by unreadable older keys', () => {
   assert.equal(r.status, 'ok');
   assert.equal(r.state.coins, 4);
 });
+
+// Known limit, documented in SPEC section 7: the checks before the first K4 write and the write itself are not
+// one atomic step. These tests describe what happens today; they do not ask for it to be removed.
+test('KNOWN LIMIT: another tab creates K4 between the last check and our first write -> our write replaces it (not detected)', () => {
+  const raw3 = v3raw({ coins: 4 });
+  const a = createMemoryAdapter({ [K3]: raw3 });
+  const s = mk(a);
+  assert.equal(s.load().status, 'migrated-pending');
+  const other = v4raw({ coins: 77 });
+  // another tab writes K4 right after our check that K4 is absent, before our set
+  a.fail.afterGet = (kk, data) => { data[K4] = other; };
+  a.log.length = 0;
+  const res = s.save(Object.assign(S.freshSaveV4(), { coins: 9 }));
+  assert.equal(res, 'saved', 'the race is not seen: the store believes its write is the first');
+  assert.equal(JSON.parse(a.data[K4]).coins, 9, 'the other tab\'s K4 was replaced');
+  assert.equal(a.data[K3], raw3, 'the older key is still untouched');
+});
+
+test('KNOWN LIMIT: a write landing after our read-back is not detected either; the older keys stay untouched', () => {
+  const a = createMemoryAdapter();
+  const s = mk(a);
+  s.load();
+  assert.equal(s.save(Object.assign(S.freshSaveV4(), { coins: 1 })), 'saved');
+  a.data[K4] = v4raw({ coins: 50 });                 // another tab, a moment after our verified write
+  assert.equal(s.save(Object.assign(S.freshSaveV4(), { coins: 2 })), 'saved');
+  assert.equal(JSON.parse(a.data[K4]).coins, 2, 'last writer wins; there is no merge');
+  assert.equal(a.log.filter((e) => e[0] === 'set' && e[1] !== K4).length, 0);
+});
+
