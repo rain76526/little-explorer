@@ -39,11 +39,23 @@
 
   function isNonEmptyString(x) { return typeof x === 'string' && x !== ''; }
 
+  // The answer of a level is a list of clauses that must ALL hold (a single clause object is accepted too).
+  //   count      { slot, equals, kind? }            the slot holds exactly `equals` items (all of `kind` when given)
+  //   min-kind   { slot, kind, atLeast }            the slot holds at least `atLeast` items of that kind
+  //   one-of     { slot, kinds:[...] }              the slot holds exactly one item and its kind is listed
+  //   sequence   { slots:[...], expect:[kind...] }  slot i holds exactly one item of kind expect[i] (an exact order)
+  //   match      { pairs:[{slot, kind}...] }        same as sequence, written pair by pair
+  // Items with the same kind are interchangeable; items that mean different things need different kinds.
+  function clausesOf(level) {
+    var a = level.answer;
+    return Array.isArray(a) ? a : (a ? [a] : []);
+  }
+
   // Throws on a level description that cannot be played, so a bad level fails in tests, not in a child's hands.
   function checkLevel(level) {
     if (!level || typeof level !== 'object') throw new Error('level missing');
     if (!isNonEmptyString(level.levelId)) throw new Error('levelId missing');
-    var items = level.items, slots = level.slots, ans = level.answer;
+    var items = level.items, slots = level.slots;
     if (!Array.isArray(items) || !items.length) throw new Error('items missing');
     var ids = {};
     items.forEach(function (it) {
@@ -52,30 +64,63 @@
       ids[it.id] = true;
     });
     if (!Array.isArray(slots) || !slots.length) throw new Error('slots missing');
-    var sids = {};
+    var sids = {}, def = {};
     slots.forEach(function (s) {
       if (!s || !isNonEmptyString(s.id) || sids[s.id]) throw new Error('bad or duplicate slot');
-      sids[s.id] = true;
+      sids[s.id] = true; def[s.id] = s;
       if (!Number.isInteger(s.capacity) || s.capacity < 1) throw new Error('slot capacity');
       if (!Number.isInteger(s.min) || s.min < 0 || s.min > s.capacity) throw new Error('slot min');
+      if (s.accepts !== undefined && (!Array.isArray(s.accepts) || !s.accepts.length || !s.accepts.every(isNonEmptyString))) throw new Error('slot accepts');
     });
-    if (!ans || !sids[ans.slot]) throw new Error('answer slot');
-    if (ans.type === 'count') {
-      var cap = slots.filter(function (s) { return s.id === ans.slot; })[0].capacity;
-      if (!Number.isInteger(ans.equals) || ans.equals < 0 || ans.equals > cap) throw new Error('answer count');
-    } else if (ans.type === 'one-of') {
-      if (!Array.isArray(ans.kinds) || !ans.kinds.length) throw new Error('answer kinds');
-    } else throw new Error('answer type');
+    var fixedCount = {};
+    items.forEach(function (it) {
+      if (it.fixedIn === undefined) return;
+      if (!def[it.fixedIn]) throw new Error('fixedIn slot');
+      fixedCount[it.fixedIn] = (fixedCount[it.fixedIn] || 0) + 1;
+      if (fixedCount[it.fixedIn] > def[it.fixedIn].capacity) throw new Error('fixed items exceed capacity');
+      if (!acceptsGroup(def[it.fixedIn], it)) throw new Error('fixed item not accepted by its slot');
+    });
+    var clauses = clausesOf(level);
+    if (!clauses.length) throw new Error('answer missing');
+    clauses.forEach(function (c) {
+      if (!c || typeof c !== 'object') throw new Error('answer clause');
+      if (c.type === 'count') {
+        if (!sids[c.slot]) throw new Error('answer slot');
+        if (!Number.isInteger(c.equals) || c.equals < 0 || c.equals > def[c.slot].capacity) throw new Error('answer count');
+      } else if (c.type === 'min-kind') {
+        if (!sids[c.slot] || !isNonEmptyString(c.kind) || !Number.isInteger(c.atLeast) || c.atLeast < 0 || c.atLeast > def[c.slot].capacity) throw new Error('answer min-kind');
+      } else if (c.type === 'one-of') {
+        if (!sids[c.slot]) throw new Error('answer slot');
+        if (!Array.isArray(c.kinds) || !c.kinds.length) throw new Error('answer kinds');
+      } else if (c.type === 'sequence' || c.type === 'match') {
+        var pairs = c.type === 'match' ? c.pairs : (Array.isArray(c.slots) && Array.isArray(c.expect) && c.slots.length === c.expect.length ? c.slots.map(function (sl, i) { return { slot: sl, kind: c.expect[i] }; }) : null);
+        if (!Array.isArray(pairs) || !pairs.length) throw new Error('answer ' + c.type);
+        pairs.forEach(function (pr) { if (!pr || !sids[pr.slot] || !isNonEmptyString(pr.kind)) throw new Error('answer ' + c.type + ' pair'); });
+      } else throw new Error('answer type');
+    });
     return true;
   }
 
-  // placement: { slotId: [item, ...] }. True when it satisfies the answer rule.
-  function judge(level, placement) {
-    var ans = level.answer, got = placement[ans.slot] || [];
-    if (ans.type === 'count') {
-      return got.length === ans.equals && (ans.kind === undefined || got.every(function (it) { return it.kind === ans.kind; }));
+  function acceptsGroup(slot, item) {
+    return !slot.accepts || (item.group !== undefined && slot.accepts.indexOf(item.group) !== -1);
+  }
+
+  function clauseHolds(c, placement) {
+    var got = placement[c.slot] || [];
+    if (c.type === 'count') {
+      return got.length === c.equals && (c.kind === undefined || got.every(function (it) { return it.kind === c.kind; }));
     }
-    return got.length === 1 && ans.kinds.indexOf(got[0].kind) !== -1;
+    if (c.type === 'min-kind') {
+      return got.filter(function (it) { return it.kind === c.kind; }).length >= c.atLeast;
+    }
+    if (c.type === 'one-of') return got.length === 1 && c.kinds.indexOf(got[0].kind) !== -1;
+    var pairs = c.type === 'match' ? c.pairs : c.slots.map(function (sl, i) { return { slot: sl, kind: c.expect[i] }; });
+    return pairs.every(function (pr) { var g = placement[pr.slot] || []; return g.length === 1 && g[0].kind === pr.kind; });
+  }
+
+  // placement: { slotId: [item, ...] }. True when every clause of the answer holds.
+  function judge(level, placement) {
+    return clausesOf(level).every(function (c) { return clauseHolds(c, placement); });
   }
 
   function createRound(level, opts) {
@@ -84,30 +129,34 @@
     var seed = Number.isInteger(opts.seed) ? opts.seed >>> 0 : Math.floor(Math.random() * 4294967296);
     var byId = {};
     level.items.forEach(function (it) { byId[it.id] = it; });
-    var order = shuffled(level.items.map(function (it) { return it.id; }), mulberry32(seed));
+    var slotDef = {};
+    level.slots.forEach(function (s) { slotDef[s.id] = s; });
+    var movable = level.items.filter(function (it) { return it.fixedIn === undefined; });
+    var order = shuffled(movable.map(function (it) { return it.id; }), mulberry32(seed));
     var slotItems = {};
     level.slots.forEach(function (s) { slotItems[s.id] = []; });
+    // fixed items sit in their slot from the start, count toward its capacity and the answer, and cannot be moved
+    level.items.forEach(function (it) { if (it.fixedIn !== undefined) slotItems[it.fixedIn].push(it.id); });
     var status = 'playing'; // 'playing' | 'won' | 'failed'
     var seen = {}; // wrong arrangement signature -> hint index shown for it
     var wrong = 0;
     var hints = (level.voice && level.voice.hints) || [];
 
+    function isFixed(id) { return byId[id].fixedIn !== undefined; }
     function slotOf(id) {
       for (var i = 0; i < level.slots.length; i++) if (slotItems[level.slots[i].id].indexOf(id) !== -1) return level.slots[i].id;
       return null;
     }
-    function slotDef(id) { return level.slots.filter(function (s) { return s.id === id; })[0]; }
     function placement() {
       var p = {};
       level.slots.forEach(function (s) { p[s.id] = slotItems[s.id].map(function (id) { return byId[id]; }); });
       return p;
     }
-    // What makes two wrong answers "the same". Counting levels: only what kind of thing is in the slot
-    // (which apple does not matter). Choice levels: the item itself, because several wrong options may share a
-    // kind (e.g. every wrong story option is kind 'other') yet are different mistakes.
+    // What makes two wrong answers "the same": per slot, the kinds it holds (sorted), so which apple or which of
+    // two identical green gems does not matter, but a different kind in a different slot does.
     function signature() {
-      var p = placement(), byItem = level.answer.type === 'one-of';
-      return level.slots.map(function (s) { return s.id + ':' + p[s.id].map(function (it) { return byItem ? it.id : it.kind; }).sort().join(','); }).join(';');
+      var p = placement();
+      return level.slots.map(function (s) { return s.id + ':' + p[s.id].map(function (it) { return it.kind; }).sort().join(','); }).join(';');
     }
     function missing() {
       var need = 0;
@@ -115,6 +164,19 @@
       return need;
     }
     function speakOf(it) { return it.voice ? [it.voice] : []; }
+    function removable(id) { return !isFixed(id) && slotOf(id) !== null; }
+    function room(s) { return slotItems[s.id].length < s.capacity; }
+    // slots that could take this item (accepts it, not blocked by fixed items), in level order
+    function targetsFor(itemId) {
+      var it = byId[itemId];
+      if (!it || isFixed(itemId)) return [];
+      return level.slots.filter(function (s) {
+        if (!acceptsGroup(s, it)) return false;
+        if (slotItems[s.id].indexOf(itemId) !== -1) return false;
+        if (room(s)) return true;
+        return s.capacity === 1 && !isFixed(slotItems[s.id][0]);
+      }).map(function (s) { return s.id; });
+    }
 
     function view() {
       var p = placement();
@@ -127,38 +189,57 @@
         wrongCount: wrong,
         stars: Math.max(0, 3 - wrong),
         tray: order.filter(function (id) { return !inSlot[id]; }).map(function (id) { return byId[id]; }),
-        slots: level.slots.map(function (s) { return { id: s.id, capacity: s.capacity, min: s.min, items: p[s.id] }; }),
+        slots: level.slots.map(function (s) {
+          return { id: s.id, capacity: s.capacity, min: s.min, items: p[s.id], fixed: p[s.id].map(function (it) { return it.fixedIn !== undefined; }) };
+        }),
         need: missing(),
         canComplete: status === 'playing' && missing() === 0
       };
     }
 
-    // slotId is optional: the first slot with room, or the first one-place slot to swap.
+    function place(itemId, slotId) {
+      var it = byId[itemId], target = slotDef[slotId];
+      if (status !== 'playing' || !it || !target) return { action: 'ignored', speak: [] };
+      if (isFixed(itemId)) return { action: 'ignored', speak: [] };
+      if (!acceptsGroup(target, it)) return { action: 'rejected', itemId: itemId, slotId: slotId, speak: [] };
+      var from = slotOf(itemId);
+      if (from === slotId) return { action: 'ignored', speak: [] };
+      if (!room(target)) {
+        if (target.capacity !== 1 || isFixed(slotItems[slotId][0])) {
+          return { action: 'full', itemId: itemId, slotId: slotId, speak: target.capacity !== 1 ? ['common.full'] : [] };
+        }
+        var other = slotItems[slotId][0], otherItem = byId[other];
+        slotItems[slotId].length = 0;
+        if (from !== null) slotItems[from].splice(slotItems[from].indexOf(itemId), 1);
+        slotItems[slotId].push(itemId);
+        // the displaced item takes the place the moved one left, when that place wants it; otherwise it goes back to the tray
+        var back = from !== null && acceptsGroup(slotDef[from], otherItem) && room(slotDef[from]);
+        if (back) slotItems[from].push(other);
+        return { action: from !== null && back ? 'swapped' : 'replaced', itemId: itemId, slotId: slotId, replacedId: other, speak: speakOf(it) };
+      }
+      if (from !== null) slotItems[from].splice(slotItems[from].indexOf(itemId), 1);
+      slotItems[slotId].push(itemId);
+      return { action: from !== null ? 'moved' : 'placed', itemId: itemId, slotId: slotId, speak: speakOf(it) };
+    }
+
+    // tap: an item on the tray goes to the first slot that takes it (or slotId when given); an item that is
+    // already in a slot is taken out. The caller uses place() when the player chooses the target slot.
     function tap(itemId, slotId) {
       if (status !== 'playing' || !byId[itemId]) return { action: 'ignored', speak: [] };
       var it = byId[itemId], at = slotOf(itemId);
+      if (isFixed(itemId)) return { action: 'ignored', speak: [] };
       if (at !== null) {
         slotItems[at].splice(slotItems[at].indexOf(itemId), 1);
         return { action: 'removed', itemId: itemId, slotId: at, speak: speakOf(it) };
       }
-      var target = null, swap = null;
       if (slotId !== undefined) {
-        target = slotDef(slotId);
-        if (!target) return { action: 'ignored', speak: [] };
-      } else {
-        for (var i = 0; i < level.slots.length && !target; i++) {
-          var s = level.slots[i];
-          if (slotItems[s.id].length < s.capacity) target = s;
-        }
-        if (!target) target = level.slots.filter(function (s) { return s.capacity === 1; })[0] || null;
+        if (!slotDef[slotId]) return { action: 'ignored', speak: [] };
+        return place(itemId, slotId);
       }
-      if (!target) return { action: 'full', itemId: itemId, speak: ['common.full'] };
-      if (slotItems[target.id].length >= target.capacity) {
-        if (target.capacity !== 1) return { action: 'full', itemId: itemId, slotId: target.id, speak: ['common.full'] };
-        swap = slotItems[target.id].shift();
-      }
-      slotItems[target.id].push(itemId);
-      return { action: swap ? 'replaced' : 'placed', itemId: itemId, slotId: target.id, replacedId: swap || undefined, speak: speakOf(it) };
+      var cand = level.slots.filter(function (s) { return acceptsGroup(s, it); });
+      var target = cand.filter(room)[0] || cand.filter(function (s) { return s.capacity === 1 && !isFixed(slotItems[s.id][0]); })[0] || null;
+      if (!target) return { action: 'full', itemId: itemId, speak: cand.length ? ['common.full'] : [] };
+      return place(itemId, target.id);
     }
 
     function complete() {
@@ -183,8 +264,8 @@
       return { outcome: 'wrong', repeated: repeated, wrongCount: wrong, hint: h, speak: h >= 0 && hints[h] ? [hints[h]] : [] };
     }
 
-    return { seed: seed, levelId: level.levelId, view: view, tap: tap, complete: complete };
+    return { seed: seed, levelId: level.levelId, view: view, tap: tap, place: place, targetsFor: targetsFor, complete: complete };
   }
 
-  return { createRound: createRound, judge: judge, checkLevel: checkLevel, mulberry32: mulberry32 };
+  return { createRound: createRound, judge: judge, checkLevel: checkLevel, clausesOf: clausesOf, mulberry32: mulberry32 };
 });

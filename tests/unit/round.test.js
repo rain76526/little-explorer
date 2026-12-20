@@ -156,11 +156,11 @@ test('the same wrong arrangement counts once: pressing done again without changi
   assert.equal(r.complete().wrongCount, 2, 'blue was already counted, yellow is the second');
 });
 
-test('choice level whose wrong options share one kind (story): three different wrong options fail the round', () => {
+test('choice level (story): three different wrong options fail the round; wrong options have kinds of their own', () => {
   const lv = L.get('story.sequence.wash-hands.L1');
   const wrongIds = lv.items.filter((i) => i.kind !== 'right').map((i) => i.id);
   assert.equal(wrongIds.length, 2, 'the placeholder has two wrong options; a third wrong arrangement needs a 4th option');
-  const four = Object.assign({}, lv, { items: lv.items.concat([{ id: 'o3', kind: 'other', glyph: '', label: '另一個', voice: lv.items[0].voice }]) });
+  const four = Object.assign({}, lv, { items: lv.items.concat([{ id: 'o3', kind: 'wrong-3', glyph: '', label: '另一個', voice: lv.items[0].voice }]) });
   const r = R.createRound(four, { seed: 21 });
   const out = ['o0', 'o2', 'o3'].filter((id) => four.items.find((i) => i.id === id).kind !== 'right').map((id) => { r.tap(id); return r.complete(); });
   assert.deepEqual(out.map((c) => c.outcome), ['wrong', 'wrong', 'failed']);
@@ -183,7 +183,7 @@ test('choice level: the same wrong option again and again counts once; another w
 });
 
 test('choice level with three or more wrong options: picking o0, o1, o0, o2 in turn reaches the failure', () => {
-  const four = { levelId: 'story.sequence.wash-hands.L1', items: ['o0', 'o1', 'o2', 'o3'].map((id, i) => ({ id, kind: i === 3 ? 'right' : 'other', voice: 'item.apple' })),
+  const four = { levelId: 'story.sequence.wash-hands.L1', items: ['o0', 'o1', 'o2', 'o3'].map((id, i) => ({ id, kind: i === 3 ? 'right' : 'wrong-' + i, voice: 'item.apple' })),
     slots: [{ id: 'answer', capacity: 1, min: 1 }], answer: { type: 'one-of', slot: 'answer', kinds: ['right'] }, voice: { hints: [] } };
   const r = R.createRound(four, { seed: 23 });
   const seq = ['o0', 'o1', 'o0', 'o2'].map((id) => { r.tap(id); return r.complete().outcome; });

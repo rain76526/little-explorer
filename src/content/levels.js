@@ -29,7 +29,7 @@
       title: title,
       provisional: true,
       prompt: question,
-      items: options.map(function (label, i) { return { id: 'o' + i, kind: i === correct ? 'right' : 'other', glyph: '', label: label, voice: levelId + '.option.' + i }; }),
+      items: options.map(function (label, i) { return { id: 'o' + i, kind: i === correct ? 'right' : 'wrong-' + i, glyph: '', label: label, voice: levelId + '.option.' + i }; }),
       slots: [{ id: 'answer', capacity: 1, min: 1, glyph: '❓' }],
       answer: { type: 'one-of', slot: 'answer', kinds: ['right'] },
       voice: {
