@@ -286,7 +286,7 @@ test('minPlaced: done is blocked only while fewer than that many movable things 
 });
 
 test('kind-count: exactly this many of that kind, other kinds are not limited by it', () => {
-  const lv = { levelId: 'math.count.fruit.L4', items: [it('a1', 'apple'), it('a2', 'apple'), it('b1', 'banana'), it('l1', 'leaf')], slots: [slot('basket', 4, 0)],
+  const lv = { levelId: 'math.count.fruit.L4', items: [it('a1', 'apple'), it('a2', 'apple'), it('a3', 'apple'), it('b1', 'banana'), it('l1', 'leaf')], slots: [slot('basket', 4, 0)],
     minPlaced: 1, answer: [{ type: 'kind-count', slot: 'basket', kind: 'apple', equals: 2 }], voice: V };
   let r = R.createRound(lv, { seed: 1 });
   ['a1', 'a2', 'l1'].forEach((id) => r.tap(id));
@@ -294,6 +294,9 @@ test('kind-count: exactly this many of that kind, other kinds are not limited by
   r = R.createRound(lv, { seed: 1 });
   ['a1', 'b1'].forEach((id) => r.tap(id));
   assert.equal(r.complete().outcome, 'wrong');
+  r = R.createRound(lv, { seed: 1 });
+  ['a1', 'a2', 'a3'].forEach((id) => r.tap(id));
+  assert.equal(r.complete().outcome, 'wrong', 'three apples are more than exactly two');
 });
 
 test('checkLevel refuses broken answers, slots and fixed items', () => {
