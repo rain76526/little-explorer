@@ -58,11 +58,17 @@ function slotElement(s, def) {
   const d = document.createElement('div');
   d.className = 'slot' + (held ? ' target' : '');
   d.dataset.slot = s.id;
-  d.setAttribute('aria-label', def.label || '答案');
+  d.setAttribute('aria-label', def.label || def.caption || '答案');
   const g = document.createElement('span');
   g.className = 'g';
   g.textContent = def.glyph;
   d.append(g);
+  if (def.caption) {
+    const cap = document.createElement('small');
+    cap.className = 'cap';
+    cap.textContent = def.caption;
+    d.append(cap);
+  }
   s.items.forEach((it, i) => d.append(itemButton(it, true, s.fixed[i])));
   for (let i = s.items.length; i < s.capacity; i++) {
     const e = document.createElement('span');
@@ -109,10 +115,42 @@ function renderRound() {
       row.append(cellEl);
     });
     $('visual').append(row);
+  } else if (lvl.layout) {
+    lvl.layout.forEach(block => {
+      const b = document.createElement('div');
+      b.className = 'block';
+      const h = document.createElement('strong');
+      h.textContent = block.glyph + ' ' + block.label;
+      b.append(h);
+      const row = document.createElement('div');
+      row.className = 'seq';
+      block.slots.forEach(id => row.append(slotElement(slotView[id], defOf(id))));
+      b.append(row);
+      $('visual').append(b);
+    });
+  } else if (v.slots.length > 1) {
+    const row = document.createElement('div');
+    row.className = 'seq';
+    v.slots.forEach(s => row.append(slotElement(s, defOf(s.id))));
+    $('visual').append(row);
   } else {
     v.slots.forEach(s => $('visual').append(slotElement(s, defOf(s.id))));
   }
-  v.tray.forEach(it => $('choices').append(itemButton(it, false, false)));
+  if (lvl.groups) {
+    lvl.groups.forEach(g => {
+      const items = v.tray.filter(it => it.group === g.id);
+      const row = document.createElement('div');
+      row.className = 'traygroup';
+      row.dataset.group = g.id;
+      const h = document.createElement('strong');
+      h.textContent = g.label;
+      row.append(h);
+      items.forEach(it => row.append(itemButton(it, false, false)));
+      $('choices').append(row);
+    });
+  } else {
+    v.tray.forEach(it => $('choices').append(itemButton(it, false, false)));
+  }
   const done = document.createElement('button');
   done.id = 'done';
   done.textContent = '完成';
@@ -262,7 +300,7 @@ function play(levelId, seed) {
   held = null;
   seedUsed = seed === undefined ? Math.floor(Math.random() * 4294967296) : seed;
   current = instances.make(L, { seed: seedUsed });
-  clear(lvl.title, lvl.prompt, [lvl.voice.instruction]);
+  clear(lvl.title, lvl.prompt, [].concat(lvl.voice.instruction));
   round = LE.round.createRound(lvl, { seed: seedUsed });
   renderRound();
   say(spoken, false);
