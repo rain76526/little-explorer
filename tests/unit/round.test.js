@@ -19,32 +19,22 @@ const PICK = L.get('logic.pattern.abab.L1');
 const tapKinds = (r, ids) => ids.map((id) => r.tap(id));
 
 test('every level with content is a playable description and a known level id with known voice ids', () => {
-  assert.equal(L.ids().length, 11);
+  assert.equal(L.ids().length, 20);
   for (const id of L.ids()) {
     const lv = L.get(id);
     assert.equal(R.checkLevel(lv), true, id);
     assert.equal(T.isKnownLevelId(id), true, id);
     assert.equal(L.has(id), true);
     assert.equal(lv.levelId, id);
-    const used = [lv.voice.instruction, lv.voice.complete, lv.voice.correct].concat(lv.voice.hints, lv.items.map((i) => i.voice));
+    const used = [].concat(lv.voice.instruction, lv.voice.complete, lv.voice.correct, lv.voice.hints, lv.items.map((i) => i.voice));
     for (const v of used) assert.equal(VL.has(v), true, id + ' -> ' + v);
     assert.equal(Object.isFrozen(lv), true);
   }
   for (const id of ['common.full', 'common.fail']) assert.equal(VL.has(id), true);
   assert.equal(L.get('nope'), null);
   assert.equal(L.get('__proto__'), null);
-  assert.equal(L.get('story.sequence.wash-hands.L2'), null, 'levels without content yet are not invented');
-  assert.equal(L.has('story.sequence.wash-hands.L2'), false);
-});
-
-test('story placeholders are marked provisional and their wrong options have kinds of their own', () => {
-  for (const id of ['story.sequence.wash-hands.L1', 'story.social.help-friend.L1', 'story.cause-effect.grow-plant.L1']) {
-    const lv = L.get(id);
-    assert.equal(lv.provisional, true);
-    const kinds = lv.items.map((i) => i.kind);
-    assert.equal(new Set(kinds).size, kinds.length, id);
-  }
-  assert.equal(L.get('math.count.fruit.L1').provisional, undefined);
+  assert.equal(L.get('story.sequence.wash-hands.L5'), null, 'levels that do not exist are not invented');
+  assert.equal(L.has('story.sequence.wash-hands.L5'), false);
 });
 
 test('tap on a tray item selects it into the slot and says its name; tap again takes it out and says it again', () => {
@@ -159,36 +149,32 @@ test('the same wrong arrangement counts once: pressing done again without changi
   assert.equal(r.complete().wrongCount, 2, 'blue was already counted, yellow is the second');
 });
 
-test('choice level (story): three different wrong options fail the round; wrong options have kinds of their own', () => {
-  const lv = L.get('story.sequence.wash-hands.L1');
-  const wrongIds = lv.items.filter((i) => i.kind !== 'right').map((i) => i.id);
-  assert.equal(wrongIds.length, 2, 'the placeholder has two wrong options; a third wrong arrangement needs a 4th option');
-  const four = Object.assign({}, lv, { items: lv.items.concat([{ id: 'o3', kind: 'wrong-3', glyph: '', label: '另一個', voice: lv.items[0].voice }]) });
-  const r = R.createRound(four, { seed: 21 });
-  const out = ['o0', 'o2', 'o3'].filter((id) => four.items.find((i) => i.id === id).kind !== 'right').map((id) => { r.tap(id); return r.complete(); });
+// a one-of choice level with one right option and three wrong ones, each with a kind of its own
+const CHOICE = { levelId: 'story.social.help-friend.L1', items: ['o0', 'o1', 'o2', 'o3'].map((id, i) => ({ id, kind: i === 3 ? 'right' : 'wrong-' + i, voice: 'item.apple' })),
+  slots: [{ id: 'answer', capacity: 1, min: 1 }], answer: [{ type: 'one-of', slot: 'answer', kinds: ['right'] }], voice: { hints: ['h1', 'h2'] } };
+
+test('choice level: three different wrong options fail the round', () => {
+  const r = R.createRound(CHOICE, { seed: 21 });
+  const out = ['o0', 'o1', 'o2'].map((id) => { r.tap(id); return r.complete(); });
   assert.deepEqual(out.map((c) => c.outcome), ['wrong', 'wrong', 'failed']);
   assert.deepEqual(out.map((c) => c.wrongCount), [1, 2, 3]);
 });
 
 test('choice level: the same wrong option again and again counts once; another wrong option counts separately', () => {
-  const lv = L.get('story.sequence.wash-hands.L1');
-  const wrongIds = lv.items.filter((i) => i.kind !== 'right').map((i) => i.id);
-  const r = R.createRound(lv, { seed: 22 });
-  r.tap(wrongIds[0]);
+  const r = R.createRound(CHOICE, { seed: 22 });
+  r.tap('o0');
   assert.equal(r.complete().wrongCount, 1);
   assert.equal(r.complete().wrongCount, 1);
-  r.tap(wrongIds[1]);
+  r.tap('o1');
   assert.equal(r.complete().wrongCount, 2, 'a different wrong option is a new mistake');
-  r.tap(wrongIds[0]);
+  r.tap('o0');
   const back = r.complete();
   assert.deepEqual([back.wrongCount, back.repeated], [2, true], 'going back to the first wrong option is not a new mistake');
   assert.equal(r.view().status, 'playing');
 });
 
-test('choice level with three or more wrong options: picking o0, o1, o0, o2 in turn reaches the failure', () => {
-  const four = { levelId: 'story.sequence.wash-hands.L1', items: ['o0', 'o1', 'o2', 'o3'].map((id, i) => ({ id, kind: i === 3 ? 'right' : 'wrong-' + i, voice: 'item.apple' })),
-    slots: [{ id: 'answer', capacity: 1, min: 1 }], answer: { type: 'one-of', slot: 'answer', kinds: ['right'] }, voice: { hints: [] } };
-  const r = R.createRound(four, { seed: 23 });
+test('choice level: o0, o1, o0, o2 in turn reaches the failure', () => {
+  const r = R.createRound(CHOICE, { seed: 23 });
   const seq = ['o0', 'o1', 'o0', 'o2'].map((id) => { r.tap(id); return r.complete().outcome; });
   assert.deepEqual(seq, ['wrong', 'wrong', 'wrong', 'failed']);
   assert.equal(r.view().wrongCount, 3);
