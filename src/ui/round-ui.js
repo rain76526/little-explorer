@@ -275,6 +275,10 @@ function onDone() {
   if (c.outcome === 'failed') return fail();
   renderRound();
   $('feedback').textContent = c.speak.length ? LE.voiceLines.textOf(c.speak[0]) : '再試一次，慢慢想就好。';
+  const soft = document.createElement('small');
+  soft.className = 'soft';
+  soft.textContent = ' ' + LE.voiceLines.textOf('ui.round.keep-trying');
+  $('feedback').append(soft);
   say(c.speak);
 }
 function nextLevelId() {
@@ -301,7 +305,7 @@ function win(c) {
 function fail() {
   const area = current.area, id = current.levelId, sd = seedUsed;
   $('choices').replaceChildren();
-  $('feedback').textContent = '沒關係，我們再試一次。';
+  $('feedback').textContent = LE.voiceLines.textOf('common.fail');
   say(['common.fail']);
   button('再試一次', () => play(id, sd));
   button('回關卡', () => showArea(area));

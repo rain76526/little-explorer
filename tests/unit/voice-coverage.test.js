@@ -18,7 +18,7 @@ L.ids().forEach((id) => {
 const byName = ['common.welcome', 'common.home', 'common.full', 'common.fail'];
 
 test('no line is orphaned: each id belongs to a level, the engine/page by name, or the home', () => {
-  const orphans = ids.filter((i) => !fromLevels.has(i) && !byName.includes(i) && !i.startsWith('furniture.') && !i.startsWith('ui.home.'));
+  const orphans = ids.filter((i) => !fromLevels.has(i) && !byName.includes(i) && !i.startsWith('furniture.') && !i.startsWith('ui.home.') && !i.startsWith('ui.round.'));
   assert.deepEqual(orphans, []);
 });
 
@@ -41,4 +41,10 @@ test('home: every piece has its name line, equal to the catalog name; the status
 test('the pages hold no Chinese sentence of their own for the home messages (they come from the lines)', () => {
   const src = fs.readFileSync(path.join(__dirname, '../../src/ui/home-ui.js'), 'utf8');
   ['買好了', '換好了', '收起來了', '金幣還不夠'].forEach((w) => assert.equal(src.includes(w), false, w));
+});
+
+test('failure and wrong-answer texts are encouraging and name no fault', () => {
+  assert.equal(VL.textOf('common.fail'), '差一點點！再試一次，就能把三顆星帶回家。');
+  assert.equal(VL.textOf('ui.round.keep-trying'), '慢慢想，還有機會。');
+  ['common.fail', 'ui.round.keep-trying'].forEach((i) => assert.doesNotMatch(VL.textOf(i), /錯|不對|失敗|笨/));
 });

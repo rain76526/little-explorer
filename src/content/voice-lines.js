@@ -19,7 +19,8 @@
     'common.home': '使用探險獲得的金幣布置房間。',
     // shared round lines
     'common.full': '已經夠了，可以拿出一個再換。',
-    'common.fail': '沒關係，我們再試一次。',
+    'common.fail': '差一點點！再試一次，就能把三顆星帶回家。',
+    'ui.round.keep-trying': '慢慢想，還有機會。',
     'common.complete-choice': '選好了，按完成。',
     // home: furniture names (on screen; no recording yet) and short on-screen messages ({n} and {task} are filled in by the page, so these are text only)
     'furniture.rug.rainbow': '彩虹地毯',
