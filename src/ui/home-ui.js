@@ -1,0 +1,109 @@
+/* UI: my home. One room (wall with five certificate places, rug, table, chair, lamp, plant) and, below it, one row
+   of three styles per position. All rules are in src/domain/home.js; this file only draws and calls LE.home.tap.
+   Classic script: shares the page's top-level names (state, store, save, $, button, voice, ...) with app.js. */
+let homeLast = { id: '', at: 0 };
+const HOME_TAP_GAP_MS = 350;
+
+function homeMessage(text) { $('feedback').textContent = text; }
+
+function homeTap(id) {
+  const now = Date.now();
+  if (homeLast.id === id && now - homeLast.at < HOME_TAP_GAP_MS) return; // a double tap is one tap
+  homeLast = { id, at: now };
+  if (!store.canSettle()) { homeMessage('目前存檔無法使用，暫時不能買或換家具。'); return; }
+  const piece = LE.home.get(id);
+  const r = LE.home.tap(state, id);
+  if (!r.ok) {
+    if (r.reason === 'insufficient') homeMessage('金幣還不夠，還差 ' + (piece.price - state.coins) + ' 枚。');
+    return;
+  }
+  state = r.state;
+  save();
+  renderHome();
+  const msg = { bought: '買好了，已經擺進房間！', placed: '換好了。', recalled: '收起來了，想用時再點一下。' }[r.action];
+  homeMessage(msg);
+  if (r.action !== 'recalled' && piece.slot === 'lamp') { const l = document.querySelector('[data-room="lamp"]'); if (l) l.classList.add('glow'); }
+}
+
+function roomPiece(v) {
+  const d = document.createElement('button');
+  d.className = 'roompiece';
+  d.dataset.room = v.id;
+  if (v.standing && v.id !== 'wall') {
+    d.setAttribute('aria-label', v.standing.name + '（點一下收起來）');
+    d.innerHTML = '<span class="g">' + v.standing.glyph + '</span>';
+    d.onclick = () => homeTap(v.standing.id);
+  } else {
+    d.className += ' vacant';
+    d.disabled = true;
+    d.setAttribute('aria-label', v.name + '（還是空的）');
+    d.innerHTML = '<small>' + v.name + '</small>';
+  }
+  return d;
+}
+
+function renderHome() {
+  const view = LE.home.view(state);
+  const wall = view.find(v => v.id === 'wall');
+  const room = document.createElement('div');
+  room.className = 'room';
+
+  const w = document.createElement('div');
+  w.className = 'wall ' + wall.standing.id.replace('.', '-');
+  w.dataset.wall = wall.standing.id;
+  const certs = document.createElement('div');
+  certs.className = 'certs';
+  LE.home.wallCertificates(state).forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'cert' + (c.filled ? ' filled' : '');
+    b.dataset.cert = c.taskId;
+    if (c.filled) {
+      b.textContent = '🏅';
+      b.setAttribute('aria-label', c.title + '的獎狀（點一下聽名字）');
+      b.onclick = () => voice.speakText(c.title + '的獎狀', { onUnavailable: () => homeMessage(c.title + '的獎狀') });
+    } else {
+      b.textContent = '▫️';
+      b.disabled = true;
+      b.setAttribute('aria-label', c.title + '的獎狀位置（還沒拿到）');
+    }
+    certs.append(b);
+  });
+  w.append(certs);
+  room.append(w);
+
+  const floor = document.createElement('div');
+  floor.className = 'floor';
+  view.filter(v => v.id !== 'wall').forEach(v => floor.append(roomPiece(v)));
+  room.append(floor);
+
+  $('visual').replaceChildren(room);
+  $('visual').className = '';
+
+  $('choices').replaceChildren();
+  view.forEach(v => {
+    const row = document.createElement('div');
+    row.className = 'stylerow';
+    row.dataset.slot = v.id;
+    const h = document.createElement('strong');
+    h.textContent = v.name;
+    row.append(h);
+    v.styles.forEach(s => {
+      const b = document.createElement('button');
+      b.className = 'style' + (s.owned ? ' owned' : ' locked') + (s.placed ? ' placed' : '') + (!s.owned && !s.affordable ? ' short' : '');
+      b.dataset.furniture = s.id;
+      const status = s.placed ? '擺著（再點收起來）' : s.owned ? '已有（點一下換上）' : s.price + ' 枚金幣';
+      b.setAttribute('aria-label', s.name + '，' + status);
+      b.innerHTML = '<span class="g">' + s.glyph + '</span><small>' + s.name + '</small><small class="price">' + (s.placed ? '✔ 擺著' : s.owned ? '已有' : '🪙 ' + s.price) + '</small>';
+      b.onclick = () => homeTap(s.id);
+      row.append(b);
+    });
+    $('choices').append(row);
+  });
+}
+
+function showHome() {
+  clear('我的家園', '使用探險獲得的金幣布置房間。', ['common.home']);
+  say(spoken, false);
+  renderHome();
+  if (!store.canSettle()) homeMessage('目前存檔無法使用，暫時不能買或換家具。');
+}

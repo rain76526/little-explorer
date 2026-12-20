@@ -54,6 +54,20 @@ function itemButton(it, inSlot, fixed) {
   b.addEventListener('pointerdown', e => startDrag(e, it.id));
   return b;
 }
+// A candidate in the box: the card plus a small speaker that only says its name (no select, no mistake).
+function trayOption(it) {
+  const w = document.createElement('div');
+  w.className = 'opt';
+  w.append(itemButton(it, false, false));
+  const r = document.createElement('button');
+  r.className = 'replay';
+  r.dataset.replay = it.id;
+  r.textContent = '🔈';
+  r.setAttribute('aria-label', '再聽一次：' + it.label);
+  r.onclick = e => { e.stopPropagation(); say([it.voice], true); };
+  w.append(r);
+  return w;
+}
 function slotElement(s, def) {
   const d = document.createElement('div');
   d.className = 'slot' + (held ? ' target' : '');
@@ -145,11 +159,11 @@ function renderRound() {
       const h = document.createElement('strong');
       h.textContent = g.label;
       row.append(h);
-      items.forEach(it => row.append(itemButton(it, false, false)));
+      items.forEach(it => row.append(trayOption(it)));
       $('choices').append(row);
     });
   } else {
-    v.tray.forEach(it => $('choices').append(itemButton(it, false, false)));
+    v.tray.forEach(it => $('choices').append(trayOption(it)));
   }
   const done = document.createElement('button');
   done.id = 'done';
@@ -308,22 +322,7 @@ function play(levelId, seed) {
 function start(area) {
   active = area;
   if (store.mode() === 'blocked') { active = ''; clear('需要更新遊戲', '這份存檔來自較新版本，請家長先更新遊戲。'); return; }
-  if (area === 'home') {
-    clear('我的家園', '使用探險獲得的金幣布置房間。', ['common.home']);
-    say(spoken, false);
-    $('visual').textContent = '🏡 ' + state.furniture.join(' ');
-    $('visual').className = 'fruit';
-    if (!store.canSettle()) $('feedback').textContent = '目前存檔無法使用，暫時不能買家具。';
-    LE.shop.FURNITURE.forEach(f => {
-      const b = button(f + ' ' + LE.shop.PRICE + ' 金幣', () => {
-        if (!store.canSettle()) return;
-        const r = LE.shop.buyFurniture(state, f);
-        if (r.ok) { state = r.state; save(); start('home'); }
-      });
-      b.disabled = !store.canSettle() || !LE.shop.canBuy(state, f);
-    });
-    return;
-  }
+  if (area === 'home') { showHome(); return; }
   showArea(area);
 }
 document.querySelectorAll('[data-place]').forEach(b => b.onclick = () => { $('hero').style.left = b.style.left; $('hero').style.top = b.style.top; start(b.dataset.place); });
