@@ -8,7 +8,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (tasks) {
   'use strict';
 
-  var SAVE_KEY = 'explorer-v3'; // current key; explorer-v2 and the v1 key (LEGACY_KEY) are read only, for migration
+  var SAVE_KEY = 'explorer-v4'; // current key; explorer-v3, explorer-v2 and the v1 key (LEGACY_KEY) are read only, for migration
 
   function isNonNegInt(n) {
     return Number.isInteger(n) && n >= 0;
@@ -43,6 +43,22 @@
   var SAVE_KEY_V3 = 'explorer-v3';
   var V3_FIELDS = V2_FIELDS.concat(['certificates']);
   var CERT_FIELDS = ['taskId', 'stars', 'date'];
+
+  // ---- schema v4 (V0.2 phase 1: levels) ----
+  // v4 replaces firstRewards and the per-task certificate (with stars) by per-level progress
+  // (`levels`: best stars and coins already paid), a star-less certificate per task (made only
+  // when all four of its levels have 3 stars), and `placements` for the home (slot -> furniture).
+  // Its key is explorer-v4. Older keys are only ever read.
+  var SAVE_KEY_V4 = 'explorer-v4';
+  var V4_FIELDS = ['schemaVersion', 'coins', 'stars', 'furniture', 'records', 'levels', 'certificates', 'placements', 'migration'];
+  var RECORD_FIELDS_V4 = ['area', 'taskId', 'levelId', 'instanceId', 'attempts', 'date'];
+  var CERT_FIELDS_V4 = ['taskId', 'date'];
+  var LEVEL_FIELDS = ['bestStars', 'coinsEarned'];
+  var COINS_BY_STARS = Object.freeze({ 1: 1, 2: 3, 3: 5 }); // total coins a level has paid at its best star count
+
+  function freshSaveV4() {
+    return { schemaVersion: 4, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {}, migration: null };
+  }
 
   function freshSaveV3() {
     return { schemaVersion: 3, coins: 0, stars: 0, records: [], furniture: [], firstRewards: [], certificates: [], migration: null };
@@ -118,21 +134,90 @@
     return true;
   }
 
+  function validRecordV4(r) {
+    if (!isPlainObject(r)) return false;
+    if (tasks.AREAS.indexOf(r.area) === -1) return false;
+    if (!isNonNegInt(r.attempts) || r.attempts < 1) return false;
+    if (typeof r.date !== 'string') return false;
+    if (r.levelId !== undefined) {
+      var lv = tasks.getLevel(r.levelId);
+      if (!lv || lv.area !== r.area || r.taskId !== lv.taskId) return false;
+      return typeof r.instanceId === 'string' && tasks.isInstanceIdOf(r.instanceId, r.levelId);
+    }
+    return validRecordV2(r); // old records: none of the ids, or a task id with its instance
+  }
+
+  function validLevelEntry(e) {
+    return isPlainObject(e) && Number.isInteger(e.bestStars) && e.bestStars >= 1 && e.bestStars <= 3 &&
+      isNonNegInt(e.coinsEarned) && e.coinsEarned <= COINS_BY_STARS[e.bestStars];
+  }
+
+  function validPlacements(p) {
+    return isPlainObject(p) && Object.keys(p).every(function (k) { return nonEmptyString(k) && nonEmptyString(p[k]); });
+  }
+
+  // v4: the shared core, level progress, certificates that follow from it, placements, and a
+  // migration note that names its sources (at least one).
+  function validateV4(s) {
+    if (!isPlainObject(s) || s.schemaVersion !== 4) return false;
+    if (!isNonNegInt(s.coins) || !isNonNegInt(s.stars)) return false;
+    if (!Array.isArray(s.furniture) || !s.furniture.every(function (f) { return typeof f === 'string'; })) return false;
+    if (new Set(s.furniture).size !== s.furniture.length) return false;
+    if (!Array.isArray(s.records) || !s.records.every(validRecordV4)) return false;
+    var ids = s.records.filter(function (r) { return r.instanceId !== undefined; }).map(function (r) { return r.instanceId; });
+    if (new Set(ids).size !== ids.length) return false;
+    if (!isPlainObject(s.levels)) return false;
+    var lvKeys = Object.keys(s.levels);
+    if (!lvKeys.every(function (k) { return tasks.isKnownLevelId(k) && validLevelEntry(s.levels[k]); })) return false;
+    if (!Array.isArray(s.certificates)) return false;
+    var certIds = [];
+    for (var i = 0; i < s.certificates.length; i++) {
+      var c = s.certificates[i];
+      if (!isPlainObject(c) || !tasks.isKnownTaskId(c.taskId) || typeof c.date !== 'string') return false;
+      certIds.push(c.taskId);
+      var allThree = tasks.levelIdsOf(c.taskId).every(function (l) { return s.levels[l] && s.levels[l].bestStars === 3; });
+      if (!allThree) return false; // a certificate exists only when all four levels have 3 stars
+    }
+    if (new Set(certIds).size !== certIds.length) return false;
+    if (!validPlacements(s.placements)) return false;
+    var m = s.migration;
+    if (m !== null) {
+      if (!isPlainObject(m) || typeof m.at !== 'string') return false;
+      var fps = [m.v1Fingerprint, m.v2Fingerprint, m.v3Fingerprint];
+      if (!fps.every(function (f) { return f === null || nonEmptyString(f); })) return false;
+      if (fps.every(function (f) { return f === null; })) return false;
+    }
+    return true;
+  }
+
+  function hasUnknownFieldsV4(s) {
+    var rec = s.records.some(function (r) { return Object.keys(r).some(function (k) { return RECORD_FIELDS_V4.indexOf(k) === -1; }); });
+    var cert = s.certificates.some(function (c) { return Object.keys(c).some(function (k) { return CERT_FIELDS_V4.indexOf(k) === -1; }); });
+    var lev = Object.keys(s.levels).some(function (k) { return Object.keys(s.levels[k]).some(function (f) { return LEVEL_FIELDS.indexOf(f) === -1; }); });
+    return Object.keys(s).some(function (k) { return V4_FIELDS.indexOf(k) === -1; }) || rec || cert || lev;
+  }
+
   function hasUnknownFields(s, fields) {
     var recordsUnknown = s.records.some(function (r) { return Object.keys(r).some(function (k) { return RECORD_FIELDS.indexOf(k) === -1; }); });
     var certsUnknown = Array.isArray(s.certificates) && s.certificates.some(function (c) { return Object.keys(c).some(function (k) { return CERT_FIELDS.indexOf(k) === -1; }); });
     return Object.keys(s).some(function (k) { return fields.indexOf(k) === -1; }) || recordsUnknown || certsUnknown;
   }
 
-  // 'v1' | 'v2' | 'v3' | 'future' | 'unsupported' | 'damaged'. Dispatch is by schemaVersion only:
-  // absent -> v1 rules; 2 -> v2 rules; 3 -> v3 rules; integer > 3 -> future (never judged further);
-  // anything else -> damaged. A v2/v3 file with extra fields is 'unsupported', not damaged:
-  // it may be newer data and must be kept as it is.
+  // 'v1' | 'v2' | 'v3' | 'v4' | 'future' | 'unsupported' | 'damaged'. Dispatch is by schemaVersion only:
+  // absent -> v1 rules; 2 -> v2 rules; 3 -> v3 rules; 4 -> v4 rules; integer > 4 -> future (never
+  // judged further); anything else -> damaged. A v2/v3/v4 file with extra fields is 'unsupported',
+  // not damaged: it may be newer data and must be kept as it is.
   function classify(parsed) {
     if (!isPlainObject(parsed)) return 'damaged';
     if (!Object.prototype.hasOwnProperty.call(parsed, 'schemaVersion')) return validateV1(parsed) ? 'v1' : 'damaged';
     var v = parsed.schemaVersion;
-    if (Number.isInteger(v) && v > 3) return 'future';
+    if (Number.isInteger(v) && v > 4) return 'future';
+    if (v === 4) {
+      var known4 = {};
+      V4_FIELDS.forEach(function (k) { if (k in parsed) known4[k] = parsed[k]; });
+      if (!validateV4(known4)) return 'damaged';
+      return hasUnknownFieldsV4(parsed) ? 'unsupported' : 'v4';
+    }
     if (v !== 2 && v !== 3) return 'damaged';
     // Check known fields on a copy without unknown keys, so unknown + broken -> damaged.
     var fields = v === 2 ? V2_FIELDS : V3_FIELDS;
@@ -153,10 +238,11 @@
   }
 
   return {
-    SAVE_KEY: SAVE_KEY, LEGACY_KEY: LEGACY_KEY, SAVE_KEY_V2: SAVE_KEY_V2, SAVE_KEY_V3: SAVE_KEY_V3,
-    freshSave: freshSaveV3, freshSaveV2: freshSaveV2, freshSaveV3: freshSaveV3,
+    SAVE_KEY: SAVE_KEY, LEGACY_KEY: LEGACY_KEY, SAVE_KEY_V2: SAVE_KEY_V2, SAVE_KEY_V3: SAVE_KEY_V3, SAVE_KEY_V4: SAVE_KEY_V4,
+    COINS_BY_STARS: COINS_BY_STARS,
+    freshSave: freshSaveV4, freshSaveV2: freshSaveV2, freshSaveV3: freshSaveV3, freshSaveV4: freshSaveV4,
     isNonNegInt: isNonNegInt,
-    isValidSave: validateV1, validateV1: validateV1, validateV2: validateV2, validateV3: validateV3,
+    isValidSave: validateV1, validateV1: validateV1, validateV2: validateV2, validateV3: validateV3, validateV4: validateV4,
     classify: classify, fingerprint: fingerprint
   };
 });

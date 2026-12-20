@@ -17,8 +17,8 @@ test('classify: valid v2 -> v2', () => {
   assert.equal(S.classify(v2({ coins: 10, stars: 2, records: [rec(), { area: 'story', attempts: 2, date: D }], firstRewards: ['math.count.fruit'], furniture: ['a'], migration: { v1Fingerprint: 'abc-3', at: D } })), 'v2');
 });
 
-test('classify: schemaVersion integer > 3 -> future, whatever else is in it', () => {
-  assert.equal(S.classify({ schemaVersion: 4 }), 'future');
+test('classify: schemaVersion integer > 4 -> future, whatever else is in it', () => {
+  assert.equal(S.classify({ schemaVersion: 5 }), 'future');
   assert.equal(S.classify({ schemaVersion: 99, coins: 'x', anything: [1] }), 'future');
 });
 

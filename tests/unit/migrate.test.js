@@ -217,3 +217,92 @@ test('v1->v3: chain keeps the M3 first-reward marks and the v1 fingerprint, no v
   assert.deepEqual(r.state.migration, { v1Fingerprint: S3.fingerprint(raw), v2Fingerprint: null, at: D3 });
   assert.equal(migrateV1toV3({ coins: -1 }, 'x', D3).ok, false);
 });
+
+// ---- v3 -> v4 (V0.2 phase 1) ----
+const { migrateV3toV4, migrateV2toV4, migrateV1toV4 } = M;
+const D4 = '2026-12-21T00:00:00.000Z';
+const v3full = (o) => Object.assign(S.freshSaveV3(), {
+  coins: 12, stars: 7, furniture: ['🪴', '🧸'],
+  records: [{ area: 'math', taskId: 'math.count.fruit', instanceId: 'math.count.fruit@t-1-aaaaaa', attempts: 1, date: D },
+    { area: 'story', attempts: 2, date: D }],
+  firstRewards: ['math.count.fruit'],
+  certificates: [{ taskId: 'math.count.fruit', stars: 3, date: D }],
+  migration: { v1Fingerprint: 'aaaa0000-5', v2Fingerprint: 'bbbb1111-6', at: D }
+}, o);
+
+test('v3->v4: coins, star history, furniture and records are carried over; levels, certificates, placements start empty', () => {
+  const v3 = v3full();
+  const raw = JSON.stringify(v3);
+  const r = migrateV3toV4(v3, raw, D4);
+  assert.equal(r.ok, true);
+  assert.equal(S.classify(r.state), 'v4');
+  assert.equal(r.state.coins, 12);
+  assert.equal(r.state.stars, 7);
+  assert.deepEqual(r.state.furniture, ['🪴', '🧸']);
+  assert.deepEqual(r.state.records, v3.records);
+  assert.deepEqual(r.state.levels, {});
+  assert.deepEqual(r.state.certificates, [], 'no certificate is made backwards from old play');
+  assert.deepEqual(r.state.placements, {});
+  assert.equal('firstRewards' in r.state, false);
+});
+
+test('v3->v4: older fingerprints are kept and the v3 text is fingerprinted', () => {
+  const v3 = v3full();
+  const raw = JSON.stringify(v3);
+  assert.deepEqual(migrateV3toV4(v3, raw, D4).state.migration,
+    { v1Fingerprint: 'aaaa0000-5', v2Fingerprint: 'bbbb1111-6', v3Fingerprint: S.fingerprint(raw), at: D4 });
+});
+
+test('v3->v4: an in-memory chain step (no raw text) keeps what is known; none at all gives no note', () => {
+  assert.deepEqual(migrateV3toV4(v3full(), null, D4).state.migration,
+    { v1Fingerprint: 'aaaa0000-5', v2Fingerprint: 'bbbb1111-6', v3Fingerprint: null, at: D4 });
+  assert.equal(migrateV3toV4(v3full({ migration: null }), null, D4).state.migration, null);
+});
+
+test('v3->v4: pure - same input same output, input untouched and not shared', () => {
+  const v3 = deepFreeze(v3full());
+  const raw = JSON.stringify(v3);
+  const a = migrateV3toV4(v3, raw, D4), b = migrateV3toV4(v3, raw, D4);
+  assert.deepEqual(a, b);
+  assert.notEqual(a.state.records, v3.records);
+  assert.notEqual(a.state.records[0], v3.records[0]);
+  assert.notEqual(a.state.furniture, v3.furniture);
+  a.state.records.push({});
+  a.state.furniture.push('x');
+  assert.equal(v3.records.length, 2);
+  assert.equal(v3.furniture.length, 2);
+});
+
+test('v3->v4: a valid v4 passes through, invalid or unsupported input is refused', () => {
+  const v4 = S.freshSaveV4();
+  const r = migrateV3toV4(v4, 'x', D4);
+  assert.equal(r.ok, true);
+  assert.equal(r.state, v4);
+  assert.equal(migrateV3toV4(Object.assign({}, v4, { levels: 'x' }), 'x', D4).ok, false);
+  for (const bad of [null, undefined, 'x', 5, [], {}, v3full({ coins: -1 }), v3full({ avatar: 1 }), S.freshSaveV2(), { coins: 0, stars: 0, records: [], furniture: [] }, Object.assign(v3full(), { schemaVersion: 5 })]) {
+    const x = migrateV3toV4(bad, 'x', D4);
+    assert.equal(x.ok, false, JSON.stringify(bad));
+    assert.equal(x.reason, 'unmigratable');
+  }
+});
+
+test('v2->v4: goes through v3; the v2 fingerprint is kept, there is no v3 fingerprint', () => {
+  const v2 = Object.assign(S.freshSaveV2(), { coins: 3, stars: 2, furniture: ['🧸'], firstRewards: ['math.count.fruit'] });
+  const raw = JSON.stringify(v2);
+  const r = migrateV2toV4(v2, raw, D4);
+  assert.equal(r.ok, true);
+  assert.equal(r.state.coins, 3);
+  assert.deepEqual(r.state.migration, { v1Fingerprint: null, v2Fingerprint: S.fingerprint(raw), v3Fingerprint: null, at: D4 });
+  assert.equal(migrateV2toV4({ coins: -1 }, 'x', D4).ok, false);
+});
+
+test('v1->v4: goes through v2 and v3; the v1 fingerprint is kept', () => {
+  const v1 = { coins: 5, stars: 1, records: [{ area: 'math', attempts: 1, date: D }], furniture: ['a'] };
+  const raw = JSON.stringify(v1);
+  const r = migrateV1toV4(v1, raw, D4);
+  assert.equal(r.ok, true);
+  assert.equal(r.state.schemaVersion, 4);
+  assert.deepEqual(r.state.records, [{ area: 'math', attempts: 1, date: D }]);
+  assert.deepEqual(r.state.migration, { v1Fingerprint: S.fingerprint(raw), v2Fingerprint: null, v3Fingerprint: null, at: D4 });
+  assert.equal(migrateV1toV4({ coins: -1 }, 'x', D4).ok, false);
+});

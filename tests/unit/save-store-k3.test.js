@@ -196,7 +196,7 @@ test('v3 key holding another shape (v2 text, v1 text, broken certificates) is da
 });
 
 test('v3 future / unsupported: blocked or readonly, kept, zero writes', () => {
-  const fut = JSON.stringify({ schemaVersion: 4, coins: 1 });
+  const fut = JSON.stringify({ schemaVersion: 5, coins: 1 });
   const a = createMemoryAdapter({ [K3]: fut, [K2]: v2raw() });
   const s = mk(a);
   assert.equal(s.load().status, 'blocked');

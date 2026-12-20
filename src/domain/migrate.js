@@ -78,5 +78,52 @@
     return migrateV2toV3(a.state, null, nowIso);
   }
 
-  return { migrateV1toV2: migrateV1toV2, migrateV2toV3: migrateV2toV3, migrateV1toV3: migrateV1toV3 };
+  // ---- v3 -> v4 (V0.2 phase 1: levels) ----
+  // Same promises as v2 -> v3 (pure, no shared objects, same input same output; a valid v4 passes
+  // through). Coins, the star history, furniture and records are carried over unchanged.
+  // Level progress starts empty: nothing is worked out backwards from old records, and no
+  // certificate is created (the old per-task certificates and first-reward marks belong to the
+  // old rules; they stay in the untouched explorer-v3 key). v3Raw is the exact stored text of the
+  // v3 save (fingerprinted so a later change can be noticed); null when `v3` is only an
+  // in-memory step of an older chain.
+  function migrateV3toV4(v3, v3Raw, nowIso) {
+    if (v3 && typeof v3 === 'object' && v3.schemaVersion === 4) {
+      return saveRules.classify(v3) === 'v4' ? { ok: true, state: v3, reason: null } : fail();
+    }
+    if (saveRules.classify(v3) !== 'v3') return fail();
+    var m = v3.migration;
+    var f1 = m ? m.v1Fingerprint : null;
+    var f2 = m ? m.v2Fingerprint : null;
+    var f3 = typeof v3Raw === 'string' ? saveRules.fingerprint(v3Raw) : null;
+    var out = {
+      schemaVersion: 4,
+      coins: v3.coins,
+      stars: v3.stars,
+      records: v3.records.map(function (r) { return Object.assign({}, r); }),
+      furniture: v3.furniture.slice(),
+      levels: {},
+      certificates: [],
+      placements: {},
+      migration: (f1 === null && f2 === null && f3 === null) ? null : { v1Fingerprint: f1, v2Fingerprint: f2, v3Fingerprint: f3, at: nowIso }
+    };
+    return saveRules.validateV4(out) ? { ok: true, state: out, reason: null } : fail();
+  }
+
+  // v2 -> v4 and v1 -> v4 in one go. The fingerprint of the stored text they start from is kept.
+  function migrateV2toV4(v2, v2Raw, nowIso) {
+    var a = migrateV2toV3(v2, v2Raw, nowIso);
+    if (!a.ok) return a;
+    return migrateV3toV4(a.state, null, nowIso);
+  }
+
+  function migrateV1toV4(v1, v1Raw, nowIso) {
+    var a = migrateV1toV3(v1, v1Raw, nowIso);
+    if (!a.ok) return a;
+    return migrateV3toV4(a.state, null, nowIso);
+  }
+
+  return {
+    migrateV1toV2: migrateV1toV2, migrateV2toV3: migrateV2toV3, migrateV1toV3: migrateV1toV3,
+    migrateV3toV4: migrateV3toV4, migrateV2toV4: migrateV2toV4, migrateV1toV4: migrateV1toV4
+  };
 });
