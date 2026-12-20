@@ -274,6 +274,28 @@ test('match: each situation takes its own action; 6 arrangements, one wins; the 
   assert.equal(r.complete().wrongCount, 1);
 });
 
+test('minPlaced: done is blocked only while fewer than that many movable things are out; fixed items do not count', () => {
+  const lv = Object.assign({}, SHELF, { slots: [slot('shelf', 10, 0)], minPlaced: 1 });
+  const r = R.createRound(lv, { seed: 1 });
+  assert.deepEqual([r.view().canComplete, r.view().need, r.complete().outcome], [false, 1, 'not-ready']);
+  r.tap('a1');
+  assert.equal(r.view().canComplete, true);
+  assert.equal(r.complete().outcome, 'wrong', 'one apple on top of two fixed ones is judged, not blocked');
+  r.tap('a1');
+  assert.equal(r.view().canComplete, false, 'taking it out blocks done again');
+});
+
+test('kind-count: exactly this many of that kind, other kinds are not limited by it', () => {
+  const lv = { levelId: 'math.count.fruit.L4', items: [it('a1', 'apple'), it('a2', 'apple'), it('b1', 'banana'), it('l1', 'leaf')], slots: [slot('basket', 4, 0)],
+    minPlaced: 1, answer: [{ type: 'kind-count', slot: 'basket', kind: 'apple', equals: 2 }], voice: V };
+  let r = R.createRound(lv, { seed: 1 });
+  ['a1', 'a2', 'l1'].forEach((id) => r.tap(id));
+  assert.equal(r.complete().outcome, 'correct', 'a leaf is not limited by an apple clause');
+  r = R.createRound(lv, { seed: 1 });
+  ['a1', 'b1'].forEach((id) => r.tap(id));
+  assert.equal(r.complete().outcome, 'wrong');
+});
+
 test('checkLevel refuses broken answers, slots and fixed items', () => {
   const bad = (patch) => () => R.checkLevel(Object.assign({}, SORT, patch));
   assert.throws(bad({ answer: [] }));
@@ -282,6 +304,9 @@ test('checkLevel refuses broken answers, slots and fixed items', () => {
   assert.throws(bad({ answer: [{ type: 'match', pairs: [] }] }));
   assert.throws(bad({ answer: [{ type: 'min-kind', slot: 's1', kind: 'x', atLeast: 2 }] }));
   assert.throws(bad({ answer: [{ type: 'wat' }] }));
+  assert.throws(bad({ answer: [{ type: 'kind-count', slot: 's1', kind: 'x', equals: 9 }] }));
+  assert.throws(bad({ minPlaced: 9 }));
+  assert.throws(bad({ minPlaced: -1 }));
   assert.throws(bad({ slots: [slot('s1', 1, 1, { accepts: [] })] }));
   assert.throws(bad({ items: SORT.items.concat([it('z', 'z', { fixedIn: 'nowhere' })]) }));
   assert.throws(() => R.checkLevel(Object.assign({}, SHELF, { slots: [slot('shelf', 1, 1)] })), /exceed capacity/);

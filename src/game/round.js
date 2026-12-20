@@ -42,6 +42,7 @@
   // The answer of a level is a list of clauses that must ALL hold (a single clause object is accepted too).
   //   count      { slot, equals, kind? }            the slot holds exactly `equals` items (all of `kind` when given)
   //   min-kind   { slot, kind, atLeast }            the slot holds at least `atLeast` items of that kind
+  //   kind-count { slot, kind, equals }             the slot holds exactly `equals` items of that kind
   //   one-of     { slot, kinds:[...] }              the slot holds exactly one item and its kind is listed
   //   sequence   { slots:[...], expect:[kind...] }  slot i holds exactly one item of kind expect[i] (an exact order)
   //   match      { pairs:[{slot, kind}...] }        same as sequence, written pair by pair
@@ -80,6 +81,10 @@
       if (fixedCount[it.fixedIn] > def[it.fixedIn].capacity) throw new Error('fixed items exceed capacity');
       if (!acceptsGroup(def[it.fixedIn], it)) throw new Error('fixed item not accepted by its slot');
     });
+    if (level.minPlaced !== undefined) {
+      var movableCount = items.filter(function (it) { return it.fixedIn === undefined; }).length;
+      if (!Number.isInteger(level.minPlaced) || level.minPlaced < 0 || level.minPlaced > movableCount) throw new Error('minPlaced');
+    }
     var clauses = clausesOf(level);
     if (!clauses.length) throw new Error('answer missing');
     clauses.forEach(function (c) {
@@ -89,6 +94,8 @@
         if (!Number.isInteger(c.equals) || c.equals < 0 || c.equals > def[c.slot].capacity) throw new Error('answer count');
       } else if (c.type === 'min-kind') {
         if (!sids[c.slot] || !isNonEmptyString(c.kind) || !Number.isInteger(c.atLeast) || c.atLeast < 0 || c.atLeast > def[c.slot].capacity) throw new Error('answer min-kind');
+      } else if (c.type === 'kind-count') {
+        if (!sids[c.slot] || !isNonEmptyString(c.kind) || !Number.isInteger(c.equals) || c.equals < 0 || c.equals > def[c.slot].capacity) throw new Error('answer kind-count');
       } else if (c.type === 'one-of') {
         if (!sids[c.slot]) throw new Error('answer slot');
         if (!Array.isArray(c.kinds) || !c.kinds.length) throw new Error('answer kinds');
@@ -109,6 +116,9 @@
     var got = placement[c.slot] || [];
     if (c.type === 'count') {
       return got.length === c.equals && (c.kind === undefined || got.every(function (it) { return it.kind === c.kind; }));
+    }
+    if (c.type === 'kind-count') {
+      return got.filter(function (it) { return it.kind === c.kind; }).length === c.equals;
     }
     if (c.type === 'min-kind') {
       return got.filter(function (it) { return it.kind === c.kind; }).length >= c.atLeast;
@@ -161,6 +171,12 @@
     function missing() {
       var need = 0;
       level.slots.forEach(function (s) { need += Math.max(0, s.min - slotItems[s.id].length); });
+      // minPlaced: counting levels let the child press done with too few or too many; only an empty table is not ready
+      if (level.minPlaced) {
+        var placed = 0;
+        level.slots.forEach(function (s) { slotItems[s.id].forEach(function (id) { if (!isFixed(id)) placed += 1; }); });
+        need = Math.max(need, level.minPlaced - placed);
+      }
       return need;
     }
     function speakOf(it) { return it.voice ? [it.voice] : []; }
