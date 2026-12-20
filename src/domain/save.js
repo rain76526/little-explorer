@@ -1,11 +1,11 @@
 /* Save-data rules: shape, validation. Pure, no browser APIs.
    Classic script: works via <script src> (window.LE.save) and require() in node. */
 (function (root, factory) {
-  var deps = (typeof module === 'object' && module.exports) ? { tasks: require('./tasks.js') } : root.LE;
-  var api = factory(deps.tasks);
+  var deps = (typeof module === 'object' && module.exports) ? { tasks: require('./tasks.js'), home: require('./home.js') } : root.LE;
+  var api = factory(deps.tasks, deps.home);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.LE = root.LE || {}; root.LE.save = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (tasks) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (tasks, home) {
   'use strict';
 
   var SAVE_KEY = 'explorer-v4'; // current key; explorer-v3, explorer-v2 and the v1 key (LEGACY_KEY) are read only, for migration
@@ -152,8 +152,10 @@
       isNonNegInt(e.coinsEarned) && e.coinsEarned <= COINS_BY_STARS[e.bestStars];
   }
 
-  function validPlacements(p) {
-    return isPlainObject(p) && Object.keys(p).every(function (k) { return nonEmptyString(k) && nonEmptyString(p[k]); });
+  // Shape, then sense: a piece this version knows must stand in its own position and be owned (see home.js).
+  function validPlacements(p, furniture) {
+    return isPlainObject(p) && Object.keys(p).every(function (k) { return nonEmptyString(k) && nonEmptyString(p[k]); }) &&
+      home.placementsConsistent(p, furniture);
   }
 
   // v4: the shared core, level progress, certificates that follow from it, placements, and a
@@ -179,7 +181,7 @@
       if (!allThree) return false; // a certificate exists only when all four levels have 3 stars
     }
     if (new Set(certIds).size !== certIds.length) return false;
-    if (!validPlacements(s.placements)) return false;
+    if (!validPlacements(s.placements, s.furniture)) return false;
     var m = s.migration;
     if (m !== null) {
       if (!isPlainObject(m) || typeof m.at !== 'string') return false;

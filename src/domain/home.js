@@ -1,0 +1,123 @@
+/* My home (LEVEL-SPEC-20.md section 4): six positions, three styles each, 18 pieces of furniture, 96 coins in all.
+   Pure: every function returns a new state and never mutates its input, never touches the browser.
+   Rules in one place:
+   - tap on a piece that is placed: it goes back (free, no refund); the wall goes back to the free default wall;
+   - tap on a piece that is owned: it replaces what stands in its position (free);
+   - tap on a piece that is not owned: pay the whole price and place it at once, or change nothing (not enough coins).
+   Save: owned ids stay in `furniture`, the piece standing in each position in `placements` (position -> id).
+   Ids this file does not know (the four V0.1 emoji pieces, anything a newer version added) are kept as they are,
+   never drawn and never touched. Classic script: window.LE.home and require() in node. */
+(function (root, factory) {
+  var deps = (typeof module === 'object' && module.exports) ? { tasks: require('./tasks.js') } : root.LE;
+  var api = factory(deps.tasks);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.LE = root.LE || {}; root.LE.home = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (tasks) {
+  'use strict';
+
+  var SLOTS = Object.freeze([
+    { id: 'rug', name: '地毯' }, { id: 'table', name: '桌子' }, { id: 'chair', name: '椅子' },
+    { id: 'lamp', name: '燈' }, { id: 'plant', name: '盆栽' }, { id: 'wall', name: '獎狀牆' }
+  ]);
+
+  function p(id, slot, name, glyph, price) { return Object.freeze({ id: id, slot: slot, name: name, glyph: glyph, price: price }); }
+  var CATALOG = Object.freeze([
+    p('rug.rainbow', 'rug', '彩虹地毯', '🌈', 3), p('rug.star', 'rug', '星星地毯', '⭐', 6), p('rug.cloud', 'rug', '雲朵地毯', '☁️', 9),
+    p('table.wood', 'table', '木頭桌', '🟫', 4), p('table.round', 'table', '圓桌', '⚪', 7), p('table.picnic', 'table', '野餐桌', '🧺', 10),
+    p('chair.red', 'chair', '紅椅', '🟥', 3), p('chair.blue', 'chair', '藍椅', '🟦', 5), p('chair.yellow', 'chair', '黃椅', '🟨', 7),
+    p('lamp.sun', 'lamp', '太陽燈', '🌞', 2), p('lamp.moon', 'lamp', '月亮燈', '🌙', 4), p('lamp.star', 'lamp', '星星燈', '🌟', 6),
+    p('plant.sprout', 'plant', '小芽', '🌱', 2), p('plant.sunflower', 'plant', '向日葵', '🌻', 4), p('plant.flower', 'plant', '彩花', '💐', 6),
+    p('wall.wood', 'wall', '木框牆', '🖼️', 4), p('wall.rainbow', 'wall', '彩虹框牆', '🌈', 6), p('wall.star', 'wall', '星星框牆', '✨', 8)
+  ]);
+  // The free wall every home has; buying a wall only changes its style.
+  var DEFAULT_WALL = Object.freeze({ id: 'wall.default', slot: 'wall', name: '白牆', glyph: '⬜', price: 0 });
+
+  var byId = Object.create(null);
+  CATALOG.forEach(function (c) { byId[c.id] = c; });
+  byId[DEFAULT_WALL.id] = DEFAULT_WALL;
+  var slotIds = SLOTS.map(function (s) { return s.id; });
+
+  function get(id) { return typeof id === 'string' && byId[id] ? byId[id] : null; }
+  function isKnown(id) { return get(id) !== null; }
+  function isSlot(id) { return slotIds.indexOf(id) !== -1; }
+  function owns(state, id) { return id === DEFAULT_WALL.id || state.furniture.indexOf(id) !== -1; }
+  function totalPrice() { return CATALOG.reduce(function (n, c) { return n + c.price; }, 0); }
+
+  // The piece standing in a position, or null for an empty one. A placement that does not make sense (unknown
+  // id, wrong position, not owned) counts as empty here and is left alone in the save.
+  function standing(state, slot) {
+    var id = state.placements ? state.placements[slot] : undefined;
+    var c = get(id);
+    if (c && c.slot === slot && owns(state, id)) return c;
+    return slot === 'wall' ? DEFAULT_WALL : null;
+  }
+
+  function withPlacement(state, slot, id) {
+    var pl = Object.assign({}, state.placements || {});
+    if (id === null) delete pl[slot]; else pl[slot] = id;
+    return pl;
+  }
+
+  // What one tap does. Returns { ok, action, state, reason }.
+  // action: 'bought' (paid and placed) | 'placed' | 'recalled' | 'none'; reason when ok is false:
+  // 'unknown' | 'insufficient' | 'default-wall'.
+  function tap(state, id) {
+    var c = get(id);
+    if (!c) return { ok: false, action: 'none', state: state, reason: 'unknown' };
+    if (id === DEFAULT_WALL.id) {
+      var w = standing(state, 'wall');
+      if (w.id === DEFAULT_WALL.id) return { ok: false, action: 'none', state: state, reason: 'default-wall' };
+      return { ok: true, action: 'recalled', reason: null, state: Object.assign({}, state, { placements: withPlacement(state, 'wall', null) }) };
+    }
+    var now = standing(state, c.slot);
+    if (now && now.id === id) {
+      return { ok: true, action: 'recalled', reason: null, state: Object.assign({}, state, { placements: withPlacement(state, c.slot, null) }) };
+    }
+    if (owns(state, id)) {
+      return { ok: true, action: 'placed', reason: null, state: Object.assign({}, state, { placements: withPlacement(state, c.slot, id) }) };
+    }
+    if (state.coins < c.price) return { ok: false, action: 'none', state: state, reason: 'insufficient' };
+    return {
+      ok: true, action: 'bought', reason: null,
+      state: Object.assign({}, state, {
+        coins: state.coins - c.price,
+        furniture: state.furniture.concat([id]),
+        placements: withPlacement(state, c.slot, id)
+      })
+    };
+  }
+
+  // Everything the page draws: per position its three styles with status, plus what stands there.
+  function view(state) {
+    return SLOTS.map(function (s) {
+      var now = standing(state, s.id);
+      var styles = CATALOG.filter(function (c) { return c.slot === s.id; }).map(function (c) {
+        return { id: c.id, name: c.name, glyph: c.glyph, price: c.price, owned: owns(state, c.id), placed: !!now && now.id === c.id, affordable: state.coins >= c.price };
+      });
+      return { id: s.id, name: s.name, standing: now, styles: styles };
+    });
+  }
+
+  // Five fixed places, in task order; a place is filled when that task has its certificate.
+  function wallCertificates(state) {
+    var got = {};
+    (state.certificates || []).forEach(function (c) { got[c.taskId] = c; });
+    return ['math', 'logic', 'story'].reduce(function (all, a) { return all.concat(tasks.byArea(a)); }, []).map(function (d) { return { taskId: d.id, title: d.title, filled: !!got[d.id] }; });
+  }
+
+  // Placements the save may hold: any position name and any id are allowed (unknown ones are kept, not drawn),
+  // but a known piece under a known position must be that position's own piece and must be owned.
+  function placementsConsistent(placements, furniture) {
+    return Object.keys(placements).every(function (slot) {
+      var c = get(placements[slot]);
+      if (!isSlot(slot) || !c) return true;
+      return c.slot === slot && (c.id === DEFAULT_WALL.id || furniture.indexOf(c.id) !== -1);
+    });
+  }
+
+  return {
+    SLOTS: SLOTS, CATALOG: CATALOG, DEFAULT_WALL: DEFAULT_WALL, get: get, isKnown: isKnown, owns: owns,
+    totalPrice: totalPrice, standing: standing, tap: tap, view: view, wallCertificates: wallCertificates,
+    placementsConsistent: placementsConsistent
+  };
+});
