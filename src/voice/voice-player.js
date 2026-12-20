@@ -80,27 +80,30 @@
       }
 
       if (files.every(function (f) { return typeof f === 'string' && f !== ''; }) && getAudio()) {
-        var idx = 0, started = false, timer = null;
+        var idx = 0, timer = null;
         var a = audio;
         var fallback = function () {
           if (myGen !== gen) return;
-          if (timer && clearT) clearT(timer);
+          clearTimer();
           stopAudio();
           viaSpeech();
         };
+        var clearTimer = function () { if (timer && clearT) clearT(timer); timer = null; };
         var next = function () {
           if (myGen !== gen) return;
-          if (idx >= files.length) { if (timer && clearT) clearT(timer); last = { via: 'audio' }; if (opts.onDone) opts.onDone('audio'); return; }
+          clearTimer();
+          if (idx >= files.length) { last = { via: 'audio' }; if (opts.onDone) opts.onDone('audio'); return; }
           a.onended = function () { idx += 1; next(); };
           a.onerror = fallback;
-          a.onplaying = function () { started = true; if (timer && clearT) clearT(timer); timer = null; };
+          a.onplaying = clearTimer;
+          // every segment must start within the limit, not only the first one
+          if (setT) timer = setT(function () { timer = null; fallback(); }, startTimeoutMs);
           try {
             a.src = base + files[idx];
             var p = a.play();
             if (p && typeof p.catch === 'function') p.catch(fallback);
           } catch (e) { fallback(); }
         };
-        if (setT) timer = setT(function () { if (!started) fallback(); }, startTimeoutMs);
         last = { via: 'audio' };
         next();
         return { via: 'audio' };

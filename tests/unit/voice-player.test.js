@@ -122,6 +122,35 @@ test('audio that never starts within the time limit falls back to speech; one th
   assert.equal(sp.spoken.length, 0);
 });
 
+test('several recordings: every segment has its own start limit; the second not starting falls back to speech for the whole call', () => {
+  const tm = fakeTimers();
+  const sp = fakeSpeech(), au = fakeAudio();
+  const p = createVoicePlayer({ lines: lines(FULL), speech: sp, Utterance: Utt, createAudio: au.create, setTimeout: tm.setTimeout, clearTimeout: tm.clearTimeout });
+  p.play(['common.correct', 'common.fail']);
+  const a = au.made[0];
+  a.onplaying();                       // first segment starts
+  assert.equal(tm.list.length, 0, 'its limit is cleared');
+  a.onended();                         // second segment is asked to play...
+  assert.equal(tm.list.length, 1, 'a new limit is armed for the second segment');
+  assert.equal(sp.spoken.length, 0);
+  tm.fire();                           // ...and never starts
+  assert.deepEqual(sp.spoken.map((u) => u.text), [VL.textOf('common.correct'), VL.textOf('common.fail')]);
+  assert.equal(p.last().via, 'speech');
+});
+
+test('several recordings that all start in time never touch speech and leave no timer behind', () => {
+  const tm = fakeTimers();
+  const sp = fakeSpeech(), au = fakeAudio();
+  let done = null;
+  const p = createVoicePlayer({ lines: lines(FULL), speech: sp, Utterance: Utt, createAudio: au.create, setTimeout: tm.setTimeout, clearTimeout: tm.clearTimeout });
+  p.play(['common.correct', 'common.fail'], { onDone: (v) => { done = v; } });
+  const a = au.made[0];
+  a.onplaying(); a.onended(); a.onplaying(); a.onended();
+  assert.equal(done, 'audio');
+  assert.equal(tm.list.length, 0);
+  assert.equal(sp.spoken.length, 0);
+});
+
 test('no speech and no audio: onUnavailable is told, nothing throws, the call returns none', () => {
   let why = null;
   const p = createVoicePlayer({});
