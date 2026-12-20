@@ -653,19 +653,23 @@ test('round2-1: rebuild: another tab writes between our bad read-back and the re
   assert.equal(a.data[K4], newer);
 });
 
-test('round2-2: previous text unreadable -> a failed verify neither removes nor overwrites K4', () => {
-  const a = createMemoryAdapter();
-  const s = mk(a);
-  s.load(); s.save(S.freshSaveV4());
-  const existing = a.data[K4];
-  a.log.length = 0;
-  a.fail.getThrowOnce = K4;              // the "previous text" read throws
-  a.fail.corruptAfterSet = [K4]; a.fail.corruptTimes = 1;
-  assert.equal(s.save(Object.assign(S.freshSaveV4(), { coins: 5 })), 'failed');
-  assert.equal(s.lastFailure(), 'verify-failed');
-  assert.equal(a.log.filter((e) => e[0] === 'remove').length, 0, 'no remove');
-  assert.equal(a.log.filter((e) => e[0] === 'set' && e[1] === K4).length, 1, 'only our one write, no restore write');
-  assert.notEqual(a.data[K4], undefined, 'K4 still present');
+const anyWrites = (a) => a.log.filter((e) => e[0] === 'set' || e[0] === 'remove').length;
+test('round2-2: the current K4 cannot be read -> nothing is written at all, the good save stays', () => {
+  for (const corrupt of [false, true]) {
+    const a = createMemoryAdapter();
+    const s = mk(a);
+    s.load(); s.save(S.freshSaveV4());
+    const existing = a.data[K4];
+    a.log.length = 0;
+    a.fail.getThrowOnce = K4;              // the read before the write throws once; set itself would work
+    if (corrupt) { a.fail.corruptAfterSet = [K4]; a.fail.corruptTimes = 1; }
+    assert.equal(s.save(Object.assign(S.freshSaveV4(), { coins: 5 })), 'failed');
+    assert.equal(s.lastFailure(), 'verify-failed');
+    assert.equal(anyWrites(a), 0, 'no set, no remove (corrupt=' + corrupt + ')');
+    assert.equal(a.data[K4], existing, 'K4 bytes unchanged');
+    a.fail.corruptAfterSet = null;
+    assert.equal(s.save(Object.assign(S.freshSaveV4(), { coins: 5 })), 'saved', 'the next save works once the key can be read');
+  }
 });
 
 // ---------- lastFailure must not outlive the situation it described ----------

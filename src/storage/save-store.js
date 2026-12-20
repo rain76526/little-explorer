@@ -338,9 +338,11 @@
       if (mode === 'ephemeral') return 'skipped';
       if (!saveRules.validateV4(state)) { lastFail = 'invalid-state'; return 'failed'; }
       var prev = readKey(HEAD);
+      // What the key holds now must be known before anything is written: without it a failed read-back
+      // could not be undone, and an unreadable key may hold a good save. Touch nothing.
+      if (!prev.ok) { lastFail = 'verify-failed'; return 'failed'; }
       // The v4 key was absent when this state was made from an older save. If it exists now, another tab made it.
       if (pending) {
-        if (!prev.ok) { lastFail = 'verify-failed'; return 'failed'; }
         if (prev.value !== null) { lastFail = 'conflict'; return 'failed'; }
         // The state was made from this older text. If a newer key has appeared since, or the source
         // is gone or different, or it cannot be read to check, do not write: the state stays in
@@ -351,7 +353,7 @@
           if (j < pending.index ? chk.value !== null : chk.value !== pending.raw) { lastFail = 'conflict'; return 'failed'; }
         }
       }
-      var fail = writeVerified(HEAD, JSON.stringify(state), prev.ok ? prev.value : undefined);
+      var fail = writeVerified(HEAD, JSON.stringify(state), prev.value);
       lastFail = fail;
       if (fail === null) pending = null;
       return fail === null ? 'saved' : 'failed';
