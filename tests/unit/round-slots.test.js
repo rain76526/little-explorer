@@ -171,6 +171,14 @@ test('fixed items: the added ones can be taken out, the slot says enough at its 
   assert.equal(r.complete().outcome, 'correct');
 });
 
+test('a fixed item cannot be moved to another slot', () => {
+  const lv = { levelId: 'math.count.fruit.L2', items: [it('f', 'apple', { fixedIn: 'one' }), it('a', 'apple')], slots: [slot('one', 2, 1), slot('two', 2, 0)], answer: [{ type: 'count', slot: 'one', equals: 2 }], voice: V };
+  const r = R.createRound(lv, { seed: 1 });
+  assert.equal(r.place('f', 'two').action, 'ignored');
+  assert.deepEqual(r.view().slots[0].items.map((i) => i.id), ['f']);
+  assert.deepEqual(r.targetsFor('f'), []);
+});
+
 test('a one-place slot holding a fixed item is never swapped', () => {
   const lv = { levelId: 'logic.pattern.abab.L1', items: [it('f', 'red', { fixedIn: 'gap' }), it('b', 'blue')], slots: [slot('gap', 1, 1)], answer: [{ type: 'one-of', slot: 'gap', kinds: ['red'] }], voice: V };
   const r = R.createRound(lv, { seed: 1 });
