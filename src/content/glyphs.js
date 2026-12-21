@@ -23,6 +23,14 @@
   var DROP = '<path d="M36 22 C36 22 30 30 30 34 A6 6 0 0 0 42 34 C42 30 36 22 36 22 Z" fill="#4aa8ee" stroke="#2f7fc4" stroke-width="1.5"/>';
   var STONE = '<path d="M7 34 L11 17 L22 9 L36 12 L42 25 L38 38 L18 41 Z" fill="#a8a8a8" stroke="#6f6f6f" stroke-width="3" stroke-linejoin="round"/><path d="M14 20 L22 14 L30 17" fill="none" stroke="#cfcfcf" stroke-width="3" stroke-linecap="round"/>';
 
+
+  // --- feedback pictures (placeholders; art will replace the drawing, the ids stay) ---
+  var STAR = '<path d="M24 3 L30 18 L46 18 L33 28 L38 44 L24 34 L10 44 L15 28 L2 18 L18 18 Z" stroke-width="3" stroke-linejoin="round" ';
+  var QUESTION = '<path d="M17 18 A7 7 0 1 1 27 24 C25 25.500 24 26.500 24 29" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="37" r="2.800" fill="#fff"/>';
+  function face(mouth, brows) {
+    return svg('<circle cx="24" cy="24" r="20" fill="#ffe3b0" stroke="#c98a4b" stroke-width="3"/><circle cx="17" cy="21" r="2.500" fill="#4a3320"/><circle cx="31" cy="21" r="2.500" fill="#4a3320"/>' + brows + mouth);
+  }
+
   var SVG = {
     'stone': svg(STONE),
     'stone-wet': svg('<g transform="translate(-4 4) scale(.85)">' + STONE + '</g>' + DROP),
@@ -38,7 +46,14 @@
     'dot-red': dot('#ef4b4b', '#b02f2f'),
     'dot-blue': dot('#4b8def', '#2f5fb0'),
     'dot-yellow': dot('#f5cf3b', '#b08f1c'),
-    'dot-green': dot('#4cc26b', '#2d8a47')
+    'dot-green': dot('#4cc26b', '#2d8a47'),
+    'star-full': svg(STAR + 'fill="#f5b82e" stroke="#c98a00"/>'),
+    'star-grey': svg(STAR + 'fill="#dcdcdc" stroke="#b3b3b3"/>'),
+    'mark-wrong': svg('<circle cx="24" cy="24" r="21" fill="#ee6b2f" stroke="#b9461a" stroke-width="3"/>' + QUESTION),
+    'mark-short': svg('<rect x="5" y="5" width="38" height="38" rx="8" fill="#f1efe8" stroke="#ee6b2f" stroke-width="3" stroke-dasharray="6 4"/><path d="M17 18 A7 7 0 1 1 27 24 C25 25.500 24 26.500 24 29" fill="none" stroke="#ee6b2f" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="37" r="2.800" fill="#ee6b2f"/>'),
+    'char-confused': face('<path d="M18 33 Q24 29 30 33" fill="none" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>', '<path d="M12 15 L21 17 M36 14 L27 17" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>'),
+    'char-happy': face('<path d="M16 29 Q24 38 32 29" fill="#fff" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>', '<path d="M12 15 Q17 12 21 15 M27 15 Q31 12 36 15" fill="none" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>'),
+    'char-comfort': face('<path d="M18 32 Q24 36 30 32" fill="none" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>', '<path d="M12 17 Q17 13 21 14 M36 17 Q31 13 27 14" fill="none" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>')
   };
 
   var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
