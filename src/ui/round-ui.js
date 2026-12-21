@@ -426,6 +426,7 @@ function fail() {
   panel.querySelector('p').textContent = cut > 0 ? text.slice(cut) : '';
   $('visual').append(panel);
   $('feedback').textContent = text;
+  $('feedback').classList.add('sr-only');   // the panel already shows these words; keep them for assistive technology
   LE.sfx.play('sfx.feedback.try-again');
   say(['common.fail']);
   const bs = [button('再試一次', () => play(id, sd)), button('回關卡', () => showArea(area)), button('回村莊', welcome)];
