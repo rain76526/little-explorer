@@ -9,7 +9,7 @@ const T = require('../../src/domain/tasks.js');
 
 const IDS = T.levelIdsOf('logic.pattern.abab');
 const PERIOD = { 1: 2, 2: 4, 3: 3, 4: 2 };       // ABAB, AABB, ABC, ABAB
-const GLYPH = { '🔴': 'red', '🔵': 'blue', '🟡': 'yellow', '🟢': 'green' };
+const GLYPH = { 'svg:dot-red': 'red', 'svg:dot-blue': 'blue', 'svg:dot-yellow': 'yellow', 'svg:dot-green': 'green' };
 const glyphKind = () => GLYPH;
 
 // all ordered ways to fill the slots with distinct candidates

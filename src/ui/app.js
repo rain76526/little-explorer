@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);function warnSave(){if($('savewarn'))ret
 function notice(id,text){let n=$(id);if(!n){n=document.createElement('div');n.id=id;n.setAttribute('role','status');n.style.cssText='background:#fff3c4;padding:8px 16px;text-align:center;font-size:16px';document.body.prepend(n)}n.textContent=text}
 function showModeNotice(){const m=store.mode();if(m==='readonly')notice('modenote','家長請看：存檔暫時無法使用，現在玩的不會計分，也不會保存。詳情在「家長紀錄」。');else if(m==='blocked')notice('modenote','家長請看：這份存檔來自較新版本，請先更新遊戲。目前無法開始任務。');else if(m==='ephemeral'&&info.status!=='unavailable')notice('modenote','家長已選擇不保存繼續：這次的進度關掉就會消失。');else if($('modenote'))$('modenote').remove()}
 if(info.status==='unavailable')warnSave();showModeNotice();
-let active='';function balance(){$('balance').textContent='⭐ 累計星數 '+state.stars+'（歷程，非貨幣）　🪙 金幣 '+state.coins}function save(){if(store.save(state)==='failed')warnSave();balance()}if(info.status==='new')save();else balance();
+let active='';function balance(){$('balance').textContent='⭐ 累計星數 '+state.stars+'（歷程，非貨幣）　💰 金幣 '+state.coins}function save(){if(store.save(state)==='failed')warnSave();balance()}if(info.status==='new')save();else balance();
 const voice=LE.voice.createVoicePlayer({speech:window.speechSynthesis,Utterance:window.SpeechSynthesisUtterance,createAudio:()=>new Audio(),setTimeout:window.setTimeout.bind(window),clearTimeout:window.clearTimeout.bind(window)});
 let spoken=['common.welcome'];
 function say(ids,showMissing){const r=ids&&ids.length?voice.play(ids,{onUnavailable:()=>{if(showMissing)$('feedback').textContent='此瀏覽器不支援語音朗讀。'}}):voice.speakText($('prompt').textContent,{onUnavailable:()=>{if(showMissing)$('feedback').textContent='此瀏覽器不支援語音朗讀。'}});return r}

@@ -33,7 +33,7 @@ function roomPiece(v) {
   d.dataset.room = v.id;
   if (v.standing && v.id !== 'wall') {
     d.setAttribute('aria-label', v.standing.name + '（點一下收起來）');
-    d.innerHTML = '<span class="g">' + v.standing.glyph + '</span>';
+    d.innerHTML = '<span class="g">' + LE.glyphs.html(v.standing.glyph) + '</span>';
     d.onclick = () => homeTap(v.standing.id);
   } else {
     d.className += ' vacant';
@@ -96,7 +96,7 @@ function renderHome() {
       b.dataset.furniture = s.id;
       const status = s.placed ? '擺著（再點收起來）' : s.owned ? '已有（點一下換上）' : s.price + ' 枚金幣';
       b.setAttribute('aria-label', s.name + '，' + status);
-      b.innerHTML = '<span class="g">' + s.glyph + '</span><small>' + s.name + '</small><small class="price">' + (s.placed ? '✔ 擺著' : s.owned ? '已有' : '🪙 ' + s.price) + '</small>';
+      b.innerHTML = '<span class="g">' + LE.glyphs.html(s.glyph) + '</span><small>' + s.name + '</small><small class="price">' + (s.placed ? '✔ 擺著' : s.owned ? '已有' : '💰 ' + s.price) + '</small>';
       b.onclick = () => homeTap(s.id, b);
       row.append(b);
     });

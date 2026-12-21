@@ -33,7 +33,7 @@ const motion = (function () {
       c = document.createElement('span');
       c.className = 'flier';
       c.setAttribute('aria-hidden', 'true');
-      c.textContent = glyph;
+      c.innerHTML = LE.glyphs.html(glyph);
       c.style.cssText = 'position:fixed;left:' + (fromRect.left + fromRect.width / 2) + 'px;top:' + (fromRect.top + fromRect.height / 2) + 'px;font-size:36px;pointer-events:none;z-index:9;transform:translate(-50%,-50%)';
       document.body.append(c);
       const dx = to.left + to.width / 2 - (fromRect.left + fromRect.width / 2);

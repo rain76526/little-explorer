@@ -23,8 +23,8 @@
   function p(id, slot, name, glyph, price) { return Object.freeze({ id: id, slot: slot, name: name, glyph: glyph, price: price }); }
   var CATALOG = Object.freeze([
     p('rug.rainbow', 'rug', '彩虹地毯', '🌈', 3), p('rug.star', 'rug', '星星地毯', '⭐', 6), p('rug.cloud', 'rug', '雲朵地毯', '☁️', 9),
-    p('table.wood', 'table', '木頭桌', '🟫', 4), p('table.round', 'table', '圓桌', '⚪', 7), p('table.picnic', 'table', '野餐桌', '🧺', 10),
-    p('chair.red', 'chair', '紅椅', '🟥', 3), p('chair.blue', 'chair', '藍椅', '🟦', 5), p('chair.yellow', 'chair', '黃椅', '🟨', 7),
+    p('table.wood', 'table', '木頭桌', 'svg:table-wood', 4), p('table.round', 'table', '圓桌', '⚪', 7), p('table.picnic', 'table', '野餐桌', 'svg:basket', 10),
+    p('chair.red', 'chair', '紅椅', 'svg:chair-red', 3), p('chair.blue', 'chair', '藍椅', 'svg:chair-blue', 5), p('chair.yellow', 'chair', '黃椅', 'svg:chair-yellow', 7),
     p('lamp.sun', 'lamp', '太陽燈', '🌞', 2), p('lamp.moon', 'lamp', '月亮燈', '🌙', 4), p('lamp.star', 'lamp', '星星燈', '🌟', 6),
     p('plant.sprout', 'plant', '小芽', '🌱', 2), p('plant.sunflower', 'plant', '向日葵', '🌻', 4), p('plant.flower', 'plant', '彩花', '💐', 6),
     p('wall.wood', 'wall', '木框牆', '🖼️', 4), p('wall.rainbow', 'wall', '彩虹框牆', '🌈', 6), p('wall.star', 'wall', '星星框牆', '✨', 8)

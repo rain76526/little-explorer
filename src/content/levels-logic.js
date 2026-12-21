@@ -8,7 +8,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var COLOR = { red: ['🔴', '紅色'], blue: ['🔵', '藍色'], yellow: ['🟡', '黃色'], green: ['🟢', '綠色'] };
+  var COLOR = { red: ['svg:dot-red', '紅色'], blue: ['svg:dot-blue', '藍色'], yellow: ['svg:dot-yellow', '黃色'], green: ['svg:dot-green', '綠色'] };
   var P = 'logic.pattern.abab.';
 
   function cell(color) { return { glyph: COLOR[color][0], label: COLOR[color][1] }; }
