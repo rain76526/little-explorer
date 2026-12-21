@@ -35,6 +35,11 @@ to avoid giving the number away. The engine's `short` target carries no number a
 
 Character faces, stars, `?` marks and the two sounds are placeholders. The screens only know the ids above.
 
+## Still to do
+
+- Spec section 5: after a right answer, coin and certificate changes should appear as small pictures plus a short
+  sentence. Today the existing `winText` sentence is used unchanged (no new pictures). Decided to leave for later.
+
 ## Not verified
 
 Real iPad / phone; whether a 5-6 year old understands the marks within a second; sound level and the pause between
