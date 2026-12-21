@@ -171,9 +171,18 @@
 
   var AUDIO = Object.freeze({});
 
-  function has(id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(LINES, id); }
-  function textOf(id) { return has(id) ? LINES[id] : null; }
+  // Lines added by other files (the mini-games). They never replace a line above and never replace each other.
+  var EXTRA = {};
+  function register(lines) {
+    Object.keys(lines).forEach(function (id) {
+      if (typeof lines[id] !== 'string' || lines[id].trim() === '') throw new Error('voice line needs text: ' + id);
+      if (Object.prototype.hasOwnProperty.call(LINES, id) || Object.prototype.hasOwnProperty.call(EXTRA, id)) throw new Error('voice line already exists: ' + id);
+      EXTRA[id] = lines[id];
+    });
+  }
+  function has(id) { return typeof id === 'string' && (Object.prototype.hasOwnProperty.call(LINES, id) || Object.prototype.hasOwnProperty.call(EXTRA, id)); }
+  function textOf(id) { return !has(id) ? null : (Object.prototype.hasOwnProperty.call(LINES, id) ? LINES[id] : EXTRA[id]); }
   function audioFile(id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(AUDIO, id) ? AUDIO[id] : null; }
 
-  return { LINES: LINES, AUDIO: AUDIO, has: has, textOf: textOf, audioFile: audioFile };
+  return { LINES: LINES, AUDIO: AUDIO, has: has, textOf: textOf, audioFile: audioFile, register: register };
 });
