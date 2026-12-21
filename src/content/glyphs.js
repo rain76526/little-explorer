@@ -51,7 +51,7 @@
     'star-grey': svg(STAR + 'fill="#dcdcdc" stroke="#b3b3b3"/>'),
     'mark-wrong': svg('<circle cx="24" cy="24" r="21" fill="#ee6b2f" stroke="#b9461a" stroke-width="3"/>' + QUESTION),
     'mark-short': svg('<rect x="5" y="5" width="38" height="38" rx="8" fill="#f1efe8" stroke="#ee6b2f" stroke-width="3" stroke-dasharray="6 4"/><path d="M17 18 A7 7 0 1 1 27 24 C25 25.500 24 26.500 24 29" fill="none" stroke="#ee6b2f" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="37" r="2.800" fill="#ee6b2f"/>'),
-    'char-confused': face('<path d="M18 33 Q24 29 30 33" fill="none" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>', '<path d="M12 15 L21 17 M36 14 L27 17" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>'),
+    'char-confused': face('<path d="M17 33 Q20 29 24 33 Q28 37 31 33" fill="none" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>', '<path d="M12 14 Q17 9 21 13 M27 16 L36 16" fill="none" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>'),
     'char-happy': face('<path d="M16 29 Q24 38 32 29" fill="#fff" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>', '<path d="M12 15 Q17 12 21 15 M27 15 Q31 12 36 15" fill="none" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>'),
     'char-comfort': face('<path d="M18 32 Q24 36 30 32" fill="none" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>', '<path d="M12 17 Q17 13 21 14 M36 17 Q31 13 27 14" fill="none" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>')
   };

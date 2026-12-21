@@ -9,7 +9,7 @@ const voice=LE.voice.createVoicePlayer({speech:window.speechSynthesis,Utterance:
 let spoken=['common.welcome'];
 function say(ids,showMissing){const r=ids&&ids.length?voice.play(ids,{onUnavailable:()=>{if(showMissing)$('feedback').textContent='此瀏覽器不支援語音朗讀。'}}):voice.speakText($('prompt').textContent,{onUnavailable:()=>{if(showMissing)$('feedback').textContent='此瀏覽器不支援語音朗讀。'}});return r}
 function speak(){say(spoken,true)}$('speak').onclick=speak;
-function clear(title,prompt,ids){voice.stop();spoken=ids||[];round=null;$('title').textContent=title;$('prompt').textContent=prompt;$('visual').replaceChildren();$('visual').className='';$('choices').replaceChildren();$('feedback').textContent=''}
+function clear(title,prompt,ids){voice.stop();spoken=ids||[];round=null;$('title').textContent=title;$('prompt').textContent=prompt;$('visual').replaceChildren();$('visual').className='';$('choices').replaceChildren();$('feedback').textContent='';$('roundhud').hidden=true;$('panel').removeAttribute('data-feedback');if(typeof unlockInput==='function')unlockInput()}
 function button(label,fn,where='choices'){const b=document.createElement('button');b.textContent=label;b.onclick=fn;$(where).append(b);return b}
 const starsText=n=>'★'.repeat(n)+'☆'.repeat(3-n)+'（'+n+' 顆星）';
 const taskTitle=id=>LE.tasks.getDefinition(id).title;

@@ -1,6 +1,7 @@
 /* UI: the level list of an area, playing a level (tap, hold-and-place, drag), the win and fail panels, the home
    screen, the map. Rules are in src/game/round.js, content in src/content/levels*.js, unlocking in src/domain/unlock.js. */
 let round = null, lvl = null, seedUsed = 0, held = null, fullTimer = null, drag = null;
+let fb = null, lockTimer = null;   // fb: the marks of the last wrong answer, kept on screen until the child changes something
 
 // ---------- the list of levels of an area ----------
 function levelNodeLabel(p, hasContent) {
@@ -102,7 +103,61 @@ function slotElement(s, def) {
   d.onclick = e => { if (held && e.target.closest('.item') === null) onSlot(s.id); };
   return d;
 }
-function renderRound() {
+
+// ---------- the round bar (stars left this round, the character) and the marks of a wrong answer ----------
+function renderHud() {
+  const hud = $('roundhud');
+  if (!round) { hud.hidden = true; return; }
+  const wrong = Math.min(3, round.view().wrongCount);
+  hud.hidden = false;
+  $('roundstars').setAttribute('aria-label', '這一輪還有 ' + (3 - wrong) + ' 顆星');
+  $('roundstars').innerHTML = [0, 1, 2].map(i => '<span class="rs' + (i < 3 - wrong ? '' : ' gone') + '">' + LE.glyphs.html(i < 3 - wrong ? 'svg:star-full' : 'svg:star-grey') + '</span>').join('');
+  const FACE = { confused: 'svg:char-confused', happy: 'svg:char-happy', comfort: 'svg:char-comfort' };
+  $('mascot').innerHTML = LE.glyphs.html(fb && FACE[fb.mood] ? FACE[fb.mood] : '');
+}
+function mark(el, cls, icon) {
+  if (!el) return;
+  el.classList.add(cls);
+  if (icon) { const q = document.createElement('span'); q.className = 'qm'; q.setAttribute('aria-hidden', 'true'); q.innerHTML = LE.glyphs.html(icon); el.append(q); }
+}
+function applyMarks() {
+  document.body.classList.toggle('calm', !motion.motionOn());
+  fb.targets.forEach(t => {
+    const slot = document.querySelector('[data-slot="' + t.slotId + '"]');
+    if (!slot) return;
+    if (t.type === 'short') {
+      slot.classList.add('feedback-short');
+      const s = document.createElement('span');
+      s.className = 'shortmark';
+      s.setAttribute('aria-hidden', 'true');
+      s.innerHTML = LE.glyphs.html('svg:mark-short');
+      slot.append(s);
+    } else if (t.type === 'wrong-slot') {
+      mark(slot, 'feedback-wrong', 'svg:mark-wrong');
+    } else {
+      mark(slot, 'feedback-wrong');
+      mark(slot.querySelector('[data-item="' + t.itemId + '"]'), 'feedback-wrong', 'svg:mark-wrong');
+    }
+  });
+}
+// While the marks and the voice play the answer area is locked, so a quick extra tap does not cut them short. Only a
+// timer unlocks it (never an animation event), and every screen change unlocks it too.
+function lockInput(ms) {
+  clearTimeout(lockTimer);
+  $('panel').classList.add('locked');
+  $('visual').inert = true;
+  $('choices').inert = true;
+  lockTimer = setTimeout(unlockInput, ms);
+}
+function unlockInput() {
+  clearTimeout(lockTimer);
+  lockTimer = null;
+  $('panel').classList.remove('locked');
+  $('visual').inert = false;
+  $('choices').inert = false;
+}
+function renderRound(keepFeedback) {
+  if (!keepFeedback) { fb = null; $('panel').removeAttribute('data-feedback'); }
   const v = round.view();
   $('visual').replaceChildren();
   $('choices').replaceChildren();
@@ -202,6 +257,8 @@ function renderRound() {
   why.textContent = v.canComplete ? '' : needText(v);
   why.style.cssText = 'font-size:16px;align-self:center';
   $('choices').append(why);
+  renderHud();
+  if (fb) applyMarks();
 }
 function showFull() {
   const text = LE.voiceLines.textOf('common.full');
@@ -299,13 +356,20 @@ function onDone() {
   if (c.outcome === 'not-ready') { $('feedback').textContent = needText(round.view()); return; }
   if (c.outcome === 'correct') return win(c);
   if (c.outcome === 'failed') return fail();
-  renderRound();
+  fb = { mood: 'confused', targets: c.feedbackTargets || [], newWrong: c.newWrong };
+  renderRound(true);
+  $('panel').dataset.feedback = 'wrong';
   $('feedback').textContent = c.speak.length ? LE.voiceLines.textOf(c.speak[0]) : '再試一次，慢慢想就好。';
   const soft = document.createElement('small');
   soft.className = 'soft';
   soft.textContent = ' ' + LE.voiceLines.textOf('ui.round.keep-trying');
   $('feedback').append(soft);
-  say(c.speak);
+  if (c.newWrong) {
+    LE.sfx.play('sfx.feedback.try-again');
+    motion.dropStar(document.querySelectorAll('#roundstars .rs')[3 - c.wrongCount]);
+  }
+  lockInput(1500);
+  say(['common.wrong'].concat(c.speak));
 }
 function nextLevelId() {
   const next = LE.tasks.levelIdOf(current.taskId, LE.tasks.getLevel(current.levelId).order + 1);

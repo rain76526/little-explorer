@@ -68,5 +68,27 @@ const motion = (function () {
   }
   function pending() { return pendingCerts.slice(); }
 
-  return { motionOn, lowPower, arrived, queueCert, hangPending, pending };
+  // A round star that was just lost floats down and fades. The star on the bar is already grey by the time this runs;
+  // with no motion wanted nothing is added. A failure here changes nothing else.
+  function dropStar(fromEl) {
+    if (!motionOn() || !fromEl || !fromEl.getBoundingClientRect || !document.body.animate) return;
+    let c = null;
+    try {
+      const r = fromEl.getBoundingClientRect();
+      c = document.createElement('span');
+      c.className = 'flier';
+      c.setAttribute('aria-hidden', 'true');
+      c.innerHTML = LE.glyphs.html('svg:star-full');
+      c.style.cssText = 'position:fixed;left:' + (r.left + r.width / 2) + 'px;top:' + (r.top + r.height / 2) + 'px;font-size:' + Math.max(24, r.width) + 'px;pointer-events:none;z-index:9;transform:translate(-50%,-50%)';
+      document.body.append(c);
+      const a = c.animate([{ transform: 'translate(-50%,-50%)', opacity: 1 }, { transform: 'translate(-50%,calc(-50% + 90px)) rotate(25deg)', opacity: 0 }], { duration: 500, easing: 'ease-in' });
+      const gone = () => c.remove();
+      a.onfinish = gone; a.oncancel = gone;
+      setTimeout(gone, 800);
+    } catch (e) {
+      if (c) c.remove();
+    }
+  }
+
+  return { motionOn, lowPower, arrived, queueCert, hangPending, pending, dropStar };
 })();
