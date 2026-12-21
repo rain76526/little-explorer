@@ -1172,7 +1172,7 @@
         {
           "id": "seedin",
           "kind": "seedin",
-          "glyph": "🌰💨",
+          "glyph": "🌰",
           "label": "種子入土",
           "voice": "item.story.41"
         },
