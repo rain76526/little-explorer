@@ -1,7 +1,7 @@
 /* UI: the level list of an area, playing a level (tap, hold-and-place, drag), the win and fail panels, the home
    screen, the map. Rules are in src/game/round.js, content in src/content/levels*.js, unlocking in src/domain/unlock.js. */
 let round = null, lvl = null, seedUsed = 0, held = null, fullTimer = null, drag = null;
-let fb = null, lockTimer = null;   // fb: the marks of the last wrong answer, kept on screen until the child changes something
+let fb = null, lockTimer = null, buttonTimer = null;   // fb: the marks of the last wrong answer, kept on screen until the child changes something
 
 // ---------- the list of levels of an area ----------
 function levelNodeLabel(p, hasContent) {
@@ -148,6 +148,11 @@ function lockInput(ms) {
   $('visual').inert = true;
   $('choices').inert = true;
   lockTimer = setTimeout(unlockInput, ms);
+}
+function cancelRoundTimers() {
+  clearTimeout(buttonTimer);
+  buttonTimer = null;
+  unlockInput();
 }
 function unlockInput() {
   clearTimeout(lockTimer);
@@ -384,23 +389,49 @@ function panelButtons(area) {
 }
 function win(c) {
   const area = current.area;
-  renderRound();
+  fb = { mood: 'happy', targets: [], correct: true };
+  renderRound(true);
   $('choices').replaceChildren();
+  document.body.classList.toggle('calm', !motion.motionOn());
+  document.querySelectorAll('#visual [data-slot], #visual [data-slot] .item:not(.fixed)').forEach(e => e.classList.add('feedback-correct'));
+  document.querySelectorAll('#roundstars .rs:not(.gone)').forEach(e => e.classList.add('pop'));
+  $('panel').dataset.feedback = 'correct';
+  LE.sfx.play('sfx.feedback.success');
+  // the result is settled and saved right here; only the buttons wait, so the child sees the result first
   const r = store.commitWin(state, current, c.wrongCount, new Date().toISOString());
   if (r.settled && r.certificate) motion.queueCert(r.certificate.taskId);
   if (r.settled) { state = r.state; if (r.saved === 'failed') warnSave(); balance(); $('feedback').textContent = winText(r); }
   else $('feedback').textContent = '任務完成！目前存檔無法使用，這次先不計分。';
   say(c.speak);
-  panelButtons(area);
+  lockInput(1600);
+  clearTimeout(buttonTimer);
+  buttonTimer = setTimeout(() => { buttonTimer = null; panelButtons(area); }, 1600);
 }
+// The third different wrong answer: the answer area gives way to a calm panel. Nothing is saved or counted here.
 function fail() {
   const area = current.area, id = current.levelId, sd = seedUsed;
+  fb = { mood: 'comfort', targets: [] };
+  $('roundhud').hidden = true;
+  $('visual').replaceChildren();
   $('choices').replaceChildren();
-  $('feedback').textContent = LE.voiceLines.textOf('common.fail');
+  $('panel').dataset.feedback = 'failed';
+  const text = LE.voiceLines.textOf('common.fail');
+  const cut = text.indexOf('！') + 1;
+  const panel = document.createElement('div');
+  panel.className = 'failpanel';
+  panel.innerHTML = '<div class="mascot-big" aria-hidden="true">' + LE.glyphs.html('svg:char-comfort') + '</div>' +
+    '<div class="stars-big" role="img" aria-label="三顆星都先休息了">' + [0, 1, 2].map(() => '<span class="rs gone">' + LE.glyphs.html('svg:star-grey') + '</span>').join('') + '</div>' +
+    '<h3></h3><p></p>';
+  panel.querySelector('h3').textContent = cut > 0 ? text.slice(0, cut) : text;
+  panel.querySelector('p').textContent = cut > 0 ? text.slice(cut) : '';
+  $('visual').append(panel);
+  $('feedback').textContent = text;
+  LE.sfx.play('sfx.feedback.try-again');
   say(['common.fail']);
-  button('再試一次', () => play(id, sd));
-  button('回關卡', () => showArea(area));
-  button('回村莊', welcome);
+  const bs = [button('再試一次', () => play(id, sd)), button('回關卡', () => showArea(area)), button('回村莊', welcome)];
+  bs.forEach(x => { x.disabled = true; });
+  clearTimeout(buttonTimer);
+  buttonTimer = setTimeout(() => { buttonTimer = null; bs.forEach(x => { x.disabled = false; }); bs[0].focus(); }, 1800);
 }
 function play(levelId, seed) {
   const L = LE.tasks.getLevel(levelId);
