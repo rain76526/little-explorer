@@ -22,6 +22,9 @@
     'common.fail': '差一點點！再試一次，就能把三顆星帶回家。',
     'ui.round.keep-trying': '慢慢想，還有機會。',
     'common.complete-choice': '選好了，按完成。',
+    // wrong-answer feedback (WRONG-FEEDBACK.md section 6): spoken before the level's hint; the fallback for a level with no line of its own
+    'common.wrong': '嗯？這次還不對喔，再看一下。',
+    'common.correct': '答對了！',
     // home: furniture names (on screen; no recording yet) and short on-screen messages ({n} and {task} are filled in by the page, so these are text only)
     'furniture.rug.rainbow': '彩虹地毯',
     'furniture.rug.star': '星星地毯',

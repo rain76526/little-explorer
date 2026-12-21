@@ -15,7 +15,7 @@ L.ids().forEach((id) => {
   [].concat(l.voice.instruction, l.voice.complete, l.voice.correct, l.voice.hints, l.items.map((i) => i.voice)).forEach((v) => fromLevels.add(v));
 });
 // ids that pages and the engine ask for by name
-const byName = ['common.welcome', 'common.home', 'common.full', 'common.fail'];
+const byName = ['common.welcome', 'common.home', 'common.full', 'common.fail', 'common.wrong', 'common.correct'];
 
 test('no line is orphaned: each id belongs to a level, the engine/page by name, or the home', () => {
   const orphans = ids.filter((i) => !fromLevels.has(i) && !byName.includes(i) && !i.startsWith('furniture.') && !i.startsWith('ui.home.') && !i.startsWith('ui.round.'));
@@ -27,8 +27,10 @@ test('every id a level asks for exists; no two lines say the same words', () => 
   assert.equal(new Set(ids.map((i) => VL.LINES[i])).size, ids.length);
 });
 
-test('the lines nobody speaks were removed (answer line, think-again hints)', () => {
-  ['common.correct', 'common.hint.think-1', 'common.hint.think-2'].forEach((i) => assert.equal(VL.has(i), false, i));
+test('the think-again hints nobody speaks stay removed; the wrong-answer line and the answer fallback exist', () => {
+  ['common.hint.think-1', 'common.hint.think-2'].forEach((i) => assert.equal(VL.has(i), false, i));
+  assert.equal(VL.textOf('common.wrong'), '嗯？這次還不對喔，再看一下。');
+  assert.equal(VL.textOf('common.correct'), '答對了！');
 });
 
 test('home: every piece has its name line, equal to the catalog name; the status messages exist', () => {
