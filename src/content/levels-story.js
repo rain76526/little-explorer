@@ -521,8 +521,7 @@
           "accepts": [
             "first"
           ],
-          "glyph": "1️⃣",
-          "caption": "第一步"
+          "label": "第一步的答案"
         },
         {
           "id": "second",
@@ -531,8 +530,7 @@
           "accepts": [
             "second"
           ],
-          "glyph": "2️⃣",
-          "caption": "第二步"
+          "label": "第二步的答案"
         }
       ],
       "answer": [
@@ -554,10 +552,12 @@
       "groups": [
         {
           "id": "first",
+          "glyph": "👣",
           "label": "第一步"
         },
         {
           "id": "second",
+          "glyph": "🏁",
           "label": "第二步"
         }
       ],
@@ -940,8 +940,7 @@
           "accepts": [
             "first"
           ],
-          "glyph": "1️⃣",
-          "caption": "原因"
+          "label": "原因的答案"
         },
         {
           "id": "second",
@@ -950,8 +949,7 @@
           "accepts": [
             "second"
           ],
-          "glyph": "2️⃣",
-          "caption": "結果"
+          "label": "結果的答案"
         }
       ],
       "answer": [
@@ -973,10 +971,12 @@
       "groups": [
         {
           "id": "first",
+          "glyph": "👉",
           "label": "原因"
         },
         {
           "id": "second",
+          "glyph": "✨",
           "label": "結果"
         }
       ],

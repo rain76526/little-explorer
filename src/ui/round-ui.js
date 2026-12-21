@@ -73,10 +73,12 @@ function slotElement(s, def) {
   d.className = 'slot' + (held ? ' target' : '');
   d.dataset.slot = s.id;
   d.setAttribute('aria-label', def.label || def.caption || '答案');
-  const g = document.createElement('span');
-  g.className = 'g';
-  g.textContent = def.glyph;
-  d.append(g);
+  if (def.glyph) {
+    const g = document.createElement('span');
+    g.className = 'g';
+    g.textContent = def.glyph;
+    d.append(g);
+  }
   if (def.caption) {
     const cap = document.createElement('small');
     cap.className = 'cap';
@@ -115,7 +117,25 @@ function renderRound() {
     g.textContent = lvl.goal.glyphs.join(' ');
     $('visual').append(g);
   }
-  if (lvl.sequence) {
+  const sectioned = !!lvl.groups && lvl.slots.every(x => x.accepts && x.accepts.length);
+  if (sectioned) {
+    // two-step question: each part reads top to bottom - heading, its own gap, then its own candidates
+    lvl.groups.forEach(g => {
+      const sec = document.createElement('section');
+      sec.className = 'part';
+      const h = document.createElement('strong');
+      h.className = 'parthead';
+      h.textContent = (g.glyph ? g.glyph + ' ' : '') + g.label;
+      sec.append(h);
+      lvl.slots.filter(x => x.accepts.includes(g.id)).forEach(x => sec.append(slotElement(slotView[x.id], x)));
+      const tr = document.createElement('div');
+      tr.className = 'traygroup';
+      tr.dataset.group = g.id;
+      v.tray.filter(it => it.group === g.id).forEach(it => tr.append(trayOption(it)));
+      sec.append(tr);
+      $('visual').append(sec);
+    });
+  } else if (lvl.sequence) {
     const row = document.createElement('div');
     row.className = 'seq';
     row.setAttribute('aria-label', '要看的順序');
@@ -150,7 +170,9 @@ function renderRound() {
   } else {
     v.slots.forEach(s => $('visual').append(slotElement(s, defOf(s.id))));
   }
-  if (lvl.groups) {
+  if (sectioned) {
+    // candidates already sit under their own gap
+  } else if (lvl.groups) {
     lvl.groups.forEach(g => {
       const items = v.tray.filter(it => it.group === g.id);
       const row = document.createElement('div');
@@ -163,6 +185,10 @@ function renderRound() {
       $('choices').append(row);
     });
   } else {
+    const lead = document.createElement('span');
+    lead.className = 'lead';
+    lead.textContent = '👇 選好，放進上面的空格';
+    $('choices').append(lead);
     v.tray.forEach(it => $('choices').append(trayOption(it)));
   }
   const done = document.createElement('button');

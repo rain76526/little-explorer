@@ -219,3 +219,17 @@ test('the two-question levels have their own completion line, in the words of th
   assert.equal(VL.textOf(lvl(GROW, 1).voice.complete), '兩個答案都選好，按完成。');
   ALL.filter((id) => !/\.L1$/.test(id) || id.startsWith(WASH)).forEach((id) => assert.equal(L.get(id).voice.complete, 'common.complete-choice', id));
 });
+
+test('two-question levels: every part has a heading icon, and each slot accepts exactly one part (so the screen can put the slot beside its own cards)', () => {
+  [lvl(SOCIAL, 1), lvl(GROW, 1)].forEach((l) => {
+    assert.equal(l.groups.length, 2);
+    l.groups.forEach((g) => assert.ok(g.glyph && g.label, l.levelId + ' ' + g.id));
+    l.slots.forEach((s) => {
+      assert.equal(s.accepts.length, 1, l.levelId + ' ' + s.id);
+      assert.ok(l.groups.some((g) => g.id === s.accepts[0]));
+      assert.ok(!/[0-9]️?⃣/.test(String(s.glyph || '')), 'no number box on ' + s.id);
+    });
+    // each part has candidates of its own
+    l.groups.forEach((g) => assert.ok(l.items.filter((c) => c.group === g.id).length >= 2));
+  });
+});
