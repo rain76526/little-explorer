@@ -394,6 +394,15 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
     await p.context().close();
   }
 
+  {
+    // a set becomes unusable without the page being told (the hero module knows, the screen does not yet): choosing it is refused and the screen redraws
+    const p = await open();
+    await p.evaluate(() => LE.hero.markFailed('boy'));
+    await p.click('.rolecard[data-role=boy]'); await p.waitForTimeout(300); await p.click('.rolecard[data-role=boy]'); await p.waitForTimeout(400);
+    chk('R14 choosing a set that has just become unusable is refused: nothing saved, the screen is not left open with a dead card', (await stored(p)).hero.gender === null && (await picker(p)) === null, { pk: await picker(p), s: await stored(p) });
+    await p.context().close();
+  }
+
   // ---- I. sizes ----
   for (const w of [320, 375, 768, 1280]) {
     const p = await open({ w, h: w >= 768 ? 900 : 667, sets: ALL });
