@@ -176,7 +176,7 @@ const OPEN = (id) => { LE.minigame.zone.show({ view: 'zone' }, 'none'); LE.minig
   // ---- jar picture fails: pure SVG jar, still playable
   const f = await page(375, 667, base, { route: '**/watersort-bottle.png', allowConsole: true });
   await f.evaluate(OPEN, L.five); await f.waitForTimeout(400);
-  chk('H picture blocked: board drawn with the plain SVG jar (no <image>), 5 buttons', (await f.$$eval('.wsbottle', (a) => a.length)) === 5 && (await f.$$('.wsbottle image')).length === 0 && (await f.$$('.wsbottle svg')).length === 5);
+  chk('H picture blocked: board drawn with the plain SVG jar (no <image>), 5 buttons', (await f.$$eval('.wsbottle', (a) => a.length)) === 5 && (await f.$$('.wsbottle image.ws-jar')).length === 0 && (await f.$$('.wsbottle svg')).length === 5);
   const fm = await f.evaluate(() => { const E = LE.minigame.watersort.engine, s = LE.minigame.watersortUI._state(); return E.legalMoves(s.bottles, s.capacity)[0]; });
   await f.click('.wsbottle[data-index="' + fm.from + '"]'); await f.click('.wsbottle[data-index="' + fm.to + '"]');
   chk('H and a pour still works', (await f.textContent('#wsmoves')).includes('1'));

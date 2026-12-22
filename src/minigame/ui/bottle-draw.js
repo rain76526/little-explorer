@@ -39,7 +39,17 @@
       '</g>';
   }
 
-  // layers: array of colour numbers, bottom first. opts: { uid, plan (from layout.planJar), image (path or null), label }
+  // The picture id of colour c's symbol (fixed ids pattern-01 .. pattern-14; the picture source is replaceable, the ids are not).
+  function patternArtId(c) { return 'pattern-' + (palette.PATTERN_OF[c] < 9 ? '0' : '') + (palette.PATTERN_OF[c] + 1); }
+  // A symbol picture centred on the layer, on the colour's own solid fill. Size on screen: as tall as the layer allows, at most 34 px.
+  function symbolMarkup(c, href, plan, top, layerU) {
+    var s = plan.scale, px = Math.min(34, plan.layerH - 2, plan.liquidW * 0.5), u = px / s;
+    var cx = J.liquidX + J.liquidW / 2, cy = top + layerU / 2;
+    return '<image class="ws-symbol" data-color="' + c + '" href="' + href + '" x="' + (cx - u / 2) + '" y="' + (cy - u / 2) + '" width="' + u + '" height="' + u + '"/>';
+  }
+
+  // layers: array of colour numbers, bottom first. opts: { uid, plan (from layout.planJar), image (path or null), label,
+  //   patterns (optional: { colour number: picture path } for the colours whose symbol picture is available; any other colour keeps its drawn pattern) }
   function bottleMarkup(layers, opts) {
     var uid = opts.uid, plan = opts.plan, s = plan.scale;
     var out = '<svg class="ws-bottle" width="' + plan.cellW + '" height="' + plan.cellH + '" viewBox="' + J.cellX + ' ' + J.cellY + ' ' + J.w + ' ' + J.h + '" overflow="visible" aria-hidden="true" focusable="false">';
@@ -51,7 +61,12 @@
       var top = J.liquidY + J.liquidH - (i + 1) * layerU;
       // the pattern tile is centred on the layer (side to side and up and down), so a layer never shows a cut-off half tile
       var ox = J.liquidX + J.liquidW / 2 - 12 / s, oy = top + layerU / 2 - 12 / s;
-      out += '<g transform="translate(' + ox + ' ' + oy + ')"><rect class="ws-layer" data-color="' + c + '" x="' + (J.liquidX - ox) + '" y="' + (top - oy) + '" width="' + J.liquidW + '" height="' + layerU + '" fill="url(#wsp-' + uid + '-' + c + ')"/></g>';
+      var sym = opts.patterns && opts.patterns[c];
+      if (sym) {
+        out += '<rect class="ws-layer" data-color="' + c + '" x="' + J.liquidX + '" y="' + top + '" width="' + J.liquidW + '" height="' + layerU + '" fill="' + palette.COLORS[c].hex + '"/>' + symbolMarkup(c, sym, plan, top, layerU);
+      } else {
+        out += '<g transform="translate(' + ox + ' ' + oy + ')"><rect class="ws-layer" data-color="' + c + '" x="' + (J.liquidX - ox) + '" y="' + (top - oy) + '" width="' + J.liquidW + '" height="' + layerU + '" fill="url(#wsp-' + uid + '-' + c + ')"/></g>';
+      }
       if (i > 0) out += '<rect x="' + J.liquidX + '" y="' + (J.liquidY + J.liquidH - i * layerU - 0.75) + '" width="' + J.liquidW + '" height="1.5" fill="#000" fill-opacity=".25"/>';   // a thin line between layers
     }
     out += '</g>';
@@ -59,5 +74,5 @@
     return out + '</svg>';
   }
 
-  return { IMG: IMG, defsMarkup: defsMarkup, bottleMarkup: bottleMarkup, jarFallback: jarFallback };
+  return { IMG: IMG, patternArtId: patternArtId, defsMarkup: defsMarkup, bottleMarkup: bottleMarkup, jarFallback: jarFallback };
 });

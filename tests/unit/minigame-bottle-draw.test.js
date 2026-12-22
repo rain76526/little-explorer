@@ -47,3 +47,26 @@ test('jar numbers match the picture: glass body 106 wide, liquid area inside it'
   assert.equal(J.liquidH % 4, 2, 'layer height is liquidH / 4 = 31.5');
   assert.equal(J.liquidH / 4, 31.5);
 });
+
+test('symbol pictures: a colour with a picture gets its solid fill and a centred <image>; a colour without keeps the drawn pattern; ids are fixed pattern-01..14', () => {
+  const plan = LY.planJar({ count: 6, capacity: 4, width: 375, height: 800 });
+  assert.equal(D.patternArtId(0), 'pattern-01'); assert.equal(D.patternArtId(8), 'pattern-09'); assert.equal(D.patternArtId(9), 'pattern-10'); assert.equal(D.patternArtId(13), 'pattern-14');
+  const m = D.bottleMarkup([1, 2], { uid: 'u', plan, image: D.IMG, patterns: { 1: 'assets/art/pattern/pattern-02.webp' } });
+  assert.equal((m.match(/<image class="ws-symbol"/g) || []).length, 1);
+  assert.match(m, /data-color="1" href="assets\/art\/pattern\/pattern-02\.webp"/);
+  assert.match(m, /class="ws-layer" data-color="1"[^>]*fill="#[0-9a-fA-F]{6}"/, 'solid colour under the symbol');
+  assert.match(m, /class="ws-layer" data-color="2"[^>]*fill="url\(#wsp-u-2\)"/, 'colour 2 keeps its drawn pattern');
+  assert.equal((m.match(/class="ws-layer"/g) || []).length, 2);
+  const none = D.bottleMarkup([1, 2], { uid: 'u', plan, image: D.IMG });
+  assert.ok(!/ws-symbol/.test(none), 'no patterns option: exactly as before');
+});
+test('symbol size on screen: at most 34 px, smaller than the layer, never wider than half the jar; centred on the layer', () => {
+  [[375, 16], [768, 16], [320, 11], [375, 5]].forEach(([w, n]) => {
+    const plan = LY.planJar({ count: n, capacity: 4, width: w, height: 800 });
+    const m = D.bottleMarkup([3], { uid: 'u', plan, image: D.IMG, patterns: { 3: 'x.webp' } });
+    const g = /<image class="ws-symbol"[^>]* x="([\d.\-]+)" y="([\d.\-]+)" width="([\d.]+)" height="([\d.]+)"/.exec(m);
+    const px = +g[3] * plan.scale;
+    assert.ok(px <= 34.01 && px <= plan.layerH - 1.99 && px <= plan.liquidW * 0.5 + 0.01, w + ' ' + n + ' ' + px);
+    assert.ok(Math.abs((+g[1] + +g[3] / 2) - (LY.JAR.liquidX + LY.JAR.liquidW / 2)) < 0.01);
+  });
+});

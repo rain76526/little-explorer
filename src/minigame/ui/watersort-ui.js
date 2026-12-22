@@ -15,6 +15,22 @@ MG.watersortUI = (function () {
     im.src = D.IMG;
   })();
 
+  // The symbol pictures (pattern-01..14, listed in LE.art). A colour whose picture is not listed or fails to load keeps the drawn pattern.
+  const symbolFailed = new Set();
+  function symbolMap() {
+    const A = LE.art && LE.art.files, m = {};
+    if (!A) return m;
+    WS.palette.COLORS.forEach((x, c) => { const id = D.patternArtId(c); if (A[id] && !symbolFailed.has(id)) m[c] = A[id].file; });
+    return m;
+  }
+  (function probeSymbols() {
+    const A = LE.art && LE.art.files; if (!A) return;
+    WS.palette.COLORS.forEach((x, c) => {
+      const id = D.patternArtId(c); if (!A[id]) return;
+      const im = new Image(); im.onerror = () => { symbolFailed.add(id); if (cur) render(); }; im.src = A[id].file;
+    });
+  })();
+
   const calm = () => !(typeof motion !== 'undefined' && motion.motionOn());
   const live = (t) => { const n = $('wslive'); if (n) n.textContent = t; };
   function sayIds(ids) { if (ids && ids.length) say(ids, false); }
@@ -71,7 +87,7 @@ MG.watersortUI = (function () {
         ' aria-label="' + bt.label + '" aria-pressed="' + (bt.selected ? 'true' : 'false') + '"' +
         ' style="left:' + cell.hit.x + 'px;top:' + cell.hit.y + 'px;width:' + cell.hit.w + 'px;height:' + cell.hit.h + 'px">' +
         '<span class="wsinner" style="margin-left:' + Math.floor((cell.w - p.cellW) / 2) + 'px;width:' + p.cellW + 'px;height:' + p.cellH + 'px">' +
-        D.bottleMarkup(bt.layers, { uid: c.uid, plan: p, image: image }) + '</span>' +
+        D.bottleMarkup(bt.layers, { uid: c.uid, plan: p, image: image, patterns: symbolMap() }) + '</span>' +
         (bt.selected ? '<span class="wstick" aria-hidden="true">' + LE.glyphs.html('svg:check') + '</span>' : '') + '</button>';
     });
     b.innerHTML = html;
