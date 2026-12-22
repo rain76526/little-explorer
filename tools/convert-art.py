@@ -1,0 +1,57 @@
+"""Offline picture converter (a developer tool; the game itself needs none of this).
+Turns the artists' PNG files into the smaller WebP files the game loads, named <id>.webp.
+    python tools/convert-art.py <kind> <source-folder> <output-folder> [--only name,name]
+kind:  card     longest side at most 512, alpha kept, lossy
+       bg       opaque or soft-edged scene (map, living room): keeps size up to 1536 wide, lossy
+       wall     wall strip: 1086 px wide (half of the 2172 source), lossy
+       pattern  small tile for the water sort jars: at most 128 px, lossless (crisp edges)
+Needs Pillow with WebP support. Prints each file's size and the total, and exits 1 if one is over its budget
+(the same budgets as tests/unit/art-manifest.test.js)."""
+import os, sys
+from PIL import Image
+
+KINDS = {
+    'card':    {'max': 512,  'quality': 80, 'lossless': False, 'budget': 160 * 1024},
+    'bg':      {'max': 1536, 'quality': 80, 'lossless': False, 'budget': 450 * 1024},
+    'wall':    {'max': 1086, 'quality': 82, 'lossless': False, 'budget': 450 * 1024},
+    'pattern': {'max': 128,  'quality': 100, 'lossless': True, 'budget': 40 * 1024},
+}
+
+def convert(kind, src, dst):
+    k = KINDS[kind]
+    im = Image.open(src)
+    im = im.convert('RGBA') if 'A' in im.getbands() else im.convert('RGB')
+    w, h = im.size
+    scale = min(1.0, k['max'] / float(max(w, h) if kind in ('card', 'pattern') else w))
+    if scale < 1.0:
+        im = im.resize((max(1, round(w * scale)), max(1, round(h * scale))), Image.LANCZOS)
+    kw = {'lossless': True, 'quality': 100, 'method': 6} if k['lossless'] else {'quality': k['quality'], 'method': 6}
+    im.save(dst, 'WEBP', **kw)
+    return im.size
+
+def main(argv):
+    args = [a for a in argv if not a.startswith('--')]
+    only = None
+    if '--only' in argv:
+        only = set(argv[argv.index('--only') + 1].split(','))
+        args = [a for a in args if a != argv[argv.index('--only') + 1]]
+    if len(args) != 3 or args[0] not in KINDS:
+        print(__doc__); return 2
+    kind, src_dir, out_dir = args
+    os.makedirs(out_dir, exist_ok=True)
+    total, bad, n = 0, 0, 0
+    for name in sorted(os.listdir(src_dir)):
+        if not name.lower().endswith('.png'): continue
+        id_ = name[:-4]
+        if only and id_ not in only: continue
+        dst = os.path.join(out_dir, id_ + '.webp')
+        size = convert(kind, os.path.join(src_dir, name), dst)
+        b = os.path.getsize(dst); total += b; n += 1
+        over = b > KINDS[kind]['budget']
+        bad += over
+        print('%-40s %4dx%-4d %7d bytes%s' % (id_, size[0], size[1], b, '  OVER BUDGET' if over else ''))
+    print('%d files, %d bytes (%.2f MB)' % (n, total, total / 1048576.0))
+    return 1 if bad else 0
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
