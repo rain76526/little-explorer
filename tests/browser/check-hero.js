@@ -104,6 +104,8 @@ const sel = (id) => '[data-place=' + id + ']';
   // G one frame cannot load: the whole set is dropped, the old single drawing is shown and still moves
   for (const [name, pat] of [['walk-3', '**/hero.walk-3.webp'], ['stand', '**/hero.stand.webp'], ['every hero picture', '**/assets/art/hero/**']]) {
     p = await open({ block: pat });
+    const idle = await p.evaluate(() => document.querySelector('#hero img').getAttribute('src'));
+    chk('G0 ' + name + ' blocked: the old drawing is already there at load, before she moves (no half set)', /assets\/hero\.svg$/.test(idle), idle);
     await p.click(sel('logic'));
     await p.waitForTimeout(1600);
     const o = await p.evaluate(() => { const h = document.getElementById('hero'), i = h.querySelector('img'), b = document.querySelector('[data-place=logic]'); return { src: i.getAttribute('src'), cls: i.className, shown: i.complete && i.naturalWidth > 0, at: [h.style.left, h.style.top], goal: [b.style.left, b.style.top], frame: i.dataset.frame }; });
