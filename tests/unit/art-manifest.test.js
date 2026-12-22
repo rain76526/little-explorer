@@ -62,9 +62,19 @@ test('every picture is inside its weight budget, and all together under 10 MB; s
   Object.keys(f).filter((id) => kind(id) === 'cert').forEach((id) => assert.ok(f[id].w <= 256 && f[id].h <= 256, id + ' is larger than 256 px'));
   Object.keys(f).filter((id) => kind(id) === 'avatar').forEach((id) => assert.ok(f[id].w <= 256 && f[id].h <= 256, id + ' is larger than 256 px'));
   Object.keys(f).filter((id) => kind(id) === 'furn').forEach((id) => assert.ok(f[id].w <= 512 && f[id].h <= 512, id + ' is larger than 512 px'));
+  // the hero: the first set keeps hero.<frame>; the boy and the four outfits are hero.<set>.<frame>; six frames each, one canvas per set,
+  // all 256 px high (so one CSS height fits every set and the feet, at the bottom edge of the canvas, are on one line in all of them)
+  const FR = ['cheer', 'stand', 'walk-1', 'walk-2', 'walk-3', 'walk-4'];
+  const SETS = ['boy', 'prince-a', 'prince-b', 'princess-a', 'princess-b'];
   const hero = Object.keys(f).filter((id) => kind(id) === 'sprite');
-  assert.deepEqual(hero.sort(), ['hero.cheer', 'hero.stand', 'hero.walk-1', 'hero.walk-2', 'hero.walk-3', 'hero.walk-4']);
-  hero.forEach((id) => assert.ok(f[id].w === f['hero.stand'].w && f[id].h === f['hero.stand'].h, id + ' is not the size of the other hero frames (frames must share one canvas)'));
+  assert.deepEqual(hero.sort(), FR.map((x) => 'hero.' + x).concat([].concat(...SETS.map((s) => FR.map((x) => 'hero.' + s + '.' + x)))).sort());
+  const heroSets = { girl: FR.map((x) => 'hero.' + x) };
+  SETS.forEach((s) => { heroSets[s] = FR.map((x) => 'hero.' + s + '.' + x); });
+  Object.keys(heroSets).forEach((s) => heroSets[s].forEach((id) => {
+    const stand = f[heroSets[s].find((x) => /stand$/.test(x))];
+    assert.ok(f[id].w === stand.w && f[id].h === stand.h, id + ' is not the size of the other frames of its set (frames must share one canvas)');
+    assert.equal(f[id].h, 256, id + ' is not 256 px high');
+  }));
   assert.deepEqual(Object.keys(f).filter((id) => kind(id) === 'avatar').sort(), ['place.forest-fox', 'place.fruit-rabbit', 'place.games-bulldog', 'place.home-house', 'place.story-bear']);
   assert.ok(f.favicon && f.favicon.w === 64 && f.favicon.h === 64, 'favicon 64 px');
 });
