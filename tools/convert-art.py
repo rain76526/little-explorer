@@ -1,10 +1,14 @@
 """Offline picture converter (a developer tool; the game itself needs none of this).
 Turns the artists' PNG files into the smaller WebP files the game loads, named <id>.webp.
-    python tools/convert-art.py <kind> <source-folder> <output-folder> [--only name,name]
+    python tools/convert-art.py <kind> <source-folder> <output-folder> [--only name,name] [--prefix text]
+(--prefix is put in front of the output name: area-home.png with --prefix icon. gives icon.area-home.webp)
 kind:  card     longest side at most 512, alpha kept, lossy
        bg       opaque or soft-edged scene (map, living room): keeps size up to 1536 wide, lossy
        wall     wall strip: 1086 px wide (half of the 2172 source), lossy
        pattern  small tile for the water sort jars: at most 128 px, lossless (crisp edges)
+       icon     small interface picture (stars, coin, lock, speaker...): at most 192 px, alpha kept, lossy
+       cert     certificate badge: at most 256 px, alpha kept, lossy
+       favicon  the browser-tab picture: 64 px, PNG (WebP tab icons are not read by every browser)
 Needs Pillow with WebP support. Prints each file's size and the total, and exits 1 if one is over its budget
 (the same budgets as tests/unit/art-manifest.test.js)."""
 import os, sys
@@ -15,6 +19,9 @@ KINDS = {
     'bg':      {'max': 1536, 'quality': 80, 'lossless': False, 'budget': 450 * 1024},
     'wall':    {'max': 1086, 'quality': 82, 'lossless': False, 'budget': 450 * 1024},
     'pattern': {'max': 128,  'quality': 100, 'lossless': True, 'budget': 40 * 1024},
+    'icon':    {'max': 192,  'quality': 85, 'lossless': False, 'budget': 30 * 1024},
+    'cert':    {'max': 256,  'quality': 85, 'lossless': False, 'budget': 40 * 1024},
+    'favicon': {'max': 64,   'quality': 100, 'lossless': True, 'budget': 12 * 1024, 'png': True},
 }
 
 def convert(kind, src, dst):
@@ -23,19 +30,22 @@ def convert(kind, src, dst):
     im = im.convert('RGBA')                       # palette files carry their transparency outside the bands: always go through RGBA
     if im.getchannel('A').getextrema()[0] == 255: im = im.convert('RGB')
     w, h = im.size
-    scale = min(1.0, k['max'] / float(max(w, h) if kind in ('card', 'pattern') else w))
+    scale = min(1.0, k['max'] / float(max(w, h) if kind in ('card', 'pattern', 'icon', 'cert', 'favicon') else w))
     if scale < 1.0:
         im = im.resize((max(1, round(w * scale)), max(1, round(h * scale))), Image.LANCZOS)
+    if k.get('png'):
+        im.save(dst, 'PNG', optimize=True)
+        return im.size
     kw = {'lossless': True, 'quality': 100, 'method': 6} if k['lossless'] else {'quality': k['quality'], 'method': 6}
     im.save(dst, 'WEBP', **kw)
     return im.size
 
 def main(argv):
-    args = [a for a in argv if not a.startswith('--')]
-    only = None
-    if '--only' in argv:
-        only = set(argv[argv.index('--only') + 1].split(','))
-        args = [a for a in args if a != argv[argv.index('--only') + 1]]
+    args, only, prefix, k = [], None, '', 0
+    while k < len(argv):                       # flags take the word after them; everything else is a plain argument
+        if argv[k] == '--only': only = set(argv[k + 1].split(',')); k += 2
+        elif argv[k] == '--prefix': prefix = argv[k + 1]; k += 2
+        else: args.append(argv[k]); k += 1
     if len(args) != 3 or args[0] not in KINDS:
         print(__doc__); return 2
     kind, src_dir, out_dir = args
@@ -45,12 +55,12 @@ def main(argv):
         if not name.lower().endswith('.png'): continue
         id_ = name[:-4]
         if only and id_ not in only: continue
-        dst = os.path.join(out_dir, id_ + '.webp')
+        dst = os.path.join(out_dir, prefix + id_ + ('.png' if KINDS[kind].get('png') else '.webp'))
         size = convert(kind, os.path.join(src_dir, name), dst)
         b = os.path.getsize(dst); total += b; n += 1
         over = b > KINDS[kind]['budget']
         bad += over
-        print('%-40s %4dx%-4d %7d bytes%s' % (id_, size[0], size[1], b, '  OVER BUDGET' if over else ''))
+        print('%-40s %4dx%-4d %7d bytes%s' % (prefix + id_, size[0], size[1], b, '  OVER BUDGET' if over else ''))
     print('%d files, %d bytes (%.2f MB)' % (n, total, total / 1048576.0))
     return 1 if bad else 0
 

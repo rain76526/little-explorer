@@ -50,14 +50,17 @@ test('the manifest on disk is what the folder says (run tools/build-art-manifest
   assert.equal(onDisk, T.render(now.files));
 });
 
-const BUDGET = { card: 160 * 1024, background: 450 * 1024, pattern: 40 * 1024, total: 10 * 1024 * 1024 };
-const kind = (id) => /^card\./.test(id) ? 'card' : /^pattern-/.test(id) ? 'pattern' : 'background';
+const BUDGET = { card: 160 * 1024, background: 450 * 1024, pattern: 40 * 1024, icon: 30 * 1024, cert: 40 * 1024, favicon: 12 * 1024, total: 10 * 1024 * 1024 };
+const kind = (id) => /^card\./.test(id) ? 'card' : /^pattern-/.test(id) ? 'pattern' : /^icon\./.test(id) ? 'icon' : /^cert-/.test(id) ? 'cert' : id === 'favicon' ? 'favicon' : 'background';
 test('every picture is inside its weight budget, and all together under 10 MB; size is the size the page will be given', () => {
   const f = T.scan(ROOT).files; let total = 0; const over = [];
   Object.keys(f).forEach((id) => { total += f[id].bytes; if (f[id].bytes > BUDGET[kind(id)]) over.push(id + ' ' + f[id].bytes); });
   assert.deepEqual(over, []);
   assert.ok(total <= BUDGET.total, 'total ' + total);
   Object.keys(f).filter((id) => kind(id) === 'card').forEach((id) => assert.ok(f[id].w <= 512 && f[id].h <= 512, id + ' is larger than 512 px'));
+  Object.keys(f).filter((id) => kind(id) === 'icon').forEach((id) => assert.ok(f[id].w <= 192 && f[id].h <= 192, id + ' is larger than 192 px'));
+  Object.keys(f).filter((id) => kind(id) === 'cert').forEach((id) => assert.ok(f[id].w <= 256 && f[id].h <= 256, id + ' is larger than 256 px'));
+  assert.ok(f.favicon && f.favicon.w === 64 && f.favicon.h === 64, 'favicon 64 px');
 });
 
 test('glyphs.html(g, artId): no picture known -> the old drawing; known -> <img> with size and the old drawing kept; escaped', () => {
