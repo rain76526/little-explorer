@@ -233,3 +233,25 @@ test('voice lines: ids are unique strings with non-empty text; textOf and has ag
   assert.equal(VL.textOf('nope'), null);
   assert.equal(VL.audioFile('common.fail'), null);
 });
+
+test('busy(): true while something is being said, false after it ends, after stop(), when nothing can be said, and after a long time (an end event that never comes)', () => {
+  let now = 1000;
+  const sp = fakeSpeech();
+  const p = createVoicePlayer({ speech: sp, Utterance: Utt, now: () => now });
+  assert.equal(p.busy(), false);
+  p.play(['common.welcome']);
+  assert.equal(p.busy(), true);
+  sp.spoken[sp.spoken.length - 1].onend();   // the last utterance ended
+  assert.equal(p.busy(), false);
+  p.play(['common.welcome', 'common.home']);
+  assert.equal(p.busy(), true);
+  p.stop();
+  assert.equal(p.busy(), false);
+  p.speakText('哈囉');
+  assert.equal(p.busy(), true);
+  now += 5000; assert.equal(p.busy(), true);
+  now += 20000; assert.equal(p.busy(), false, 'a device that never sends the end event must not keep the page quiet for ever');
+  const none = createVoicePlayer({ now: () => now });
+  none.play(['common.welcome']);
+  assert.equal(none.busy(), false);
+});

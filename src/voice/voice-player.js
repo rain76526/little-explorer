@@ -25,6 +25,12 @@
     var gen = 0;
     var audio = null;
     var last = { via: null, ok: null }; // how the last call went: 'audio' | 'speech' | 'none'
+    var nowFn = env.now || function () { return Date.now(); };
+    var playing = false, playingAt = 0;
+    var BUSY_MAX_MS = 20000; // a device that never sends the "ended" event must not keep the page quiet for ever
+    function begin() { playing = true; playingAt = nowFn(); }
+    // busy(): something is being said right now (used so a reminder never talks over speech)
+    function busy() { return playing && nowFn() - playingAt < BUSY_MAX_MS; }
 
     function speechOk() { return !!(env.speech && env.Utterance); }
 
@@ -43,7 +49,7 @@
       if (speechOk()) { try { env.speech.cancel(); } catch (e) { /* ignore */ } }
     }
 
-    function stop() { gen += 1; stopAudio(); stopSpeech(); }
+    function stop() { gen += 1; playing = false; stopAudio(); stopSpeech(); }
 
     // Speaks the texts in order; returns false when speech is not possible at all.
     function speakTexts(texts, myGen, done) {
@@ -65,10 +71,13 @@
     // attempt ('audio' | 'speech' | 'none'); audio can still fall back to speech later, see last().
     function play(ids, opts) {
       opts = opts || {};
+      var userDone = opts.onDone;
+      opts = { onDone: function (via) { if (myGenOf === gen) playing = false; if (userDone) userDone(via); }, onUnavailable: opts.onUnavailable };
+      var myGenOf = 0;
       var list = (Array.isArray(ids) ? ids : [ids]).filter(function (id) { return lines.has(id); });
       stop();
-      var myGen = gen;
-      if (!list.length) { last = { via: 'none' }; if (opts.onUnavailable) opts.onUnavailable('no-line'); return { via: 'none' }; }
+      var myGen = gen; myGenOf = gen; begin();
+      if (!list.length) { playing = false; last = { via: 'none' }; if (opts.onUnavailable) opts.onUnavailable('no-line'); return { via: 'none' }; }
       var texts = list.map(function (id) { return lines.textOf(id); });
       var files = list.map(function (id) { return lines.audioFile(id); });
 
@@ -109,6 +118,7 @@
         return { via: 'audio' };
       }
       viaSpeech();
+      if (last.via === 'none') playing = false;
       return { via: last.via };
     }
 
@@ -116,14 +126,16 @@
     function speakText(text, opts) {
       opts = opts || {};
       stop();
-      var myGen = gen;
-      var ok = typeof text === 'string' && text !== '' && speakTexts([text], myGen, opts.onDone);
+      var myGen = gen; begin();
+      var userDone = opts.onDone;
+      var ok = typeof text === 'string' && text !== '' && speakTexts([text], myGen, function (v) { playing = false; if (userDone) userDone(v); });
+      if (!ok) playing = false;
       last = { via: ok ? 'speech' : 'none' };
       if (!ok && opts.onUnavailable) opts.onUnavailable(speechOk() ? 'no-line' : 'no-voice');
       return { via: last.via };
     }
 
-    return { play: play, speakText: speakText, stop: stop, last: function () { return last; } };
+    return { play: play, speakText: speakText, stop: stop, busy: busy, last: function () { return last; } };
   }
 
   return { createVoicePlayer: createVoicePlayer };
