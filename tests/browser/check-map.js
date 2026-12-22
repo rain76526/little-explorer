@@ -1,0 +1,87 @@
+// Browser check: the village map picture and where the five places sit on it (buttons do not overlap, are at least 48 px apart,
+// stay inside the picture, the picture falls back to the old drawing when the file fails).
+// PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-map.js <port>
+const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const path = require('path');
+const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
+const fileUrl = 'file:///' + path.resolve(__dirname, '..', '..', 'index.html').replace(/\\/g, '/');
+let pass = 0, fail = 0;
+const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
+// where each place should sit on the 1536 x 1024 picture (centre, as a fraction of the picture): the landmark it stands on
+const SPOT = { logic: [0.16, 0.20, '森林'], story: [0.73, 0.22, '黃色田野與風車'], math: [0.68, 0.60, '水果攤旁'], home: [0.90, 0.64, '河邊'], games: [0.47, 0.44, '村莊中心'] };
+
+async function geometry(p) {
+  return p.evaluate(() => {
+    const m = document.getElementById('map').getBoundingClientRect();
+    const btn = (e) => { const r = e.getBoundingClientRect(); return { x: r.left - m.left, y: r.top - m.top, w: r.width, h: r.height, cx: r.left - m.left + r.width / 2, cy: r.top - m.top + r.height / 2 }; };
+    const places = {};
+    document.querySelectorAll('#map .place').forEach((e) => { places[e.dataset.place || 'games'] = btn(e); });
+    const h = document.getElementById('hero').getBoundingClientRect();
+    return { map: { w: m.width, h: m.height }, places, hero: { x: h.left - m.left, y: h.top - m.top, w: h.width, h: h.height }, sw: document.documentElement.scrollWidth, iw: innerWidth,
+      bg: getComputedStyle(document.getElementById('map')).backgroundImage };
+  });
+}
+
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
+  const errs = [];
+  async function open(url, w, h, block) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h } });
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => errs.push(e.message));
+    p.on('console', (m) => { if (m.type() === 'error' && !block) errs.push(m.text()); });
+    if (block) await p.route(block, (r) => r.abort());
+    await p.goto(url);
+    await p.waitForTimeout(150);
+    return p;
+  }
+  for (const [w, h] of [[320, 568], [375, 667], [768, 1024], [1280, 800]]) {
+    const p = await open(base, w, h);
+    const g = await geometry(p);
+    const ids = Object.keys(g.places);
+    chk(w + ' five places on the map, picture is the new one, map is 3:2', ids.length === 5 && /map-village\.webp/.test(g.bg) && Math.abs(g.map.w / g.map.h - 1.5) < 0.02, { ids, bg: g.bg.slice(-60), r: g.map.w / g.map.h });
+    const off = ids.filter((id) => { const s = SPOT[id], c = g.places[id]; return Math.abs(c.cx / g.map.w - s[0]) > 0.012 || Math.abs(c.cy / g.map.h - s[1]) > 0.012; });
+    chk(w + ' each place is centred on its landmark spot (within 1.2 % of the picture)', off.length === 0, off);
+    const inside = ids.filter((id) => { const c = g.places[id]; return c.x < 0 || c.y < 0 || c.x + c.w > g.map.w + 0.5 || c.y + c.h > g.map.h + 0.5; });
+    chk(w + ' every button is wholly inside the map', inside.length === 0, inside.map((id) => [id, g.places[id]]));
+    let minD = 1e9, over = [];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      const a = g.places[ids[i]], c = g.places[ids[j]];
+      minD = Math.min(minD, Math.hypot(a.cx - c.cx, a.cy - c.cy));
+      if (a.x < c.x + c.w && a.x + a.w > c.x && a.y < c.y + c.h && a.y + a.h > c.y) over.push([ids[i], ids[j]]);
+    }
+    chk(w + ' buttons do not overlap (nearest centres ' + Math.round(minD) + ' px apart, need >= 48)', over.length === 0 && minD >= 48, { over, minD });
+    chk(w + ' each button is >= 44 x 44 px', ids.every((id) => g.places[id].w >= 44 && g.places[id].h >= 44), ids.map((id) => [id, Math.round(g.places[id].w), Math.round(g.places[id].h)]));
+    chk(w + ' the hero starts where it covers no button; no sideways scroll', ids.every((id) => { const c = g.places[id], e = g.hero; return !(c.x < e.x + e.w && c.x + c.w > e.x && c.y < e.y + e.h && c.y + c.h > e.y); }) && g.sw <= g.iw);
+    // draw the spots and the button boxes over the map for the eye
+    await p.evaluate((SPOT) => {
+      const m = document.getElementById('map');
+      Object.keys(SPOT).forEach((id) => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;z-index:9;width:10px;height:10px;margin:-5px;border-radius:50%;background:#e00;border:2px solid #fff;pointer-events:none;left:' + SPOT[id][0] * 100 + '%;top:' + SPOT[id][1] * 100 + '%'; m.append(d); });
+      document.querySelectorAll('#map .place').forEach((e) => { e.style.outline = '2px dashed #00f'; });
+    }, SPOT);
+    await p.locator('#map').screenshot({ path: 'C:/temp/ws/map-' + w + '.png' });
+    // each button still opens its screen
+    await p.reload(); await p.waitForTimeout(100);
+    const titles = {};
+    for (const id of ['math', 'logic', 'story', 'home']) { await p.click('[data-place=' + id + ']'); titles[id] = await p.textContent('#title'); await p.reload(); await p.waitForTimeout(80); }
+    await p.click('[data-games-place]'); titles.games = await p.textContent('#title');
+    chk(w + ' every button opens its own screen', titles.math !== titles.logic && titles.home === '我的家園' && titles.games === '小遊戲專區' && Object.values(titles).every((t) => t.length > 0), titles);
+    await p.context().close();
+  }
+  // the picture fails: the old drawing and old positions' look come back
+  const q = await open(base, 375, 667, /map-village\.webp$/);
+  await q.waitForTimeout(300);
+  const gq = await geometry(q);
+  chk('blocked picture: map falls back to the old drawing (village.svg), five places still there and clickable', /village\.svg/.test(gq.bg) && Object.keys(gq.places).length === 5 && !/map-village/.test(gq.bg), gq.bg.slice(-60));
+  await q.click('[data-place=home]');
+  chk('blocked picture: a place still opens', (await q.textContent('#title')) === '我的家園');
+  await q.context().close();
+  const f = await open(fileUrl, 375, 667);
+  const gf = await geometry(f);
+  chk('file:// loads the map picture', /map-village\.webp/.test(gf.bg) && Object.keys(gf.places).length === 5, gf.bg.slice(-60));
+  await f.context().close();
+  chk('no page errors or console errors', errs.length === 0, errs.slice(0, 3));
+  console.log('PASS', pass, 'FAIL', fail);
+  await b.close();
+  process.exit(fail ? 1 : 0);
+})();
