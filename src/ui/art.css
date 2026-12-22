@@ -15,3 +15,20 @@ img.art{width:1em;height:1em;object-fit:contain;vertical-align:middle;display:in
 .art-map .place span{font-size:clamp(24px,7.4vw,38px);line-height:1.15}
 .art-map .place .gicon{font-size:clamp(24px,7.4vw,38px)}
 .art-map #hero img{width:clamp(30px,9vw,45px);height:clamp(36px,10.6vw,53px)}
+
+/* ---- my home: the empty living room picture (3:2) with the five pieces on their spots, edge to edge; the wall strip holds the certificates ---- */
+.art-home body.in-home main{padding:8px 0}
+.art-home body.in-home #panel{padding:12px 0;margin-top:6px;border-width:0;border-radius:0}
+.art-home body.in-home #title,.art-home body.in-home #prompt,.art-home body.in-home #speak,.art-home body.in-home #choices{margin-left:16px;margin-right:16px}
+.art-home body.in-home #visual{margin:0}
+.art-home .room{border:0;border-radius:0;background:transparent}
+.art-home .floor{position:relative;display:block;aspect-ratio:3/2;padding:0;background:transparent url('../../assets/art/bg/home-living-room-empty.webp') center/100% 100% no-repeat}
+.art-home .roompiece{position:absolute;left:calc(var(--x) * 1%);top:calc(var(--y) * 1%);transform:translate(-50%,-50%);min-width:48px;min-height:48px;display:flex;align-items:center;justify-content:center}
+.art-home .roompiece.vacant{background:#fff8;opacity:1;border-radius:14px;font-size:12px;line-height:1.1;padding:2px}
+.art-home .roompiece .g{font-size:clamp(34px,10vw,56px);filter:drop-shadow(0 2px 2px #0006)}
+/* wall decoration: the artist's frame picture behind the five certificate places; 3:1 like the picture, never taller than 640 px wide */
+html[class*="art-wall"] .wall{max-width:640px;margin-left:auto;margin-right:auto}
+.art-wall-wood .wall-wood,.art-wall-rainbow .wall-rainbow,.art-wall-star .wall-star{aspect-ratio:3/1;min-height:0;display:flex;align-items:center;justify-content:center;box-shadow:none;border-bottom:0;background-color:transparent;background-position:center;background-size:contain;background-repeat:no-repeat}
+.art-wall-wood .wall-wood{background-image:url('../../assets/art/wall/wall.wood.webp')}
+.art-wall-rainbow .wall-rainbow{background-image:url('../../assets/art/wall/wall.rainbow.webp')}
+.art-wall-star .wall-star{background-image:url('../../assets/art/wall/wall.star.webp')}

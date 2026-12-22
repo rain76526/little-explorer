@@ -18,4 +18,8 @@
   }
   LE.artBg = { use: use };
   use('map-village', 'art-map');
+  use('home-living-room-empty', 'art-home');
+  use('wall.wood', 'art-wall-wood');
+  use('wall.rainbow', 'art-wall-rainbow');
+  use('wall.star', 'art-wall-star');
 })();

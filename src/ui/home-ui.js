@@ -27,10 +27,14 @@ function homeTap(id, fromEl) {
   motion.arrived(r.action, piece, fromRect);
 }
 
+// Where each piece sits on the living-room picture (centre, percent of the picture). Only used while the picture is shown (class art-home);
+// without it the pieces stay in a row.
+const ROOM_SPOTS = { rug: [50, 84], table: [44, 60], chair: [24, 60], lamp: [91, 27], plant: [75, 12] };
 function roomPiece(v) {
   const d = document.createElement('button');
   d.className = 'roompiece';
   d.dataset.room = v.id;
+  if (ROOM_SPOTS[v.id]) { d.style.setProperty('--x', ROOM_SPOTS[v.id][0]); d.style.setProperty('--y', ROOM_SPOTS[v.id][1]); }
   if (v.standing && v.id !== 'wall') {
     d.setAttribute('aria-label', v.standing.name + '（點一下收起來）');
     d.innerHTML = '<span class="g">' + LE.glyphs.html(v.standing.glyph) + '</span>';
@@ -80,6 +84,7 @@ function renderHome() {
 
   $('visual').replaceChildren(room);
   $('visual').className = '';
+  document.body.classList.add('in-home');
   motion.hangPending();
 
   $('choices').replaceChildren();
