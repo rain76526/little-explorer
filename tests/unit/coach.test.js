@@ -76,3 +76,14 @@ test('the quiet time and the count can be changed (tests, settings)', () => {
   assert.equal(w.said.length, 1);
   w.coach.setIdleMs(100); w.coach.touch(); w.advance(100); assert.equal(w.said.length, 2);
 });
+test('rest(): when speech ends the quiet time starts from that moment, without giving the count back; after the last reminder it does nothing', () => {
+  const w = world();
+  w.coach.arm(() => ['a']);
+  w.advance(6000);            // a long sentence was being said until now
+  w.coach.rest();
+  w.advance(7999); assert.deepEqual(w.said, []);
+  w.advance(1); assert.equal(w.said.length, 1);
+  w.coach.rest(); w.advance(7999); assert.equal(w.said.length, 1); w.advance(1); assert.equal(w.said.length, 2);
+  w.coach.rest(); w.advance(60000); assert.equal(w.said.length, 2, 'two reminders is the limit, the end of the second one does not start another wait');
+  const v = world(); v.coach.rest(); v.advance(60000); assert.deepEqual(v.said, [], 'rest() on a screen that is not armed does nothing');
+});

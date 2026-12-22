@@ -34,7 +34,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
     }, opts.seed || {});
     if (opts.speech) await p.addInitScript(() => {   // a fake voice: every utterance asked for is kept, in order
       window.__said = [];
-      Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.__said.push(u.text); } }, configurable: true });
+      Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); } }, configurable: true });
       window.SpeechSynthesisUtterance = function (t) { this.text = t; };
     });
     const sets = opts.sets || [];
@@ -420,6 +420,20 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
     await openWardrobe(p);
     const wsaid = await p.evaluate(() => window.__said);
     chk('V2 the wardrobe says what to do ("點一件衣服，穿上它。"), not its own name', wsaid.length >= 1 && wsaid[wsaid.length - 1] === '點一件衣服，穿上它。' && !wsaid.includes('衣櫃'), wsaid);
+    await p.context().close();
+  }
+
+  {
+    // the reminder while the choosing screen is open is about choosing (not about the map behind it)
+    const p = await open({ speech: true });
+    await p.evaluate(() => { LE.coach.setIdleMs(400); LE.coach.touch(); });   // (touch: the wait that was started with the old value starts again with the new one)
+    await p.evaluate(() => { window.__said.length = 0; });
+    await p.waitForTimeout(650);
+    chk('V3 after a quiet time the choosing screen says its own title again, not the map sentence', JSON.stringify(await p.evaluate(() => window.__said)) === JSON.stringify(await p.evaluate(() => [LE.voiceLines.textOf('outfit.pick.title')])), await p.evaluate(() => window.__said));
+    await p.click('.rolecard[data-role=girl]'); await p.waitForTimeout(300); await p.click('.rolecard[data-role=girl]'); await p.waitForTimeout(500);
+    await p.evaluate(() => { window.__said.length = 0; });
+    await p.waitForTimeout(650);
+    chk('V4 once chosen, the reminder is the map sentence again', JSON.stringify(await p.evaluate(() => window.__said)) === JSON.stringify(await p.evaluate(() => [LE.voiceLines.textOf('common.welcome')])), await p.evaluate(() => window.__said));
     await p.context().close();
   }
 
