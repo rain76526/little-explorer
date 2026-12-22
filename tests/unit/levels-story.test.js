@@ -215,8 +215,8 @@ test('random tapping: a story level is not walked through at three stars more th
 });
 
 test('the two-question levels have their own completion line, in the words of the spec', () => {
-  assert.equal(VL.textOf(lvl(SOCIAL, 1).voice.complete), '兩步都選好，按完成。');
-  assert.equal(VL.textOf(lvl(GROW, 1).voice.complete), '兩個答案都選好，按完成。');
+  assert.equal(VL.textOf(lvl(SOCIAL, 1).voice.complete), '兩步都選好，按綠色的勾勾。');   // was 按完成 in the spec: the button is a green tick picture now
+  assert.equal(VL.textOf(lvl(GROW, 1).voice.complete), '兩個答案都選好，按綠色的勾勾。');
   ALL.filter((id) => !/\.L1$/.test(id) || id.startsWith(WASH)).forEach((id) => assert.equal(L.get(id).voice.complete, 'common.complete-choice', id));
 });
 

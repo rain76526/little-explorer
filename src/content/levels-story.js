@@ -16,7 +16,7 @@
       "levelId": "story.sequence.wash-hands.L1",
       "title": "洗手小屋",
       "unit": "張",
-      "prompt": "小熊要吃點心。請排出洗手的四個步驟，排好後按完成。",
+      "prompt": "小熊要吃點心。請排出洗手的四個步驟，排好了就按綠色的勾勾。",
       "items": [
         {
           "id": "water",

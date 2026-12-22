@@ -49,7 +49,7 @@
       levelId: P + 'L2',
       title: '兩種水果',
       unit: '個',
-      prompt: '蘋果放蘋果籃，香蕉放香蕉籃。蘋果四顆，香蕉兩根，完成後按完成。',
+      prompt: '蘋果放蘋果籃，香蕉放香蕉籃。蘋果四顆，香蕉兩根，放好了就按綠色的勾勾。',
       items: pieces('apple', 4).concat(pieces('banana', 2)),
       slots: [{ id: 'basket-apple', capacity: 4, min: 0, glyph: '🍎', label: '蘋果籃' }, { id: 'basket-banana', capacity: 2, min: 0, glyph: '🍌', label: '香蕉籃' }],
       minPlaced: 1,
