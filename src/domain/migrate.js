@@ -122,7 +122,59 @@
     return migrateV3toV4(a.state, null, nowIso);
   }
 
+  // ---- v4 -> v5 (outfits) ----
+  // Same promises as before (pure, no shared objects, same input same output; a valid v5 passes through).
+  // Everything is carried over as it is; the hero starts empty (no gender chosen, nothing bought, plain explorer).
+  // v4Raw is the exact stored text of the v4 save (fingerprinted so a later change can be noticed); null when
+  // `v4` is only an in-memory step of an older chain. The migration note keeps the older fingerprints.
+  function migrateV4toV5(v4, v4Raw, nowIso) {
+    if (v4 && typeof v4 === 'object' && v4.schemaVersion === 5) {
+      return saveRules.classify(v4) === 'v5' ? { ok: true, state: v4, reason: null } : fail();
+    }
+    if (saveRules.classify(v4) !== 'v4') return fail();
+    var m = v4.migration;
+    var f1 = m ? m.v1Fingerprint : null;
+    var f2 = m ? m.v2Fingerprint : null;
+    var f3 = m ? m.v3Fingerprint : null;
+    var f4 = typeof v4Raw === 'string' ? saveRules.fingerprint(v4Raw) : null;
+    var out = {
+      schemaVersion: 5,
+      coins: v4.coins,
+      stars: v4.stars,
+      records: v4.records.map(function (r) { return Object.assign({}, r); }),
+      furniture: v4.furniture.slice(),
+      levels: {},
+      certificates: v4.certificates.map(function (c) { return Object.assign({}, c); }),
+      placements: Object.assign({}, v4.placements),
+      hero: saveRules.freshHero(),
+      migration: (f1 === null && f2 === null && f3 === null && f4 === null) ? null
+        : { v1Fingerprint: f1, v2Fingerprint: f2, v3Fingerprint: f3, v4Fingerprint: f4, at: nowIso }
+    };
+    Object.keys(v4.levels).forEach(function (k) { out.levels[k] = Object.assign({}, v4.levels[k]); });
+    return saveRules.validateV5(out) ? { ok: true, state: out, reason: null } : fail();
+  }
+
+  // v3, v2 and v1 -> v5 in one go. The fingerprint of the stored text they start from is kept.
+  function migrateV3toV5(v3, v3Raw, nowIso) {
+    var a = migrateV3toV4(v3, v3Raw, nowIso);
+    if (!a.ok) return a;
+    return migrateV4toV5(a.state, null, nowIso);
+  }
+
+  function migrateV2toV5(v2, v2Raw, nowIso) {
+    var a = migrateV2toV4(v2, v2Raw, nowIso);
+    if (!a.ok) return a;
+    return migrateV4toV5(a.state, null, nowIso);
+  }
+
+  function migrateV1toV5(v1, v1Raw, nowIso) {
+    var a = migrateV1toV4(v1, v1Raw, nowIso);
+    if (!a.ok) return a;
+    return migrateV4toV5(a.state, null, nowIso);
+  }
+
   return {
+    migrateV4toV5: migrateV4toV5, migrateV3toV5: migrateV3toV5, migrateV2toV5: migrateV2toV5, migrateV1toV5: migrateV1toV5,
     migrateV1toV2: migrateV1toV2, migrateV2toV3: migrateV2toV3, migrateV1toV3: migrateV1toV3,
     migrateV3toV4: migrateV3toV4, migrateV2toV4: migrateV2toV4, migrateV1toV4: migrateV1toV4
   };

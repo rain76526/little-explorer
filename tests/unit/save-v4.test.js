@@ -12,8 +12,8 @@ const v4 = (o) => Object.assign(S.freshSaveV4(), o);
 const allThree = (taskId) => Object.fromEntries(T.levelIdsOf(taskId).map((l) => [l, { bestStars: 3, coinsEarned: 5 }]));
 const lrec = (levelId, n) => ({ area: T.getLevel(levelId).area, taskId: T.getLevel(levelId).taskId, levelId, instanceId: levelId + '@t-' + n + '-aaaaaa', attempts: 1, date: D });
 
-test('keys: current data lives in explorer-v4, older keys keep their names', () => {
-  assert.equal(S.SAVE_KEY, 'explorer-v4');
+test('keys: current data lives in explorer-v5, older keys keep their names', () => {
+  assert.equal(S.SAVE_KEY, 'explorer-v5');
   assert.equal(S.SAVE_KEY_V4, 'explorer-v4');
   assert.equal(S.SAVE_KEY_V3, 'explorer-v3');
   assert.equal(S.SAVE_KEY_V2, 'explorer-v2');
@@ -109,11 +109,12 @@ test('migration note: object with a time and at least one fingerprint', () => {
   assert.equal(S.classify(v4({ migration: 'x' })), 'damaged');
 });
 
-test('classify: unknown fields make v4 unsupported (kept as it is); schemaVersion > 4 is future; broken is damaged', () => {
+test('classify: unknown fields make v4 unsupported (kept as it is); schemaVersion > 5 is future; a v4 shape claiming v5 is damaged; broken is damaged', () => {
   assert.equal(S.classify(v4({ extra: 1 })), 'unsupported');
   assert.equal(S.classify(v4({ records: [Object.assign(lrec(L1, 1), { note: 'x' })] })), 'unsupported');
   assert.equal(S.classify(v4({ levels: { [L1]: { bestStars: 1, coinsEarned: 1, extra: 1 } } })), 'unsupported');
-  assert.equal(S.classify(v4({ schemaVersion: 5 })), 'future');
+  assert.equal(S.classify(v4({ schemaVersion: 5 })), 'damaged');
+  assert.equal(S.classify(v4({ schemaVersion: 6 })), 'future');
   assert.equal(S.classify({ schemaVersion: 7, coins: 'x' }), 'future');
   assert.equal(S.classify(v4({ coins: -1 })), 'damaged');
   assert.equal(S.classify(v4({ coins: 1, extra: 1, stars: 'x' })), 'damaged', 'unknown + broken is damaged');

@@ -8,7 +8,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (tasks, home) {
   'use strict';
 
-  var SAVE_KEY = 'explorer-v4'; // current key; explorer-v3, explorer-v2 and the v1 key (LEGACY_KEY) are read only, for migration
+  var SAVE_KEY = 'explorer-v5'; // current key; explorer-v4, explorer-v3, explorer-v2 and the v1 key (LEGACY_KEY) are read only, for migration
 
   function isNonNegInt(n) {
     return Number.isInteger(n) && n >= 0;
@@ -55,6 +55,25 @@
   var CERT_FIELDS_V4 = ['taskId', 'date'];
   var LEVEL_FIELDS = ['bestStars', 'coinsEarned'];
   var COINS_BY_STARS = Object.freeze({ 1: 1, 2: 3, 3: 5 }); // total coins a level has paid at its best star count
+
+  // ---- schema v5 (outfits) ----
+  // v5 adds `hero`: which explorer she is (gender null until chosen), the outfits bought, and the one worn
+  // (null = the plain explorer of her gender). Ids of outfits are judged by shape only here; which ones
+  // exist, whom they fit and whether they have pictures is outfit.js's business, so an id this version
+  // does not know (a newer build) is kept as it is. Its key is explorer-v5. Older keys are only ever read.
+  var SAVE_KEY_V5 = 'explorer-v5';
+  var V5_FIELDS = V4_FIELDS.concat(['hero']);
+  var HERO_FIELDS = ['gender', 'outfits', 'worn'];
+  var GENDERS = Object.freeze(['girl', 'boy']);
+
+  function freshHero() { return { gender: null, outfits: [], worn: null }; }
+
+  function freshSaveV5() {
+    return {
+      schemaVersion: 5, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {},
+      hero: freshHero(), migration: null
+    };
+  }
 
   function freshSaveV4() {
     return { schemaVersion: 4, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {}, migration: null };
@@ -161,7 +180,11 @@
   // v4: the shared core, level progress, certificates that follow from it, placements, and a
   // migration note that names its sources (at least one).
   function validateV4(s) {
-    if (!isPlainObject(s) || s.schemaVersion !== 4) return false;
+    return isPlainObject(s) && s.schemaVersion === 4 && validateV4Body(s, 3);
+  }
+
+  // The v4 rules without the version check; `fpCount` migration fingerprints (v4 has 3, v5 has 4).
+  function validateV4Body(s, fpCount) {
     if (!isNonNegInt(s.coins) || !isNonNegInt(s.stars)) return false;
     if (!Array.isArray(s.furniture) || !s.furniture.every(function (f) { return typeof f === 'string'; })) return false;
     if (new Set(s.furniture).size !== s.furniture.length) return false;
@@ -186,17 +209,34 @@
     if (m !== null) {
       if (!isPlainObject(m) || typeof m.at !== 'string') return false;
       var fps = [m.v1Fingerprint, m.v2Fingerprint, m.v3Fingerprint];
+      if (fpCount > 3) fps.push(m.v4Fingerprint);
       if (!fps.every(function (f) { return f === null || nonEmptyString(f); })) return false;
       if (fps.every(function (f) { return f === null; })) return false;
     }
     return true;
   }
 
-  function hasUnknownFieldsV4(s) {
+  function validHero(h) {
+    if (!isPlainObject(h)) return false;
+    if (h.gender !== null && GENDERS.indexOf(h.gender) === -1) return false;
+    if (!Array.isArray(h.outfits) || !h.outfits.every(nonEmptyString) || new Set(h.outfits).size !== h.outfits.length) return false;
+    return h.worn === null || nonEmptyString(h.worn);
+  }
+
+  // v5: the v4 rules (four migration fingerprints now) plus the hero.
+  function validateV5(s) {
+    return isPlainObject(s) && s.schemaVersion === 5 && validHero(s.hero) && validateV4Body(s, 4);
+  }
+
+  function hasUnknownFieldsV5(s) {
+    return hasUnknownFieldsV4(s, V5_FIELDS) || Object.keys(s.hero).some(function (k) { return HERO_FIELDS.indexOf(k) === -1; });
+  }
+
+  function hasUnknownFieldsV4(s, fields) {
     var rec = s.records.some(function (r) { return Object.keys(r).some(function (k) { return RECORD_FIELDS_V4.indexOf(k) === -1; }); });
     var cert = s.certificates.some(function (c) { return Object.keys(c).some(function (k) { return CERT_FIELDS_V4.indexOf(k) === -1; }); });
     var lev = Object.keys(s.levels).some(function (k) { return Object.keys(s.levels[k]).some(function (f) { return LEVEL_FIELDS.indexOf(f) === -1; }); });
-    return Object.keys(s).some(function (k) { return V4_FIELDS.indexOf(k) === -1; }) || rec || cert || lev;
+    return Object.keys(s).some(function (k) { return (fields || V4_FIELDS).indexOf(k) === -1; }) || rec || cert || lev;
   }
 
   function hasUnknownFields(s, fields) {
@@ -205,7 +245,7 @@
     return Object.keys(s).some(function (k) { return fields.indexOf(k) === -1; }) || recordsUnknown || certsUnknown;
   }
 
-  // 'v1' | 'v2' | 'v3' | 'v4' | 'future' | 'unsupported' | 'damaged'. Dispatch is by schemaVersion only:
+  // 'v1' | 'v2' | 'v3' | 'v4' | 'v5' | 'future' | 'unsupported' | 'damaged'. Dispatch is by schemaVersion only:
   // absent -> v1 rules; 2 -> v2 rules; 3 -> v3 rules; 4 -> v4 rules; integer > 4 -> future (never
   // judged further); anything else -> damaged. A v2/v3/v4 file with extra fields is 'unsupported',
   // not damaged: it may be newer data and must be kept as it is.
@@ -213,7 +253,13 @@
     if (!isPlainObject(parsed)) return 'damaged';
     if (!Object.prototype.hasOwnProperty.call(parsed, 'schemaVersion')) return validateV1(parsed) ? 'v1' : 'damaged';
     var v = parsed.schemaVersion;
-    if (Number.isInteger(v) && v > 4) return 'future';
+    if (Number.isInteger(v) && v > 5) return 'future';
+    if (v === 5) {
+      var known5 = {};
+      V5_FIELDS.forEach(function (k) { if (k in parsed) known5[k] = parsed[k]; });
+      if (!validateV5(known5)) return 'damaged';
+      return hasUnknownFieldsV5(parsed) ? 'unsupported' : 'v5';
+    }
     if (v === 4) {
       var known4 = {};
       V4_FIELDS.forEach(function (k) { if (k in parsed) known4[k] = parsed[k]; });
@@ -240,11 +286,11 @@
   }
 
   return {
-    SAVE_KEY: SAVE_KEY, LEGACY_KEY: LEGACY_KEY, SAVE_KEY_V2: SAVE_KEY_V2, SAVE_KEY_V3: SAVE_KEY_V3, SAVE_KEY_V4: SAVE_KEY_V4,
+    SAVE_KEY: SAVE_KEY, LEGACY_KEY: LEGACY_KEY, SAVE_KEY_V2: SAVE_KEY_V2, SAVE_KEY_V3: SAVE_KEY_V3, SAVE_KEY_V4: SAVE_KEY_V4, SAVE_KEY_V5: SAVE_KEY_V5,
     COINS_BY_STARS: COINS_BY_STARS,
-    freshSave: freshSaveV4, freshSaveV2: freshSaveV2, freshSaveV3: freshSaveV3, freshSaveV4: freshSaveV4,
+    freshSave: freshSaveV5, freshSaveV5: freshSaveV5, freshHero: freshHero, GENDERS: GENDERS, freshSaveV2: freshSaveV2, freshSaveV3: freshSaveV3, freshSaveV4: freshSaveV4,
     isNonNegInt: isNonNegInt,
-    isValidSave: validateV1, validateV1: validateV1, validateV2: validateV2, validateV3: validateV3, validateV4: validateV4,
+    isValidSave: validateV1, validateV1: validateV1, validateV2: validateV2, validateV3: validateV3, validateV4: validateV4, validateV5: validateV5,
     classify: classify, fingerprint: fingerprint
   };
 });

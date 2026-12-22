@@ -3,12 +3,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { freshSave, isValidSave, isNonNegInt, SAVE_KEY } = require('../../src/domain/save.js');
 
-test('current key is explorer-v4 (explorer-v3, -v2 and -v1 are only read for migration)', () => assert.equal(SAVE_KEY, 'explorer-v4'));
+test('current key is explorer-v5 (explorer-v4, -v3, -v2 and -v1 are only read for migration)', () => assert.equal(SAVE_KEY, 'explorer-v5'));
 
 test('fresh save is valid and starts at zero (T01)', () => {
   const s = freshSave();
-  assert.deepEqual(s, { schemaVersion: 4, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {}, migration: null });
-  assert.equal(require('../../src/domain/save.js').validateV4(s), true);
+  assert.deepEqual(s, { schemaVersion: 5, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: null, outfits: [], worn: null }, migration: null });
+  assert.equal(require('../../src/domain/save.js').validateV5(s), true);
 });
 
 test('freshSave returns independent objects', () => {
