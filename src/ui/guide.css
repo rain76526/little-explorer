@@ -1,2 +1,16 @@
 /* A button that cannot be pressed yet (a locked level, "done" with the places not filled) must still hear the tap: a disabled button swallows it, so it lets it fall through to the row/box it sits in, and the page answers with a voice (round-ui.js). */
 .node:disabled,#done:disabled{pointer-events:none}
+
+/* Buttons a child who cannot read has to find: a big picture with the word under it. The pictures have an 8% margin in their canvas,
+   so they are drawn at 64 px to show a drawing of 44+ px (measured in tests/browser/check-icon-buttons.js); every such button is at least 72 x 88. */
+.iconbtn{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:72px;min-height:88px;padding:8px 10px;line-height:1.1}
+.iconbtn .ib{display:block;width:64px;height:64px}
+.iconbtn .ib img.art,.iconbtn .ib svg{width:64px;height:64px;display:block}
+.iconbtn .ibt{font-size:14px;font-weight:700}
+.iconbtn.flip .ib svg{transform:scaleX(-1)}
+.iconbtn.ib-next{background:#dff3d4;box-shadow:0 3px 0 #8fbf7a}
+.iconbtn.ib-retry{background:#fff1c4;box-shadow:0 3px 0 #e0b84a}
+.iconbtn.ib-levels{background:#dcebfa;box-shadow:0 3px 0 #86b0d8}
+.iconbtn.ib-map{background:#fdf0cf;box-shadow:0 3px 0 #d9b86a}
+#done.iconbtn{background:#e6f5da;box-shadow:0 3px 0 #8fbf7a}
+#done.iconbtn:disabled{background:#eee;box-shadow:0 3px 0 #ccc;opacity:.75}

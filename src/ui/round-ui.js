@@ -41,7 +41,7 @@ function showArea(area) {
     });
     $('visual').append(row);
   });
-  button('回村莊', welcome);
+  iconButton('回村莊', 'map', 'svg:arrow-back', welcome, 'ib-map');
   say(spoken, false);
 }
 
@@ -263,7 +263,8 @@ function renderRound(keepFeedback) {
   }
   const done = document.createElement('button');
   done.id = 'done';
-  done.textContent = '完成';
+  done.className = 'iconbtn ib-done';
+  done.innerHTML = '<span class="ib">' + LE.glyphs.html('svg:check', LE.artMap.icon('check')) + '</span><span class="ibt">完成</span>';
   done.disabled = !v.canComplete;
   done.onclick = onDone;
   $('choices').append(done);
@@ -401,10 +402,10 @@ function nextLevelId() {
 }
 function panelButtons(area) {
   const next = nextLevelId();
-  if (next) button('下一關', () => play(next));
-  button('再玩一次', () => play(current.levelId));
-  button('回關卡', () => showArea(area));
-  button('回村莊', welcome);
+  if (next) iconButton('下一關', 'next', 'svg:arrow-back', () => play(next), 'ib-next flip');
+  iconButton('再玩一次', 'retry', 'svg:restart', () => play(current.levelId), 'ib-retry');
+  iconButton('回關卡', 'levels', 'svg:arrow-back', () => showArea(area), 'ib-levels');
+  iconButton('回村莊', 'map', 'svg:arrow-back', welcome, 'ib-map');
 }
 function win(c) {
   const area = current.area;
@@ -450,7 +451,7 @@ function fail() {
   LE.sfx.play('sfx.feedback.try-again');
   say(['common.fail', 'ui.fail.again']);
   LE.coach.use(() => ['ui.fail.again']);
-  const bs = [button('再試一次', () => play(id, sd)), button('回關卡', () => showArea(area)), button('回村莊', welcome)];
+  const bs = [iconButton('再試一次', 'retry', 'svg:restart', () => play(id, sd), 'ib-retry'), iconButton('回關卡', 'levels', 'svg:arrow-back', () => showArea(area), 'ib-levels'), iconButton('回村莊', 'map', 'svg:arrow-back', welcome, 'ib-map')];
   bs.forEach(x => { x.disabled = true; });
   clearTimeout(buttonTimer);
   buttonTimer = setTimeout(() => { buttonTimer = null; bs.forEach(x => { x.disabled = false; }); bs[0].focus(); }, 1800);
