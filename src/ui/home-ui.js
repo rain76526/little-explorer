@@ -29,6 +29,11 @@ function homeTap(id, fromEl) {
 
 // Where each piece sits on the living-room picture (centre, percent of the picture). Only used while the picture is shown (class art-home);
 // without it the pieces stay in a row.
+// With the pictures: where each piece stands (x = centre, y = the feet line for standing pieces, the centre for the rug; percent of the
+// room picture), how tall it is (percent of the picture height; the width follows the picture). Lamps stand on the lower shelf, plants on
+// the upper shelf (left of the books), the rug lies flat on the floor, table and chair stand on the floor. Per-piece heights where the shapes differ.
+const ROOM_ART = { rug: { x: 47, y: 82, h: 28, mid: true }, table: { x: 45, y: 90, h: 26 }, chair: { x: 21, y: 89, h: 26 }, lamp: { x: 85, y: 32.5, h: 11 }, plant: { x: 77.5, y: 15.8, h: 15 } };
+const ROOM_ART_H = {};
 const ROOM_SPOTS = { rug: [50, 84], table: [44, 60], chair: [24, 60], lamp: [91, 27], plant: [75, 12] };
 function roomPiece(v) {
   const d = document.createElement('button');
@@ -37,8 +42,17 @@ function roomPiece(v) {
   if (ROOM_SPOTS[v.id]) { d.style.setProperty('--x', ROOM_SPOTS[v.id][0]); d.style.setProperty('--y', ROOM_SPOTS[v.id][1]); }
   if (v.standing && v.id !== 'wall') {
     d.setAttribute('aria-label', v.standing.name + '（點一下收起來）');
-    d.innerHTML = '<span class="g">' + LE.glyphs.html(v.standing.glyph) + '</span>';
+    const art = LE.artMap.furniture(v.standing.id), spec = ROOM_ART[v.id], f = art && LE.art && LE.art.files && LE.art.files[art];
+    d.innerHTML = '<span class="g">' + LE.glyphs.html(v.standing.glyph, art) + '</span>';
     d.onclick = () => homeTap(v.standing.id);
+    if (spec && f) {
+      const h = ROOM_ART_H[v.standing.id] || spec.h;
+      d.classList.add('pic'); if (spec.mid) d.classList.add('mid');
+      d.style.setProperty('--ax', spec.x); d.style.setProperty('--ay', spec.y);
+      d.style.setProperty('--aw', (h * 2 / 3 * f.w / f.h).toFixed(2));
+      // a picture that cannot load is swapped for the old drawing (glyphs.js); that goes back to the old place and size
+      d.addEventListener('error', () => d.classList.remove('pic'), true);
+    }
   } else {
     d.className += ' vacant';
     d.disabled = true;
@@ -101,7 +115,7 @@ function renderHome() {
       b.dataset.furniture = s.id;
       const status = s.placed ? '擺著（再點收起來）' : s.owned ? '已有（點一下換上）' : s.price + ' 枚金幣';
       b.setAttribute('aria-label', s.name + '，' + status);
-      b.innerHTML = '<span class="g">' + LE.glyphs.html(s.glyph) + '</span><small>' + s.name + '</small><small class="price">' + (s.placed ? LE.glyphs.html('✔', LE.artMap.icon('check')) + ' 擺著' : s.owned ? '已有' : LE.glyphs.html('💰', LE.artMap.icon('coin')) + ' ' + s.price) + '</small>';
+      b.innerHTML = '<span class="g">' + LE.glyphs.html(s.glyph, LE.artMap.furniture(s.id)) + '</span><small>' + s.name + '</small><small class="price">' + (s.placed ? LE.glyphs.html('✔', LE.artMap.icon('check')) + ' 擺著' : s.owned ? '已有' : LE.glyphs.html('💰', LE.artMap.icon('coin')) + ' ' + s.price) + '</small>';
       b.onclick = () => homeTap(s.id, b);
       row.append(b);
     });

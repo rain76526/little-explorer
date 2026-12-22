@@ -48,6 +48,9 @@
   var CERTS = { 'math.count.fruit': 'cert-fruit', 'logic.pattern.abab': 'cert-pattern', 'story.sequence.wash-hands': 'cert-wash-hands', 'story.social.help-friend': 'cert-help-friend', 'story.cause-effect.grow-plant': 'cert-grow-plant' };
   // the character picture of each map place (data-place value, or 'games')
   var PLACES = { logic: 'place.forest-fox', story: 'place.story-bear', math: 'place.fruit-rabbit', games: 'place.games-bulldog', home: 'place.home-house' };
+  // the picture of each piece of furniture: 'furn.' + the item id (chair.red -> furn.chair.red); only the 15 sold pieces have one
+  var FURN = ['rug.rainbow', 'rug.star', 'rug.cloud', 'table.wood', 'table.round', 'table.picnic', 'chair.red', 'chair.blue', 'chair.yellow', 'lamp.sun', 'lamp.moon', 'lamp.star', 'plant.sprout', 'plant.sunflower', 'plant.flower'];
+  function furniture(id) { return FURN.indexOf(id) >= 0 ? 'furn.' + id : null; }
   function place(id) { return has(PLACES, id) ? PLACES[id] : null; }
   function forToken(g) { return typeof g === 'string' && has(TOKENS, g) ? TOKENS[g] : null; }
   function icon(name) { return has(ICONS, name) ? ICONS[name] : null; }
@@ -97,6 +100,7 @@
     Object.keys(CERTS).forEach(function (k) { s[CERTS[k]] = 1; });
     s['cert-empty'] = 1;
     Object.keys(PLACES).forEach(function (k) { s[PLACES[k]] = 1; });
+    FURN.forEach(function (k) { s['furn.' + k] = 1; });
     return Object.keys(s).sort();
   }
 
@@ -114,5 +118,5 @@
     return Object.keys(out);
   }
 
-  return { artFor: artFor, allIds: allIds, forLevel: forLevel, forToken: forToken, place: place, icon: icon, certFor: certFor };
+  return { artFor: artFor, allIds: allIds, forLevel: forLevel, forToken: forToken, place: place, furniture: furniture, icon: icon, certFor: certFor };
 });

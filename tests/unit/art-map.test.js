@@ -86,3 +86,15 @@ test('glyphs.html draws a token that has a picture as that picture, and the draw
     assert.deepEqual(['a', 'b'].map(G.html), ['a', 'b'], 'list.map(html) still works');
   } finally { globalThis.LE = had; }
 });
+
+test('furniture: every sold piece (not the walls) has a picture named furn.<id>, which exists; walls and unknown ids have none', () => {
+  const M = require('../../src/content/art-map.js'), H = require('../../src/domain/home.js');
+  const catalog = (H.CATALOG || H.catalog || []).filter((p) => p.slot !== 'wall');
+  assert.equal(catalog.length, 15);
+  catalog.forEach((p) => { assert.equal(M.furniture(p.id), 'furn.' + p.id); });
+  assert.equal(M.furniture('wall.wood'), null);
+  assert.equal(M.furniture('wall.default'), null);
+  assert.equal(M.furniture('chair.green'), null);
+  assert.equal(M.furniture(undefined), null);
+  assert.ok(M.allIds().includes('furn.lamp.moon'));
+});
