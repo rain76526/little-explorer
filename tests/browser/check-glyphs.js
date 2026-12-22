@@ -6,6 +6,7 @@
 // the "missing glyph" box) and with an empty canvas. Equal to either = the device font cannot draw it. This only tells
 // about the fonts of the machine it runs on; an older device with older fonts is covered by the list in
 // src/content/emoji-allowlist.js, not by this script.
+require('../helpers/answer-pick.js'); // a new player is asked who she or he is first; this answers it like a child (girl, two taps)
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 const port = process.argv[2];
 let pass = 0, fail = 0;

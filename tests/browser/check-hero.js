@@ -2,6 +2,7 @@
 // stands when the walk is cut short or goes to bare ground, keeps her feet on one line, is still (but cheers) under reduced motion,
 // and one missing frame sends the whole set back to the old single drawing.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-hero.js <port>   (static server on the repo folder running)
+require('../helpers/answer-pick.js'); // a new player is asked who she or he is first; this answers it like a child (girl, two taps)
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 let pass = 0, fail = 0;

@@ -1,6 +1,7 @@
 // Browser check: my home with the empty living-room picture: five pieces on their spots (>= 48 px, no overlap, inside the picture),
 // the three wall frame pictures behind the certificates, fall-back to the old row when the picture fails, file://.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-home-art.js <port>
+require('../helpers/answer-pick.js'); // a new player is asked who she or he is first; this answers it like a child (girl, two taps)
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const path = require('path');
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';

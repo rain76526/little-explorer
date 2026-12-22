@@ -1,6 +1,7 @@
 // Browser check: the small interface pictures (stars, coin, lock, speaker, hint arrow, warning, certificates, tick) replace the
 // emoji on the home page, with the old emoji / drawing back when a picture is blocked, and the favicon link.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-icons.js <port>   (static server on the repo folder running)
+require('../helpers/answer-pick.js'); // a new player is asked who she or he is first; this answers it like a child (girl, two taps)
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 let pass = 0, fail = 0;

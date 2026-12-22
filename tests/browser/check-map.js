@@ -1,6 +1,7 @@
 // Browser check: the village map picture and where the five places sit on it (buttons do not overlap, are at least 48 px apart,
 // stay inside the picture, the picture falls back to the old drawing when the file fails).
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-map.js <port>
+require('../helpers/answer-pick.js'); // a new player is asked who she or he is first; this answers it like a child (girl, two taps)
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const path = require('path');
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';

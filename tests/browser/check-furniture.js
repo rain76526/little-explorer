@@ -2,6 +2,7 @@
 // lamps on the lower shelf, plants on the upper shelf, rug flat on the floor, table and chair on the floor and not inside the sofa;
 // every picture that cannot load goes back to its old drawing on the old spot; one missing file only changes its own piece.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-furniture.js <port>   (SHOTS=<folder> keeps room screenshots)
+require('../helpers/answer-pick.js'); // a new player is asked who she or he is first; this answers it like a child (girl, two taps)
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 let pass = 0, fail = 0;

@@ -1,5 +1,6 @@
 // Browser check: the mini-game house on the map, the zone, the colour water sort level list, the address (back/forward), leaving, and storage isolation.
 // PLAYWRIGHT_CORE=<path to playwright-core> CHROME=<path to chrome> node tests/browser/check-zone.js <port>   (a static server on the repo folder must be running)
+require('../helpers/answer-pick.js'); // a new player is asked who she or he is first; this answers it like a child (girl, two taps)
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 let pass = 0, fail = 0;

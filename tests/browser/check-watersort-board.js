@@ -1,5 +1,6 @@
 // Browser check: the colour water sort board (taps, undo, restart, layout at 5/11/16 bottles, strap taps, leaving, jar picture failure, storage isolation).
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-watersort-board.js <port>   (static server on the repo folder running)
+require('../helpers/answer-pick.js'); // a new player is asked who she or he is first; this answers it like a child (girl, two taps)
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const path = require('path');
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';

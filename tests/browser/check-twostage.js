@@ -1,6 +1,7 @@
 // Browser check: the map places take two taps (first tap picks: walk, name said, visible pick; second tap goes in), picking
 // another place, bare ground, double tap guard, keyboard, reduced motion, all pictures blocked, leaving the map.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-twostage.js <port>   (static server on the repo folder running)
+require('../helpers/answer-pick.js'); // a new player is asked who she or he is first; this answers it like a child (girl, two taps)
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 let pass = 0, fail = 0;
