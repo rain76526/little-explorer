@@ -44,12 +44,14 @@ function needText(v) {
   if (!countLevel && lvl.slots.length === 1 && lvl.slots[0].capacity === 1) return '請先選一個';
   return '還要放 ' + v.need + ' ' + (lvl.unit || '個');
 }
+// the real picture for something on this level's screen (null: the old emoji / drawing is used)
+const art = (role, o) => LE.artMap.artFor(lvl && lvl.levelId, role, o);
 function itemButton(it, inSlot, fixed) {
   const b = document.createElement('button');
   b.className = 'item' + (inSlot ? ' sel' : '') + (fixed ? ' fixed' : '') + (held === it.id ? ' held' : '');
   b.setAttribute('aria-label', it.label + (fixed ? '（本來就在這裡）' : inSlot ? '（已選，再按一下拿出來）' : held === it.id ? '（拿在手上，點一個空格放下）' : ''));
   b.dataset.item = it.id;
-  b.innerHTML = (it.glyph ? '<span class="g">' + LE.glyphs.html(it.glyph) + '</span>' : '') + '<small>' + it.label + '</small>';
+  b.innerHTML = (it.glyph ? '<span class="g">' + LE.glyphs.html(it.glyph, art('item', it)) + '</span>' : '') + '<small>' + it.label + '</small>';
   if (fixed) { b.disabled = true; return b; }
   b.onclick = () => { if (drag && drag.moved) return; onItem(it.id); };
   b.addEventListener('pointerdown', e => startDrag(e, it.id));
@@ -77,7 +79,7 @@ function slotElement(s, def) {
   if (def.glyph) {
     const g = document.createElement('span');
     g.className = 'g';
-    g.innerHTML = LE.glyphs.html(def.glyph);
+    g.innerHTML = LE.glyphs.html(def.glyph, art('slot', def));
     d.append(g);
   }
   if (def.caption) {
@@ -174,7 +176,7 @@ function renderRound(keepFeedback) {
     g.className = 'goal';
     g.setAttribute('role', 'img');
     g.setAttribute('aria-label', lvl.goal.label);
-    g.innerHTML = lvl.goal.glyphs.map(LE.glyphs.html).join(' ');
+    g.innerHTML = lvl.goal.glyphs.map(x => LE.glyphs.html(x, art('glyph', x))).join(' ');
     $('visual').append(g);
   }
   const sectioned = !!lvl.groups && lvl.slots.every(x => x.accepts && x.accepts.length);
@@ -185,7 +187,7 @@ function renderRound(keepFeedback) {
       sec.className = 'part';
       const h = document.createElement('strong');
       h.className = 'parthead';
-      h.innerHTML = (g.glyph ? LE.glyphs.html(g.glyph) + ' ' : '') + LE.glyphs.html(g.label);
+      h.innerHTML = (g.glyph ? LE.glyphs.html(g.glyph, art('group', g)) + ' ' : '') + LE.glyphs.html(g.label);
       sec.append(h);
       lvl.slots.filter(x => x.accepts.includes(g.id)).forEach(x => sec.append(slotElement(slotView[x.id], x)));
       const tr = document.createElement('div');
@@ -205,7 +207,7 @@ function renderRound(keepFeedback) {
       cellEl.className = 'cell';
       cellEl.setAttribute('role', 'img');
       cellEl.setAttribute('aria-label', c.label);
-      cellEl.innerHTML = LE.glyphs.html(c.glyph);
+      cellEl.innerHTML = LE.glyphs.html(c.glyph, art('glyph', c));
       row.append(cellEl);
     });
     $('visual').append(row);
@@ -214,7 +216,7 @@ function renderRound(keepFeedback) {
       const b = document.createElement('div');
       b.className = 'block';
       const h = document.createElement('strong');
-      h.innerHTML = LE.glyphs.html(block.glyph) + ' ' + LE.glyphs.html(block.label);
+      h.innerHTML = LE.glyphs.html(block.glyph, art('block', block)) + ' ' + LE.glyphs.html(block.label);
       b.append(h);
       const row = document.createElement('div');
       row.className = 'seq';
@@ -444,6 +446,7 @@ function play(levelId, seed) {
   current = instances.make(L, { seed: seedUsed });
   clear(lvl.title, lvl.prompt, [].concat(lvl.voice.instruction));
   round = LE.round.createRound(lvl, { seed: seedUsed });
+  LE.glyphs.preload(LE.artMap.forLevel(lvl));
   renderRound();
   say(spoken, false);
 }

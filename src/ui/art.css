@@ -1,3 +1,9 @@
 /* Real pictures drawn in place of the old emoji / svg drawings (see LE.glyphs.html(g, artId)). Same box as the drawing they replace. */
 img.art{width:1em;height:1em;object-fit:contain;vertical-align:middle;display:inline-block;pointer-events:none;-webkit-user-drag:none;user-select:none}
 .art-fallback{display:inline}
+/* cards are detailed pictures: bigger than the emoji they replace, never so big that a row of them stops fitting */
+.item img.art{width:64px;height:64px}
+.slot img.art{width:44px;height:44px}
+.parthead img.art,.block strong img.art{width:36px;height:36px}
+.cell img.art{width:44px;height:44px}
+.goal img.art{width:40px;height:40px}

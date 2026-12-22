@@ -1,0 +1,97 @@
+/* Which real picture (assets/art, listed in the manifest) stands for which thing on a task screen. The content files keep
+   their emoji / svg: glyphs (they are the fallback and the voice/labels do not change); this table only says "for this item
+   of this level, use that picture". artFor(levelId, role, thing) returns a picture id, or null (then the old drawing stays).
+   role: 'item' | 'slot' | 'group' | 'block' | 'glyph'; thing: the item / slot / group / block object (id, kind, glyph) or a glyph string.
+   Classic script: window.LE.artMap and require() in node. */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.LE = root.LE || {}; root.LE.artMap = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var C = 'card.';
+  // story tasks: item ids (the same id means the same picture in every level of that task)
+  var ITEMS = {
+    'wash-hands': { water: 'tap-on', sleeve: 'sleeves-up', wet: 'hands-wet', soap: 'wash', rinse: 'rinse', rinse2: 'rinse', off: 'tap-off', dry: 'towel', bread: 'bread', sit: 'sit-down' },
+    'help-friend': {
+      's1-laugh': 'laugh-at', 's1-run': 'run-away', 's1-ask': 'ask-ok', 's1-grab': 'toy',
+      's2-teacher': 'adult-help', 's2-laugh': 'laugh-at', 's2-far': 'run-far', 's2-take': 'toy',
+      ask: 'ask-ok', adult: 'adult-help', laugh: 'laugh-at', pull: 'pull-up-self', take: 'toy', ignore: 'pretend-not-see',
+      hello: 'ask-ok', findadult: 'adult-help', standup: 'help-stand', runaway: 'run-away',
+      'care-a': 'ask-ok', 'teacher-a': 'adult-help', 'stay-b': 'stay-with', 'teacher-b': 'adult-help'
+    },
+    'grow-plant': {
+      'g1-water': 'water-drop', 'g1-stone': 'stone', 'g1-dark': 'dark', 'g1-soil': 'take-away',
+      'g2-wet': 'wet-soil', 'g2-stonesoft': 'stone-soft', 'g2-rain': 'rain', 'g2-gone': 'seed-gone',
+      soil: 'seed', 'g-water': 'water-drop', sprout: 'sprout', remove: 'dig-away', sun: 'sunlight', pull2: 'dig-away',
+      seedin: 'seed', wetsoil: 'wet-soil', bloom: 'flower'
+    }
+  };
+  var CROSS = { 'grow-plant': { 'g3-adult': 'card.help-friend.adult-help' } };   // a picture from another task
+  // slots with their own meaning (the numbered step slots are handled below)
+  var SLOTS = { 'help-friend': { cry: 'cry', scrape: 'scrape', fine: 'ok-now' }, 'grow-plant': { dry: 'dry-soil', dark: 'dark', bug: 'bug-leaf' } };
+  var GROUPS = { 'help-friend': { first: 'step-first', second: 'step-second' }, 'grow-plant': { first: 'cause', second: 'effect' } };
+  var GLYPHS_STORY = { '🤕': 'help-friend.scrape', '😭': 'help-friend.lost-mom' };      // layout block headings
+  var FRUIT = { apple: 'apple', banana: 'banana', leaf: 'leaf' };
+  var FRUIT_GLYPH = { '🍎': 'apple', '🍌': 'banana', '🍃': 'leaf', 'svg:basket': 'basket', '🗄️': 'shelf' };
+  var GEM = { 'svg:dot-red': 'gem-red', 'svg:dot-blue': 'gem-blue', 'svg:dot-yellow': 'gem-yellow', 'svg:dot-green': 'gem-green' };
+
+  function has(o, k) { return o !== undefined && Object.prototype.hasOwnProperty.call(o, k); }
+  function task(levelId) { var p = String(levelId || '').split('.'); return p[0] === 'story' ? p[2] : null; }
+
+  function artFor(levelId, role, thing) {
+    var id = String(levelId || ''), t = task(id), o = typeof thing === 'string' ? { glyph: thing } : (thing || {});
+    if (t) {
+      if (role === 'item' && has(CROSS[t], o.id)) return CROSS[t][o.id];
+      if (role === 'item' && has(ITEMS[t], o.id)) return C + t + '.' + ITEMS[t][o.id];
+      if (role === 'item' && t === 'grow-plant' && o.id === 'g3-adult') return 'card.help-friend.adult-help';
+      if (role === 'slot') {
+        var m = /^(?:step-|[ab])([1-6])$/.exec(o.id || '');
+        if (m) return 'card.wash-hands.num-' + m[1];
+        if (has(SLOTS[t], o.id)) return C + t + '.' + SLOTS[t][o.id];
+      }
+      if (role === 'group' && has(GROUPS[t], o.id)) return C + t + '.' + GROUPS[t][o.id];
+      if (role === 'block' && has(GLYPHS_STORY, o.glyph)) return C + GLYPHS_STORY[o.glyph];
+      return null;
+    }
+    if (id.indexOf('math.count.fruit.') === 0) {
+      if (has(FRUIT, o.kind)) return C + 'fruit.' + FRUIT[o.kind];
+      if (has(FRUIT_GLYPH, o.glyph)) return C + 'fruit.' + FRUIT_GLYPH[o.glyph];
+      return null;
+    }
+    if (id.indexOf('logic.pattern.') === 0 && has(GEM, o.glyph)) return C + 'logic.' + GEM[o.glyph];
+    return null;
+  }
+
+  // every picture id the table can answer with (for the tests: each must exist in the manifest)
+  function allIds() {
+    var s = {};
+    Object.keys(ITEMS).forEach(function (t) { Object.keys(ITEMS[t]).forEach(function (k) { s[C + t + '.' + ITEMS[t][k]] = 1; }); });
+    Object.keys(CROSS).forEach(function (t) { Object.keys(CROSS[t]).forEach(function (k) { s[CROSS[t][k]] = 1; }); });
+    Object.keys(SLOTS).forEach(function (t) { Object.keys(SLOTS[t]).forEach(function (k) { s[C + t + '.' + SLOTS[t][k]] = 1; }); });
+    Object.keys(GROUPS).forEach(function (t) { Object.keys(GROUPS[t]).forEach(function (k) { s[C + t + '.' + GROUPS[t][k]] = 1; }); });
+    Object.keys(GLYPHS_STORY).forEach(function (k) { s[C + GLYPHS_STORY[k]] = 1; });
+    for (var n = 1; n <= 6; n++) s['card.wash-hands.num-' + n] = 1;
+    Object.keys(FRUIT).forEach(function (k) { s[C + 'fruit.' + FRUIT[k]] = 1; });
+    Object.keys(FRUIT_GLYPH).forEach(function (k) { s[C + 'fruit.' + FRUIT_GLYPH[k]] = 1; });
+    Object.keys(GEM).forEach(function (k) { s[C + 'logic.' + GEM[k]] = 1; });
+    return Object.keys(s).sort();
+  }
+
+  // the pictures one level will draw (to ask the browser for them before the first screen)
+  function forLevel(lvl) {
+    var out = {};
+    if (!lvl) return [];
+    function add(role, o) { var a = artFor(lvl.levelId, role, o); if (a) out[a] = 1; }
+    (lvl.items || []).forEach(function (o) { add('item', o); });
+    (lvl.slots || []).forEach(function (o) { add('slot', o); });
+    (lvl.groups || []).forEach(function (o) { add('group', o); });
+    (lvl.layout || []).forEach(function (o) { add('block', o); });
+    (lvl.sequence || []).forEach(function (o) { if (!o.slot) add('glyph', o); });
+    ((lvl.goal && lvl.goal.glyphs) || []).forEach(function (g) { add('glyph', g); });
+    return Object.keys(out);
+  }
+
+  return { artFor: artFor, allIds: allIds, forLevel: forLevel };
+});
