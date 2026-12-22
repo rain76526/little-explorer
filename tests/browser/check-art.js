@@ -58,6 +58,8 @@ async function look(p, id) {
   await p.evaluate(() => play('story.cause-effect.grow-plant.L1', 1)); await p.screenshot({ path: 'C:/temp/ws/art-grow.png', fullPage: true });
   await p.evaluate(() => play('story.social.help-friend.L4', 1)); await p.screenshot({ path: 'C:/temp/ws/art-help.png', fullPage: true });
   await p.evaluate(() => play('math.count.fruit.L1', 1)); await p.screenshot({ path: 'C:/temp/ws/art-fruit.png', fullPage: true });
+  const pre = await p.evaluate(() => { const calls = []; const o = LE.glyphs.preload; LE.glyphs.preload = (ids) => { calls.push(ids.slice()); return o(ids); }; play('story.sequence.wash-hands.L1', 1); LE.glyphs.preload = o; return calls; });
+  chk('A starting a level asks the browser to preload that level\'s pictures (once, only its own)', pre.length === 1 && pre[0].includes('card.wash-hands.tap-on') && !pre[0].some((id) => /^card\.(fruit|grow-plant)\./.test(id)), pre);
   // dragging / selecting still works with pictures
   await p.evaluate(() => play('story.sequence.wash-hands.L1', 1));
   await p.click('.item >> nth=0'); await p.waitForTimeout(50);
