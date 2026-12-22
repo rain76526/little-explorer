@@ -254,6 +254,25 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
     await p.context().close();
   }
 
+  {
+    // the standing picture of an outfit cannot load (the one shown in the wardrobe and the choosing screen): that set is dropped everywhere
+    const p = await open({ sets: ALL, expectErrors: true, block: '**/hero/princess-b/stand.png', seed: { [KEY]: saveHero({ gender: 'girl' }, 30) } });
+    await goHome(p);
+    await p.waitForTimeout(300);
+    let there = await wardrobeBtn(p);
+    if (there) { await openWardrobe(p); await p.waitForTimeout(500); }
+    chk('H5 an outfit whose standing picture cannot load is not offered any more, the others still are', there && (await items(p)).join() === 'explorer,princess-a', there ? await items(p) : 'no wardrobe');
+    chk('H6 and the hero is still drawn', (await heroSet(p))[0] === 'girl');
+    await p.context().close();
+  }
+  {
+    // the boy's standing picture cannot load on the choosing screen: the choice is taken away instead of showing a hole
+    const p = await open({ sets: ALL, expectErrors: true, block: '**/hero/boy/stand.png' });
+    await p.waitForTimeout(500);
+    chk('H7 the boy\'s picture fails on the choosing screen: no choice is left, the screen closes, nothing is saved', (await picker(p)) === null && (await stored(p)).hero.gender === null, { pk: await picker(p) });
+    await p.context().close();
+  }
+
   // ---- I. sizes ----
   for (const w of [320, 375, 768, 1280]) {
     const p = await open({ w, h: w >= 768 ? 900 : 667, sets: ALL });
