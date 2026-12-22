@@ -89,7 +89,7 @@ test('jar plan: no overlap, 8 px apart, last row centred, rows filled in order',
       assert.ok(dx >= 8 || dy >= 8, w + ' n=' + n);
     }
     const last = p.cells.filter((c) => c.row === p.rows - 1);
-    assert.ok(Math.abs(last[0].x - (w - (last[last.length - 1].x + last[last.length - 1].w))) <= 1);
+    assert.ok(Math.abs(last[0].x - (w - p.reserve - (last[last.length - 1].x + last[last.length - 1].w))) <= 1, 'centred in the width left after the strap room');
     p.cells.forEach((c, i) => { assert.equal(c.index, i); assert.equal(c.row, Math.floor(i / p.cols)); });
   }
 });
@@ -109,4 +109,39 @@ test('jar plan: roomy screens use the biggest layers (28) and keep the shape; ou
   const p = LY.planJar({ count: 6, width: 768, height: 900 });
   assert.equal(p.layerH, 28);
   assert.throws(() => LY.planJar({ count: 17, width: 375, height: 800 }), /out of range/);
+});
+
+test('jar plan: the strap of the last bottle in a row stays on screen, so the page never scrolls sideways', () => {
+  for (const [w, h] of JARSIZES) for (let n = 5; n <= 16; n++) {
+    const p = LY.planJar({ count: n, capacity: 4, width: w, height: h });
+    p.cells.forEach((c) => { const end = c.x + Math.floor((c.w - p.cellW) / 2) + p.cellW + p.strapPx; assert.ok(end <= w, w + ' n=' + n + ' strap end ' + end); });
+  }
+});
+test('jar plan: tap boxes tile the board, every point belongs to exactly one bottle, and the box is the bottle (not its neighbour)', () => {
+  for (const [w, h] of JARSIZES) for (let n = 5; n <= 16; n++) {
+    const p = LY.planJar({ count: n, capacity: 4, width: w, height: h });
+    const owner = (x, y) => p.cells.filter((c) => x >= c.hit.x && x < c.hit.x + c.hit.w && y >= c.hit.y && y < c.hit.y + c.hit.h).map((c) => c.index);
+    p.cells.forEach((c) => {
+      assert.deepEqual(owner(c.x + c.w / 2, c.y + c.h / 2), [c.index], 'centre of the bottle is its own');
+      assert.deepEqual(owner(c.x + 1, c.y + 1), [c.index]);
+      assert.ok(c.hit.w >= c.w && c.hit.h >= c.h && c.hit.w >= 48 && c.hit.h >= 48);
+      if (c.col < p.cols - 1 && p.cells[c.index + 1] && p.cells[c.index + 1].row === c.row) {
+        // the gap to the right belongs to this bottle (its strap), and the very next pixel belongs to the next bottle
+        assert.deepEqual(owner(c.x + c.w + 1, c.y + c.h / 2), [c.index]);
+        assert.deepEqual(owner(p.cells[c.index + 1].x, c.y + c.h / 2), [c.index + 1]);
+      }
+    });
+    for (let k = 0; k < 200; k++) {   // no point is claimed twice
+      const x = (k * 37) % w, y = (k * 53) % p.boardH;
+      assert.ok(owner(x, y).length <= 1);
+    }
+  }
+});
+test('jar plan: a tap on the strap tip where it crosses the next bottle goes to the next bottle (it is drawn behind it)', () => {
+  const p = LY.planJar({ count: 8, capacity: 4, width: 375, height: 500 });
+  const a = p.cells[0], b = p.cells[1];
+  const tipX = a.x + Math.floor((a.w - p.cellW) / 2) + p.cellW + p.strapPx - 1;
+  assert.ok(tipX >= b.x, 'the tip really reaches the next bottle');
+  const hit = p.cells.filter((c) => tipX >= c.hit.x && tipX < c.hit.x + c.hit.w && a.y + a.h / 2 >= c.hit.y && a.y + a.h / 2 < c.hit.y + c.hit.h)[0];
+  assert.equal(hit.index, 1);
 });

@@ -63,11 +63,11 @@
   // ---------- the jar picture ----------
   // The bottle art is a wide jar (assets/minigame/watersort-bottle.png, 256 x 256). Measured on the picture, in picture units:
   // the glass body is 106 wide (x 75-181); the liquid can fill x 77-180 (103 wide) and y 96-222 (126 high) = 4 layers of 31.5;
-  // the cell shown is 116 wide (body plus 5 each side) and 224 high (y 15-239, lid to base). The strap hangs 28 units outside the
+  // the cell shown is 116 wide (body plus 5 each side) and 224 high (y 15-239, lid to base). The strap hangs 34 units outside the
   // cell on the right and is allowed to overlap the gap. One scale s (px per picture unit) sizes everything, so the picture is
   // never stretched.
-  var JAR = { w: 116, h: 224, cellX: 70, cellY: 15, liquidX: 77, liquidY: 96, liquidW: 103, liquidH: 126, bodyW: 106, strapOut: 28 };
-  var LAYER_PREFERRED = 24;
+  var JAR = { w: 116, h: 224, cellX: 70, cellY: 15, liquidX: 77, liquidY: 96, liquidW: 103, liquidH: 126, bodyW: 106, strapOut: 34 };
+  var LAYER_PREFERRED = 20;   // 4 columns on a 375 px phone give about 20.9 px; the product owner chose this over 24 (3 columns, long scroll)
 
   // opts: { count, capacity (4), width, height, cols? (override), maxPerRow? (default 5), minLayer? (default 18) }
   // Chooses the most columns (so the fewest rows) that still give a layer of at least preferLayer (default 24), never more than
@@ -77,10 +77,14 @@
     if (!Number.isInteger(count) || count < 2 || count > MAX_COUNT) throw new Error('bottle count out of range: ' + count);
     var maxPer = opts.maxPerRow || MAX_PER_ROW, prefer = opts.preferLayer === undefined ? LAYER_PREFERRED : opts.preferLayer;
     var layerUnits = JAR.liquidH / capacity;
+    // The strap hangs out to the right of every bottle; on the last bottle of a row it must still be on screen, so that much
+    // room is kept at the right edge (more than the 16 px margin needs). It is worked out from the size it would have.
     function geom(cols) {
-      var slotW = Math.floor((width - 2 * EDGE - (cols - 1) * GAP) / cols);
+      var s0 = (width - 2 * EDGE - (cols - 1) * GAP) / cols / JAR.w;
+      var reserve = Math.max(0, Math.ceil(JAR.strapOut * s0) - EDGE + 2);
+      var slotW = Math.floor((width - 2 * EDGE - reserve - (cols - 1) * GAP) / cols);
       var s = Math.min(slotW / JAR.w, LAYER_MAX / layerUnits);
-      return { cols: cols, slotW: slotW, s: s, layerH: layerUnits * s };
+      return { cols: cols, slotW: slotW, s: s, layerH: layerUnits * s, reserve: reserve };
     }
     var g;
     if (opts.cols) g = geom(opts.cols);
@@ -104,14 +108,19 @@
     for (var r = 0; r < rows; r++) {
       var inRow = Math.min(cols, count - index);
       var rowWidth = inRow * g.slotW + (inRow - 1) * GAP;
-      var x0 = Math.floor((width - rowWidth) / 2);
+      var x0 = Math.floor((width - g.reserve - rowWidth) / 2);
       for (var k = 0; k < inRow; k++) {
-        cells.push({ index: index++, row: r, col: k, x: x0 + k * (g.slotW + GAP), y: GAP + r * (cellH + GAP), w: g.slotW, h: cellH });
+        var cx = x0 + k * (g.slotW + GAP), cy = GAP + r * (cellH + GAP);
+        // hit: the area a tap belongs to. It runs from this bottle to the start of the next one (the gap on its right is its
+        // strap's), and down to the next row, so the boxes tile the board with no gap and no overlap; the strap's tip over the
+        // next bottle's left margin belongs to the next bottle, because that is what is drawn on top there.
+        cells.push({ index: index++, row: r, col: k, x: cx, y: cy, w: g.slotW, h: cellH,
+          hit: { x: cx, y: cy, w: g.slotW + (k < inRow - 1 ? GAP : 0), h: cellH + (r < rows - 1 ? GAP : 0) } });
       }
     }
     return {
       count: count, capacity: capacity, rows: rows, cols: cols, slotW: g.slotW, scale: s, cellW: cellW, cellH: cellH, layerH: layerH,
-      liquidW: Math.round(JAR.liquidW * s), bodyW: Math.round(JAR.bodyW * s), boardH: boardH, cells: cells,
+      liquidW: Math.round(JAR.liquidW * s), bodyW: Math.round(JAR.bodyW * s), strapPx: Math.ceil(JAR.strapOut * s), reserve: g.reserve, boardH: boardH, cells: cells,
       scrolls: boardH > height, reasons: reasons, fits: reasons.length === 0 && boardH <= height
     };
   }
