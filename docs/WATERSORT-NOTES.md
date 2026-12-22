@@ -37,3 +37,9 @@ Nothing here is loaded by `index.html`. The game has no entrance, no screen and 
 3. **No 17–20 bottle levels**: capped at 14 colours and 16 bottles by the PM ruling.
 4. Colours, patterns and the 15 spoken lines are placeholders for final art and recordings; ids stay fixed.
 5. Not built on purpose: the entrance, tier and level picker, the screen, touch handling, sounds, the parent setting for the default tier.
+
+## Rulings (from the product owner, via the PM)
+
+1. Mixed generation is accepted (reverse scramble where it reaches the target, seeded random deal proved by the solver otherwise). The `method` field stays in the catalog. This departs from the spec, which asked for scramble boards only.
+2. The current spread of fewest-pours counts is accepted: no wider range, no third empty bottle. `challenge-01` stays marked `belowTarget`.
+3. Dead-end rates are reported as measured and are not tuned to the spec table.
