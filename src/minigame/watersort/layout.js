@@ -60,5 +60,61 @@
     };
   }
 
-  return { plan: plan, rowsFor: rowsFor, LIMITS: { EDGE: EDGE, GAP: GAP, HIT_MIN: HIT_MIN, BODY_MIN: BODY_MIN, PATTERN_MIN: PATTERN_MIN, LAYER_MIN: LAYER_MIN, MAX_PER_ROW: MAX_PER_ROW, MAX_COUNT: MAX_COUNT } };
+  // ---------- the jar picture ----------
+  // The bottle art is a wide jar (assets/minigame/watersort-bottle.png, 256 x 256). Measured on the picture, in picture units:
+  // the glass body is 106 wide (x 75-181); the liquid can fill x 77-180 (103 wide) and y 96-222 (126 high) = 4 layers of 31.5;
+  // the cell shown is 116 wide (body plus 5 each side) and 224 high (y 15-239, lid to base). The strap hangs 28 units outside the
+  // cell on the right and is allowed to overlap the gap. One scale s (px per picture unit) sizes everything, so the picture is
+  // never stretched.
+  var JAR = { w: 116, h: 224, cellX: 70, cellY: 15, liquidX: 77, liquidY: 96, liquidW: 103, liquidH: 126, bodyW: 106, strapOut: 28 };
+  var LAYER_PREFERRED = 24;
+
+  // opts: { count, capacity (4), width, height, cols? (override), maxPerRow? (default 5), minLayer? (default 18) }
+  // Chooses the most columns (so the fewest rows) that still give a layer of at least preferLayer (default 24), never more than
+  // maxPerRow; if none does, the most columns that reach minLayer; if none, 2 columns and the reason 'layer-height' is reported.
+  function planJar(opts) {
+    var count = opts.count, capacity = opts.capacity || 4, width = opts.width, height = opts.height;
+    if (!Number.isInteger(count) || count < 2 || count > MAX_COUNT) throw new Error('bottle count out of range: ' + count);
+    var maxPer = opts.maxPerRow || MAX_PER_ROW, prefer = opts.preferLayer === undefined ? LAYER_PREFERRED : opts.preferLayer;
+    var layerUnits = JAR.liquidH / capacity;
+    function geom(cols) {
+      var slotW = Math.floor((width - 2 * EDGE - (cols - 1) * GAP) / cols);
+      var s = Math.min(slotW / JAR.w, LAYER_MAX / layerUnits);
+      return { cols: cols, slotW: slotW, s: s, layerH: layerUnits * s };
+    }
+    var g;
+    if (opts.cols) g = geom(opts.cols);
+    else {
+      // most columns (fewest rows) whose layer is still at least preferLayer; else most columns reaching the minimum layer; else 2
+      var top = Math.min(maxPer, Math.max(2, Math.ceil(count / 2))), floor = opts.minLayer || LAYER_MIN, pick = null, c;
+      for (c = top; c >= 2 && !pick; c--) { var t1 = geom(c); if (t1.layerH >= prefer) pick = t1; }
+      for (c = top; c >= 2 && !pick; c--) { var t2 = geom(c); if (t2.layerH >= floor) pick = t2; }
+      g = pick || geom(2);
+    }
+    var cols = g.cols, rows = Math.ceil(count / cols), s = g.s;
+    var cellW = Math.floor(JAR.w * s), cellH = Math.ceil(JAR.h * s);
+    var layerH = Math.round(layerUnits * s * 10) / 10;
+    var reasons = [];
+    if (g.slotW < HIT_MIN) reasons.push('touch-width');
+    if (JAR.bodyW * s < BODY_MIN) reasons.push('body-width');
+    if (JAR.liquidW * s < PATTERN_MIN) reasons.push('pattern-width');
+    if (layerH < (opts.minLayer || LAYER_MIN)) reasons.push('layer-height');
+    var boardH = rows * cellH + (rows - 1) * GAP + 2 * GAP;
+    var cells = [], index = 0;
+    for (var r = 0; r < rows; r++) {
+      var inRow = Math.min(cols, count - index);
+      var rowWidth = inRow * g.slotW + (inRow - 1) * GAP;
+      var x0 = Math.floor((width - rowWidth) / 2);
+      for (var k = 0; k < inRow; k++) {
+        cells.push({ index: index++, row: r, col: k, x: x0 + k * (g.slotW + GAP), y: GAP + r * (cellH + GAP), w: g.slotW, h: cellH });
+      }
+    }
+    return {
+      count: count, capacity: capacity, rows: rows, cols: cols, slotW: g.slotW, scale: s, cellW: cellW, cellH: cellH, layerH: layerH,
+      liquidW: Math.round(JAR.liquidW * s), bodyW: Math.round(JAR.bodyW * s), boardH: boardH, cells: cells,
+      scrolls: boardH > height, reasons: reasons, fits: reasons.length === 0 && boardH <= height
+    };
+  }
+
+  return { plan: plan, planJar: planJar, JAR: JAR, rowsFor: rowsFor, LIMITS: { EDGE: EDGE, GAP: GAP, HIT_MIN: HIT_MIN, BODY_MIN: BODY_MIN, PATTERN_MIN: PATTERN_MIN, LAYER_MIN: LAYER_MIN, MAX_PER_ROW: MAX_PER_ROW, MAX_COUNT: MAX_COUNT } };
 });

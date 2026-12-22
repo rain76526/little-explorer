@@ -66,3 +66,47 @@ test('16 bottles at 375x667 fit the touch minimum; more than 16 or fewer than 2 
   assert.throws(() => LY.plan({ count: 17, capacity: 4, width: 375, height: 800 }), /out of range/);
   assert.throws(() => LY.plan({ count: 1, capacity: 4, width: 375, height: 800 }), /out of range/);
 });
+
+// ---------- the jar picture ----------
+const JARSIZES = [[320, 480], [360, 640], [375, 667], [390, 844], [768, 1024]];
+test('jar plan: every size, 5 to 16 bottles: touch >= 48, body >= 44, liquid >= 36, layer >= 18, and the picture is never stretched', () => {
+  for (const [w, h] of JARSIZES) for (let n = 5; n <= 16; n++) {
+    const p = LY.planJar({ count: n, capacity: 4, width: w, height: h - 220 });
+    assert.equal(p.reasons.length, 0, w + ' n=' + n + ' ' + p.reasons);
+    assert.ok(p.slotW >= 48 && p.bodyW >= 44 && p.liquidW >= 36 && p.layerH >= 18);
+    assert.ok(Math.abs(p.cellW / p.cellH - LY.JAR.w / LY.JAR.h) < 0.02, 'same shape as the picture');
+    assert.ok(p.cellW <= p.slotW, 'bottle inside its touch area');
+    assert.equal(p.cells.length, n);
+    p.cells.forEach((c) => { assert.ok(c.x >= 16 && c.x + c.w <= w - 16); assert.ok(c.w >= 48 && c.h >= 48); });
+  }
+});
+test('jar plan: no overlap, 8 px apart, last row centred, rows filled in order', () => {
+  for (const [w, h] of JARSIZES) for (let n = 5; n <= 16; n++) {
+    const p = LY.planJar({ count: n, capacity: 4, width: w, height: h });
+    for (let i = 0; i < p.cells.length; i++) for (let j = i + 1; j < p.cells.length; j++) {
+      const a = p.cells[i], b = p.cells[j];
+      const dx = Math.max(a.x - (b.x + b.w), b.x - (a.x + a.w)), dy = Math.max(a.y - (b.y + b.h), b.y - (a.y + a.h));
+      assert.ok(dx >= 8 || dy >= 8, w + ' n=' + n);
+    }
+    const last = p.cells.filter((c) => c.row === p.rows - 1);
+    assert.ok(Math.abs(last[0].x - (w - (last[last.length - 1].x + last[last.length - 1].w))) <= 1);
+    p.cells.forEach((c, i) => { assert.equal(c.index, i); assert.equal(c.row, Math.floor(i / p.cols)); });
+  }
+});
+test('jar plan: layers are at most 28 px; a preferred 24 gives fewer bottles per row than a preferred 18 when the width needs it', () => {
+  const a = LY.planJar({ count: 11, width: 375, height: 467, preferLayer: 24 }), b = LY.planJar({ count: 11, width: 375, height: 467, preferLayer: 18 });
+  assert.ok(a.layerH <= 28 && b.layerH <= 28);
+  assert.ok(a.layerH >= 24); assert.ok(b.layerH >= 18);
+  assert.ok(a.cols < b.cols); assert.ok(a.boardH > b.boardH);
+  assert.equal(a.scrolls, true, 'taller than the board area: scrolls up and down, never sideways');
+});
+test('jar plan: 5 columns on a 375 px phone cannot reach 18 px layers, and the plan says so only when forced', () => {
+  const forced = LY.planJar({ count: 11, width: 375, height: 467, cols: 5 });
+  assert.ok(forced.layerH < 18); assert.ok(forced.reasons.indexOf('layer-height') >= 0);
+  assert.equal(LY.planJar({ count: 11, width: 375, height: 467 }).reasons.length, 0, 'the default choice avoids it');
+});
+test('jar plan: roomy screens use the biggest layers (28) and keep the shape; out-of-range counts are refused', () => {
+  const p = LY.planJar({ count: 6, width: 768, height: 900 });
+  assert.equal(p.layerH, 28);
+  assert.throws(() => LY.planJar({ count: 17, width: 375, height: 800 }), /out of range/);
+});
