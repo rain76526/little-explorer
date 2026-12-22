@@ -128,6 +128,51 @@
     return pairs.every(function (pr) { var g = placement[pr.slot] || []; return g.length === 1 && g[0].kind === pr.kind; });
   }
 
+  // Where a wrong answer went wrong, for the screen to mark. Looks only at the clauses that do not hold and only
+  // reports what the child put there (wrongKind is the kind the child placed, never the kind that was wanted), so
+  // the marks cannot give the answer away. Slots and items of clauses that hold are never mentioned.
+  //   type  'wrong-item'  an item that does not belong where it is        (slotId, itemId, wrongKind)
+  //         'extra'       an item beyond the number the clause allows      (slotId, itemId, wrongKind)
+  //         'wrong-slot'  a slot that must be looked at again as a whole   (slotId)
+  //         'short'       a slot that needs more, no number given          (slotId)
+  function feedbackTargets(level, placement, hintId) {
+    var out = [];
+    function movable(list) { return list.filter(function (it) { return it.fixedIn === undefined; }); }
+    function add(type, slotId, it) {
+      var t = { type: type, slotId: slotId, hintId: hintId === undefined ? null : hintId };
+      if (it) { t.itemId = it.id; t.wrongKind = it.kind; }
+      out.push(t);
+    }
+    function surplus(slotId, list, equals) { list.slice(equals).forEach(function (it) { add('extra', slotId, it); }); }
+    clausesOf(level).forEach(function (c) {
+      if (clauseHolds(c, placement)) return;
+      var got = placement[c.slot] || [];
+      if (c.type === 'count') {
+        var mine = movable(got);
+        var right = c.kind === undefined ? mine : mine.filter(function (it) { return it.kind === c.kind; });
+        if (c.kind !== undefined) mine.filter(function (it) { return it.kind !== c.kind; }).forEach(function (it) { add('wrong-item', c.slot, it); });
+        if (right.length > c.equals) surplus(c.slot, right, c.equals);
+        else if (right.length < c.equals) add('short', c.slot);
+      } else if (c.type === 'kind-count') {
+        var same = movable(got).filter(function (it) { return it.kind === c.kind; });
+        if (same.length > c.equals) surplus(c.slot, same, c.equals);
+        else add('short', c.slot);
+      } else if (c.type === 'min-kind') {
+        add('short', c.slot);
+      } else if (c.type === 'one-of') {
+        if (got.length === 1) add('wrong-item', c.slot, got[0]); else add('wrong-slot', c.slot);
+      } else {
+        var pairs = c.type === 'match' ? c.pairs : c.slots.map(function (sl, i) { return { slot: sl, kind: c.expect[i] }; });
+        pairs.forEach(function (pr) {
+          var g = placement[pr.slot] || [];
+          if (g.length === 1 && g[0].kind === pr.kind) return;
+          if (g.length === 1) add('wrong-item', pr.slot, g[0]); else add('wrong-slot', pr.slot);
+        });
+      }
+    });
+    return out;
+  }
+
   // placement: { slotId: [item, ...] }. True when every clause of the answer holds.
   function judge(level, placement) {
     return clausesOf(level).every(function (c) { return clauseHolds(c, placement); });
@@ -264,7 +309,7 @@
       if (need > 0) return { outcome: 'not-ready', need: need, speak: level.voice && level.voice.complete ? [level.voice.complete] : [] };
       if (judge(level, placement())) {
         status = 'won';
-        return { outcome: 'correct', wrongCount: wrong, stars: rewards.roundStars(wrong), speak: level.voice && level.voice.correct ? [level.voice.correct] : [] };
+        return { outcome: 'correct', wrongCount: wrong, stars: rewards.roundStars(wrong), speak: [level.voice && level.voice.correct ? level.voice.correct : 'common.correct'] };
       }
       var sig = signature();
       var repeated = Object.prototype.hasOwnProperty.call(seen, sig);
@@ -274,14 +319,15 @@
       }
       if (wrong >= rewards.MAX_WRONG) {
         status = 'failed';
-        return { outcome: 'failed', wrongCount: wrong, speak: ['common.fail'] };
+        return { outcome: 'failed', wrongCount: wrong, newWrong: !repeated, speak: ['common.fail'] };
       }
       var h = seen[sig];
-      return { outcome: 'wrong', repeated: repeated, wrongCount: wrong, hint: h, speak: h >= 0 && hints[h] ? [hints[h]] : [] };
+      var hintId = h >= 0 && hints[h] ? hints[h] : null;
+      return { outcome: 'wrong', repeated: repeated, newWrong: !repeated, wrongCount: wrong, hint: h, hintId: hintId, speak: hintId ? [hintId] : [], feedbackTargets: feedbackTargets(level, placement(), hintId) };
     }
 
     return { seed: seed, levelId: level.levelId, view: view, tap: tap, place: place, targetsFor: targetsFor, complete: complete };
   }
 
-  return { createRound: createRound, judge: judge, checkLevel: checkLevel, clausesOf: clausesOf, mulberry32: mulberry32 };
+  return { createRound: createRound, judge: judge, feedbackTargets: feedbackTargets, checkLevel: checkLevel, clausesOf: clausesOf, mulberry32: mulberry32 };
 });

@@ -4,25 +4,27 @@
 let homeLast = { id: '', at: 0 };
 const HOME_TAP_GAP_MS = 350;
 
+const homeText = (id, vars) => Object.keys(vars || {}).reduce((t, k) => t.replace('{' + k + '}', vars[k]), LE.voiceLines.textOf('ui.home.' + id));
 function homeMessage(text) { $('feedback').textContent = text; }
 
-function homeTap(id) {
+function homeTap(id, fromEl) {
   const now = Date.now();
   if (homeLast.id === id && now - homeLast.at < HOME_TAP_GAP_MS) return; // a double tap is one tap
   homeLast = { id, at: now };
-  if (!store.canSettle()) { homeMessage('目前存檔無法使用，暫時不能買或換家具。'); return; }
+  if (!store.canSettle()) { homeMessage(homeText('nosave')); return; }
   const piece = LE.home.get(id);
+  let fromRect = null;
+  try { fromRect = (fromEl || document.querySelector('[data-furniture="' + id + '"]')).getBoundingClientRect(); } catch (e) { /* no animation then */ }
   const r = LE.home.tap(state, id);
   if (!r.ok) {
-    if (r.reason === 'insufficient') homeMessage('金幣還不夠，還差 ' + (piece.price - state.coins) + ' 枚。');
+    if (r.reason === 'insufficient') homeMessage(homeText('short', { n: piece.price - state.coins }));
     return;
   }
   state = r.state;
   save();
   renderHome();
-  const msg = { bought: '買好了，已經擺進房間！', placed: '換好了。', recalled: '收起來了，想用時再點一下。' }[r.action];
-  homeMessage(msg);
-  if (r.action !== 'recalled' && piece.slot === 'lamp') { const l = document.querySelector('[data-room="lamp"]'); if (l) l.classList.add('glow'); }
+  homeMessage(homeText(r.action));
+  motion.arrived(r.action, piece, fromRect);
 }
 
 function roomPiece(v) {
@@ -31,7 +33,7 @@ function roomPiece(v) {
   d.dataset.room = v.id;
   if (v.standing && v.id !== 'wall') {
     d.setAttribute('aria-label', v.standing.name + '（點一下收起來）');
-    d.innerHTML = '<span class="g">' + v.standing.glyph + '</span>';
+    d.innerHTML = '<span class="g">' + LE.glyphs.html(v.standing.glyph) + '</span>';
     d.onclick = () => homeTap(v.standing.id);
   } else {
     d.className += ' vacant';
@@ -60,7 +62,7 @@ function renderHome() {
     if (c.filled) {
       b.textContent = '🏅';
       b.setAttribute('aria-label', c.title + '的獎狀（點一下聽名字）');
-      b.onclick = () => voice.speakText(c.title + '的獎狀', { onUnavailable: () => homeMessage(c.title + '的獎狀') });
+      b.onclick = () => { const t = homeText('cert', { task: c.title }); voice.speakText(t, { onUnavailable: () => homeMessage(t) }); };
     } else {
       b.textContent = '▫️';
       b.disabled = true;
@@ -78,6 +80,7 @@ function renderHome() {
 
   $('visual').replaceChildren(room);
   $('visual').className = '';
+  motion.hangPending();
 
   $('choices').replaceChildren();
   view.forEach(v => {
@@ -93,8 +96,8 @@ function renderHome() {
       b.dataset.furniture = s.id;
       const status = s.placed ? '擺著（再點收起來）' : s.owned ? '已有（點一下換上）' : s.price + ' 枚金幣';
       b.setAttribute('aria-label', s.name + '，' + status);
-      b.innerHTML = '<span class="g">' + s.glyph + '</span><small>' + s.name + '</small><small class="price">' + (s.placed ? '✔ 擺著' : s.owned ? '已有' : '🪙 ' + s.price) + '</small>';
-      b.onclick = () => homeTap(s.id);
+      b.innerHTML = '<span class="g">' + LE.glyphs.html(s.glyph) + '</span><small>' + s.name + '</small><small class="price">' + (s.placed ? '✔ 擺著' : s.owned ? '已有' : '💰 ' + s.price) + '</small>';
+      b.onclick = () => homeTap(s.id, b);
       row.append(b);
     });
     $('choices').append(row);
@@ -105,5 +108,5 @@ function showHome() {
   clear('我的家園', '使用探險獲得的金幣布置房間。', ['common.home']);
   say(spoken, false);
   renderHome();
-  if (!store.canSettle()) homeMessage('目前存檔無法使用，暫時不能買或換家具。');
+  if (!store.canSettle()) homeMessage(homeText('nosave'));
 }

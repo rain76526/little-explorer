@@ -28,7 +28,7 @@
         {
           "id": "soap",
           "kind": "soap",
-          "glyph": "🧼",
+          "glyph": "svg:soap",
           "label": "搓肥皂",
           "voice": "item.story.02"
         },
@@ -42,7 +42,7 @@
         {
           "id": "dry",
           "kind": "dry",
-          "glyph": "🧻",
+          "glyph": "svg:towel",
           "label": "擦乾",
           "voice": "item.story.04"
         }
@@ -127,7 +127,7 @@
         {
           "id": "soap",
           "kind": "soap",
-          "glyph": "🧼",
+          "glyph": "svg:soap",
           "label": "搓肥皂",
           "voice": "item.story.02"
         },
@@ -141,7 +141,7 @@
         {
           "id": "dry",
           "kind": "dry",
-          "glyph": "🧻",
+          "glyph": "svg:towel",
           "label": "擦乾",
           "voice": "item.story.04"
         }
@@ -228,7 +228,7 @@
         {
           "id": "soap",
           "kind": "soap",
-          "glyph": "🧼",
+          "glyph": "svg:soap",
           "label": "搓肥皂",
           "voice": "item.story.02"
         },
@@ -242,7 +242,7 @@
         {
           "id": "dry",
           "kind": "dry",
-          "glyph": "🧻",
+          "glyph": "svg:towel",
           "label": "擦乾",
           "voice": "item.story.04"
         },
@@ -256,7 +256,7 @@
         {
           "id": "sit",
           "kind": "sit",
-          "glyph": "🪑",
+          "glyph": "svg:chair",
           "label": "坐下",
           "voice": "item.story.08"
         }
@@ -341,7 +341,7 @@
         {
           "id": "soap",
           "kind": "soap",
-          "glyph": "🧼",
+          "glyph": "svg:soap",
           "label": "搓肥皂",
           "voice": "item.story.02"
         },
@@ -362,7 +362,7 @@
         {
           "id": "dry",
           "kind": "dry",
-          "glyph": "🧻",
+          "glyph": "svg:towel",
           "label": "擦乾",
           "voice": "item.story.04"
         }
@@ -475,7 +475,7 @@
         {
           "id": "s1-grab",
           "kind": "s1-grab",
-          "glyph": "🧸",
+          "glyph": "🚂",
           "label": "搶玩具",
           "voice": "item.story.14",
           "group": "first"
@@ -507,7 +507,7 @@
         {
           "id": "s2-take",
           "kind": "s2-take",
-          "glyph": "🧸",
+          "glyph": "🚂",
           "label": "拿走玩具",
           "voice": "item.story.17",
           "group": "second"
@@ -521,8 +521,7 @@
           "accepts": [
             "first"
           ],
-          "glyph": "1️⃣",
-          "caption": "第一步"
+          "label": "第一步的答案"
         },
         {
           "id": "second",
@@ -531,8 +530,7 @@
           "accepts": [
             "second"
           ],
-          "glyph": "2️⃣",
-          "caption": "第二步"
+          "label": "第二步的答案"
         }
       ],
       "answer": [
@@ -554,10 +552,12 @@
       "groups": [
         {
           "id": "first",
+          "glyph": "👣",
           "label": "第一步"
         },
         {
           "id": "second",
+          "glyph": "🏁",
           "label": "第二步"
         }
       ],
@@ -566,7 +566,7 @@
           "story.social.help-friend.L1.instruction",
           "story.social.help-friend.L1.instruction.2"
         ],
-        "complete": "common.complete-choice",
+        "complete": "story.social.help-friend.L1.complete",
         "correct": "story.social.help-friend.L1.correct",
         "hints": [
           "story.social.help-friend.L1.hint.1",
@@ -590,7 +590,7 @@
         {
           "id": "adult",
           "kind": "adult",
-          "glyph": "🧑‍🏫",
+          "glyph": "👩‍🏫",
           "label": "找大人幫忙",
           "voice": "item.story.18"
         },
@@ -611,7 +611,7 @@
         {
           "id": "take",
           "kind": "take",
-          "glyph": "🧸",
+          "glyph": "🚂",
           "label": "拿走玩具",
           "voice": "item.story.17"
         },
@@ -678,7 +678,7 @@
         {
           "id": "findadult",
           "kind": "findadult",
-          "glyph": "🧑‍🏫",
+          "glyph": "👩‍🏫",
           "label": "找大人",
           "voice": "item.story.22"
         },
@@ -709,7 +709,7 @@
           "id": "scrape",
           "capacity": 1,
           "min": 1,
-          "glyph": "🩹",
+          "glyph": "🤕",
           "caption": "擦傷"
         },
         {
@@ -772,7 +772,7 @@
         {
           "id": "stay-b",
           "kind": "stay-b",
-          "glyph": "🫂",
+          "glyph": "🤗",
           "label": "陪找不到媽媽的朋友留在原地",
           "voice": "item.story.26"
         },
@@ -836,7 +836,7 @@
       "layout": [
         {
           "label": "擦傷的朋友",
-          "glyph": "🩹",
+          "glyph": "🤕",
           "slots": [
             "a1",
             "a2"
@@ -878,7 +878,7 @@
         {
           "id": "g1-stone",
           "kind": "g1-stone",
-          "glyph": "🪨",
+          "glyph": "svg:stone",
           "label": "蓋石頭",
           "voice": "item.story.29",
           "group": "first"
@@ -894,7 +894,7 @@
         {
           "id": "g1-soil",
           "kind": "g1-soil",
-          "glyph": "🕳️",
+          "glyph": "⛏️",
           "label": "拿走泥土",
           "voice": "item.story.31",
           "group": "first"
@@ -902,7 +902,7 @@
         {
           "id": "g2-wet",
           "kind": "g2-wet",
-          "glyph": "🟫",
+          "glyph": "svg:wet-soil",
           "label": "泥土變濕",
           "voice": "item.story.32",
           "group": "second"
@@ -910,7 +910,7 @@
         {
           "id": "g2-stonesoft",
           "kind": "g2-stonesoft",
-          "glyph": "🪨",
+          "glyph": "svg:stone-wet",
           "label": "石頭變軟",
           "voice": "item.story.33",
           "group": "second"
@@ -926,7 +926,7 @@
         {
           "id": "g2-gone",
           "kind": "g2-gone",
-          "glyph": "🌰",
+          "glyph": "🌰💨",
           "label": "種子跑走",
           "voice": "item.story.35",
           "group": "second"
@@ -940,8 +940,7 @@
           "accepts": [
             "first"
           ],
-          "glyph": "1️⃣",
-          "caption": "原因"
+          "label": "原因的答案"
         },
         {
           "id": "second",
@@ -950,8 +949,7 @@
           "accepts": [
             "second"
           ],
-          "glyph": "2️⃣",
-          "caption": "結果"
+          "label": "結果的答案"
         }
       ],
       "answer": [
@@ -973,10 +971,12 @@
       "groups": [
         {
           "id": "first",
+          "glyph": "👉",
           "label": "原因"
         },
         {
           "id": "second",
+          "glyph": "✨",
           "label": "結果"
         }
       ],
@@ -985,7 +985,7 @@
           "story.cause-effect.grow-plant.L1.instruction",
           "story.cause-effect.grow-plant.L1.instruction.2"
         ],
-        "complete": "common.complete-choice",
+        "complete": "story.cause-effect.grow-plant.L1.complete",
         "correct": "story.cause-effect.grow-plant.L1.correct",
         "hints": [
           "story.cause-effect.grow-plant.L1.hint.1",
@@ -1099,7 +1099,7 @@
         {
           "id": "g3-adult",
           "kind": "g3-adult",
-          "glyph": "🧑‍🏫",
+          "glyph": "👩‍🏫",
           "label": "找大人",
           "voice": "item.story.22"
         },
@@ -1186,7 +1186,7 @@
         {
           "id": "wetsoil",
           "kind": "wetsoil",
-          "glyph": "🟫",
+          "glyph": "svg:wet-soil",
           "label": "泥土變濕",
           "voice": "item.story.32"
         },

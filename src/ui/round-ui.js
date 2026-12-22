@@ -1,6 +1,7 @@
 /* UI: the level list of an area, playing a level (tap, hold-and-place, drag), the win and fail panels, the home
    screen, the map. Rules are in src/game/round.js, content in src/content/levels*.js, unlocking in src/domain/unlock.js. */
 let round = null, lvl = null, seedUsed = 0, held = null, fullTimer = null, drag = null;
+let fb = null, lockTimer = null, buttonTimer = null;   // fb: the marks of the last wrong answer, kept on screen until the child changes something
 
 // ---------- the list of levels of an area ----------
 function levelNodeLabel(p, hasContent) {
@@ -48,7 +49,7 @@ function itemButton(it, inSlot, fixed) {
   b.className = 'item' + (inSlot ? ' sel' : '') + (fixed ? ' fixed' : '') + (held === it.id ? ' held' : '');
   b.setAttribute('aria-label', it.label + (fixed ? '（本來就在這裡）' : inSlot ? '（已選，再按一下拿出來）' : held === it.id ? '（拿在手上，點一個空格放下）' : ''));
   b.dataset.item = it.id;
-  b.innerHTML = (it.glyph ? '<span class="g">' + it.glyph + '</span>' : '') + '<small>' + it.label + '</small>';
+  b.innerHTML = (it.glyph ? '<span class="g">' + LE.glyphs.html(it.glyph) + '</span>' : '') + '<small>' + it.label + '</small>';
   if (fixed) { b.disabled = true; return b; }
   b.onclick = () => { if (drag && drag.moved) return; onItem(it.id); };
   b.addEventListener('pointerdown', e => startDrag(e, it.id));
@@ -73,10 +74,12 @@ function slotElement(s, def) {
   d.className = 'slot' + (held ? ' target' : '');
   d.dataset.slot = s.id;
   d.setAttribute('aria-label', def.label || def.caption || '答案');
-  const g = document.createElement('span');
-  g.className = 'g';
-  g.textContent = def.glyph;
-  d.append(g);
+  if (def.glyph) {
+    const g = document.createElement('span');
+    g.className = 'g';
+    g.innerHTML = LE.glyphs.html(def.glyph);
+    d.append(g);
+  }
   if (def.caption) {
     const cap = document.createElement('small');
     cap.className = 'cap';
@@ -100,7 +103,66 @@ function slotElement(s, def) {
   d.onclick = e => { if (held && e.target.closest('.item') === null) onSlot(s.id); };
   return d;
 }
-function renderRound() {
+
+// ---------- the round bar (stars left this round, the character) and the marks of a wrong answer ----------
+function renderHud() {
+  const hud = $('roundhud');
+  if (!round) { hud.hidden = true; return; }
+  const wrong = Math.min(3, round.view().wrongCount);
+  hud.hidden = false;
+  $('roundstars').setAttribute('aria-label', '這一輪還有 ' + (3 - wrong) + ' 顆星');
+  $('roundstars').innerHTML = [0, 1, 2].map(i => '<span class="rs' + (i < 3 - wrong ? '' : ' gone') + '">' + LE.glyphs.html(i < 3 - wrong ? 'svg:star-full' : 'svg:star-grey') + '</span>').join('');
+  const FACE = { confused: 'svg:char-confused', happy: 'svg:char-happy', comfort: 'svg:char-comfort' };
+  $('mascot').innerHTML = LE.glyphs.html(fb && FACE[fb.mood] ? FACE[fb.mood] : '');
+}
+function mark(el, cls, icon) {
+  if (!el) return;
+  el.classList.add(cls);
+  if (icon) { const q = document.createElement('span'); q.className = 'qm'; q.setAttribute('aria-hidden', 'true'); q.innerHTML = LE.glyphs.html(icon); el.append(q); }
+}
+function applyMarks() {
+  document.body.classList.toggle('calm', !motion.motionOn());
+  fb.targets.forEach(t => {
+    const slot = document.querySelector('[data-slot="' + t.slotId + '"]');
+    if (!slot) return;
+    if (t.type === 'short') {
+      slot.classList.add('feedback-short');
+      const s = document.createElement('span');
+      s.className = 'shortmark';
+      s.setAttribute('aria-hidden', 'true');
+      s.innerHTML = LE.glyphs.html('svg:mark-short');
+      slot.append(s);
+    } else if (t.type === 'wrong-slot') {
+      mark(slot, 'feedback-wrong', 'svg:mark-wrong');
+    } else {
+      mark(slot, 'feedback-wrong');
+      mark(slot.querySelector('[data-item="' + t.itemId + '"]'), 'feedback-wrong', 'svg:mark-wrong');
+    }
+  });
+}
+// While the marks and the voice play the answer area is locked, so a quick extra tap does not cut them short. Only a
+// timer unlocks it (never an animation event), and every screen change unlocks it too.
+function lockInput(ms) {
+  clearTimeout(lockTimer);
+  $('panel').classList.add('locked');
+  $('visual').inert = true;
+  $('choices').inert = true;
+  lockTimer = setTimeout(unlockInput, ms);
+}
+function cancelRoundTimers() {
+  clearTimeout(buttonTimer);
+  buttonTimer = null;
+  unlockInput();
+}
+function unlockInput() {
+  clearTimeout(lockTimer);
+  lockTimer = null;
+  $('panel').classList.remove('locked');
+  $('visual').inert = false;
+  $('choices').inert = false;
+}
+function renderRound(keepFeedback) {
+  if (!keepFeedback) { fb = null; $('panel').removeAttribute('data-feedback'); }
   const v = round.view();
   $('visual').replaceChildren();
   $('choices').replaceChildren();
@@ -112,10 +174,28 @@ function renderRound() {
     g.className = 'goal';
     g.setAttribute('role', 'img');
     g.setAttribute('aria-label', lvl.goal.label);
-    g.textContent = lvl.goal.glyphs.join(' ');
+    g.innerHTML = lvl.goal.glyphs.map(LE.glyphs.html).join(' ');
     $('visual').append(g);
   }
-  if (lvl.sequence) {
+  const sectioned = !!lvl.groups && lvl.slots.every(x => x.accepts && x.accepts.length);
+  if (sectioned) {
+    // two-step question: each part reads top to bottom - heading, its own gap, then its own candidates
+    lvl.groups.forEach(g => {
+      const sec = document.createElement('section');
+      sec.className = 'part';
+      const h = document.createElement('strong');
+      h.className = 'parthead';
+      h.innerHTML = (g.glyph ? LE.glyphs.html(g.glyph) + ' ' : '') + LE.glyphs.html(g.label);
+      sec.append(h);
+      lvl.slots.filter(x => x.accepts.includes(g.id)).forEach(x => sec.append(slotElement(slotView[x.id], x)));
+      const tr = document.createElement('div');
+      tr.className = 'traygroup';
+      tr.dataset.group = g.id;
+      v.tray.filter(it => it.group === g.id).forEach(it => tr.append(trayOption(it)));
+      sec.append(tr);
+      $('visual').append(sec);
+    });
+  } else if (lvl.sequence) {
     const row = document.createElement('div');
     row.className = 'seq';
     row.setAttribute('aria-label', '要看的順序');
@@ -125,7 +205,7 @@ function renderRound() {
       cellEl.className = 'cell';
       cellEl.setAttribute('role', 'img');
       cellEl.setAttribute('aria-label', c.label);
-      cellEl.textContent = c.glyph;
+      cellEl.innerHTML = LE.glyphs.html(c.glyph);
       row.append(cellEl);
     });
     $('visual').append(row);
@@ -134,7 +214,7 @@ function renderRound() {
       const b = document.createElement('div');
       b.className = 'block';
       const h = document.createElement('strong');
-      h.textContent = block.glyph + ' ' + block.label;
+      h.innerHTML = LE.glyphs.html(block.glyph) + ' ' + LE.glyphs.html(block.label);
       b.append(h);
       const row = document.createElement('div');
       row.className = 'seq';
@@ -150,7 +230,9 @@ function renderRound() {
   } else {
     v.slots.forEach(s => $('visual').append(slotElement(s, defOf(s.id))));
   }
-  if (lvl.groups) {
+  if (sectioned) {
+    // candidates already sit under their own gap
+  } else if (lvl.groups) {
     lvl.groups.forEach(g => {
       const items = v.tray.filter(it => it.group === g.id);
       const row = document.createElement('div');
@@ -163,6 +245,10 @@ function renderRound() {
       $('choices').append(row);
     });
   } else {
+    const lead = document.createElement('span');
+    lead.className = 'lead';
+    lead.textContent = '👇 選好，放進上面的空格';
+    $('choices').append(lead);
     v.tray.forEach(it => $('choices').append(trayOption(it)));
   }
   const done = document.createElement('button');
@@ -176,11 +262,14 @@ function renderRound() {
   why.textContent = v.canComplete ? '' : needText(v);
   why.style.cssText = 'font-size:16px;align-self:center';
   $('choices').append(why);
+  renderHud();
+  if (fb) applyMarks();
 }
 function showFull() {
-  $('feedback').textContent = '已經夠了，可以拿出一個再換。';
+  const text = LE.voiceLines.textOf('common.full');
+  $('feedback').textContent = text;
   clearTimeout(fullTimer);
-  fullTimer = setTimeout(() => { if ($('feedback').textContent === '已經夠了，可以拿出一個再換。') $('feedback').textContent = ''; }, 800);
+  fullTimer = setTimeout(() => { if ($('feedback').textContent === text) $('feedback').textContent = ''; }, 800);
 }
 function afterMove(r) {
   if (r.speak.length) say(r.speak);
@@ -230,7 +319,7 @@ function moveDrag(e) {
     drag.ghost = src.cloneNode(true);
     drag.ghost.className = 'item ghost';
     drag.ghost.removeAttribute('data-item');
-    drag.ghost.style.cssText = 'position:fixed;pointer-events:none;z-index:9;transform:translate(-50%,-50%) scale(1.1)';
+    drag.ghost.style.cssText = 'position:fixed;pointer-events:none;z-index:9;transform:translate(-50%,-50%)' + (motion.motionOn() ? ' scale(1.1)' : '');
     document.body.append(drag.ghost);
   }
   drag.ghost.style.left = e.clientX + 'px';
@@ -272,9 +361,20 @@ function onDone() {
   if (c.outcome === 'not-ready') { $('feedback').textContent = needText(round.view()); return; }
   if (c.outcome === 'correct') return win(c);
   if (c.outcome === 'failed') return fail();
-  renderRound();
+  fb = { mood: 'confused', targets: c.feedbackTargets || [], newWrong: c.newWrong };
+  renderRound(true);
+  $('panel').dataset.feedback = 'wrong';
   $('feedback').textContent = c.speak.length ? LE.voiceLines.textOf(c.speak[0]) : '再試一次，慢慢想就好。';
-  say(c.speak);
+  const soft = document.createElement('small');
+  soft.className = 'soft';
+  soft.textContent = ' ' + LE.voiceLines.textOf('ui.round.keep-trying');
+  $('feedback').append(soft);
+  if (c.newWrong) {
+    LE.sfx.play('sfx.feedback.try-again');
+    motion.dropStar(document.querySelectorAll('#roundstars .rs')[3 - c.wrongCount]);
+  }
+  lockInput(1500);
+  say(['common.wrong'].concat(c.speak));
 }
 function nextLevelId() {
   const next = LE.tasks.levelIdOf(current.taskId, LE.tasks.getLevel(current.levelId).order + 1);
@@ -289,22 +389,50 @@ function panelButtons(area) {
 }
 function win(c) {
   const area = current.area;
-  renderRound();
+  fb = { mood: 'happy', targets: [], correct: true };
+  renderRound(true);
   $('choices').replaceChildren();
+  document.body.classList.toggle('calm', !motion.motionOn());
+  document.querySelectorAll('#visual [data-slot], #visual [data-slot] .item:not(.fixed)').forEach(e => e.classList.add('feedback-correct'));
+  document.querySelectorAll('#roundstars .rs:not(.gone)').forEach(e => e.classList.add('pop'));
+  $('panel').dataset.feedback = 'correct';
+  LE.sfx.play('sfx.feedback.success');
+  // the result is settled and saved right here; only the buttons wait, so the child sees the result first
   const r = store.commitWin(state, current, c.wrongCount, new Date().toISOString());
+  if (r.settled && r.certificate) motion.queueCert(r.certificate.taskId);
   if (r.settled) { state = r.state; if (r.saved === 'failed') warnSave(); balance(); $('feedback').textContent = winText(r); }
   else $('feedback').textContent = '任務完成！目前存檔無法使用，這次先不計分。';
   say(c.speak);
-  panelButtons(area);
+  lockInput(1600);
+  clearTimeout(buttonTimer);
+  buttonTimer = setTimeout(() => { buttonTimer = null; panelButtons(area); }, 1600);
 }
+// The third different wrong answer: the answer area gives way to a calm panel. Nothing is saved or counted here.
 function fail() {
   const area = current.area, id = current.levelId, sd = seedUsed;
+  fb = { mood: 'comfort', targets: [] };
+  $('roundhud').hidden = true;
+  $('visual').replaceChildren();
   $('choices').replaceChildren();
-  $('feedback').textContent = '沒關係，我們再試一次。';
+  $('panel').dataset.feedback = 'failed';
+  const text = LE.voiceLines.textOf('common.fail');
+  const cut = text.indexOf('！') + 1;
+  const panel = document.createElement('div');
+  panel.className = 'failpanel';
+  panel.innerHTML = '<div class="mascot-big" aria-hidden="true">' + LE.glyphs.html('svg:char-comfort') + '</div>' +
+    '<div class="stars-big" role="img" aria-label="三顆星都先休息了">' + [0, 1, 2].map(() => '<span class="rs gone">' + LE.glyphs.html('svg:star-grey') + '</span>').join('') + '</div>' +
+    '<h3></h3><p></p>';
+  panel.querySelector('h3').textContent = cut > 0 ? text.slice(0, cut) : text;
+  panel.querySelector('p').textContent = cut > 0 ? text.slice(cut) : '';
+  $('visual').append(panel);
+  $('feedback').textContent = text;
+  $('feedback').classList.add('sr-only');   // the panel already shows these words; keep them for assistive technology
+  LE.sfx.play('sfx.feedback.try-again');
   say(['common.fail']);
-  button('再試一次', () => play(id, sd));
-  button('回關卡', () => showArea(area));
-  button('回村莊', welcome);
+  const bs = [button('再試一次', () => play(id, sd)), button('回關卡', () => showArea(area)), button('回村莊', welcome)];
+  bs.forEach(x => { x.disabled = true; });
+  clearTimeout(buttonTimer);
+  buttonTimer = setTimeout(() => { buttonTimer = null; bs.forEach(x => { x.disabled = false; }); bs[0].focus(); }, 1800);
 }
 function play(levelId, seed) {
   const L = LE.tasks.getLevel(levelId);

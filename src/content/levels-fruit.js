@@ -40,7 +40,7 @@
       prompt: '兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。',
       goal: { glyphs: ['🍎', '🍎', '🍎'], label: '兔子要的蘋果' },
       items: pieces('apple', 4).concat(pieces('banana', 2), pieces('leaf', 2)),
-      slots: [{ id: 'basket', capacity: 8, min: 0, glyph: '🧺', label: '籃子' }],
+      slots: [{ id: 'basket', capacity: 8, min: 0, glyph: 'svg:basket', label: '籃子' }],
       minPlaced: 1,
       answer: [{ type: 'count', slot: 'basket', equals: 3, kind: 'apple' }],
       voice: voice(1)
@@ -75,7 +75,7 @@
       prompt: '籃子要五個水果：三顆蘋果、兩根香蕉。',
       goal: { glyphs: ['🍎', '🍎', '🍎', '🍌', '🍌'], label: '籃子要裝的水果' },
       items: pieces('apple', 5).concat(pieces('banana', 2), pieces('leaf', 3)),
-      slots: [{ id: 'basket', capacity: 5, min: 0, glyph: '🧺', label: '籃子' }],
+      slots: [{ id: 'basket', capacity: 5, min: 0, glyph: 'svg:basket', label: '籃子' }],
       minPlaced: 1,
       answer: [{ type: 'count', slot: 'basket', equals: 5 }, { type: 'kind-count', slot: 'basket', kind: 'apple', equals: 3 }, { type: 'kind-count', slot: 'basket', kind: 'banana', equals: 2 }],
       voice: voice(4)
