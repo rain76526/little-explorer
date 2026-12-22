@@ -97,8 +97,8 @@ const sel = (id) => '[data-place=' + id + ']';
   await p.waitForTimeout(1600);
   const n5 = names(await seen(p));
   chk('F reduced motion: no walking frames; she cheers at the place and stands', !n5.some((x) => x.indexOf('walk') === 0) && n5.includes('cheer') && n5[n5.length - 1] === 'stand', n5);
-  const there = await p.evaluate(() => { const h = document.getElementById('hero'), b = document.querySelector('[data-place=logic]'); return [h.style.left, h.style.top, b.style.left, b.style.top]; });
-  chk('F2 reduced motion: she is still put at the place', there[0] === there[2] && there[1] === there[3], there);
+  const there = await p.evaluate(() => { const h = document.getElementById('hero').getBoundingClientRect(), b = document.querySelector('[data-place=logic]').getBoundingClientRect(); return { d: Math.hypot(h.x + h.width / 2 - b.x - b.width / 2, h.y + h.height / 2 - b.y - b.height / 2), covers: h.left < b.left + b.width / 2 && h.right > b.left + b.width / 2 && h.top < b.top + b.height / 2 && h.bottom > b.top + b.height / 2 }; });
+  chk('F2 reduced motion: she is put right beside the place, not on top of it', there.d < 110 && !there.covers, there);
   await p.close();
 
   // G one frame cannot load: the whole set is dropped, the old single drawing is shown and still moves
@@ -108,8 +108,8 @@ const sel = (id) => '[data-place=' + id + ']';
     chk('G0 ' + name + ' blocked: the old drawing is already there at load, before she moves (no half set)', /assets\/hero\.svg$/.test(idle), idle);
     await p.click(sel('logic'));
     await p.waitForTimeout(1600);
-    const o = await p.evaluate(() => { const h = document.getElementById('hero'), i = h.querySelector('img'), b = document.querySelector('[data-place=logic]'); return { src: i.getAttribute('src'), cls: i.className, shown: i.complete && i.naturalWidth > 0, at: [h.style.left, h.style.top], goal: [b.style.left, b.style.top], frame: i.dataset.frame }; });
-    chk('G ' + name + ' blocked: the old single drawing is shown (not broken) and she still reaches the place', /assets\/hero\.svg$/.test(o.src) && o.cls.indexOf('hero-img') < 0 && o.shown && o.at[0] === o.goal[0] && o.at[1] === o.goal[1], o);
+    const o = await p.evaluate(() => { const h = document.getElementById('hero'), i = h.querySelector('img'), hr = h.getBoundingClientRect(), br = document.querySelector('[data-place=logic]').getBoundingClientRect(); return { src: i.getAttribute('src'), cls: i.className, shown: i.complete && i.naturalWidth > 0, d: Math.hypot(hr.x + hr.width / 2 - br.x - br.width / 2, hr.y + hr.height / 2 - br.y - br.height / 2), frame: i.dataset.frame }; });
+    chk('G ' + name + ' blocked: the old single drawing is shown (not broken) and she still reaches the place', /assets\/hero\.svg$/.test(o.src) && o.cls.indexOf('hero-img') < 0 && o.shown && o.d < 110, o);
     await p.close();
   }
 

@@ -463,11 +463,17 @@ const heroGo = (x, y, cheer) => {
   if (LE.hero && LE.hero.walkTo) { LE.hero.walkTo(x, y, { cheer }); return; }
   $('hero').style.left = x + '%'; $('hero').style.top = y + '%';
 };
+// She stops beside the place (not on it, where the picked place would hide her and her cheer): on the side with more room, level with its middle
+const standBeside = b => {
+  const m = $('map'), mw = m.clientWidth || 1, mh = m.clientHeight || 1, hero = $('hero').getBoundingClientRect();
+  const x = parseFloat(b.style.left), y = parseFloat(b.style.top), gap = (b.offsetWidth / 2 + Math.max(hero.width, 30) * 0.55) / mw * 100;
+  return { x: Math.max(6, Math.min(94, x + (x > 62 ? -gap : gap))), y: Math.max(8, Math.min(92, y)) };
+};
 const placeButton = id => id === 'games' ? document.querySelector('[data-games-place]') : document.querySelector('[data-place="' + id + '"]');
 LE.placeSelect = LE.placeSelectFactory.create({
   now: () => Date.now(),
   speak: id => { if (LE.voiceLines.has('place.' + id)) say(['place.' + id], false); },
-  walk: id => { const b = placeButton(id); if (b) heroGo(parseFloat(b.style.left), parseFloat(b.style.top), true); },
+  walk: id => { const b = placeButton(id); if (b) { const s = standBeside(b); heroGo(s.x, s.y, true); } },
   walkTo: (x, y) => heroGo(x, y, false),
   mark: (id, on) => {
     const b = placeButton(id); if (!b) return;

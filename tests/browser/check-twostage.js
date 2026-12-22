@@ -26,6 +26,8 @@ const sel = (id) => id === 'games' ? '[data-games-place]' : '[data-place=' + id 
   const title = (p) => p.textContent('#title');
   const said = (p) => p.evaluate(() => window.__said.slice());
   const picked = (p) => p.$$eval('.place.place-selected', (a) => a.map((e) => e.dataset.place || 'games'));
+  // the hero stops beside the picked place (level with it, on the side with more room), not on top of it
+  const heroBeside = async (p, id) => { await p.waitForTimeout(1000); return p.evaluate((s) => { const h = document.getElementById('hero').getBoundingClientRect(), b = document.querySelector(s).getBoundingClientRect(); const d = Math.hypot(h.x + h.width / 2 - b.x - b.width / 2, h.y + h.height / 2 - b.y - b.height / 2); return d < 110 && !(h.left < b.left + b.width / 2 && h.right > b.left + b.width / 2 && h.top < b.top + b.height / 2 && h.bottom > b.top + b.height / 2); }, sel(id)); };
   const hero = (p) => p.evaluate(() => { const h = document.getElementById('hero'); return [h.style.left, h.style.top]; });
   const shot = async (p, name) => { if (OUT) await p.locator('#map').screenshot({ path: OUT + '/' + name + '.png' }); };
 
@@ -34,7 +36,7 @@ const sel = (id) => id === 'games' ? '[data-games-place]' : '[data-place=' + id 
     const p = await open();
     await p.click(sel(id));
     const spot = await p.evaluate((s) => { const e = document.querySelector(s); return [e.style.left, e.style.top]; }, sel(id));
-    chk(id + ' first tap only picks: the welcome screen stays, the place is picked, the hero walks there, the name is said', (await title(p)) === '歡迎來到奇幻島' && (await picked(p)).join() === (id === 'games' ? 'games' : id) && (await hero(p)).join() === spot.join() && (await said(p)).join() === NAMES[id === 'games' ? 'games' : id] || (id === 'games' && (await said(p)).join() === '小遊戲屋'), { t: await title(p), picked: await picked(p), hero: await hero(p), spot, said: await said(p) });
+    chk(id + ' first tap only picks: the welcome screen stays, the place is picked, the hero walks there, the name is said', (await title(p)) === '歡迎來到奇幻島' && (await picked(p)).join() === (id === 'games' ? 'games' : id) && (await heroBeside(p, id)) && (await said(p)).join() === NAMES[id === 'games' ? 'games' : id] || (id === 'games' && (await said(p)).join() === '小遊戲屋'), { t: await title(p), picked: await picked(p), hero: await hero(p), spot, said: await said(p) });
     await p.waitForTimeout(320);
     await p.click(sel(id), { force: true });
     await p.waitForTimeout(150);
