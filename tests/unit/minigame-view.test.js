@@ -100,3 +100,12 @@ test('completion: first time, new record, again, and not saved for every reason'
 test('every catalog level starts with a board and labels for every bottle (nothing throws)', () => {
   C.levels().forEach((l) => { const b = V.board(E.start(C.toLevel(l.id))); assert.equal(b.bottles.length, l.bottles); b.bottles.forEach((x) => assert.ok(x.label.length > 3)); });
 });
+
+test('a pour is spoken as one layer, and says when the source is still picked up', () => {
+  const s0 = E.start({ levelId: 't', seed: 1, capacity: 4, bottles: [[0, 1, 1], [1], [0], []] });
+  const a = E.tap(E.tap(s0, 0), 1);
+  assert.equal(a.event.type, 'poured'); assert.equal(a.selected, 0);
+  assert.equal(V.reaction(a.event, a).live, '從第1瓶倒一格進第2瓶，第1瓶還選著');
+  const off = E.config.KEEP_SOURCE_AFTER_POUR; E.config.KEEP_SOURCE_AFTER_POUR = false;
+  try { const b = E.tap(E.tap(s0, 0), 1); assert.equal(V.reaction(b.event, b).live, '從第1瓶倒一格進第2瓶'); } finally { E.config.KEEP_SOURCE_AFTER_POUR = off; }
+});

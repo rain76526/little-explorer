@@ -43,7 +43,7 @@ body:not(.calm) .wsinner{transition:transform .15s}
 .wstick{position:absolute;left:4px;top:4px;font-size:22px;line-height:1;pointer-events:none}
 @media (prefers-reduced-motion:no-preference){
   body:not(.calm) .wsbottle.nudge .wsinner{animation:wsnudge .3s}
-  body:not(.calm) .wsbottle.poured .ws-layer{animation:wspour .3s}
+  body:not(.calm) .wsbottle.poured .ws-layer.ws-new{animation:wspour .3s}
 }
 @keyframes wsnudge{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @keyframes wspour{from{opacity:.2}to{opacity:1}}

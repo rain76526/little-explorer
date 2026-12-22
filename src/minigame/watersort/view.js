@@ -64,7 +64,8 @@
       case 'selected': r.live = '已選取第' + (event.bottle + 1) + '瓶'; r.motion = 'lift'; break;
       case 'deselected': r.live = '取消選取'; r.motion = 'drop'; break;
       case 'poured':
-        r.live = '從第' + (event.from + 1) + '瓶倒進第' + (event.to + 1) + '瓶'; r.motion = 'pour';
+        r.live = '從第' + (event.from + 1) + '瓶倒一格進第' + (event.to + 1) + '瓶'; r.motion = 'pour';
+        if (next && next.selected === event.from) r.live += '，第' + (event.from + 1) + '瓶還選著';
         if (next.status === 'dead-end') { r.voice = ['watersort.dead-end']; r.live += '。現在沒有可走的步'; }
         break;
       case 'invalid-target': r.voice = ['watersort.invalid-target']; r.live = '第' + (event.to + 1) + '瓶現在不能接水'; r.motion = 'nudge'; break;

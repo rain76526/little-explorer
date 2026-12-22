@@ -155,7 +155,12 @@ MG.watersortUI = (function () {
     const b = $('wsboard');
     const pulse = (index, cls) => { const el = b.querySelector('[data-index="' + index + '"]'); if (!el) return; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 360); };
     if (r.motion === 'nudge' && ev) pulse(ev.to !== undefined ? ev.to : ev.bottle, 'nudge');
-    if (r.motion === 'pour' && ev) pulse(ev.to, 'poured');
+    if (r.motion === 'pour' && ev) {
+      pulse(ev.to, 'poured');
+      // one pour is one layer: only the layer that just arrived (the top one of the target bottle) fades in
+      const layers = b.querySelectorAll('[data-index="' + ev.to + '"] .ws-layer'), top = layers[layers.length - 1];
+      if (top) { top.classList.add('ws-new'); setTimeout(() => top.classList.remove('ws-new'), 360); }
+    }
   }
 
   function record() {
