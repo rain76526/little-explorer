@@ -134,7 +134,7 @@ test('already solved: zero pours', () => {
   assert.equal(S.astar([[0, 0, 0, 0], [1, 1, 1, 1], [], []], 4).moves, 0);
 });
 
-test('the search pours equal the engine pours on boards in the middle of a game too (partial pours, part-filled bottles)', () => {
+test('the search pours equal the engine pours on boards in the middle of a game too (one-layer pours, part-filled bottles)', () => {
   const rng = P.create(2024);
   let partial = 0;
   for (let t = 0; t < 300; t++) {
@@ -147,4 +147,13 @@ test('the search pours equal the engine pours on boards in the middle of a game 
     assert.deepEqual([...sol].sort(), [...eng].sort());
   }
   assert.ok(partial > 20, 'the test really met partial pours: ' + partial);
+});
+
+test('one layer per pour: moving a run of three layers takes three pours (the old rule needed one)', () => {
+  const r = S.astar([[0, 1, 1, 1], [0, 0, 0], []], 4);
+  assert.equal(r.status, 'optimal'); assert.equal(r.moves, 4);
+  const b = S.bfs([[0, 1, 1, 1], [0, 0, 0], []], 4);
+  assert.equal(b.status, 'optimal'); assert.equal(b.moves, 4);
+  const moves = S.traceOnBoard([[0, 1, 1, 1], [0, 0, 0], []], 4, r.keys, E);
+  assert.equal(moves.length, 4); moves.forEach((m) => assert.equal(m.amount, 1));
 });

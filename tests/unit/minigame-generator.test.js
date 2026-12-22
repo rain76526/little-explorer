@@ -44,12 +44,13 @@ test('every generated board: right layer counts, no bottle over capacity, not al
   assert.ok(n > 150, 'generated ' + n);
 });
 
-test('the solver confirms every generated board is solvable and needs no more pours than the trace', () => {
+test('the solver confirms every generated board is solvable and needs no more one-layer pours than the trace has layers', () => {
   for (let seed = 1; seed <= 40; seed++) {
     const g = G.generate(seed * 31, P);
     const r = S.astar(g.board, 4, { maxStates: 500000 });
     assert.equal(r.status, 'optimal');
-    assert.ok(r.moves <= g.trace.length, 'fewest ' + r.moves + ' <= trace ' + g.trace.length);
+    const layers = g.trace.reduce((n, m) => n + m.amount, 0);
+    assert.ok(r.moves <= layers, 'fewest ' + r.moves + ' <= trace layers ' + layers);
   }
 });
 
@@ -66,7 +67,10 @@ test('no step undoes the one before, and no board repeats along the way', () => 
   const g = G.generate(11, P);
   let cur = E.copyBoard(g.board);
   const seen = new Set([S.key(S.toStrings(cur))]);
-  g.trace.forEach((m) => { cur = E.applyMove(cur, E.findMove(cur, 4, m.from, m.to)); const k = S.key(S.toStrings(cur)); assert.equal(seen.has(k), false); seen.add(k); });
+  g.trace.forEach((m) => {
+    for (let k = 0; k < m.amount; k++) cur = E.applyMove(cur, E.findMove(cur, 4, m.from, m.to));   // an entry of n layers is n one-layer pours
+    const key = S.key(S.toStrings(cur)); assert.equal(seen.has(key), false); seen.add(key);
+  });
 });
 
 test('an impossible request gives null, not a broken board', () => {

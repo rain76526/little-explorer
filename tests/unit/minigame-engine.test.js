@@ -7,14 +7,17 @@ const E = require('../../src/minigame/watersort/engine.js');
 const lvl = (bottles, cap) => ({ levelId: 't', seed: 1, capacity: cap || 4, bottles });
 const mv = (bottles, from, to, cap) => E.findMove(bottles, cap || 4, from, to);
 
-test('pouring onto an empty bottle, onto the same colour, a whole run, several layers', () => {
-  assert.deepEqual(mv([[0, 1, 1], []], 0, 1), { from: 0, to: 1, amount: 2 });
-  assert.deepEqual(mv([[0, 1, 1], [1]], 0, 1), { from: 0, to: 1, amount: 2 });
-  assert.deepEqual(E.applyMove([[0, 1, 1], [1]], mv([[0, 1, 1], [1]], 0, 1)), [[0], [1, 1, 1]]);
+test('one pour moves exactly one layer: onto an empty bottle or onto the same colour, even from a run of several', () => {
+  assert.deepEqual(mv([[0, 1, 1], []], 0, 1), { from: 0, to: 1, amount: 1 });
+  assert.deepEqual(mv([[0, 1, 1], [1]], 0, 1), { from: 0, to: 1, amount: 1 });
+  assert.deepEqual(E.applyMove([[0, 1, 1], [1]], mv([[0, 1, 1], [1]], 0, 1)), [[0, 1], [1, 1]]);
+  assert.deepEqual(E.applyMove([[0, 1, 1, 1], [1, 1, 1]], mv([[0, 1, 1, 1], [1, 1, 1]], 0, 1)), [[0, 1, 1], [1, 1, 1, 1]]);
 });
-test('partial pour: the amount is the smaller of the run and the room', () => {
-  assert.deepEqual(mv([[0, 1, 1, 1], [1, 1, 1]], 0, 1), { from: 0, to: 1, amount: 1 });
-  assert.deepEqual(E.applyMove([[0, 1, 1, 1], [1, 1, 1]], { from: 0, to: 1, amount: 1 }), [[0, 1, 1], [1, 1, 1, 1]]);
+test('a run of three layers takes three pours, and every legal move of every board has amount 1', () => {
+  let b = [[0, 1, 1, 1], [], [1]];
+  for (let k = 0; k < 3; k++) b = E.applyMove(b, mv(b, 0, 2));
+  assert.deepEqual(b, [[0], [], [1, 1, 1, 1]]);
+  [[[0, 1, 1], []], [[0, 0, 1], [0, 1, 1], []], [[0, 1, 1, 1], [1, 1, 1]]].forEach((board) => E.legalMoves(board, 4).forEach((m) => assert.equal(m.amount, 1)));
 });
 test('not legal: different colour on top, full target, empty source, same bottle', () => {
   assert.equal(mv([[0], [1]], 0, 1), null);
@@ -42,13 +45,59 @@ test('start: not solved, no moves, nothing selected', () => {
   const s = E.start(lvl([[0, 1], [1, 0], []]));
   assert.equal(s.status, 'playing'); assert.equal(s.moves, 0); assert.equal(s.selected, null); assert.deepEqual(s.history, []);
 });
-test('tap source then target pours, counts one move, clears the selection', () => {
+function withKeep(value, fn) { const old = E.config.KEEP_SOURCE_AFTER_POUR; E.config.KEEP_SOURCE_AFTER_POUR = value; try { fn(); } finally { E.config.KEEP_SOURCE_AFTER_POUR = old; } }
+test('tap source then target pours one layer, counts one move; the source stays picked up (default)', () => {
+  assert.equal(E.config.KEEP_SOURCE_AFTER_POUR, true, 'the shipped default');
   let s = E.start(lvl([[0, 1], [1, 0], []]));
   s = E.dispatch(s, { type: 'select-source', bottle: 0 });
   assert.equal(s.selected, 0); assert.equal(s.event.type, 'selected');
   s = E.dispatch(s, { type: 'select-target', bottle: 2 });
-  assert.equal(s.event.type, 'poured'); assert.equal(s.moves, 1); assert.equal(s.selected, null);
+  assert.equal(s.event.type, 'poured'); assert.equal(s.event.amount, 1); assert.equal(s.moves, 1);
+  assert.equal(s.selected, 0); assert.equal(s.carried, true);
   assert.deepEqual(s.bottles, [[0], [1, 0], [1]]);
+});
+test('KEEP_SOURCE_AFTER_POUR off: the selection is cleared after each pour', () => {
+  withKeep(false, () => {
+    let s = E.start(lvl([[0, 1], [1, 0], []]));
+    s = E.tap(E.tap(s, 0), 2);
+    assert.equal(s.event.type, 'poured'); assert.equal(s.selected, null); assert.equal(s.carried, false);
+  });
+});
+test('kept source: the next tap is the next target; pouring the whole run takes one tap per layer', () => {
+  let s = E.start(lvl([[0, 1, 1, 1], [], [1], [0]]));
+  s = E.tap(s, 0);
+  for (let k = 0; k < 3; k++) { s = E.tap(s, 2); assert.equal(s.event.type, 'poured'); assert.equal(s.selected, 0); }
+  assert.deepEqual(s.bottles, [[0], [], [1, 1, 1, 1], [0]]);
+  assert.equal(s.moves, 3);
+});
+test('kept source is let go when it is empty, when the level is complete, and by undo / restart', () => {
+  let s = E.start(lvl([[0], [], [0, 0, 1], [1, 1]]));
+  s = E.tap(E.tap(s, 0), 1);              // the only layer: the source is empty now
+  assert.equal(s.selected, null); assert.equal(s.carried, false);
+  let w = E.start(lvl([[0, 0, 0], [0], []]));
+  w = E.tap(E.tap(w, 1), 0);
+  assert.equal(w.status, 'complete'); assert.equal(w.selected, null);
+  let u = E.tap(E.tap(E.start(lvl([[0, 1], [1, 0], []])), 0), 2);
+  assert.equal(u.selected, 0);
+  u = E.dispatch(u, { type: 'undo' });
+  assert.equal(u.selected, null); assert.equal(u.carried, false);
+  u = E.tap(E.tap(u, 0), 2);
+  u = E.dispatch(u, { type: 'restart' });
+  assert.equal(u.selected, null); assert.equal(u.carried, false);
+});
+test('kept source: tapping another bottle with water that cannot take the pour picks it as the new source; an empty bottle does not', () => {
+  let s = E.start(lvl([[0, 1], [1, 0], [], [0, 0]]));
+  s = E.tap(E.tap(s, 0), 2);              // source 0 kept, now [0]
+  assert.equal(s.selected, 0);
+  const t = E.tap(s, 1);                  // [1,0] top is 0: it can take the layer, so it is a pour, not a switch
+  assert.equal(t.event.type, 'poured');
+  let s2 = E.start(lvl([[0, 1], [0, 1], [], [1, 1]]));
+  s2 = E.tap(E.tap(s2, 0), 3);            // [1,1,1] kept source 0 = [0]
+  assert.equal(s2.selected, 0);
+  const sw = E.tap(s2, 1);                // bottle 1 top is 1, cannot take a 0: picked as the new source
+  assert.equal(sw.event.type, 'selected'); assert.equal(sw.selected, 1); assert.equal(sw.carried, false); assert.equal(sw.moves, s2.moves);
+  const bad = E.tap(sw, 0);               // a deliberately chosen source: a wrong target is just invalid
+  assert.equal(bad.event.type, 'invalid-target'); assert.equal(bad.selected, 1);
 });
 test('wrong taps change nothing: empty source, target with no source, invalid target, same bottle', () => {
   const s0 = E.start(lvl([[0, 1], [1, 0], []]));

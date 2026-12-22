@@ -3,10 +3,13 @@
    Bottles are handled as strings here (one letter per layer, bottom first) because that is much faster; a board is
    turned into letters by toStrings(). Two boards that differ only in the order of their bottles are the same state, so
    the key of a state sorts the bottles.
-   Heuristic of A*: h = (number of colour runs on the board) - (number of colours). One pour removes at most one run
-   (only when the poured layers land on the same colour; into an empty bottle or as a partial pour the run count stays
-   or the runs just move), and a solved board has exactly one run per colour, so h never overestimates, and it drops by
-   at most 1 per pour, so it is consistent: the first time A* takes a solved board off its list the path is shortest.
+   One pour moves one layer (the rule of engine.js), so every move changes one layer only.
+   Heuristic of A*: h = max(h1, h2). h1 = (number of colour runs on the board) - (number of colours): one pour removes at
+   most one run, and a solved board has exactly one run per colour. h2 = the number of layers that have a different colour
+   somewhere below them in their bottle: such a layer must be poured out at least once before its bottle can end up one
+   colour, and one pour moves one layer, so at most one counted layer is settled per pour. Each of h1, h2 never overestimates
+   and drops by at most 1 per pour, so their maximum is admissible and consistent: the first time A* takes a solved board
+   off its list the path is shortest.
    Limits (states and milliseconds) always apply; a search that hits one reports 'cap' or 'timeout', never a guess.
    Classic script: window.LE.minigame.watersort.solver and require() in node. */
 (function (root, factory) {
@@ -54,29 +57,35 @@
     return n;
   }
   function heuristic(bs, colours) {
-    var runs = 0;
-    for (var i = 0; i < bs.length; i++) runs += runsIn(bs[i]);
-    return runs - colours;
+    var runs = 0, buried = 0;
+    for (var i = 0; i < bs.length; i++) {
+      var s = bs[i];
+      runs += runsIn(s);
+      var k = 1;
+      while (k < s.length && s.charCodeAt(k) === s.charCodeAt(0)) k += 1;
+      if (s.length > 0) buried += s.length - k;
+    }
+    var h1 = runs - colours;
+    return h1 > buried ? h1 : buried;
   }
-  // Pours of a board of strings. Pouring a whole one-colour bottle into an empty bottle only swaps two bottles (the same
-  // state), so the search leaves it out; the game itself still allows it.
+  // Pours of a board of strings: one layer per pour. Pouring the only layer of a bottle into an empty bottle only swaps two
+  // bottles (the same state), so the search leaves it out; the game itself still allows it.
   function successors(bs, cap) {
     var out = [];
     for (var i = 0; i < bs.length; i++) {
       var src = bs[i];
       if (src.length === 0) continue;
-      var run = runOf(src), top = src.charCodeAt(src.length - 1);
+      var top = src.charCodeAt(src.length - 1);
       for (var j = 0; j < bs.length; j++) {
         if (i === j) continue;
         var dst = bs[j];
         var room = cap - dst.length;
         if (room <= 0) continue;
         if (dst.length > 0 && dst.charCodeAt(dst.length - 1) !== top) continue;
-        if (dst.length === 0 && run === src.length) continue;
-        var amt = run < room ? run : room;
+        if (dst.length === 0 && src.length === 1) continue;
         var next = bs.slice();
-        next[i] = src.slice(0, src.length - amt);
-        next[j] = dst + src.slice(src.length - amt);
+        next[i] = src.slice(0, src.length - 1);
+        next[j] = dst + src.charAt(src.length - 1);
         out.push(next);
       }
     }

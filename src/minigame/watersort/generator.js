@@ -20,7 +20,7 @@
     bottles.forEach(function (b) { for (var i = 0; i < b.length; i++) if (i === 0 || b[i] !== b[i - 1]) r += 1; });
     return r;
   }
-  function sameBoard(a, b) { return engine.boardKey(a) === engine.boardKey(b); }
+  function sameBoard(a, b) { return !!a && !!b && engine.boardKey(a) === engine.boardKey(b); }
   function boardText(bottles) { return solver.toStrings(bottles).join('|'); }
   function parseBoard(text) { return solver.fromStrings(text.split('|')); }
 
@@ -30,6 +30,17 @@
     for (var c = 0; c < colorCount; c++) { var b = []; for (var k = 0; k < capacity; k++) b.push(c); bottles.push(b); }
     for (var e = colorCount; e < bottleCount; e++) bottles.push([]);
     return prng.shuffled(rng, bottles);
+  }
+
+  // the board after `move.amount` one-layer pours from move.from to move.to on the real engine; null when one is not legal
+  function pourBack(board, capacity, move) {
+    var cur = board;
+    for (var k = 0; k < move.amount; k++) {
+      var mv = engine.findMove(cur, capacity, move.from, move.to);
+      if (!mv) return null;
+      cur = engine.applyMove(cur, mv);
+    }
+    return cur;
   }
 
   // one try with one seed. Returns { board, trace } or null when the steps ran out.
@@ -52,10 +63,9 @@
             if (state[a].length === 0 && amt === state[b].length) continue;   // a whole bottle onto an empty one only swaps places
             var s2 = engine.copyBoard(state);
             for (var k = 0; k < amt; k++) s2[a].push(s2[b].pop());
-            // the real pour from a to b must undo this exactly
-            var back = engine.findMove(s2, p.capacity, a, b);
-            if (!back || back.amount !== amt) continue;
-            if (!sameBoard(engine.applyMove(s2, back), state)) continue;
+            // amt real one-layer pours from a to b must undo this exactly (the trace keeps them as one entry of `amt` layers)
+            var back = { from: a, to: b, amount: amt };
+            if (!sameBoard(pourBack(s2, p.capacity, back), state)) continue;
             if (runsOfBoard(s2) < runsNow + (p.minGain === undefined ? 1 : p.minGain)) continue;   // must mix at least this much more
             if (seen[solver.key(solver.toStrings(s2))]) continue;             // a board seen before (this also stops an undo)
             cands.push({ board: s2, back: back });
@@ -102,12 +112,12 @@
     return null;
   }
   // Play the trace forward on the board with the real engine; true when every pour is legal and the end is solved.
+  // A trace entry {from, to, amount} stands for `amount` one-layer pours (the scramble moves runs of layers).
   function replayTrace(board, capacity, trace) {
     var cur = engine.copyBoard(board);
     for (var i = 0; i < trace.length; i++) {
-      var mv = engine.findMove(cur, capacity, trace[i].from, trace[i].to);
-      if (!mv || mv.amount !== trace[i].amount) return false;
-      cur = engine.applyMove(cur, mv);
+      cur = pourBack(cur, capacity, trace[i]);    // an entry of n layers is n one-layer pours
+      if (!cur) return false;
     }
     return engine.isSolved(cur);
   }
