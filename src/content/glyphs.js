@@ -74,12 +74,51 @@
   function text(s) { return String(s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
   function isToken(g) { return typeof g === 'string' && g.indexOf('svg:') === 0; }
   function has(name) { return Object.prototype.hasOwnProperty.call(SVG, name); }
-  function html(g) {
+  function plain(g) {
     if (g === undefined || g === null) return '';
     if (isToken(g)) { var n = g.slice(4); return has(n) ? SVG[n] : ''; }
     return text(g);
   }
-  function names() { return Object.keys(SVG); }
 
-  return { html: html, isToken: isToken, has: has, names: names };
+  // ---- real pictures (assets/art/*, listed in assets/art/manifest.js as LE.art.files) ----
+  // html(g, artId): when artId names a picture in the manifest, an <img> is drawn that remembers the old emoji / svg drawing
+  // (data-fb); if the file is missing or broken the browser's error event swaps the drawing back in. Without artId, or with an
+  // id that is not in the manifest, the old drawing is used straight away. Only a string artId counts, so that
+  // list.map(LE.glyphs.html) (which passes the index as 2nd argument) keeps working.
+  function artFile(id) {
+    var A = (typeof globalThis !== 'undefined' && globalThis.LE && globalThis.LE.art) || null;
+    return A && A.files && typeof id === 'string' && Object.prototype.hasOwnProperty.call(A.files, id) ? A.files[id] : null;
+  }
+  function html(g, artId) {
+    var fb = plain(g), f = artFile(artId);
+    if (!f) return fb;
+    return '<img class="art" src="' + text(f.file) + '" width="' + f.w + '" height="' + f.h + '" alt="" aria-hidden="true" decoding="async" draggable="false" data-art="' + text(artId) + '" data-fb="' + text(fb) + '">';
+  }
+  function names() { return Object.keys(SVG); }
+  // Ask the browser to fetch pictures ahead of time (kept in a list so they are not dropped before they load).
+  var held = [];
+  function preload(ids) {
+    if (typeof Image === 'undefined') return 0;
+    var n = 0;
+    (ids || []).forEach(function (id) {
+      var f = artFile(id); if (!f) return;
+      var im = new Image(); im.decoding = 'async'; im.src = f.file; held.push(im); n++;
+    });
+    return n;
+  }
+  // a picture that cannot load is replaced by the drawing it stood for (error events do not bubble: listen while capturing)
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('error', function (e) {
+      var t = e.target;
+      if (!t || t.tagName !== 'IMG' || !t.classList || !t.classList.contains('art') || t.dataset.failed) return;
+      t.dataset.failed = '1';
+      var fb = t.getAttribute('data-fb') || '';
+      var span = document.createElement('span');
+      span.className = 'art-fallback';
+      span.innerHTML = fb;
+      if (t.parentNode) t.parentNode.replaceChild(span, t);
+    }, true);
+  }
+
+  return { html: html, isToken: isToken, has: has, names: names, preload: preload, artFile: artFile };
 });

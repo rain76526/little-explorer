@@ -1,0 +1,80 @@
+'use strict';
+// The picture pipeline: the manifest tool reads sizes from file headers, the manifest on disk matches the folder, every picture is
+// inside its weight budget, and glyphs.html(g, artId) draws an <img> that remembers the old drawing (and falls back without a picture).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const T = require('../../tools/build-art-manifest.js');
+const G = require('../../src/content/glyphs.js');
+
+const ROOT = path.join(__dirname, '..', '..');
+const png = (w, h) => { const b = Buffer.alloc(33); Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b); b.write('IHDR', 12, 'latin1'); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b; };
+const webpX = (w, h) => { const b = Buffer.alloc(40); b.write('RIFF', 0, 'latin1'); b.write('WEBP', 8, 'latin1'); b.write('VP8X', 12, 'latin1'); b.writeUIntLE(w - 1, 24, 3); b.writeUIntLE(h - 1, 27, 3); return b; };
+const webpL = (w, h) => { const b = Buffer.alloc(40); b.write('RIFF', 0, 'latin1'); b.write('WEBP', 8, 'latin1'); b.write('VP8L', 12, 'latin1'); b[20] = 0x2f; b.writeUInt32LE(((w - 1) & 0x3fff) | (((h - 1) & 0x3fff) << 14), 21); return b; };
+const webp8 = (w, h) => { const b = Buffer.alloc(40); b.write('RIFF', 0, 'latin1'); b.write('WEBP', 8, 'latin1'); b.write('VP8 ', 12, 'latin1'); b.writeUInt16LE(w, 26); b.writeUInt16LE(h, 28); return b; };
+const jpg = (w, h) => { const b = Buffer.alloc(30); b[0] = 0xff; b[1] = 0xd8; b[2] = 0xff; b[3] = 0xe0; b.writeUInt16BE(6, 4); b[10] = 0xff; b[11] = 0xc0; b.writeUInt16BE(11, 12); b[14] = 8; b.writeUInt16BE(h, 15); b.writeUInt16BE(w, 17); return b; };
+
+test('sizeOf reads PNG, WebP (three kinds) and JPEG headers; garbage gives null', () => {
+  assert.deepEqual(T.sizeOf(png(512, 384)), { w: 512, h: 384 });
+  assert.deepEqual(T.sizeOf(webpX(1536, 1024)), { w: 1536, h: 1024 });
+  assert.deepEqual(T.sizeOf(webpL(300, 200)), { w: 300, h: 200 });
+  assert.deepEqual(T.sizeOf(webp8(640, 480)), { w: 640, h: 480 });
+  assert.deepEqual(T.sizeOf(jpg(800, 600)), { w: 800, h: 600 });
+  assert.equal(T.sizeOf(Buffer.from('not a picture at all, just text padding padding')), null);
+});
+
+test('scan: id is the file name without extension; sizes and bytes recorded; duplicate ids and unreadable files are reported', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'art-'));
+  try {
+    fs.mkdirSync(path.join(d, 'assets', 'art', 'cards'), { recursive: true });
+    fs.writeFileSync(path.join(d, 'assets', 'art', 'cards', 'card.fruit.apple.png'), png(512, 512));
+    fs.writeFileSync(path.join(d, 'assets', 'art', 'map-village.webp'), webpX(1536, 1024));
+    fs.writeFileSync(path.join(d, 'assets', 'art', 'notes.txt'), 'ignored');
+    let r = T.scan(d);
+    assert.deepEqual(Object.keys(r.files).sort(), ['card.fruit.apple', 'map-village']);
+    assert.deepEqual(r.files['card.fruit.apple'], { file: 'assets/art/cards/card.fruit.apple.png', w: 512, h: 512, bytes: 33 });
+    assert.deepEqual(r.problems, []);
+    fs.writeFileSync(path.join(d, 'assets', 'art', 'map-village.png'), png(10, 10));
+    assert.equal(T.scan(d).problems.length, 1);
+    fs.writeFileSync(path.join(d, 'assets', 'art', 'broken.png'), Buffer.from('xx'));
+    assert.equal(T.scan(d).problems.length, 2);
+  } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test('the manifest on disk is what the folder says (run tools/build-art-manifest.js after adding a picture)', () => {
+  const now = T.scan(ROOT);
+  assert.deepEqual(now.problems, []);
+  const onDisk = fs.readFileSync(path.join(ROOT, 'assets', 'art', 'manifest.js'), 'utf8').replace(/\r\n/g, '\n');
+  assert.equal(onDisk, T.render(now.files));
+});
+
+const BUDGET = { card: 160 * 1024, background: 450 * 1024, pattern: 40 * 1024, total: 10 * 1024 * 1024 };
+const kind = (id) => /^card\./.test(id) ? 'card' : /^pattern-/.test(id) ? 'pattern' : 'background';
+test('every picture is inside its weight budget, and all together under 10 MB; size is the size the page will be given', () => {
+  const f = T.scan(ROOT).files; let total = 0; const over = [];
+  Object.keys(f).forEach((id) => { total += f[id].bytes; if (f[id].bytes > BUDGET[kind(id)]) over.push(id + ' ' + f[id].bytes); });
+  assert.deepEqual(over, []);
+  assert.ok(total <= BUDGET.total, 'total ' + total);
+  Object.keys(f).filter((id) => kind(id) === 'card').forEach((id) => assert.ok(f[id].w <= 512 && f[id].h <= 512, id + ' is larger than 512 px'));
+});
+
+test('glyphs.html(g, artId): no picture known -> the old drawing; known -> <img> with size and the old drawing kept; escaped', () => {
+  const had = globalThis.LE;
+  try {
+    globalThis.LE = { art: { files: { 'card.fruit.apple': { file: 'assets/art/cards/card.fruit.apple.webp', w: 512, h: 512, bytes: 9 } } } };
+    assert.equal(G.html('🍎'), '🍎');
+    assert.equal(G.html('🍎', 'card.nope'), '🍎');
+    assert.equal(G.html('🍎', 7), '🍎', 'an index from list.map is not a picture id');
+    assert.deepEqual(['🍎', '🍌'].map(G.html), ['🍎', '🍌']);
+    const h = G.html('svg:star-full', 'card.fruit.apple');
+    assert.match(h, /^<img class="art" src="assets\/art\/cards\/card\.fruit\.apple\.webp" width="512" height="512" alt="" aria-hidden="true"/);
+    assert.match(h, /data-fb="&lt;svg /);
+    assert.ok(!/<svg/.test(h), 'the drawing is only inside an escaped attribute');
+    assert.equal(G.html(undefined, 'card.fruit.apple'), '<img class="art" src="assets/art/cards/card.fruit.apple.webp" width="512" height="512" alt="" aria-hidden="true" decoding="async" draggable="false" data-art="card.fruit.apple" data-fb="">');
+    assert.equal(G.preload(['card.fruit.apple', 'card.nope']), typeof Image === 'undefined' ? 0 : 1);
+    globalThis.LE = {};
+    assert.equal(G.html('🍎', 'card.fruit.apple'), '🍎', 'no manifest loaded at all');
+  } finally { if (had === undefined) delete globalThis.LE; else globalThis.LE = had; }
+});
