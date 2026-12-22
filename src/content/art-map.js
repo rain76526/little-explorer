@@ -42,7 +42,7 @@
   var TOKENS = { 'svg:check': 'icon.ui-check', 'svg:lock': 'icon.level-lock', 'svg:star-full': 'icon.star-full', 'svg:star-grey': 'icon.star-empty', 'svg:restart': 'icon.ui-retry' };
   // named interface pictures for places that draw an emoji or a letter now (the emoji stays as the fallback there)
   var ICONS = { speaker: 'icon.ui-speaker', 'speaker-task': 'icon.ui-speaker-task', coin: 'icon.ui-coin', star: 'icon.star-full', 'star-empty': 'icon.star-empty',
-    lock: 'icon.level-lock', check: 'icon.ui-check', done: 'icon.ui-done', hint: 'icon.ui-hint-down', warn: 'icon.ui-warn',
+    lock: 'icon.level-lock', check: 'icon.ui-check', retry: 'icon.ui-retry', next: 'icon.ui-next', levels: 'icon.ui-levels', map: 'icon.ui-map', done: 'icon.ui-done', hint: 'icon.ui-hint-down', warn: 'icon.ui-warn',
     'area-home': 'icon.area-home', 'area-logic': 'icon.area-logic', 'area-math': 'icon.area-math', 'area-story': 'icon.area-story' };
   // one certificate picture per task (the task ids of tasks.js); a place without a certificate yet shows cert-empty
   var CERTS = { 'math.count.fruit': 'cert-fruit', 'logic.pattern.abab': 'cert-pattern', 'story.sequence.wash-hands': 'cert-wash-hands', 'story.social.help-friend': 'cert-help-friend', 'story.cause-effect.grow-plant': 'cert-grow-plant' };
