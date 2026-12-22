@@ -32,6 +32,7 @@ const OPEN = (id) => { LE.minigame.zone.show({ view: 'zone' }, 'none'); LE.minig
   await p.evaluate(() => { window.__st.length = 0; });
   const first = await p.evaluate(() => location.hash);
   chk('A an open level opens the board; address is the level; map is hidden while playing', (await p.textContent('#title')).includes('色彩倒水') && first.startsWith('#games/watersort/') && await p.$eval('#map', (e) => getComputedStyle(e).display === 'none'));
+  chk('A the coin / star line (#balance) is hidden on the board', await p.$eval('#balance', (e) => getComputedStyle(e).display === 'none'));
   const n0 = await p.$$eval('.wsbottle', (a) => a.length);
   chk('A one real <button> per bottle, each with a name and aria-pressed=false', n0 === (await p.evaluate(() => LE.minigame.watersortUI._state().bottles.length)) && await p.$$eval('.wsbottle', (a) => a.every((x) => x.tagName === 'BUTTON' && x.getAttribute('aria-label').length > 2 && x.getAttribute('aria-pressed') === 'false')));
   chk('A bottle labels say the position and what is inside, in words (no colour-only names)', await p.$$eval('.wsbottle', (a) => a.every((x) => /第\d+瓶/.test(x.getAttribute('aria-label')))));
@@ -75,11 +76,72 @@ const OPEN = (id) => { LE.minigame.zone.show({ view: 'zone' }, 'none'); LE.minig
   chk('F whole flow: main save keys written/removed 0 times', st.length === 0, st);
   chk('F mini-game key never written while only playing (no completion yet)', (await p.evaluate(() => window.__st.filter((x) => x[1] === 'explorer-minigames-v1' && x[0] !== 'getItem').length)) === 0);
 
+
+  // ---- finishing, nothing can move, keys (step 4)
+  const g = await page(375, 667);
+  await g.evaluate(() => { window.__st.length = 0; });
+  await g.click('[data-games-place]'); await g.click('.gamecard[data-game=watersort]'); await g.click('.levelcard[data-state=open]');
+  const lvl1 = (await g.evaluate(() => location.hash)).split('/').pop();
+  await g.focus('.wsbottle[data-index="0"]');
+  await g.keyboard.press('ArrowRight');
+  chk('K arrow right moves focus to bottle 1', await g.evaluate(() => document.activeElement.dataset.index === '1'));
+  await g.keyboard.press('ArrowLeft');
+  chk('K arrow left moves focus back to bottle 0', await g.evaluate(() => document.activeElement.dataset.index === '0'));
+  await g.keyboard.press('Enter');
+  chk('K Enter selects the focused bottle and the focus stays on it after the redraw', await g.evaluate(() => document.activeElement.dataset.index === '0' && document.activeElement.getAttribute('aria-pressed') === 'true'));
+  await g.keyboard.press('Enter');
+  const sol = await g.evaluate(() => {
+    const E = LE.minigame.watersort.engine, s = LE.minigame.watersortUI._state(); const seen = new Set();
+    function dfs(b, path) { const k = E.boardKey(b); if (seen.has(k)) return null; seen.add(k); if (E.isSolved(b)) return path; for (const m of E.legalMoves(b, s.capacity)) { const r = dfs(E.applyMove(b, m), path.concat([[m.from, m.to]])); if (r) return r; } return null; }
+    return dfs(s.bottles, []);
+  });
+  chk('L the first level has a solution the page can find', !!sol && sol.length > 0, sol);
+  for (let i = 0; i < sol.length; i++) {
+    await g.click('.wsbottle[data-index="' + sol[i][0] + '"]'); await g.click('.wsbottle[data-index="' + sol[i][1] + '"]');
+    if (i === sol.length - 2) chk('L before the last pour: no finished panel and nothing saved yet', (await g.$$('.wsdone')).length === 0 && (await g.evaluate(() => window.__st.filter((x) => x[1] === 'explorer-minigames-v1' && x[0] === 'setItem').length)) === 0);
+  }
+  chk('L last pour: finished panel (picture, step count) and the live sentence says finished', (await g.$$('.wsdone svg')).length >= 1 && (await g.textContent('.wsdone')).includes('用了 ' + sol.length + ' 步') && (await g.textContent('#wslive')).includes('完成'));
+  const wr = await g.evaluate(() => window.__st.filter((x) => x[0] === 'setItem'));
+  chk('L progress written only to explorer-minigames-v1 (main save untouched)', wr.length >= 1 && wr.every((x) => x[1] === 'explorer-minigames-v1'), wr);
+  chk('L balance line stays hidden and the panel has no coin / star / certificate words', await g.$eval('#balance', (e) => getComputedStyle(e).display === 'none') && !/金幣|星星|證書/.test(await g.textContent('.wsdone')));
+  chk('L buttons: next level, play again, back to the list; all >= 48 px', await g.evaluate(() => ['wsnext', 'wsagain', 'wslist'].every((id) => { const e = document.getElementById(id); if (!e) return false; const r = e.getBoundingClientRect(); return r.height >= 48 && r.width >= 48; })));
+  await g.click('.wsbottle[data-index="0"]');
+  chk('L tapping the finished board does nothing', (await g.$$('.wsdone')).length === 1 && (await g.textContent('#wsmoves')).includes(String(sol.length)));
+  await g.click('#wsnext');
+  chk('M next level opens: new address, fresh board, finished panel gone', (await g.evaluate(() => location.hash)) !== '#games/watersort/' + lvl1 && (await g.$$('.wsdone')).length === 0 && (await g.textContent('#wsmoves')).includes('0'));
+  await g.goBack();
+  chk('M Back after next level goes to the list, not to the finished level', (await g.evaluate(() => location.hash)) === '#games/watersort');
+  chk('M the list shows level 1 done and level 2 open', await g.evaluate(() => { const c = document.querySelectorAll('.levelcard'); return c[0].dataset.state === 'done' && c[1].dataset.state === 'open'; }));
+  await g.evaluate(OPEN, lvl1);
+  for (let i = 0; i < sol.length; i++) { await g.click('.wsbottle[data-index="' + sol[i][0] + '"]'); await g.click('.wsbottle[data-index="' + sol[i][1] + '"]'); }
+  await g.click('#wsagain');
+  chk('N play again: board back to the start, finished panel gone, moves 0', (await g.$$('.wsdone')).length === 0 && (await g.textContent('#wsmoves')).includes('0'));
+
+  const h = await page(375, 667);
+  const stuck = await h.evaluate(() => {
+    const E = LE.minigame.watersort.engine, C = LE.minigame.watersort.catalog;
+    for (const l of C.levels()) {
+      const s = E.start(C.toLevel(l.id)); const seen = new Set();
+      const stack = [[s.bottles, []]];
+      while (stack.length) { const [b, path] = stack.pop(); const k = E.boardKey(b); if (seen.has(k)) continue; seen.add(k); if (path.length > 12) continue; const ms = E.legalMoves(b, s.capacity); if (!ms.length && !E.isSolved(b)) return { id: l.id, path: path }; for (const m of ms) stack.push([E.applyMove(b, m), path.concat([[m.from, m.to]])]); }
+    }
+    return null;
+  });
+  chk('O a dead-end board exists in the catalog for the test', !!stuck);
+  if (stuck) {
+    await h.evaluate(OPEN, stuck.id);
+    for (const [a, c] of stuck.path) { await h.click('.wsbottle[data-index="' + a + '"]'); await h.click('.wsbottle[data-index="' + c + '"]'); }
+    chk('O dead end: soft panel, no word wrong / fail, undo and restart buttons', (await h.$$('.wsstuck')).length === 1 && !/錯|失敗|輸/.test(await h.textContent('.wsstuck')) && (await h.$$('#wsstuckundo')).length === 1 && (await h.$$('#wsstuckrestart')).length === 1);
+    await h.click('#wsstuckundo');
+    chk('O undo from the panel: panel gone, one pour back', (await h.$$('.wsstuck')).length === 0 && (await h.textContent('#wsmoves')).includes(String(stuck.path.length - 1)));
+  }
+
   // ---- layouts
   for (const [w, h] of [[375, 667], [768, 1024], [320, 568]]) {
     const q = await page(w, h);
     for (const [name, id] of [['5', L.five], ['11', L.eleven], ['16', L.sixteen]]) {
       await q.evaluate(OPEN, id); await q.waitForTimeout(150);
+      chk(w + ' ' + name + ' bottles: #balance hidden even when the board is opened directly', await q.$eval('#balance', (e) => getComputedStyle(e).display === 'none'));
       const r = await q.evaluate(() => {
         const bs = [...document.querySelectorAll('.wsbottle')].map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, i: +e.dataset.index }; });
         const inners = [...document.querySelectorAll('.wsinner')].map((e) => e.getBoundingClientRect());
