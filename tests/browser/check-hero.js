@@ -50,6 +50,9 @@ const sel = (id) => '[data-place=' + id + ']';
   const cheerLen = (() => { const a = s1.find((x) => x[1] === 'cheer'), z = s1.find((x) => x[1] === 'stand' && x[0] > (a ? a[0] : 0)); return a && z ? z[0] - a[0] : -1; })();
   chk('B4 the cheer lasts about 600 ms', cheerLen >= 520 && cheerLen <= 760, cheerLen);
 
+  const zs = await p.evaluate(() => ({ hero: +getComputedStyle(document.getElementById('hero')).zIndex, place: +getComputedStyle(document.querySelector('.place.place-selected')).zIndex }));
+  chk('B5 she is drawn above the picked place, so her cheer is seen', zs.hero > zs.place, zs);
+
   // C walking to the right: not mirrored; feet on one line the whole way (every frame shares the bottom edge when she is in place)
   await watch(p);
   await p.click(sel('math'));
