@@ -264,7 +264,8 @@ function renderRound(keepFeedback) {
   const done = document.createElement('button');
   done.id = 'done';
   done.className = 'iconbtn ib-done';
-  done.innerHTML = '<span class="ib">' + LE.glyphs.html('svg:check', LE.artMap.icon('check')) + '</span><span class="ibt">完成</span>';
+  done.innerHTML = '<span class="ib">' + LE.glyphs.html('svg:check', LE.artMap.icon('check')) + '</span>';
+  done.append(document.createTextNode('完成'));   // the word is a text node of the button itself (selectors that look for the button by its word keep working)
   done.disabled = !v.canComplete;
   done.onclick = onDone;
   $('choices').append(done);

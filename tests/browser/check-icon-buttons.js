@@ -27,9 +27,9 @@ const FRAC = { 'icon.ui-check': 132 / 192, 'icon.ui-next': 156 / 192, 'icon.ui-r
   }
   const shot = async (p, name) => { if (OUT) await p.screenshot({ path: OUT + '/' + name + '.png', fullPage: true }); };
   const info = (p, sel) => p.evaluate((s) => [...document.querySelectorAll(s)].map((b) => {
-    const img = b.querySelector('img.art'), svg = b.querySelector('svg'), r = b.getBoundingClientRect(), t = b.querySelector('.ibt');
+    const img = b.querySelector('img.art'), svg = b.querySelector('svg'), r = b.getBoundingClientRect();
     const ir = (img || svg) ? (img || svg).getBoundingClientRect() : null;
-    return { id: b.id || '', art: img ? img.dataset.art : null, svg: !!svg, word: t ? t.textContent : b.textContent.trim(), w: Math.round(r.width), h: Math.round(r.height), iw: ir ? Math.round(ir.width) : 0, cls: b.className };
+    return { id: b.id || '', art: img ? img.dataset.art : null, svg: !!svg, word: b.textContent.trim(), w: Math.round(r.width), h: Math.round(r.height), iw: ir ? Math.round(ir.width) : 0, cls: b.className };
   }), sel);
   const solveL1 = (p) => p.evaluate(() => { const v = round.view(); v.tray.filter((t) => /apple/.test(t.id)).slice(0, 3).forEach((t) => document.querySelector('[data-item="' + t.id + '"]').click()); });
   const noSideways = (p) => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
