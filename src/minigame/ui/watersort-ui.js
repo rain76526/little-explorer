@@ -108,7 +108,7 @@ MG.watersortUI = (function () {
       x.className = 'wspanel wsdone';
       const R = c.result;
       const next = nextLevelId();
-      x.innerHTML = '<span class="gicon" aria-hidden="true">' + LE.glyphs.html('svg:check') + '</span><h3>做到了！</h3><p>全部的水都分好了，用了 ' + c.state.moves + ' 步。</p>' +
+      x.innerHTML = '<span class="gicon" aria-hidden="true">' + LE.glyphs.html('svg:check', 'icon.ui-done') + '</span><h3>做到了！</h3><p>全部的水都分好了，用了 ' + c.state.moves + ' 步。</p>' +
         (R.best !== null ? '<p>這一關最少 ' + R.best + ' 步' + (R.newRecord ? '，這次比以前更少！' : '。') + '</p>' : '') +
         (R.notSaved ? '<p class="soft">這次的進度沒有存下來，之後還是可以再玩。</p>' : '');
       const row = document.createElement('div'); row.className = 'gamenav';

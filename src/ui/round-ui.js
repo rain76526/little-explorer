@@ -28,7 +28,8 @@ function showArea(area) {
       b.dataset.level = p.levelId;
       b.setAttribute('aria-label', levelNodeLabel(p, has));
       b.disabled = !(has && p.unlocked);
-      b.innerHTML = '<span class="n">' + (has && !p.unlocked ? '🔒' : p.order) + '</span><small>' + (has ? '★'.repeat(p.bestStars) + '☆'.repeat(3 - p.bestStars) : '尚未開放') + '</small>';
+      const ico = (g, name) => LE.glyphs.html(g, LE.artMap.icon(name));
+      b.innerHTML = '<span class="n">' + (has && !p.unlocked ? ico('🔒', 'lock') : p.order) + '</span><small>' + (has ? ico('★', 'star').repeat(p.bestStars) + ico('☆', 'star-empty').repeat(3 - p.bestStars) : '尚未開放') + '</small>';
       b.onclick = () => play(p.levelId);
       row.append(b);
     });
@@ -249,7 +250,7 @@ function renderRound(keepFeedback) {
   } else {
     const lead = document.createElement('span');
     lead.className = 'lead';
-    lead.textContent = '👇 選好，放進上面的空格';
+    lead.innerHTML = LE.glyphs.html('👇', LE.artMap.icon('hint')) + ' 選好，放進上面的空格';
     $('choices').append(lead);
     v.tray.forEach(it => $('choices').append(trayOption(it)));
   }
