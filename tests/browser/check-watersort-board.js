@@ -162,7 +162,7 @@ const OPEN = (id) => { LE.minigame.zone.show({ view: 'zone' }, 'none'); LE.minig
           bs[i].scrollIntoView({ block: 'center' });
           const a2 = bs[i].getBoundingClientRect(), c2 = bs[i + 1].getBoundingClientRect();
           const y = a2.top + a2.height * 0.35;
-          const gap = document.elementFromPoint(a2.right - 1, y), nb = document.elementFromPoint(c2.left + 1, y);
+          const gap = document.elementFromPoint(c2.left - 3, y), nb = document.elementFromPoint(c2.left + 1, y);
           out.push([i, +(gap.closest('.wsbottle') || {}).dataset.index, +(nb.closest('.wsbottle') || {}).dataset.index]);
         }
         return out;
