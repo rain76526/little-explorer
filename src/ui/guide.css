@@ -1,0 +1,2 @@
+/* A button that cannot be pressed yet (a locked level, "done" with the places not filled) must still hear the tap: a disabled button swallows it, so it lets it fall through to the row/box it sits in, and the page answers with a voice (round-ui.js). */
+.node:disabled,#done:disabled{pointer-events:none}
