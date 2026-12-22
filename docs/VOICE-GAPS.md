@@ -67,5 +67,6 @@
 |---|---|---|
 | `src/content/voice-lines-minigame.js` | 15 | 小遊戲專區與色彩倒水（見 WATERSORT-NOTES） |
 | `src/content/voice-lines-places.js` | 5 | 地圖地點名稱，第一下點地點時念：`place.logic`「智慧森林」、`place.story`「故事屋」、`place.math`「水果商店」、`place.games`「小遊戲屋」、`place.home`「我的家」 |
+| `src/content/voice-lines-guide.js` | 13 | 給不識字的孩子的動作指示（`ui.map.again`「再點一下，就進去囉。」、`ui.area.pick`／`locked`、`ui.round.tray`／`held`／`need-more`、`ui.win.next`／`again`、`ui.fail.again`、`ui.home.earn`／`nosave-voice`、`ui.ws.pick`／`locked`）；另 `common.home` 改成「點一個家具，放進房間。」 |
 
-待錄音合計 20 句（上表兩列）。
+待錄音合計 33 句（上表三列）。
