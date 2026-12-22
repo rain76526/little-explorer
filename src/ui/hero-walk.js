@@ -18,6 +18,17 @@
   'use strict';
 
   var FRAMES = ['walk-1', 'walk-2', 'walk-3', 'walk-4'];
+  var ALL_FRAMES = ['stand', 'cheer'].concat(FRAMES);
+  var BASE_SET = 'girl'; // the set the page starts with; its pictures keep their first ids (hero.stand ...)
+
+  // The picture id of one frame of one set. The first set keeps its old ids; every other set is hero.<set>.<frame>.
+  function frameId(set, name) { return set === BASE_SET ? 'hero.' + name : 'hero.' + set + '.' + name; }
+  function setIds(set) { return ALL_FRAMES.map(function (f) { return frameId(set, f); }); }
+  // A set can be used only when all six of its pictures are in the manifest (never a half set).
+  function complete(files, set) {
+    return !!files && typeof set === 'string' && /^[a-z][a-z0-9-]*$/.test(set) &&
+      setIds(set).every(function (id) { return Object.prototype.hasOwnProperty.call(files, id); });
+  }
   var FRAME_MS = 120, CHEER_MS = 600, SPEED = 260, MIN_MS = 350, MAX_MS = 900, STILL_MS = 120, SETTLE_MS = 80;
 
   function duration(distPx) { return Math.max(MIN_MS, Math.min(MAX_MS, Math.round(distPx / SPEED * 1000))); }
@@ -71,8 +82,9 @@
     var img = hero.querySelector('img');
     if (!img) return null;
     var LE = win.LE || {}, art = LE.art && LE.art.files, oldSrc = img.getAttribute('src'), oldAlt = img.getAttribute('alt');
-    var ids = ['hero.stand', 'hero.cheer'].concat(FRAMES.map(function (f) { return 'hero.' + f; }));
-    var ready = !!art && ids.every(function (id) { return Object.prototype.hasOwnProperty.call(art, id); });
+    var ids = setIds(BASE_SET);
+    var ready = complete(art, BASE_SET);
+    var current = BASE_SET, curFrame = 'stand', token = 0, failedSets = {};
     var oldWidth = img.getAttribute('width'), oldHeight = img.getAttribute('height');
     function file(id) { return art[id].file; }
 
@@ -87,8 +99,8 @@
       setFrame: function (name) {
         if (name === 'old') { img.classList.remove('hero-img', 'flip'); img.setAttribute('src', oldSrc); if (oldWidth) img.setAttribute('width', oldWidth); return; }
         if (!ready || ctl.isBroken()) return;
-        var id = 'hero.' + name;
-        if (img.dataset.frame !== name) { img.dataset.frame = name; img.setAttribute('src', file(id)); }
+        curFrame = name;
+        if (img.dataset.frame !== name || img.dataset.set !== current) { img.dataset.frame = name; img.dataset.set = current; img.setAttribute('src', file(frameId(current, name))); }
       },
       setFlip: function (f) { img.classList.toggle('flip', !!f); },
       setPos: function (x, y, ms) {
@@ -103,11 +115,54 @@
       var st = art['hero.stand'];
       img.classList.add('hero-img'); img.dataset.frame = 'stand';
       img.setAttribute('src', st.file); img.setAttribute('width', st.w); img.setAttribute('height', st.h);
-      img.addEventListener('error', fail);
+      // a picture of the worn set fails later: that set is given up and she goes back to the first set (ctl.onSetLost tells
+      // the page, which picks the right set again); a failure of the first set itself gives up everything
+      img.addEventListener('error', function () {
+        if (current === BASE_SET) { fail(); return; }
+        var lost = current;
+        markFailed(lost); current = BASE_SET; ++token;
+        img.dataset.set = current; img.dataset.frame = curFrame; img.setAttribute('src', file(frameId(current, curFrame)));
+        if (typeof ctl.onSetLost === 'function') ctl.onSetLost(lost);
+      });
       // every frame must load, or the whole set is given up (no half set that changes style while she walks)
       ids.forEach(function (id) { var im = new win.Image(); im.onerror = fail; im.src = art[id].file; (mount.held = mount.held || []).push(im); });
     } else hero.classList.add('hero-old');
     img.setAttribute('alt', oldAlt || '探險家');
+
+    // ---- which set she wears ----
+    // A set can be used when all six pictures are in the manifest, none of them failed to load and the whole
+    // thing has not been given up (then she is the old drawing and no set is used).
+    function available(set) { return ready && !ctl.isBroken() && complete(art, set) && !failedSets[set]; }
+    function markFailed(set) { if (set !== BASE_SET) failedSets[set] = true; }
+    // Switches to another set once all six of its pictures have loaded. done(ok, nowWearing) is called once; a newer
+    // setSet call cancels the older one (its done is never called). A frame that cannot load marks the set as failed and
+    // leaves her as she was, so she never changes style halfway.
+    function setSet(set, done) {
+      done = done || function () {};
+      if (!available(set)) { done(false, current); return; }
+      if (set === current) { done(true, current); return; }
+      var mine = ++token, left = ALL_FRAMES.length, bad = false;
+      setIds(set).forEach(function (id) {
+        var im = new win.Image();
+        im.onload = function () {
+          if (bad || mine !== token) return;
+          left -= 1;
+          if (left > 0) return;
+          current = set;
+          var st = art[frameId(set, 'stand')];
+          if (st) { img.setAttribute('width', st.w); img.setAttribute('height', st.h); }
+          if (!ctl.isBroken()) { img.dataset.set = current; img.dataset.frame = curFrame; img.setAttribute('src', file(frameId(current, curFrame))); }
+          done(true, current);
+        };
+        im.onerror = function () {
+          if (bad || mine !== token) return;
+          bad = true; markFailed(set); done(false, current);
+        };
+        im.src = art[id].file;
+        (mount.held = mount.held || []).push(im);
+      });
+    }
+    ctl.setSet = setSet; ctl.available = available; ctl.markFailed = markFailed; ctl.currentSet = function () { return current; };
     return ctl;
   }
 
@@ -115,5 +170,5 @@
     try { win.LE.hero = mount(win); } catch (e) { win.LE.hero = null; }
   }
 
-  return { create: create, duration: duration, mount: mount, autoMount: autoMount, FRAMES: FRAMES, FRAME_MS: FRAME_MS, CHEER_MS: CHEER_MS, MIN_MS: MIN_MS, MAX_MS: MAX_MS, SPEED: SPEED };
+  return { create: create, duration: duration, mount: mount, autoMount: autoMount, frameId: frameId, setIds: setIds, complete: complete, BASE_SET: BASE_SET, FRAMES: FRAMES, FRAME_MS: FRAME_MS, CHEER_MS: CHEER_MS, MIN_MS: MIN_MS, MAX_MS: MAX_MS, SPEED: SPEED };
 });

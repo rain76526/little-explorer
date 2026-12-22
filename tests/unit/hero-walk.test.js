@@ -140,3 +140,32 @@ test('a frame that cannot load: giveUp() drops the whole set, the old short glid
   assert.deepEqual(frames(r.log), [], 'no frame is ever set again');
   assert.equal(r.pos.x, 20);
 });
+
+// ---- sets (outfits): which pictures a set uses, and when it counts as complete ----
+const allOf = (set) => Object.fromEntries(HW.setIds(set).map((id) => [id, { file: id + '.webp', w: 1, h: 1 }]));
+
+test('sets: the first set keeps its old picture ids; every other set is hero.<set>.<frame>', () => {
+  assert.equal(HW.BASE_SET, 'girl');
+  assert.equal(HW.frameId('girl', 'stand'), 'hero.stand');
+  assert.equal(HW.frameId('girl', 'walk-3'), 'hero.walk-3');
+  assert.equal(HW.frameId('boy', 'stand'), 'hero.boy.stand');
+  assert.equal(HW.frameId('princess-a', 'cheer'), 'hero.princess-a.cheer');
+  assert.deepEqual(HW.setIds('girl'), ['hero.stand', 'hero.cheer', 'hero.walk-1', 'hero.walk-2', 'hero.walk-3', 'hero.walk-4']);
+  assert.equal(HW.setIds('boy').length, 6);
+});
+
+test('sets: a set is complete only with all six pictures in the manifest; ids that are not set names never are', () => {
+  const files = Object.assign(allOf('girl'), allOf('boy'));
+  assert.equal(HW.complete(files, 'girl'), true);
+  assert.equal(HW.complete(files, 'boy'), true);
+  assert.equal(HW.complete(files, 'prince-a'), false);
+  const stand = { 'hero.princess-a.stand': { file: 'x' } };
+  assert.equal(HW.complete(Object.assign({}, files, stand), 'princess-a'), false, 'only a stand picture is not a set');
+  for (const k of HW.setIds('boy')) {
+    const f = Object.assign({}, files); delete f[k];
+    assert.equal(HW.complete(f, 'boy'), false, 'missing ' + k);
+  }
+  for (const bad of ['', 'Boy', '../x', 'a b', '__proto__', 'constructor', undefined, null, 7]) assert.equal(HW.complete(files, bad), false, String(bad));
+  assert.equal(HW.complete(null, 'girl'), false);
+  assert.equal(HW.complete(undefined, 'girl'), false);
+});
