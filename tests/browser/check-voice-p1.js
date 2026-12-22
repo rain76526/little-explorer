@@ -107,6 +107,15 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
     await wait(p, 150);
     const f = await said(p);
     chk('C7 the "try again" page says what to press', f.length === 2 && f[0] === await T(p, 'common.fail') && f[1] === await T(p, 'ui.fail.again') && f[1] !== null, f);
+    // the last level of a task has no next level: the voice says to play it again instead
+    await p.evaluate(() => { const L = (n) => 'math.count.fruit.L' + n; state.levels = { [L(1)]: { bestStars: 1 }, [L(2)]: { bestStars: 1 }, [L(3)]: { bestStars: 1 } }; play(L(4)); });
+    await wait(p, 150);
+    await p.evaluate(() => { const v = round.view(); v.tray.filter((t) => /apple/.test(t.id)).slice(0, 3).concat(v.tray.filter((t) => /banana/.test(t.id)).slice(0, 2)).forEach((t) => document.querySelector('[data-item="' + t.id + '"]').click()); });
+    await reset(p);
+    await p.evaluate(() => document.querySelector('#done').click());
+    await wait(p, 2300);
+    const w4 = await said(p);
+    chk('C8 after winning the last level of a task the voice ends with "play again", not "next level"', w4.length >= 2 && w4[w4.length - 1] === await T(p, 'ui.win.again') && w4[w4.length - 1] !== null, w4);
     await p.context().close();
   }
 
