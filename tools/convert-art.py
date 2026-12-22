@@ -9,6 +9,7 @@ kind:  card     longest side at most 512, alpha kept, lossy
        icon     small interface picture (stars, coin, lock, speaker...): at most 192 px, alpha kept, lossy
        cert     certificate badge: at most 256 px, alpha kept, lossy
        avatar   a character picture for a map place: trimmed to the drawing (transparent edge cut off), at most 256 px, lossy
+       furn     a piece of furniture: trimmed to the drawing like avatar, at most 512 px on the long side, lossy
        sprite   the frames of one character (walk cycle, stand, cheer) as a set: every frame is placed on one common canvas with the
                 feet on the same line and the body on the same centre line, the canvas is cut to what the frames use, and the
                 height is 256 px; so frames do not jump when they are swapped
@@ -26,6 +27,7 @@ KINDS = {
     'icon':    {'max': 192,  'quality': 85, 'lossless': False, 'budget': 30 * 1024},
     'cert':    {'max': 256,  'quality': 85, 'lossless': False, 'budget': 40 * 1024},
     'avatar':  {'max': 256,  'quality': 85, 'lossless': False, 'budget': 40 * 1024},
+    'furn':    {'max': 512,  'quality': 85, 'lossless': False, 'budget': 70 * 1024},
     'sprite':  {'max': 256,  'quality': 85, 'lossless': False, 'budget': 40 * 1024},
     'favicon': {'max': 64,   'quality': 100, 'lossless': True, 'budget': 12 * 1024, 'png': True},
 }
@@ -58,13 +60,13 @@ def convert(kind, src, dst):
     k = KINDS[kind]
     im = Image.open(src)
     im = im.convert('RGBA')                       # palette files carry their transparency outside the bands: always go through RGBA
-    if kind == 'avatar':
+    if kind in ('avatar', 'furn'):
         l, t, r, b = solid_box(im, 24)
         m = int(0.03 * max(r - l, b - t))
         im = im.crop((max(0, l - m), max(0, t - m), min(im.size[0], r + m), min(im.size[1], b + m)))
     if im.getchannel('A').getextrema()[0] == 255: im = im.convert('RGB')
     w, h = im.size
-    scale = min(1.0, k['max'] / float(max(w, h) if kind in ('card', 'pattern', 'icon', 'cert', 'favicon', 'avatar') else w))
+    scale = min(1.0, k['max'] / float(max(w, h) if kind in ('card', 'pattern', 'icon', 'cert', 'favicon', 'avatar', 'furn') else w))
     if scale < 1.0:
         im = im.resize((max(1, round(w * scale)), max(1, round(h * scale))), Image.LANCZOS)
     if k.get('png'):
