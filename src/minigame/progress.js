@@ -143,5 +143,17 @@
     };
   }
 
-  return { KEY: KEY, SCHEMA_VERSION: SCHEMA_VERSION, validate: validate, emptyProgress: emptyProgress, createProgressStore: createProgressStore };
+  // The browser's storage behind the adapter shape. It is read lazily inside each call so a denied storage throws there, where
+  // the store catches it. It only ever touches the key it is handed.
+  function createLocalStorageAdapter(win) {
+    var w = win || globalThis;
+    return {
+      get: function (k) { return w.localStorage.getItem(k); },
+      set: function (k, v) { w.localStorage.setItem(k, v); },
+      remove: function (k) { w.localStorage.removeItem(k); },
+      keys: function () { return Object.keys(w.localStorage); }
+    };
+  }
+
+  return { createLocalStorageAdapter: createLocalStorageAdapter, KEY: KEY, SCHEMA_VERSION: SCHEMA_VERSION, validate: validate, emptyProgress: emptyProgress, createProgressStore: createProgressStore };
 });
