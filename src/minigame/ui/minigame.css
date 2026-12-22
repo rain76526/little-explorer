@@ -1,6 +1,6 @@
 /* Mini-game zone and colour water sort screens. Same look rules as the main screen: big touch targets (>= 48 px), a picture
    with every word, a visible focus ring, nothing that depends on colour alone. */
-body.in-games #balance{display:none}
+body.in-games #balance,body.ws-play #balance{display:none}
 .gicon{display:inline-block;font-size:44px;line-height:1}
 .gamenav{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px}
 .gnav{min-height:48px;min-width:48px;display:inline-flex;align-items:center;gap:6px;font-size:18px}
@@ -47,3 +47,11 @@ body:not(.calm) .wsinner{transition:transform .15s}
 }
 @keyframes wsnudge{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @keyframes wspour{from{opacity:.2}to{opacity:1}}
+
+.wspanel{margin:12px 16px;padding:14px 16px;border-radius:20px;background:#fff;border:3px solid #cfe3c8}
+.wspanel h3{margin:0 0 6px;font-size:24px}
+.wspanel p{margin:4px 0}
+.wsstuck{border-color:#e6d6a8;background:#fffaf0}
+.wsdone .gicon{font-size:44px}
+.gnav.primary{background:#245d99;color:#fff}
+.wsboard.finished .wsbottle{cursor:default}
