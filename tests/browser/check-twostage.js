@@ -6,6 +6,7 @@ const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const OUT = process.env.SHOTS || '';
+const AGAIN = '再點一下，就進去囉。';   // every first tap says the name and then this (a child who cannot read does not see the bubble)
 const NAMES = { logic: '智慧森林', story: '故事屋', math: '水果商店', home: '我的家' };
 const sel = (id) => id === 'games' ? '[data-games-place]' : '[data-place=' + id + ']';
 
@@ -36,7 +37,7 @@ const sel = (id) => id === 'games' ? '[data-games-place]' : '[data-place=' + id 
     const p = await open();
     await p.click(sel(id));
     const spot = await p.evaluate((s) => { const e = document.querySelector(s); return [e.style.left, e.style.top]; }, sel(id));
-    chk(id + ' first tap only picks: the welcome screen stays, the place is picked, the hero walks there, the name is said', (await title(p)) === '歡迎來到奇幻島' && (await picked(p)).join() === (id === 'games' ? 'games' : id) && (await heroBeside(p, id)) && (await said(p)).join() === NAMES[id === 'games' ? 'games' : id] || (id === 'games' && (await said(p)).join() === '小遊戲屋'), { t: await title(p), picked: await picked(p), hero: await hero(p), spot, said: await said(p) });
+    chk(id + ' first tap only picks: the welcome screen stays, the place is picked, the hero walks there, the name is said', (await title(p)) === '歡迎來到奇幻島' && (await picked(p)).join() === (id === 'games' ? 'games' : id) && (await heroBeside(p, id)) && (await said(p)).join() === [NAMES[id === 'games' ? 'games' : id] || '小遊戲屋', AGAIN].join(), { t: await title(p), picked: await picked(p), hero: await hero(p), spot, said: await said(p) });
     await p.waitForTimeout(320);
     await p.click(sel(id), { force: true });
     await p.waitForTimeout(150);
@@ -87,14 +88,14 @@ const sel = (id) => id === 'games' ? '[data-games-place]' : '[data-place=' + id 
   const o = await open();
   await o.click(sel('math')); await o.waitForTimeout(300);
   await o.click(sel('home'));
-  chk('tapping another place picks that one: the old pick is gone, one bubble, its name is said, nothing opened', (await picked(o)).join() === 'home' && (await o.$$('.place-bubble')).length === 1 && (await said(o)).join() === NAMES.math + ',' + NAMES.home && (await title(o)) === '歡迎來到奇幻島', { p: await picked(o), s: await said(o) });
+  chk('tapping another place picks that one: the old pick is gone, one bubble, its name is said, nothing opened', (await picked(o)).join() === 'home' && (await o.$$('.place-bubble')).length === 1 && (await said(o)).join() === [NAMES.math, AGAIN, NAMES.home, AGAIN].join() && (await title(o)) === '歡迎來到奇幻島', { p: await picked(o), s: await said(o) });
   await o.waitForTimeout(300);
   await o.click(sel('math'));
   chk('after re-picking, the first place needs its own second tap (it is not entered by the earlier pick)', (await title(o)) === '歡迎來到奇幻島' && (await picked(o)).join() === 'math');
   const before = await hero(o);
   const box = await o.locator('#map').boundingBox();
   await o.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.85);
-  chk('bare ground: the hero walks there, nothing stays picked, no name is said', (await picked(o)).length === 0 && (await hero(o)).join() !== before.join() && (await said(o)).length === 3 && (await title(o)) === '歡迎來到奇幻島', { h: await hero(o), s: await said(o) });
+  chk('bare ground: the hero walks there, nothing stays picked, no name is said', (await picked(o)).length === 0 && (await hero(o)).join() !== before.join() && (await said(o)).length === 6 && (await title(o)) === '歡迎來到奇幻島', { h: await hero(o), s: await said(o) });
   await o.click(sel('logic')); await o.click('#speak');
   chk('a tap outside the map (the listen button) lets go of a pick', (await picked(o)).length === 0);
   await o.context().close();
