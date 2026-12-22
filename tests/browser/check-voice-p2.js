@@ -66,11 +66,17 @@ const IDLE = 400;
     await p.evaluate(() => { const v = round.view(); v.tray.filter((t) => /apple/.test(t.id)).slice(0, 3).forEach((t) => document.querySelector('[data-item="' + t.id + '"]').click()); });
     await touch(p); await reset(p);
     await wait(p, IDLE + 250);
-    chk('B2 when the places are filled the reminder is the "done" sentence of the level', JSON.stringify(await said(p)) === JSON.stringify([await T(p, 'math.count.fruit.L1.complete')]), await said(p));
+    chk('B2 when the places are filled the reminder is the "done" sentence of the level, in colour and shape (green tick)', JSON.stringify(await said(p)) === JSON.stringify([await T(p, 'math.count.fruit.L1.complete')]) && JSON.stringify(await said(p)) === JSON.stringify(['選好了嗎？按綠色的勾勾。']), await said(p));
     await p.evaluate(() => document.querySelector('#done').click()); await wait(p, 2300);
     await touch(p); await reset(p);
     await wait(p, IDLE + 250);
     chk('B3 after a win the reminder says which button to press', JSON.stringify(await said(p)) === JSON.stringify([await T(p, 'ui.win.next')]), await said(p));
+    chk('B3b ...in colour and shape (the next-level button is the green arrow), not by the word on the button', JSON.stringify(await said(p)) === JSON.stringify(['好棒！按綠色的箭頭，玩下一關。']), await said(p));
+    await p.evaluate(() => play('math.count.fruit.L1')); await wait(p, 150);
+    await p.evaluate(() => fail()); await wait(p, 200);
+    await touch(p); await reset(p);
+    await wait(p, IDLE + 250);
+    chk('B3c on the "try again" page the reminder is the colour-and-shape sentence (yellow turning arrow)', JSON.stringify(await said(p)) === JSON.stringify(['再試一次，按黃色轉圈圈的箭頭。']), await said(p));
     await p.context().close();
   }
 
