@@ -100,7 +100,7 @@ const zone = (function () {
   }
 
   function renderGame() {
-    clear('色彩倒水', '把相同的水倒在一起。', ['watersort.instruction']);
+    clear('色彩倒水', '把相同的水倒在一起。', ['ui.ws.pick']);   // the list says to pick a level; the goal of the game is said inside a level
     say(spoken, false);
     backRow([{ glyph: 'svg:arrow-back', label: '小遊戲專區', fn: () => show({ view: 'zone' }, 'push'), id: 'gamesback' }]);
     const snap = progress().snapshot();
@@ -120,7 +120,7 @@ const zone = (function () {
         (c.best !== null ? '<small>最佳 ' + c.best + ' 步</small>' : ''));
       b.type = 'button'; b.setAttribute('role', 'listitem'); b.setAttribute('aria-label', label); b.dataset.level = c.id; b.dataset.state = c.state;
       b.onclick = () => {
-        if (c.state === 'locked') { $('feedback').textContent = '先完成前一關，這一關就會打開。'; return; }
+        if (c.state === 'locked') { $('feedback').textContent = '先完成前一關，這一關就會打開。'; say(['ui.ws.locked'], false); return; }
         show({ view: 'level', game: 'watersort', levelId: c.id }, 'push');
       };
       grid.append(b);
