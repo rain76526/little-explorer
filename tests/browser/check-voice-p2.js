@@ -104,14 +104,17 @@ const IDLE = 400;
     await p.context().close();
   }
 
-  // ---- it never talks over speech: a long sentence (talk time longer than the quiet time) is waited for
+  // ---- it never talks over speech: a long sentence (talk time longer than the quiet time) is waited for, and the quiet time starts when it ENDS
   {
-    const p = await open({ talk: 1500 });
-    await p.evaluate(() => welcome()); await wait(p, 50);
-    await reset(p);
-    await wait(p, IDLE * 2 + 1800);
-    chk('D1 no overlap: nothing was started while an utterance was still running', (await p.evaluate(() => window.__overlap)) === 0, await p.evaluate(() => window.__overlap));
-    chk('D2 ...and the reminders still come, one at a time, after the speech ended', (await said(p)).length >= 1 && (await said(p)).length <= 2, await said(p));
+    const p = await open({ talk: 1000 });
+    await p.evaluate(() => LE.coach.setIdleMs(700));
+    await p.evaluate(() => welcome());
+    await wait(p, 4200);
+    const raw = await p.evaluate(() => window.__said.slice());
+    const starts = raw.filter((x) => x[1] === '點選地圖上的居民，開始探險！').map((x) => x[0]);
+    chk('D1 the entry sentence and the reminders are never started while the previous one is still being said (starts are at least one speaking time apart)', starts.length >= 2 && starts.every((t, i) => i === 0 || t - starts[i - 1] >= 950), starts);
+    chk('D2 the quiet time starts when the speech ENDS: the first reminder comes at least 1.5 s after the entry sentence started (1 s talk + 0.7 s quiet)', starts.length >= 2 && starts[1] - starts[0] >= 1550, starts);
+    chk('D3 and there are never more than 2 reminders', starts.length <= 3, starts);
     await p.context().close();
   }
 
