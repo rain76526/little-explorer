@@ -47,7 +47,7 @@ const OPEN = (id) => { LE.minigame.zone.show({ view: 'zone' }, 'none'); LE.minig
   const mv = () => p.evaluate(() => { const E = LE.minigame.watersort.engine, s = LE.minigame.watersortUI._state(); const m = E.legalMoves(s.bottles, s.capacity)[0]; return m; });
   const m = await mv();
   await p.click('.wsbottle[data-index="' + m.from + '"]');
-  chk('B tap a bottle: selected, aria-pressed true, a check picture, live sentence', await p.$eval('.wsbottle[data-index="' + m.from + '"]', (e) => e.getAttribute('aria-pressed') === 'true' && !!e.querySelector('.wstick svg')) && (await p.textContent('#wslive')).includes('已選取'));
+  chk('B tap a bottle: selected, aria-pressed true, a check picture, live sentence', await p.$eval('.wsbottle[data-index="' + m.from + '"]', (e) => e.getAttribute('aria-pressed') === 'true' && !!e.querySelector('.wstick svg, .wstick img.art')) && (await p.textContent('#wslive')).includes('已選取'));
   await p.click('.wsbottle[data-index="' + m.from + '"]');
   chk('B tap it again: put down', await p.$eval('.wsbottle[data-index="' + m.from + '"]', (e) => e.getAttribute('aria-pressed') === 'false') && (await p.textContent('#wslive')).includes('取消'));
   const before = await p.evaluate(() => JSON.stringify(LE.minigame.watersortUI._state().bottles));

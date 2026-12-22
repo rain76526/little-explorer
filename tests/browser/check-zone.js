@@ -33,7 +33,7 @@ const SPY = () => {
   chk('B zone opens: title, hash #games, balance line hidden', (await text('#title')) === '小遊戲專區' && (await hash()) === '#games' && (await bal()) === 'none');
   chk('B three cards in order', JSON.stringify(await p.$$eval('.gamecard', (a) => a.map((x) => x.dataset.game))) === '["watersort","puzzle","tangram"]');
   chk('B each card has a picture and a text (not colour alone)', await p.$$eval('.gamecard', (a) => a.every((x) => x.querySelector('svg') && x.textContent.trim().length > 2)));
-  chk('B coming-soon cards: focusable, dashed, with a lock picture and the word', await p.$$eval('.gamecard[data-status="coming-soon"]', (a) => a.length === 2 && a.every((x) => x.tabIndex >= 0 && !x.disabled && x.querySelector('svg + svg, small svg') && x.textContent.includes('快要來了'))));
+  chk('B coming-soon cards: focusable, dashed, with a lock picture and the word', await p.$$eval('.gamecard[data-status="coming-soon"]', (a) => a.length === 2 && a.every((x) => x.tabIndex >= 0 && !x.disabled && x.querySelector('small svg, small img.art') && x.textContent.includes('快要來了'))));
   chk('B card touch size >= 48', await p.$$eval('.gamecard', (a) => a.every((x) => { const r = x.getBoundingClientRect(); return r.width >= 48 && r.height >= 48; })));
   await p.focus('.gamecard[data-game=puzzle]');
   chk('B a coming-soon card can take focus', await p.evaluate(() => document.activeElement.dataset.game === 'puzzle'));
@@ -46,7 +46,7 @@ const SPY = () => {
   await p.click('.gamecard[data-game=watersort]');
   chk('C game page: hash, title, four tiers, level cards', (await hash()) === '#games/watersort' && (await text('#title')) === '色彩倒水' && (await p.$$('.tierbtn')).length === 4 && (await p.$$('.levelcard')).length === 12);
   chk('C first tier pressed, first level open, others locked', await p.evaluate(() => document.querySelector('.tierbtn.on').dataset.tier === 'beginner' && [...document.querySelectorAll('.levelcard')].map((c) => c.dataset.state).slice(0, 3).join() === 'open,locked,locked'));
-  chk('C locked card: focusable, labelled, a lock picture', await p.evaluate(() => { const c = document.querySelectorAll('.levelcard')[1]; return c.tabIndex >= 0 && c.getAttribute('aria-label').includes('先完成前一關') && !!c.querySelector('svg'); }));
+  chk('C locked card: focusable, labelled, a lock picture', await p.evaluate(() => { const c = document.querySelectorAll('.levelcard')[1]; return c.tabIndex >= 0 && c.getAttribute('aria-label').includes('先完成前一關') && !!c.querySelector('svg, img.art'); }));
   await p.click('.levelcard[data-state=locked]');
   chk('C tapping a locked level opens nothing and says why', (await hash()) === '#games/watersort' && (await text('#feedback')).includes('先完成前一關'));
   await p.click('.tierbtn[data-tier=challenge]');
