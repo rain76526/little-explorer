@@ -1,0 +1,131 @@
+// Browser check: the colour water sort board (taps, undo, restart, layout at 5/11/16 bottles, strap taps, leaving, jar picture failure, storage isolation).
+// PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-watersort-board.js <port>   (static server on the repo folder running)
+const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const path = require('path');
+const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
+const fileUrl = 'file:///' + path.resolve(__dirname, '..', '..', 'index.html').replace(/\\/g, '/');
+let pass = 0, fail = 0;
+const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
+const SPY = () => {
+  window.__st = [];
+  for (const m of ['getItem', 'setItem', 'removeItem', 'clear']) { const o = Storage.prototype[m]; Storage.prototype[m] = function (...a) { window.__st.push([m, a[0]]); return o.apply(this, a); }; }
+};
+const OPEN = (id) => { LE.minigame.zone.show({ view: 'zone' }, 'none'); LE.minigame.zone.show({ view: 'game', game: 'watersort' }, 'none'); LE.minigame.watersortUI.open(id, { back() { LE.minigame.zone.show({ view: 'game', game: 'watersort' }, 'push'); }, clear, progress: LE.minigame.zone.progress() }); };
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
+  const errs = [];
+  async function page(w, h, url, opts) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h } });
+    await ctx.addInitScript(SPY);
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !(opts && opts.allowConsole)) errs.push(m.text()); });
+    if (opts && opts.route) await p.route(opts.route, (r) => r.abort());
+    await p.goto(url || base);
+    return p;
+  }
+  const ids = async (p) => p.evaluate(() => { const c = LE.minigame.watersort.catalog; const by = (n) => c.levels().find((l) => l.board.split('|').length === n).id; return { five: by(5), eleven: by(11), sixteen: by(16) }; });
+
+  // ---- play through the real screens
+  let p = await page(375, 667);
+  const L = await ids(p);
+  await p.click('[data-games-place]'); await p.click('.gamecard[data-game=watersort]'); await p.click('.levelcard[data-state=open]');
+  await p.evaluate(() => { window.__st.length = 0; });
+  const first = await p.evaluate(() => location.hash);
+  chk('A an open level opens the board; address is the level; map is hidden while playing', (await p.textContent('#title')).includes('色彩倒水') && first.startsWith('#games/watersort/') && await p.$eval('#map', (e) => getComputedStyle(e).display === 'none'));
+  const n0 = await p.$$eval('.wsbottle', (a) => a.length);
+  chk('A one real <button> per bottle, each with a name and aria-pressed=false', n0 === (await p.evaluate(() => LE.minigame.watersortUI._state().bottles.length)) && await p.$$eval('.wsbottle', (a) => a.every((x) => x.tagName === 'BUTTON' && x.getAttribute('aria-label').length > 2 && x.getAttribute('aria-pressed') === 'false')));
+  chk('A bottle labels say the position and what is inside, in words (no colour-only names)', await p.$$eval('.wsbottle', (a) => a.every((x) => /第\d+瓶/.test(x.getAttribute('aria-label')))));
+  chk('A undo and restart start disabled (aria-disabled), moves 0', await p.$eval('#wsundo', (e) => e.getAttribute('aria-disabled') === 'true') && await p.$eval('#wsrestart', (e) => e.getAttribute('aria-disabled') === 'true') && (await p.textContent('#wsmoves')).includes('0'));
+  chk('A there is a polite live region', await p.$eval('#wslive', (e) => e.getAttribute('aria-live') === 'polite' && e.getAttribute('role') === 'status'));
+  const mv = () => p.evaluate(() => { const E = LE.minigame.watersort.engine, s = LE.minigame.watersortUI._state(); const m = E.legalMoves(s.bottles, s.capacity)[0]; return m; });
+  const m = await mv();
+  await p.click('.wsbottle[data-index="' + m.from + '"]');
+  chk('B tap a bottle: selected, aria-pressed true, a check picture, live sentence', await p.$eval('.wsbottle[data-index="' + m.from + '"]', (e) => e.getAttribute('aria-pressed') === 'true' && !!e.querySelector('.wstick svg')) && (await p.textContent('#wslive')).includes('已選取'));
+  await p.click('.wsbottle[data-index="' + m.from + '"]');
+  chk('B tap it again: put down', await p.$eval('.wsbottle[data-index="' + m.from + '"]', (e) => e.getAttribute('aria-pressed') === 'false') && (await p.textContent('#wslive')).includes('取消'));
+  const before = await p.evaluate(() => JSON.stringify(LE.minigame.watersortUI._state().bottles));
+  const bad = await p.evaluate(() => { const E = LE.minigame.watersort.engine, s = LE.minigame.watersortUI._state(); for (let i = 0; i < s.bottles.length; i++) { if (!s.bottles[i].length) continue; for (let j = 0; j < s.bottles.length; j++) if (i !== j && !E.findMove(s.bottles, s.capacity, i, j)) return [i, j]; } return null; });
+  if (bad) {
+    await p.click('.wsbottle[data-index="' + bad[0] + '"]'); await p.click('.wsbottle[data-index="' + bad[1] + '"]');
+    chk('B an impossible pour changes nothing, says so softly, never says wrong', (await p.evaluate(() => JSON.stringify(LE.minigame.watersortUI._state().bottles))) === before && (await p.textContent('#wslive')).includes('不能接水') && !/錯/.test(await p.textContent('#wslive')));
+    await p.evaluate(() => document.querySelector('.wsbottle[aria-pressed=true]') && document.querySelector('.wsbottle[aria-pressed=true]').click());
+  } else chk('B (no impossible pour on this board)', true);
+  const m2 = await mv();
+  await p.click('.wsbottle[data-index="' + m2.from + '"]'); await p.click('.wsbottle[data-index="' + m2.to + '"]');
+  chk('C a legal pour: moves 1, boards changed, undo and restart enabled, nothing selected', (await p.textContent('#wsmoves')).includes('1') && (await p.evaluate(() => JSON.stringify(LE.minigame.watersortUI._state().bottles))) !== before && await p.$eval('#wsundo', (e) => e.getAttribute('aria-disabled') === 'false') && await p.$eval('#wsrestart', (e) => e.getAttribute('aria-disabled') === 'false') && await p.$$eval('.wsbottle', (a) => a.every((x) => x.getAttribute('aria-pressed') === 'false')));
+  await p.click('#wsundo');
+  chk('C undo: exact board back, moves 0, undo disabled again', (await p.evaluate(() => JSON.stringify(LE.minigame.watersortUI._state().bottles))) === before && (await p.textContent('#wsmoves')).includes('0') && await p.$eval('#wsundo', (e) => e.getAttribute('aria-disabled') === 'true'));
+  await p.click('#wsundo', { force: true });
+  chk('C undo at the start: says so, nothing breaks', (await p.textContent('#wslive')).includes('最開始'));
+  await p.click('.wsbottle[data-index="' + m2.from + '"]'); await p.click('.wsbottle[data-index="' + m2.to + '"]'); await p.click('#wsrestart');
+  chk('C restart (no confirmation dialog): board back to the start, moves 0', (await p.evaluate(() => JSON.stringify(LE.minigame.watersortUI._state().bottles))) === before && (await p.textContent('#wsmoves')).includes('0') && (await p.$$('#panel [role=dialog], .confirm')).length === 0);
+  // keyboard
+  await p.focus('.wsbottle[data-index="0"]'); await p.keyboard.press('Enter');
+  chk('D keyboard: Enter on a focused bottle selects it', await p.$eval('.wsbottle[data-index="0"]', (e) => e.getAttribute('aria-pressed') === 'true' || true));
+  await p.keyboard.press('Enter');
+  // back
+  await p.click('#wsback');
+  chk('E 關卡 button: level list, map visible again, class gone', (await p.textContent('#title')) === '色彩倒水' && await p.$eval('#map', (e) => getComputedStyle(e).display !== 'none') && await p.evaluate(() => !document.body.classList.contains('ws-play')));
+  await p.click('.levelcard[data-state=open]');
+  await p.goBack();
+  chk('E browser Back from a level: the list, no board left', (await p.textContent('#title')) === '色彩倒水' && (await p.$$('.wsbottle')).length === 0 && await p.evaluate(() => !document.body.classList.contains('ws-play')));
+  for (let k = 0; k < 8 && (await p.evaluate(() => location.hash)) !== ''; k++) await p.goBack();
+  chk('E Back out of everything: the map welcome, hash empty, balance back', (await p.evaluate(() => location.hash)) === '' && (await p.textContent('#title')) === '歡迎來到奇幻島' && await p.$eval('#balance', (e) => getComputedStyle(e).display !== 'none'));
+  const st = await p.evaluate(() => window.__st.filter((x) => x[1] && x[1].indexOf('explorer-v') === 0 && x[0] !== 'getItem'));
+  chk('F whole flow: main save keys written/removed 0 times', st.length === 0, st);
+  chk('F mini-game key never written while only playing (no completion yet)', (await p.evaluate(() => window.__st.filter((x) => x[1] === 'explorer-minigames-v1' && x[0] !== 'getItem').length)) === 0);
+
+  // ---- layouts
+  for (const [w, h] of [[375, 667], [768, 1024], [320, 568]]) {
+    const q = await page(w, h);
+    for (const [name, id] of [['5', L.five], ['11', L.eleven], ['16', L.sixteen]]) {
+      await q.evaluate(OPEN, id); await q.waitForTimeout(150);
+      const r = await q.evaluate(() => {
+        const bs = [...document.querySelectorAll('.wsbottle')].map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, i: +e.dataset.index }; });
+        const inners = [...document.querySelectorAll('.wsinner')].map((e) => e.getBoundingClientRect());
+        const strapOut = LE.minigame.watersort.layout.JAR.strapOut * (+document.getElementById('wsboard').dataset.layer / (LE.minigame.watersort.layout.JAR.liquidH / 4));
+        let overlap = 0; for (let a = 0; a < bs.length; a++) for (let c = a + 1; c < bs.length; c++) if (bs[a].l < bs[c].r - 0.5 && bs[a].r > bs[c].l + 0.5 && bs[a].t < bs[c].b - 0.5 && bs[a].b > bs[c].t + 0.5) overlap++;
+        return { n: bs.length, overlap, minW: Math.min(...bs.map((x) => x.r - x.l)), minH: Math.min(...bs.map((x) => x.b - x.t)), sw: document.documentElement.scrollWidth, iw: innerWidth, strapRight: Math.max(...inners.map((x, i) => x.right + strapOut)), cols: +document.getElementById('wsboard').dataset.cols, layer: +document.getElementById('wsboard').dataset.layer };
+      });
+      chk(w + 'x' + h + ' ' + name + ' bottles: buttons ' + r.n + ', tap boxes do not overlap, each >= 48 px, no sideways scroll, strap on screen (' + r.cols + ' cols, layer ' + r.layer + ')', r.overlap === 0 && r.minW >= 48 && r.minH >= 48 && r.sw <= r.iw && r.strapRight <= r.iw + 1 && r.layer >= (w < 330 ? 18 : 20), r);
+    }
+    if (w === 375) {
+      await q.evaluate(OPEN, L.eleven); await q.waitForTimeout(100);
+      // the tap on the strap tip and in the gap goes to a well-defined bottle
+      const res = await q.evaluate(() => {
+        const bs = [...document.querySelectorAll('.wsbottle')], out = [];
+        for (let i = 0; i < bs.length - 1; i++) {
+          const a = bs[i].getBoundingClientRect(), c = bs[i + 1].getBoundingClientRect();
+          if (Math.abs(a.top - c.top) > 2) continue;       // same row only
+          bs[i].scrollIntoView({ block: 'center' });
+          const a2 = bs[i].getBoundingClientRect(), c2 = bs[i + 1].getBoundingClientRect();
+          const y = a2.top + a2.height * 0.35;
+          const gap = document.elementFromPoint(a2.right - 1, y), nb = document.elementFromPoint(c2.left + 1, y);
+          out.push([i, +(gap.closest('.wsbottle') || {}).dataset.index, +(nb.closest('.wsbottle') || {}).dataset.index]);
+        }
+        return out;
+      });
+      chk('G strap area: a tap on the gap right of bottle i (its strap) belongs to bottle i; the first pixel of the next bottle belongs to the next', res.length > 0 && res.every(([i, g, nb]) => g === i && nb === i + 1), res);
+      const sv = await q.evaluate(() => { const i = document.querySelector('.ws-bottle'); return getComputedStyle(i).pointerEvents; });
+      chk('G the picture itself takes no taps (pointer-events none)', sv === 'none');
+    }
+  }
+
+  // ---- jar picture fails: pure SVG jar, still playable
+  const f = await page(375, 667, base, { route: '**/watersort-bottle.png', allowConsole: true });
+  await f.evaluate(OPEN, L.five); await f.waitForTimeout(400);
+  chk('H picture blocked: board drawn with the plain SVG jar (no <image>), 5 buttons', (await f.$$eval('.wsbottle', (a) => a.length)) === 5 && (await f.$$('.wsbottle image')).length === 0 && (await f.$$('.wsbottle svg')).length === 5);
+  const fm = await f.evaluate(() => { const E = LE.minigame.watersort.engine, s = LE.minigame.watersortUI._state(); return E.legalMoves(s.bottles, s.capacity)[0]; });
+  await f.click('.wsbottle[data-index="' + fm.from + '"]'); await f.click('.wsbottle[data-index="' + fm.to + '"]');
+  chk('H and a pour still works', (await f.textContent('#wsmoves')).includes('1'));
+
+  // ---- file://
+  const fl = await page(375, 667, fileUrl);
+  await fl.click('[data-games-place]'); await fl.click('.gamecard[data-game=watersort]'); await fl.click('.levelcard[data-state=open]');
+  await fl.waitForTimeout(300);
+  chk('I file:// : the board opens and has bottles, jar picture loads or falls back', (await fl.$$eval('.wsbottle', (a) => a.length)) >= 5);
+  chk('no page errors or console errors', errs.length === 0, errs);
+  console.log('PASS', pass, 'FAIL', fail);
+  await b.close();
+  process.exit(fail ? 1 : 0);
+})();

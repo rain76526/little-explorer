@@ -24,3 +24,26 @@ body.in-games #balance{display:none}
 .levelcard.locked{opacity:.7;border-style:dashed}
 .levelcard.done{background:#eaf7ec}
 .place .gicon{font-size:36px;display:block;margin:0 auto 2px}
+body.ws-play #map{display:none}
+body.ws-play main{padding:8px 0}
+body.ws-play #panel{padding:12px 0;margin-top:6px;border-width:0;border-radius:0}
+body.ws-play #panel #title,body.ws-play #panel #prompt,body.ws-play #panel #speak{margin-left:16px;margin-right:16px}
+body.ws-play .wsnav{padding:0 16px}
+.wsnav{align-items:center}
+.wsmoves{font-size:18px;margin-left:auto;padding:0 8px}
+.gnav.off{opacity:.5}
+.wsboard{position:relative;width:100%}
+.wsbottle{position:absolute;padding:0;margin:0;border:0;background:transparent;border-radius:14px;overflow:visible;cursor:pointer;box-shadow:none;touch-action:manipulation}
+.wsbottle:focus-visible{outline:4px solid #245d99;outline-offset:-2px}
+.wsinner{display:block;position:relative;pointer-events:none}
+.ws-bottle{display:block;pointer-events:none;overflow:visible}
+.wsbottle.sel{background:#e8f1fb;box-shadow:inset 0 0 0 4px #245d99}
+.wsbottle.sel .wsinner{transform:translateY(-8px)}
+body:not(.calm) .wsinner{transition:transform .15s}
+.wstick{position:absolute;left:4px;top:4px;font-size:22px;line-height:1;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){
+  body:not(.calm) .wsbottle.nudge .wsinner{animation:wsnudge .3s}
+  body:not(.calm) .wsbottle.poured .ws-layer{animation:wspour .3s}
+}
+@keyframes wsnudge{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes wspour{from{opacity:.2}to{opacity:1}}
