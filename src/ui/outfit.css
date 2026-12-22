@@ -1,0 +1,21 @@
+/* The choosing screen (once) and the wardrobe. Touch targets are at least 48 px; nothing here depends on motion. */
+.rolepick{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;gap:16px;padding:16px;background:radial-gradient(ellipse at top,#fff9e7,#e8eacb);overflow:auto}
+.rolepick>:first-child{margin-top:auto}.rolepick>:last-child{margin-bottom:auto}
+.rolepick h2{margin:0;font-size:clamp(24px,6vw,34px);color:#315e4c;text-align:center}
+.rolecards{display:flex;gap:clamp(10px,4vw,32px);flex-wrap:nowrap;justify-content:center;width:100%;max-width:560px}
+.rolecard{display:flex;flex:1 1 0;min-width:0;flex-direction:column;align-items:center;gap:8px;min-height:48px;padding:12px 8px;border:4px solid #fff;border-radius:24px;background:#fff5dc;box-shadow:0 5px 0 #a1ad7b,0 8px 15px #46634b30;font-weight:700;color:#25463e}
+.rolecard.picked{border-color:#f2b84b;transform:translateY(-3px);box-shadow:0 8px 0 #d99a2b,0 10px 18px #46634b40}
+.rolecard .rolepic{display:block;height:clamp(120px,30vh,240px);width:auto;max-width:100%;object-fit:contain}
+.rolecard span{font-size:clamp(20px,5vw,26px)}
+.rolehint{min-height:1.4em;margin:0;font-size:18px;color:#315e4c;text-align:center}
+.wardrobe{display:flex;flex-direction:column;align-items:center;gap:12px}
+.wardrobe .wpreview{display:flex;align-items:flex-end;justify-content:center;min-height:clamp(150px,30vh,220px);padding:8px 24px;border-radius:24px;background:linear-gradient(#fff9e7,#f4e2b8);border:3px solid #fff}
+.wardrobe .wpic{display:block;height:clamp(140px,28vh,210px);width:auto;object-fit:contain}
+.wlist{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.outfitbtn{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:104px;min-height:48px;padding:8px 12px;border:3px solid #fff;border-radius:18px;background:#fff5dc}
+.outfitbtn .opic{display:block;height:84px;width:auto;object-fit:contain}
+.outfitbtn.worn{border-color:#f2b84b;background:#fff0c0}
+.outfitbtn.locked.short{opacity:.7}
+.outfitbtn .price{font-weight:700}
+.wardrobe-open{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:6px 14px}
+.wardrobe-open .wopen{display:block;height:44px;width:auto;object-fit:contain}

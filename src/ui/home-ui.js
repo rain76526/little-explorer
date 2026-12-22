@@ -121,6 +121,9 @@ function renderHome() {
     });
     $('choices').append(row);
   });
+  // the wardrobe (outfit-ui.js): a button only when there is something to buy or wear
+  const wardrobe = typeof outfitWardrobeButton === 'function' ? outfitWardrobeButton() : null;
+  if (wardrobe) $('choices').append(wardrobe);
 }
 
 function showHome() {
