@@ -16,7 +16,7 @@
   var LINES = Object.freeze({
     // screens
     'common.welcome': '點選地圖上的居民，開始探險！',
-    'common.home': '使用探險獲得的金幣布置房間。',
+    'common.home': '點一個家具，放進房間。',
     // shared round lines
     'common.full': '已經夠了，可以拿出一個再換。',
     'common.fail': '差一點點！再試一次，就能把三顆星帶回家。',
