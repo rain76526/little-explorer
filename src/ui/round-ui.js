@@ -458,12 +458,17 @@ function start(area) {
   showArea(area);
 }
 // ---------- the map places: first tap picks (walk there, say the name), second tap goes in ----------
+// the hero walks with her picture frames (hero-walk.js); without it (or after a picture failed) she just glides as before
+const heroGo = (x, y, cheer) => {
+  if (LE.hero && LE.hero.walkTo) { LE.hero.walkTo(x, y, { cheer }); return; }
+  $('hero').style.left = x + '%'; $('hero').style.top = y + '%';
+};
 const placeButton = id => id === 'games' ? document.querySelector('[data-games-place]') : document.querySelector('[data-place="' + id + '"]');
 LE.placeSelect = LE.placeSelectFactory.create({
   now: () => Date.now(),
   speak: id => { if (LE.voiceLines.has('place.' + id)) say(['place.' + id], false); },
-  walk: id => { const b = placeButton(id); if (b) { $('hero').style.left = b.style.left; $('hero').style.top = b.style.top; } },
-  walkTo: (x, y) => { $('hero').style.left = x + '%'; $('hero').style.top = y + '%'; },
+  walk: id => { const b = placeButton(id); if (b) heroGo(parseFloat(b.style.left), parseFloat(b.style.top), true); },
+  walkTo: (x, y) => heroGo(x, y, false),
   mark: (id, on) => {
     const b = placeButton(id); if (!b) return;
     const old = b.querySelector('.place-bubble'); if (old) old.remove();
