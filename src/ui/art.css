@@ -40,3 +40,12 @@ html[class*="art-wall"] .wall{max-width:640px;margin-left:auto;margin-right:auto
 .art-wall-wood .wall-wood{background-image:url('../../assets/art/wall/wall.wood.webp')}
 .art-wall-rainbow .wall-rainbow{background-image:url('../../assets/art/wall/wall.rainbow.webp')}
 .art-wall-star .wall-star{background-image:url('../../assets/art/wall/wall.star.webp')}
+
+/* a picked map place (first tap): bigger, a heavy ring, a name bubble, and (when motion is allowed) a gentle wiggle */
+.place.place-selected{transform:translate(-50%,-50%) scale(1.12);z-index:4;box-shadow:0 0 0 5px #245d99,0 8px 15px #46634b50}
+.place-bubble{position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:18px;font-weight:700;line-height:1.2;color:#fff;background:#245d99;border-radius:12px;padding:4px 12px;pointer-events:none}
+.place-bubble::after{content:'';position:absolute;left:50%;top:100%;margin-left:-7px;border:7px solid transparent;border-top-color:#245d99}
+.place-bubble.below{bottom:auto;top:calc(100% + 9px)}
+.place-bubble.below::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:#245d99}
+@keyframes placewiggle{0%,100%{transform:translate(-50%,-50%) scale(1.12) rotate(-3deg)}50%{transform:translate(-50%,-50%) scale(1.12) rotate(3deg)}}
+.place.place-selected.place-wiggle{animation:placewiggle .6s ease-in-out infinite}

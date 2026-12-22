@@ -457,8 +457,29 @@ function start(area) {
   if (area === 'home') { showHome(); return; }
   showArea(area);
 }
-document.querySelectorAll('[data-place]').forEach(b => b.onclick = () => { $('hero').style.left = b.style.left; $('hero').style.top = b.style.top; start(b.dataset.place); });
-$('map').addEventListener('click', e => { if (e.target !== $('map')) return; const r = $('map').getBoundingClientRect(); $('hero').style.left = (e.clientX - r.left) / r.width * 100 + '%'; $('hero').style.top = (e.clientY - r.top) / r.height * 100 + '%'; });
+// ---------- the map places: first tap picks (walk there, say the name), second tap goes in ----------
+const placeButton = id => id === 'games' ? document.querySelector('[data-games-place]') : document.querySelector('[data-place="' + id + '"]');
+LE.placeSelect = LE.placeSelectFactory.create({
+  now: () => Date.now(),
+  speak: id => { if (LE.voiceLines.has('place.' + id)) say(['place.' + id], false); },
+  walk: id => { const b = placeButton(id); if (b) { $('hero').style.left = b.style.left; $('hero').style.top = b.style.top; } },
+  walkTo: (x, y) => { $('hero').style.left = x + '%'; $('hero').style.top = y + '%'; },
+  mark: (id, on) => {
+    const b = placeButton(id); if (!b) return;
+    const old = b.querySelector('.place-bubble'); if (old) old.remove();
+    b.classList.toggle('place-selected', on);
+    b.classList.toggle('place-wiggle', on && motion.motionOn());
+    if (on) {
+      const name = b.textContent.trim(), bub = document.createElement('em');
+      bub.className = 'place-bubble' + (parseFloat(b.style.top) < 32 ? ' below' : ''); bub.setAttribute('aria-hidden', 'true'); bub.textContent = name;
+      b.append(bub);
+    }
+  }
+});
+document.querySelectorAll('[data-place]').forEach(b => b.onclick = e => LE.placeSelect.tap(b.dataset.place, () => start(b.dataset.place), e.detail === 0));
+$('map').addEventListener('click', e => { if (e.target !== $('map')) return; const r = $('map').getBoundingClientRect(); LE.placeSelect.ground((e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100); });
+// a tap anywhere that is not a place lets go of a picked place (the map's own bare ground does it above)
+document.addEventListener('click', e => { if (!(e.target.closest && e.target.closest('.place'))) LE.placeSelect.clear(); }, true);
 function confirmButton(label, fn) {
   let armed = false;
   const b = button(label, () => { if (!armed) { armed = true; b.textContent = '再按一次確認：' + label; return; } fn(); });

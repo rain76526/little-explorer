@@ -58,3 +58,14 @@
 - 候選名稱 54 句裡，同名但不同關的（例如「找老師」）已共用同一個 id 的只算一次；社交 L4 兩張「找老師（擦傷）」「找老師（找家人）」是兩句不同的話。
 - 含 `{n}`、`{task}` 的句子是畫面文字，不要錄。
 - 錄音檔放入 `AUDIO`（`voice-lines.js`）後，播放器會自動優先使用；缺檔時退回瀏覽器語音，再退回只顯示文字。
+
+## 8. 另外登記的句子（不在上面的 173 句內）
+
+這些句子不在 `voice-lines.js` 主表，由各自的檔案用 `register()` 加進語音清單；全部待錄音，錄音前走語音合成／文字退路。
+
+| 檔案 | 句數 | 內容 |
+|---|---|---|
+| `src/content/voice-lines-minigame.js` | 15 | 小遊戲專區與色彩倒水（見 WATERSORT-NOTES） |
+| `src/content/voice-lines-places.js` | 5 | 地圖地點名稱，第一下點地點時念：`place.logic`「智慧森林」、`place.story`「故事屋」、`place.math`「水果商店」、`place.games`「小遊戲屋」、`place.home`「我的家」 |
+
+待錄音合計 20 句（上表兩列）。
