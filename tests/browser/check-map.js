@@ -22,6 +22,8 @@ async function geometry(p) {
   });
 }
 
+// a map place takes two taps now: the first picks it, the second (after the 250 ms guard) goes in
+const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTimeout(320); await pg.click(sel, { force: true }); };   // force: the picked place wiggles, so it is never "stable"
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
   const errs = [];
@@ -63,8 +65,8 @@ async function geometry(p) {
     // each button still opens its screen
     await p.reload(); await p.waitForTimeout(100);
     const titles = {};
-    for (const id of ['math', 'logic', 'story', 'home']) { await p.click('[data-place=' + id + ']'); titles[id] = await p.textContent('#title'); await p.reload(); await p.waitForTimeout(80); }
-    await p.click('[data-games-place]'); titles.games = await p.textContent('#title');
+    for (const id of ['math', 'logic', 'story', 'home']) { await enterPlace(p, '[data-place=' + id + ']'); titles[id] = await p.textContent('#title'); await p.reload(); await p.waitForTimeout(80); }
+    await enterPlace(p, '[data-games-place]'); titles.games = await p.textContent('#title');
     chk(w + ' every button opens its own screen', titles.math !== titles.logic && titles.home === '我的家園' && titles.games === '小遊戲專區' && Object.values(titles).every((t) => t.length > 0), titles);
     await p.context().close();
   }
@@ -73,7 +75,7 @@ async function geometry(p) {
   await q.waitForTimeout(300);
   const gq = await geometry(q);
   chk('blocked picture: map falls back to the old drawing (village.svg), five places still there and clickable', /village\.svg/.test(gq.bg) && Object.keys(gq.places).length === 5 && !/map-village/.test(gq.bg), gq.bg.slice(-60));
-  await q.click('[data-place=home]');
+  await enterPlace(q, '[data-place=home]');
   chk('blocked picture: a place still opens', (await q.textContent('#title')) === '我的家園');
   await q.context().close();
   const f = await open(fileUrl, 375, 667);

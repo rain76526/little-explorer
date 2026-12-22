@@ -4,6 +4,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
+// a map place takes two taps now: the first picks it, the second (after the 250 ms guard) goes in
+const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTimeout(320); await pg.click(sel, { force: true }); };   // force: the picked place wiggles, so it is never "stable"
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
   const errs = [];
@@ -28,7 +30,7 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
       }
       return null;
     });
-    await p.click('[data-games-place]'); await p.click('.gamecard[data-game=watersort]');
+    await enterPlace(p, '[data-games-place]'); await p.click('.gamecard[data-game=watersort]');
     await p.evaluate((id) => { location.hash = '#games/watersort/' + id; }, found.id);
     await p.waitForSelector('.wsbottle');
     return found;

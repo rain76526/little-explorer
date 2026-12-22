@@ -9,6 +9,8 @@ const SPY = () => {
   for (const m of ['getItem', 'setItem', 'removeItem', 'clear', 'key']) { const o = Storage.prototype[m]; Storage.prototype[m] = function (...a) { window.__st.push([m, a[0]]); return o.apply(this, a); }; }
   const ko = Object.keys; // Object.keys(localStorage) lists keys
 };
+// a map place takes two taps now: the first picks it, the second (after the 250 ms guard) goes in
+const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTimeout(320); await pg.click(sel, { force: true }); };   // force: the picked place wiggles, so it is never "stable"
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 } });
@@ -29,7 +31,7 @@ const SPY = () => {
   const balBefore = await text('#balance');
   chk('A balance line visible on the map', (await bal()) !== 'none' && balBefore.includes('金幣'));
 
-  await p.click('[data-games-place]');
+  await enterPlace(p, '[data-games-place]');
   chk('B zone opens: title, hash #games, balance line hidden', (await text('#title')) === '小遊戲專區' && (await hash()) === '#games' && (await bal()) === 'none');
   chk('B three cards in order', JSON.stringify(await p.$$eval('.gamecard', (a) => a.map((x) => x.dataset.game))) === '["watersort","puzzle","tangram"]');
   chk('B each card has a picture and a text (not colour alone)', await p.$$eval('.gamecard', (a) => a.every((x) => x.querySelector('svg') && x.textContent.trim().length > 2)));
@@ -68,14 +70,14 @@ const SPY = () => {
   chk('D back out of the zone: the map welcome, no hash left, balance back', (await hash()) === '' && (await text('#title')) === '歡迎來到奇幻島' && (await bal()) !== 'none' && (await text('#balance')) === balBefore);
 
   // --- leaving the other ways restores the main screen completely
-  await p.click('[data-games-place]');
+  await enterPlace(p, '[data-games-place]');
   await p.click('#gamesback');
   chk('E "回地圖" button: welcome, hash cleared, balance back', (await text('#title')) === '歡迎來到奇幻島' && (await hash()) === '' && (await bal()) !== 'none');
-  await p.click('[data-games-place]');
-  await p.click('[data-place=home]');
+  await enterPlace(p, '[data-games-place]');
+  await enterPlace(p, '[data-place=home]');
   chk('E tapping another map place while in the zone: that place opens, hash cleared, balance back', (await text('#title')) === '我的家園' && (await hash()) === '' && (await bal()) !== 'none');
-  await p.click('[data-games-place]');
-  await p.click('[data-place=math]');
+  await enterPlace(p, '[data-games-place]');
+  await enterPlace(p, '[data-place=math]');
   chk('E and a fruit-shop task screen opens normally afterwards', (await hash()) === '' && (await bal()) !== 'none' && (await text('#title')).length > 0 && (await text('#title')) !== '小遊戲專區');
   chk('E the zone does not stay active (body class gone)', await p.evaluate(() => !document.body.classList.contains('in-games')));
   await p.evaluate(() => { location.hash = '#foo'; });
@@ -103,7 +105,7 @@ const SPY = () => {
   await q.goto(base);
   const afterLoad = await q.evaluate(() => window.__st.length);
   await q.evaluate(() => { window.__st.length = 0; });
-  await q.click('[data-games-place]'); await q.click('.gamecard[data-game=watersort]'); await q.click('.tierbtn[data-tier=easy]'); await q.click('.levelcard[data-state=open]');
+  await enterPlace(q, '[data-games-place]'); await q.click('.gamecard[data-game=watersort]'); await q.click('.tierbtn[data-tier=easy]'); await q.click('.levelcard[data-state=open]');
   await q.goBack(); await q.goBack(); await q.click('.gamecard[data-game=puzzle]'); await q.click('#gamesback');
   const st = await q.evaluate(() => window.__st.slice());
   chk('G browsing the zone, the list, a level and back touches the main save keys 0 times (get/set/remove)', st.filter((x) => x[1] && x[1].indexOf('explorer-v') === 0).length === 0, st);
@@ -114,29 +116,29 @@ const SPY = () => {
   const q2 = await (await b.newContext({ viewport: { width: 375, height: 667 } })).newPage();
   await q2.addInitScript(() => localStorage.setItem('explorer-minigames-v1', JSON.stringify({ schemaVersion: 1, catalogVersion: 2, watersort: { levels: { 'beginner-01': { completed: true, bestMoves: 7 } } } })));
   await q2.goto(base);
-  await q2.click('[data-games-place]'); await q2.click('.gamecard[data-game=watersort]');
+  await enterPlace(q2, '[data-games-place]'); await q2.click('.gamecard[data-game=watersort]');
   chk('H saved progress shows: level 1 done with best, level 2 open, tier count 1/12', await q2.evaluate(() => { const c = document.querySelectorAll('.levelcard'); return c[0].dataset.state === 'done' && c[0].textContent.includes('最佳 7 步') && c[1].dataset.state === 'open' && document.querySelector('.tierbtn[data-tier=beginner]').textContent.includes('1 / 12'); }));
   // a save made before the one-layer rule (catalog version 1): level done stays, the old best (whole-run count) is not shown
   const q2b = await (await b.newContext({ viewport: { width: 375, height: 667 } })).newPage();
   await q2b.addInitScript(() => { if (!localStorage.getItem('explorer-minigames-v1')) localStorage.setItem('explorer-minigames-v1', JSON.stringify({ schemaVersion: 1, catalogVersion: 1, watersort: { levels: { 'beginner-01': { completed: true, bestMoves: 7 } } } })); });
   await q2b.goto(base);
-  await q2b.click('[data-games-place]'); await q2b.click('.gamecard[data-game=watersort]');
+  await enterPlace(q2b, '[data-games-place]'); await q2b.click('.gamecard[data-game=watersort]');
   chk('H2 an old (catalog 1) save: level 1 still done, its old best is not shown, level 2 still open, tier count 1/12', await q2b.evaluate(() => { const c = document.querySelectorAll('.levelcard'); return c[0].dataset.state === 'done' && !c[0].textContent.includes('最佳') && c[1].dataset.state === 'open' && document.querySelector('.tierbtn[data-tier=beginner]').textContent.includes('1 / 12'); }));
   const q3 = await (await b.newContext({ viewport: { width: 375, height: 667 } })).newPage();
   await q3.addInitScript(() => { localStorage.setItem('explorer-minigames-v1', '{broken'); });
   await q3.goto(base);
-  await q3.click('[data-games-place]');
+  await enterPlace(q3, '[data-games-place]');
   chk('H damaged mini-game key: the zone still opens and a small line says progress is not kept', (await q3.textContent('#title')) === '小遊戲專區' && (await q3.textContent('#choices')).includes('暫時不會保存'));
   chk('H the damaged text is left exactly as it was', (await q3.evaluate(() => localStorage.getItem('explorer-minigames-v1'))) === '{broken');
   const q4 = await (await b.newContext({ viewport: { width: 375, height: 667 } })).newPage();
   await q4.addInitScript(() => { const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { if (k === 'explorer-minigames-v1') throw new Error('denied'); return o.call(this, k); }; });
-  await q4.goto(base); await q4.click('[data-games-place]');
+  await q4.goto(base); await enterPlace(q4, '[data-games-place]');
   chk('H unreadable mini-game key: still playable zone', (await q4.textContent('#title')) === '小遊戲專區');
 
   // --- main game blocked by a newer save keeps the same gate
   const q5 = await (await b.newContext({ viewport: { width: 375, height: 667 } })).newPage();
   await q5.addInitScript(() => localStorage.setItem('explorer-v4', JSON.stringify({ schemaVersion: 99 })));
-  await q5.goto(base); await q5.click('[data-games-place]');
+  await q5.goto(base); await enterPlace(q5, '[data-games-place]');
   chk('I a save from a newer version blocks the zone the same way it blocks the main game', (await q5.textContent('#title')) === '需要更新遊戲' && (await q5.evaluate(() => location.hash)) === '');
 
   chk('no page errors or console errors', errs.length === 0, errs);

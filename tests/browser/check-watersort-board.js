@@ -17,6 +17,8 @@ const SPY = () => {
   for (const m of ['getItem', 'setItem', 'removeItem', 'clear']) { const o = Storage.prototype[m]; Storage.prototype[m] = function (...a) { window.__st.push([m, a[0]]); return o.apply(this, a); }; }
 };
 const OPEN = (id) => { LE.minigame.zone.show({ view: 'zone' }, 'none'); LE.minigame.zone.show({ view: 'game', game: 'watersort' }, 'none'); LE.minigame.watersortUI.open(id, { back() { LE.minigame.zone.show({ view: 'game', game: 'watersort' }, 'push'); }, clear, progress: LE.minigame.zone.progress() }); };
+// a map place takes two taps now: the first picks it, the second (after the 250 ms guard) goes in
+const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTimeout(320); await pg.click(sel, { force: true }); };   // force: the picked place wiggles, so it is never "stable"
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
   const errs = [];
@@ -34,7 +36,7 @@ const OPEN = (id) => { LE.minigame.zone.show({ view: 'zone' }, 'none'); LE.minig
   // ---- play through the real screens
   let p = await page(375, 667);
   const L = await ids(p);
-  await p.click('[data-games-place]'); await p.click('.gamecard[data-game=watersort]'); await p.click('.levelcard[data-state=open]');
+  await enterPlace(p, '[data-games-place]'); await p.click('.gamecard[data-game=watersort]'); await p.click('.levelcard[data-state=open]');
   await p.evaluate(() => { window.__st.length = 0; });
   const first = await p.evaluate(() => location.hash);
   chk('A an open level opens the board; address is the level; map is hidden while playing', (await p.textContent('#title')).includes('色彩倒水') && first.startsWith('#games/watersort/') && await p.$eval('#map', (e) => getComputedStyle(e).display === 'none'));
@@ -86,7 +88,7 @@ const OPEN = (id) => { LE.minigame.zone.show({ view: 'zone' }, 'none'); LE.minig
   // ---- finishing, nothing can move, keys (step 4)
   const g = await page(375, 667);
   await g.evaluate(() => { window.__st.length = 0; });
-  await g.click('[data-games-place]'); await g.click('.gamecard[data-game=watersort]'); await g.click('.levelcard[data-state=open]');
+  await enterPlace(g, '[data-games-place]'); await g.click('.gamecard[data-game=watersort]'); await g.click('.levelcard[data-state=open]');
   const lvl1 = (await g.evaluate(() => location.hash)).split('/').pop();
   await g.focus('.wsbottle[data-index="0"]');
   await g.keyboard.press('ArrowRight');
@@ -189,7 +191,7 @@ const OPEN = (id) => { LE.minigame.zone.show({ view: 'zone' }, 'none'); LE.minig
 
   // ---- file://
   const fl = await page(375, 667, fileUrl);
-  await fl.click('[data-games-place]'); await fl.click('.gamecard[data-game=watersort]'); await fl.click('.levelcard[data-state=open]');
+  await enterPlace(fl, '[data-games-place]'); await fl.click('.gamecard[data-game=watersort]'); await fl.click('.levelcard[data-state=open]');
   await fl.waitForTimeout(300);
   chk('I file:// : the board opens and has bottles, jar picture loads or falls back', (await fl.$$eval('.wsbottle', (a) => a.length)) >= 5);
   chk('no page errors or console errors', errs.length === 0, errs);
