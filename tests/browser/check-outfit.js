@@ -1,6 +1,7 @@
 // Browser check: the choosing screen (once, two-stage tap), the wardrobe in my home (buy / wear / take off, one write), the hero
 // wearing the chosen set, and every way the pictures can be missing or fail. The boy and the four outfits have no real pictures yet,
-// so this check puts made-up ones (tests/fixtures/hero) into the manifest while the page loads.
+// so most of this check swaps the real pictures of the boy and the outfits for made-up ones (tests/fixtures/hero) in the manifest while the
+// page loads (opts.sets = which made-up sets exist; [] = only the girl) and can make any of them missing or broken. Section R uses the real pictures.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-outfit.js <port>   (static server on the repo folder running)
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
@@ -18,7 +19,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
   const errs = [];
-  // opts: sets (made-up sets put into the manifest, default none), without ({set: [frames missing]}), seed ({key: text}), w, reduce, block (url pattern), expectErrors
+  // opts: sets (when given: the real pictures of the boy and the outfits are taken out of the manifest and these made-up sets put in; leave it out for the real ones), without ({set: [frames missing]}), seed ({key: text}), w, reduce, block (url pattern), expectErrors
   async function open(opts) {
     opts = opts || {};
     const ctx = await b.newContext({ viewport: { width: opts.w || 375, height: opts.h || 667 }, reducedMotion: opts.reduce ? 'reduce' : 'no-preference' });
@@ -32,9 +33,10 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
       if (!sessionStorage.getItem('__seeded')) { sessionStorage.setItem('__seeded', '1'); Object.keys(seed || {}).forEach((k) => localStorage.setItem(k, seed[k])); window.__writes.length = 0; }
     }, opts.seed || {});
     const sets = opts.sets || [];
-    await p.route('**/assets/art/manifest.js', async (route) => {
+    if (Array.isArray(opts.sets)) await p.route('**/assets/art/manifest.js', async (route) => {
       const res = await route.fetch();
       let body = await res.text();
+      body = body.replace(/^\s*"hero\.[a-z-]+\.[a-z0-9-]+": .*$/gm, ''); // the real boy and outfit pictures: out
       const add = [];
       sets.forEach((s) => FRAMES.forEach((f) => { if ((opts.without && opts.without[s] || []).indexOf(f) === -1) add.push('f["hero.' + s + '.' + f + '"]={file:"tests/fixtures/hero/' + s + '/' + f + '.png",w:' + WIDTH[s] + ',h:256,bytes:1};'); }));
       body += '\n;(function(){var f=window.LE.art.files;' + add.join('') + '})();';
@@ -61,7 +63,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
 
   // ---- A. today's pictures: only the girl exists, so nothing is asked and nothing is sold ----
   {
-    const p = await open();
+    const p = await open({ sets: [] });
     chk('A1 only the girl has pictures: no choosing screen', (await picker(p)) === null, await picker(p));
     chk('A2 she is drawn with her old pictures (set girl, hero.stand)', (await heroSet(p)).join().includes('girl') && (await heroSet(p))[1].includes('hero.stand'), await heroSet(p));
     await goHome(p);
@@ -293,6 +295,102 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
     chk('H9 a worn picture fails later: back to the plain explorer pictures (not the old drawing), the outfit is marked failed', before === 'princess-a' && after.join() === 'girl,true,false,false,girl', { before, after });
     await goHome(p);
     chk('H10 and the home screen still works, the wardrobe offers the other outfit only', (await wardrobeBtn(p)) && (await (async () => { await openWardrobe(p); return (await items(p)).join(); })()) === 'explorer,princess-b');
+    await p.context().close();
+  }
+
+  // ---- R. the real pictures (the boy and the four outfits made by the artist) ----
+  {
+    const p = await open();
+    chk('R1 the real manifest has the boy and all four outfits, six frames each', await p.evaluate(() => ['boy', 'prince-a', 'prince-b', 'princess-a', 'princess-b'].every((s) => LE.hero.available(s))));
+    chk('R2 a new player sees the choosing screen with the real girl and boy pictures loaded', (await picker(p)).join() === 'girl,boy' && await p.evaluate(() => [...document.querySelectorAll('.rolecard img')].every((i) => i.complete && i.naturalWidth > 0 && /assets\/art\/hero\//.test(i.getAttribute('src')))));
+    await shot(p, 'real-pick-375');
+    await p.click('.rolecard[data-role=boy]'); await p.waitForTimeout(300); await p.click('.rolecard[data-role=boy]'); await p.waitForTimeout(500);
+    chk('R3 the boy is chosen and drawn with his real pictures', (await heroSet(p)).join() === 'boy,assets/art/hero/boy/hero.boy.stand.webp', await heroSet(p));
+    await p.evaluate(() => { window.__seen = []; const i = document.querySelector('#hero img'); new MutationObserver(() => window.__seen.push([i.dataset.set, i.dataset.frame, i.getAttribute('src')])).observe(i, { attributes: true, attributeFilter: ['src'] }); });
+    await p.evaluate(() => document.querySelector('[data-place=math]').click());
+    await p.waitForTimeout(1500);
+    const seen = await p.evaluate(() => window.__seen);
+    chk('R4 the boy walks with his four walk frames and cheers on arrival, and only his pictures appear', seen.every((x) => x[0] === 'boy' && x[2].includes('/boy/hero.boy.')) && ['walk-1', 'walk-2', 'walk-3', 'walk-4', 'cheer'].every((f) => seen.some((x) => x[1] === f)), seen.slice(0, 6));
+    await p.context().close();
+  }
+  {
+    // feet: in every one of the 36 real frames the lowest solid row of the drawing is the bottom row of its 256 px canvas, so the feet are
+    // on one line inside a set and across all sets (the hero image is one height for every set)
+    const p = await open();
+    const rows = await p.evaluate(async () => {
+      const out = [];
+      const ids = Object.keys(LE.art.files).filter((id) => /^hero\./.test(id));
+      for (const id of ids) {
+        const f = LE.art.files[id];
+        const im = new Image(); im.src = f.file; await im.decode();
+        const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+        const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        let bottom = -1, top = -1;
+        for (let y = 0; y < c.height && top < 0; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 40) { top = y; break; }
+        for (let y = c.height - 1; y >= 0 && bottom < 0; y--) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 40) { bottom = y; break; }
+        out.push([id, c.width, c.height, top, bottom, f.file]);
+      }
+      return out;
+    });
+    chk('R5 36 real hero frames are in the manifest', rows.length === 36, rows.length);
+    chk('R6 every real frame is 256 px high and its lowest drawn row is the last row of the canvas (feet on one line, in a set and between sets)', rows.every((r) => r[2] === 256 && r[4] >= 254), rows.filter((r) => !(r[2] === 256 && r[4] >= 254)));
+    const bySet = {};
+    rows.forEach((r) => { const k = r[0].replace(/^hero\.(?:([a-z]+(?:-[a-z])?)\.)?.*$/, (m, s) => s || 'girl'); (bySet[k] = bySet[k] || []).push(r); });
+    chk('R7 six sets of six frames, one canvas size inside each set', Object.keys(bySet).length === 6 && Object.values(bySet).every((l) => l.length === 6 && l.every((r) => r[1] === l[0][1] && r[2] === l[0][2])), Object.keys(bySet).map((k) => [k, bySet[k].length]));
+    chk('R8 nothing is drawn above the canvas top by more than the head: the highest frame of each set touches the top rows (top <= 3)', Object.values(bySet).every((l) => Math.min(...l.map((r) => r[3])) <= 3), Object.values(bySet).map((l) => Math.min(...l.map((r) => r[3]))));
+    if (OUT) {
+      // a sheet of all 36 frames on one ground line, for the eyes
+      await p.setViewportSize({ width: 1220, height: 1760 });
+      await p.evaluate((list) => {
+        document.body.innerHTML = '<div id="s" style="display:grid;grid-template-columns:repeat(6,1fr);width:1200px;background:#f4ecd0;font:12px sans-serif"></div>';
+        const g = document.getElementById('s');
+        list.sort((x, y) => x[0].localeCompare(y[0])).forEach((r) => { const d = document.createElement('div'); d.style.cssText = 'height:280px;border-bottom:3px solid #c33;display:flex;align-items:flex-end;justify-content:center;position:relative'; const i = document.createElement('img'); i.src = r[5]; i.style.cssText = 'height:256px;display:block'; d.append(i); const t = document.createElement('span'); t.textContent = r[0]; t.style.cssText = 'position:absolute;left:2px;top:0'; d.append(t); g.append(d); });
+      }, rows);
+      await p.waitForTimeout(800);
+      await shot(p, 'hero-sets-sheet');
+    }
+    await p.context().close();
+  }
+  {
+    // the wardrobe and every outfit worn, with the real pictures
+    const p = await open({ seed: { [KEY]: saveHero({ gender: 'girl' }, 40) } });
+    await goHome(p); await openWardrobe(p);
+    chk('R9 real wardrobe: explorer + two princess outfits, all pictures loaded', (await items(p)).join() === 'explorer,princess-a,princess-b' && await p.evaluate(() => [...document.querySelectorAll('#wardrobe img')].every((i) => i.complete && i.naturalWidth > 0)));
+    await shot(p, 'real-wardrobe-girl-375');
+    await tapItem(p, 'princess-a'); await shot(p, 'real-wardrobe-princess-a-375');
+    await tapItem(p, 'princess-b');
+    chk('R10 buying with the real pictures: 20 coins paid, both owned, b worn and drawn', (await stored(p)).coins === 20 && (await stored(p)).hero.worn === 'princess-b' && (await heroSet(p))[1].includes('/princess-b/hero.princess-b.'), await stored(p));
+    await shot(p, 'real-wardrobe-princess-b-375');
+    await p.context().close();
+  }
+  {
+    const p = await open({ seed: { [KEY]: saveHero({ gender: 'boy' }, 40) } });
+    await goHome(p); await openWardrobe(p);
+    chk('R11 real boy wardrobe: explorer + two prince outfits, pictures loaded', (await items(p)).join() === 'explorer,prince-a,prince-b' && await p.evaluate(() => [...document.querySelectorAll('#wardrobe img')].every((i) => i.complete && i.naturalWidth > 0)));
+    await shot(p, 'real-wardrobe-boy-375');
+    await tapItem(p, 'prince-a'); await shot(p, 'real-wardrobe-prince-a-375');
+    await tapItem(p, 'prince-b'); await shot(p, 'real-wardrobe-prince-b-375');
+    chk('R12 the boy buys both: 20 coins paid, b worn', (await stored(p)).coins === 20 && (await stored(p)).hero.worn === 'prince-b', await stored(p));
+    await p.context().close();
+  }
+  for (const w of [320, 375, 768, 1280]) {
+    const p = await open({ w, h: w >= 768 ? 900 : 667 });
+    chk('R' + w + 'a real choosing screen fits: no sideways scroll, cards inside the screen', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && [...document.querySelectorAll('.rolecard')].every((c) => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && r.top >= 0 && r.bottom <= window.innerHeight; })));
+    await shot(p, 'real-pick-' + w);
+    await p.click('.rolecard[data-role=girl]'); await p.waitForTimeout(300); await p.click('.rolecard[data-role=girl]'); await p.waitForTimeout(400);
+    await p.evaluate(() => { state = Object.assign({}, state, { coins: 40 }); save(); });
+    await goHome(p); await openWardrobe(p);
+    await tapItem(p, 'princess-a');
+    chk('R' + w + 'b real wardrobe fits: no sideways scroll, buttons inside', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && [...document.querySelectorAll('#wardrobe .outfitbtn')].every((c) => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
+    await shot(p, 'real-wardrobe-' + w);
+    await p.context().close();
+  }
+  {
+    // her pictures (the first set) fail while the choosing screen is open: the screen closes by itself instead of trapping the child
+    const p = await open({ expectErrors: true, block: '**/hero/hero.walk-2.webp' });
+    await p.waitForTimeout(600);
+    chk('R13 the girl\'s own set breaks while the choosing screen is open: the screen goes away (nobody is trapped), the old drawing is used', (await picker(p)) === null && await p.evaluate(() => document.getElementById('hero').classList.contains('hero-old') && !document.querySelector('main').inert), { pk: await picker(p) });
     await p.context().close();
   }
 
