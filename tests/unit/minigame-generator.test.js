@@ -72,3 +72,20 @@ test('no step undoes the one before, and no board repeats along the way', () => 
 test('an impossible request gives null, not a broken board', () => {
   assert.equal(G.generate(1, { colorCount: 3, bottleCount: 5, capacity: 4, scrambleSteps: 200 }, 3), null);
 });
+
+test('random deal: same seed same board; right layer counts; no bottle already finished; has no trace', () => {
+  const p = { colorCount: 8, bottleCount: 10, capacity: 4 };
+  for (let seed = 1; seed <= 40; seed++) {
+    const a = G.randomDeal(seed, p), b = G.randomDeal(seed, p);
+    assert.equal(a.text, b.text); assert.equal(a.hash, b.hash); assert.equal(a.trace, null);
+    const n = {}; a.board.forEach((x) => { assert.ok(x.length <= 4); x.forEach((c) => { n[c] = (n[c] || 0) + 1; }); });
+    assert.equal(Object.keys(n).length, 8); Object.values(n).forEach((v) => assert.equal(v, 4));
+    assert.equal(a.board.length, 10);
+    assert.equal(a.board.some((x) => x.length === 4 && x.every((c) => c === x[0])), false);
+    assert.equal(E.isSolved(a.board), false);
+  }
+  assert.notEqual(G.randomDeal(1, p).text, G.randomDeal(2, p).text);
+});
+test('random deal: golden board pinned', () => {
+  assert.equal(G.randomDeal(5, { colorCount: 8, bottleCount: 10, capacity: 4 }).text, 'ehgh|hcad|gebf||chda|abga|fdeg|ebff||ccbd');
+});

@@ -81,6 +81,26 @@
     }
     return null;
   }
+  // A seeded random deal: all layers shuffled into the first colorCount bottles, the rest empty. It has no trace; whether it can
+  // be solved, and in how many pours, is decided only by the solver. A deal where some bottle is already finished is skipped
+  // (the next reproducible branch of the seed is used) so no level starts partly done.
+  function randomDeal(seed, p, maxBranches) {
+    var limit = maxBranches || 40;
+    for (var branch = 0; branch < limit; branch++) {
+      var s = (seed + Math.imul(branch, 0x9E3779B1)) >>> 0;
+      var rng = prng.create(s), layers = [];
+      for (var c = 0; c < p.colorCount; c++) for (var k = 0; k < p.capacity; k++) layers.push(c);
+      layers = prng.shuffled(rng, layers);
+      var board = [], at = 0, i;
+      for (i = 0; i < p.bottleCount; i++) board.push([]);
+      for (i = 0; i < p.colorCount; i++) for (k = 0; k < p.capacity; k++) board[i].push(layers[at++]);
+      board = prng.shuffled(rng, board);
+      var finished = board.some(function (b) { return b.length === p.capacity && b.every(function (x) { return x === b[0]; }); });
+      if (finished) continue;
+      return { board: board, trace: null, seed: seed, branch: branch, text: boardText(board), hash: prng.fnv1a(boardText(board)) };
+    }
+    return null;
+  }
   // Play the trace forward on the board with the real engine; true when every pour is legal and the end is solved.
   function replayTrace(board, capacity, trace) {
     var cur = engine.copyBoard(board);
@@ -92,5 +112,5 @@
     return engine.isSolved(cur);
   }
 
-  return { generate: generate, attempt: attempt, replayTrace: replayTrace, boardText: boardText, parseBoard: parseBoard, runsOfBoard: runsOfBoard };
+  return { generate: generate, randomDeal: randomDeal, attempt: attempt, replayTrace: replayTrace, boardText: boardText, parseBoard: parseBoard, runsOfBoard: runsOfBoard };
 });
