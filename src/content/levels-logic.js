@@ -47,7 +47,7 @@
     {
       levelId: P + 'L3',
       title: '狐狸收集三色果實',
-      prompt: '紅、黃、藍，紅、黃，下一顆要讓三色循環繼續。',
+      prompt: '紅、黃、藍，紅、黃，下一顆是什麼？',
       sequence: [cell('red'), cell('yellow'), cell('blue'), cell('red'), cell('yellow'), { slot: 'gap' }],
       items: [gem('berry-blue', 'blue', 'blue', '果實', 'item.berry.blue'), gem('berry-red', 'red', 'red', '果實', 'item.berry.red'), gem('berry-yellow', 'yellow', 'yellow', '果實', 'item.berry.yellow'), gem('berry-green', 'green', 'green', '果實', 'item.berry.green')],
       slots: [{ id: 'gap', capacity: 1, min: 1, glyph: '❓' }],
@@ -57,7 +57,7 @@
     {
       levelId: P + 'L4',
       title: '寶石橋',
-      prompt: '橋上有兩個洞。請把紅、藍、空、空、紅、藍補成 ABAB 規律。',
+      prompt: '橋上有兩個洞。請照紅、藍、紅、藍的樣子，把洞補起來。',
       sequence: [cell('red'), cell('blue'), { slot: 'gap1' }, { slot: 'gap2' }, cell('red'), cell('blue')],
       items: gems('寶石', 'item.gem.'),
       slots: [{ id: 'gap1', capacity: 1, min: 1, glyph: '❓' }, { id: 'gap2', capacity: 1, min: 1, glyph: '❓' }],
