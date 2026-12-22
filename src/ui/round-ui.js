@@ -472,7 +472,8 @@ const standBeside = b => {
 const placeButton = id => id === 'games' ? document.querySelector('[data-games-place]') : document.querySelector('[data-place="' + id + '"]');
 LE.placeSelect = LE.placeSelectFactory.create({
   now: () => Date.now(),
-  speak: id => { if (LE.voiceLines.has('place.' + id)) say(['place.' + id], false); },
+  // the first tap says the name and that one more tap goes in (a child who cannot read does not see the bubble)
+  speak: id => { if (LE.voiceLines.has('place.' + id)) say(['place.' + id, 'ui.map.again'], false); },
   walk: id => { const b = placeButton(id); if (b) { const s = standBeside(b); heroGo(s.x, s.y, true); } },
   walkTo: (x, y) => heroGo(x, y, false),
   mark: (id, on) => {
