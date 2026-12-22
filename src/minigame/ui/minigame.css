@@ -1,0 +1,26 @@
+/* Mini-game zone and colour water sort screens. Same look rules as the main screen: big touch targets (>= 48 px), a picture
+   with every word, a visible focus ring, nothing that depends on colour alone. */
+body.in-games #balance{display:none}
+.gicon{display:inline-block;font-size:44px;line-height:1}
+.gamenav{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.gnav{min-height:48px;min-width:48px;display:inline-flex;align-items:center;gap:6px;font-size:18px}
+.gnav .gicon{font-size:24px}
+.gamecards{display:flex;gap:14px;flex-wrap:wrap}
+.gamecard{min-width:150px;min-height:140px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:20px}
+.gamecard .gicon{font-size:56px}
+.gamecard[data-status="coming-soon"]{border-style:dashed;background:#f1efe6}
+.gamecard small{font-size:16px;color:#5d7a6f;display:inline-flex;align-items:center;gap:4px}
+.gamecard small .gicon{font-size:18px}
+.tiers{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.tierbtn{min-width:84px;min-height:72px;display:inline-flex;flex-direction:column;align-items:center;gap:2px;border-radius:16px}
+.tierbtn .gicon{font-size:28px}
+.tierbtn small{font-size:15px}
+.tierbtn.on{outline:4px solid #245d99;outline-offset:1px;background:#e8f1fb}
+.levelgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}
+.levelcard{min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:16px;position:relative}
+.levelcard .lnum{font-size:30px;font-weight:700}
+.levelcard .gicon{font-size:24px}
+.levelcard small{font-size:14px}
+.levelcard.locked{opacity:.7;border-style:dashed}
+.levelcard.done{background:#eaf7ec}
+.place .gicon{font-size:36px;display:block;margin:0 auto 2px}
