@@ -158,7 +158,7 @@ const zone = (function () {
   function bind() {
     const b = document.querySelector('[data-games-place]');
     if (!b) return;
-    const g = b.querySelector('.gicon'); if (g) g.innerHTML = LE.glyphs.html('svg:game-house');
+    const g = b.querySelector('.gicon'); if (g) g.innerHTML = LE.glyphs.html('svg:game-house', LE.artMap.place('games'));
     b.onclick = (e) => LE.placeSelect.tap('games', open, e.detail === 0);
   }
   bind();

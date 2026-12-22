@@ -19,7 +19,7 @@ img.art{width:1em;height:1em;object-fit:contain;vertical-align:middle;display:in
 /* ---- the village map: new picture (3:2, its own leather frame), places placed on its scenery ---- */
 .art-map #map{aspect-ratio:3/2;height:auto;border:0;border-radius:0;box-shadow:none;background:transparent url('../../assets/art/bg/map-village.webp') center/100% 100% no-repeat}
 .art-map .place{font-size:clamp(10px,3.2vw,15px);padding:3px 5px;line-height:1.15;border-width:2px}
-.art-map .place img{width:clamp(26px,8.6vw,46px);height:clamp(32px,10.5vw,56px)}
+.art-map .place img{display:block;margin:0 auto;width:clamp(26px,8.6vw,46px);height:clamp(32px,10.5vw,56px);object-fit:contain}
 .art-map .place span{font-size:clamp(24px,7.4vw,38px);line-height:1.15}
 .art-map .place .gicon{font-size:clamp(24px,7.4vw,38px)}
 .art-map #hero img{width:clamp(30px,9vw,45px);height:clamp(36px,10.6vw,53px)}

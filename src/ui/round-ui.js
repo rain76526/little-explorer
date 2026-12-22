@@ -476,6 +476,12 @@ LE.placeSelect = LE.placeSelectFactory.create({
     }
   }
 });
+// each place shows its character picture; the old drawing (svg animal or emoji) stays as the fallback
+function placeArt(b, id) {
+  const old = b.querySelector('img:not(.art), span:not(.gicon)'), art = LE.artMap.place(id);
+  if (old && art && !b.querySelector('img.art')) old.outerHTML = LE.glyphs.withFallback(old.outerHTML, art);
+}
+document.querySelectorAll('[data-place]').forEach(b => placeArt(b, b.dataset.place));
 document.querySelectorAll('[data-place]').forEach(b => b.onclick = e => LE.placeSelect.tap(b.dataset.place, () => start(b.dataset.place), e.detail === 0));
 $('map').addEventListener('click', e => { if (e.target !== $('map')) return; const r = $('map').getBoundingClientRect(); LE.placeSelect.ground((e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100); });
 // a tap anywhere that is not a place lets go of a picked place (the map's own bare ground does it above)

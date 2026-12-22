@@ -100,6 +100,12 @@
     if (!f) return fb;
     return '<img class="art" src="' + text(f.file) + '" width="' + f.w + '" height="' + f.h + '" alt="" aria-hidden="true" decoding="async" draggable="false" data-art="' + text(artId) + '" data-fb="' + text(fb) + '">';
   }
+  // like html(), for a picture whose fallback is ready-made markup (an <img> of an old drawing, a span): data-fb keeps it as it was
+  function withFallback(markup, artId) {
+    var f = artFile(artId);
+    if (!f) return markup;
+    return '<img class="art" src="' + text(f.file) + '" width="' + f.w + '" height="' + f.h + '" alt="" aria-hidden="true" decoding="async" draggable="false" data-art="' + text(artId) + '" data-fb="' + text(markup) + '">';
+  }
   function names() { return Object.keys(SVG); }
   // Ask the browser to fetch pictures ahead of time (kept in a list so they are not dropped before they load).
   var held = [];
@@ -126,5 +132,5 @@
     }, true);
   }
 
-  return { html: html, isToken: isToken, has: has, names: names, preload: preload, artFile: artFile };
+  return { html: html, withFallback: withFallback, isToken: isToken, has: has, names: names, preload: preload, artFile: artFile };
 });
