@@ -113,7 +113,7 @@
     function fail() { if (!ctl.isBroken()) { ctl.giveUp(); hero.classList.add('hero-old'); } }
     if (ready) {
       var st = art['hero.stand'];
-      img.classList.add('hero-img'); img.dataset.frame = 'stand';
+      img.classList.add('hero-img'); img.dataset.frame = 'stand'; img.dataset.set = current;
       img.setAttribute('src', st.file); img.setAttribute('width', st.w); img.setAttribute('height', st.h);
       // a picture of the worn set fails later: that set is given up and she goes back to the first set (ctl.onSetLost tells
       // the page, which picks the right set again); a failure of the first set itself gives up everything
