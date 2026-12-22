@@ -12,7 +12,7 @@
   'use strict';
 
   var LINES = Object.freeze({
-    'minigame.zone.title': '小遊戲專區',
+    'minigame.zone.subtitle': '選一個小遊戲！',
     'minigame.watersort.title': '色彩倒水',
     'minigame.coming-soon': '這個小遊戲快要來了，請期待！',
     'minigame.back': '回到小遊戲專區。',

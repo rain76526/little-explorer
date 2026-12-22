@@ -141,6 +141,13 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
   await q5.goto(base); await enterPlace(q5, '[data-games-place]');
   chk('I a save from a newer version blocks the zone the same way it blocks the main game', (await q5.textContent('#title')) === '需要更新遊戲' && (await q5.evaluate(() => location.hash)) === '');
 
+  // --- what the zone says out loud is the sentence under the title ("選一個小遊戲！"), not the title itself ("小遊戲專區")
+  const q6 = await (await b.newContext({ viewport: { width: 375, height: 667 } })).newPage();
+  await q6.addInitScript(() => { window.__said = []; const fake = { cancel() {}, speak(u) { window.__said.push(u.text); } }; Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true }); window.SpeechSynthesisUtterance = function (t) { this.text = t; }; });
+  await q6.goto(base); await enterPlace(q6, '[data-games-place]'); await q6.waitForTimeout(400);
+  const said6 = await q6.evaluate(() => window.__said.slice());
+  chk('J the zone reads out its sub-line "選一個小遊戲！" and not its title "小遊戲專區"', (await q6.textContent('#title')) === '小遊戲專區' && (await q6.textContent('#prompt')) === '選一個小遊戲！' && said6[said6.length - 1] === '選一個小遊戲！' && !said6.includes('小遊戲專區'), said6); // (the first tap on the map house said its name, 小遊戲屋; that is not the zone)
+
   chk('no page errors or console errors', errs.length === 0, errs);
   console.log('PASS', pass, 'FAIL', fail);
   await b.close();

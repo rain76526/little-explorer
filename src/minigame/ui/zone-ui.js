@@ -81,7 +81,7 @@ const zone = (function () {
   }
 
   function renderZone() {
-    clear('小遊戲專區', '選一個小遊戲！', ['minigame.zone.title']);
+    clear('小遊戲專區', '選一個小遊戲！', ['minigame.zone.subtitle']);
     say(spoken, false);
     backRow([{ glyph: 'svg:arrow-back', label: '回地圖', fn: leaveToMap, id: 'gamesback' }]);
     const wrap = el('div', 'gamecards');
