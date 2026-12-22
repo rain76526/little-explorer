@@ -64,7 +64,8 @@ function verifyLevel(l, opts) {
   if (metrics.difficultyScore(l) !== l.difficultyScore) bad('difficultyScore differs');
   const inRange = l.optimalMoves !== null && l.optimalMoves >= l.targetRange[0] && l.optimalMoves <= l.targetRange[1];
   out.inRange = inRange;
-  if (!inRange && !l.belowTarget) bad('outside its target range and not marked belowTarget');
+  if (l.optimalMoves !== null && l.optimalMoves < l.targetRange[0] && !l.belowTarget) bad('below its target range and not marked belowTarget');
+  if (l.optimalMoves !== null && l.optimalMoves > l.targetRange[1] && !l.aboveTarget) bad('above its target range and not marked aboveTarget');
   return out;
 }
 
@@ -84,7 +85,8 @@ function report(results) {
   const colorM = palette.measureColors();
   const L = [];
   const f = (x) => x === null || x === undefined ? '-' : (typeof x === 'number' ? (Math.round(x * 100) / 100) : x);
-  L.push('# Colour water sort report', '', 'Made by `node tools/verify-watersort.js --report docs/WATERSORT-REPORT.md`. Every number below was measured by the code in this repo; nothing is copied from the design spec. Items that were not measured are listed at the end.', '');
+  L.push('# Colour water sort report', '', 'Made by `node tools/verify-watersort.js --report docs/WATERSORT-REPORT.md`. Every number below was measured by the code in this repo; nothing is copied from the design spec. Items that were not measured are listed at the end.', '',
+    '**Rule (catalog version 2): one pour moves exactly one layer.** The 57 boards are the same boards as in catalog version 1; every fewest-pours count, solution, dead-end rate and difficulty score below was measured again under the one-layer rule. Target ranges are unchanged. Counts are one-layer pours, so they are higher than the old whole-run counts (the old count is never more than the new one).', '');
   L.push('## 1. What was checked for every level', '',
     '- Rebuilt from its seed: same board, same hash (reverse-scramble levels also replay their trace on the real engine).',
     '- Solved again with A* (exact, limit 5,000,000 states / 120 s) and, where it can finish inside 3,000,000 states / 60 s, with breadth first search too. Both must give the same fewest pours.',
@@ -103,7 +105,7 @@ function report(results) {
     L.push(`| ${t} | ${ls.length} | ${ls[0].targetRange.join('–')} | ${s.min} / ${s.mean} / ${s.max} | ${rs.filter((r) => r.inRange).length} | ${ls.filter((l) => catalog.showsBest(l.id)).length} | ${ls.filter((l) => l.method === 'scramble').length} | ${ls.filter((l) => l.method === 'random-deal').length} |`);
   });
   L.push('', `Total levels in the catalog: **${levels.length}** (planned 57).`, '',
-    'How the boards are made: a level is made by the reverse scramble (generator.generate, trace replayed on the real engine) whenever a scramble lands inside the tier target range and is closest to the planned count. Where a scramble cannot reach the tier target range (it stops at about 34 pours with 14 colours, because only 2 empty bottles leave few reversible steps), the level is a seeded random deal and its fewest pours is proved by A* and breadth first search instead of by a trace. Which method made a level is recorded in the catalog (`method`). The spec asked for scramble boards only; this is a departure, listed for the product owner.',
+    'How the boards were made (catalog version 1, boards frozen since): a level is made by the reverse scramble (generator.generate, trace replayed on the real engine) whenever a scramble lands inside the tier target range and is closest to the planned count. Where a scramble cannot reach the tier target range (it stops at about 34 pours with 14 colours, because only 2 empty bottles leave few reversible steps), the level is a seeded random deal and its fewest pours is proved by A* and breadth first search instead of by a trace. Which method made a level is recorded in the catalog (`method`). The spec asked for scramble boards only; this is a departure, listed for the product owner.',
     `The spec ranges are not reached at the top: the largest fewest-pours count found is ${Math.max.apply(null, levels.map((l) => l.optimalMoves))} (spec challenge range goes to 120). Nothing was tuned to close that gap.`, '');
 
   L.push('## 3. Dead-end sampling against the spec table', '',
@@ -127,8 +129,8 @@ function report(results) {
   L.push('', `Levels without a proved fewest-pours count (completion only, no best count shown): **${nonExact.length}**.`, '');
 
   L.push('## 5. Levels outside the spec target', '');
-  const off = levels.filter((l) => l.belowTarget || l.optimalMoves < l.targetRange[0] || l.optimalMoves > l.targetRange[1]);
-  if (!off.length) L.push('None.'); else off.forEach((l) => L.push(`- ${l.id}: ${l.colors} colours, ${l.bottles} bottles, fewest pours ${l.optimalMoves}, target ${l.targetRange.join('–')}. Kept on purpose because the plan requires a 9-colour / 11-bottle level; every candidate tried for 9 colours and 2 empty bottles (up to 24 attempts per method) needed at most 31 pours, so no such level reached the range.`));
+  const off = levels.filter((l) => l.belowTarget || l.aboveTarget || l.optimalMoves < l.targetRange[0] || l.optimalMoves > l.targetRange[1]);
+  if (!off.length) L.push('None.'); else off.forEach((l) => L.push(`- ${l.id}: ${l.colors} colours, ${l.bottles} bottles, fewest one-layer pours ${l.optimalMoves}, target ${l.targetRange.join('–')} (${l.aboveTarget ? 'above the top of the range by ' + (l.optimalMoves - l.targetRange[1]) : 'below the bottom of the range by ' + (l.targetRange[0] - l.optimalMoves)}). The board is kept and the target is not changed (one-layer rule, catalog version 2).`));
   L.push('');
 
   L.push('## 6. Colours and patterns', '',

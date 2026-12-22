@@ -2,6 +2,8 @@
 
 Made by `node tools/verify-watersort.js --report docs/WATERSORT-REPORT.md`. Every number below was measured by the code in this repo; nothing is copied from the design spec. Items that were not measured are listed at the end.
 
+**Rule (catalog version 2): one pour moves exactly one layer.** The 57 boards are the same boards as in catalog version 1; every fewest-pours count, solution, dead-end rate and difficulty score below was measured again under the one-layer rule. Target ranges are unchanged. Counts are one-layer pours, so they are higher than the old whole-run counts (the old count is never more than the new one).
+
 ## 1. What was checked for every level
 
 - Rebuilt from its seed: same board, same hash (reverse-scramble levels also replay their trace on the real engine).
@@ -18,15 +20,15 @@ Breadth first search also finished on all 57 levels and agreed with A* on every 
 
 | tier | levels | target fewest pours | measured fewest pours (min / mean / max) | in range | exact (best count shown) | reverse scramble | random deal |
 |---|---:|---|---|---:|---:|---:|---:|
-| beginner | 12 | 4–10 | 4 / 7 / 10 | 12 | 12 | 12 | 0 |
-| easy | 15 | 8–20 | 8 / 14 / 20 | 15 | 15 | 13 | 2 |
-| normal | 15 | 18–38 | 18 / 24.6 / 29 | 15 | 15 | 1 | 14 |
-| challenge | 15 | 35–120 | 31 / 42.8 / 49 | 14 | 15 | 0 | 15 |
+| beginner | 12 | 4–10 | 4 / 8.2 / 11 | 9 | 12 | 12 | 0 |
+| easy | 15 | 8–20 | 9 / 15.5 / 21 | 13 | 15 | 13 | 2 |
+| normal | 15 | 18–38 | 19 / 27.7 / 34 | 15 | 15 | 1 | 14 |
+| challenge | 15 | 35–120 | 37 / 54.1 / 65 | 15 | 15 | 0 | 15 |
 
 Total levels in the catalog: **57** (planned 57).
 
-How the boards are made: a level is made by the reverse scramble (generator.generate, trace replayed on the real engine) whenever a scramble lands inside the tier target range and is closest to the planned count. Where a scramble cannot reach the tier target range (it stops at about 34 pours with 14 colours, because only 2 empty bottles leave few reversible steps), the level is a seeded random deal and its fewest pours is proved by A* and breadth first search instead of by a trace. Which method made a level is recorded in the catalog (`method`). The spec asked for scramble boards only; this is a departure, listed for the product owner.
-The spec ranges are not reached at the top: the largest fewest-pours count found is 49 (spec challenge range goes to 120). Nothing was tuned to close that gap.
+How the boards were made (catalog version 1, boards frozen since): a level is made by the reverse scramble (generator.generate, trace replayed on the real engine) whenever a scramble lands inside the tier target range and is closest to the planned count. Where a scramble cannot reach the tier target range (it stops at about 34 pours with 14 colours, because only 2 empty bottles leave few reversible steps), the level is a seeded random deal and its fewest pours is proved by A* and breadth first search instead of by a trace. Which method made a level is recorded in the catalog (`method`). The spec asked for scramble boards only; this is a departure, listed for the product owner.
+The spec ranges are not reached at the top: the largest fewest-pours count found is 65 (spec challenge range goes to 120). Nothing was tuned to close that gap.
 
 ## 3. Dead-end sampling against the spec table
 
@@ -35,24 +37,28 @@ Rule: 200 random walks of up to 40 pours from each start board, every pour chose
 | tier | spec target (walk rate) | measured walk rate min / mean / max | levels inside the target | measured state rate mean |
 |---|---|---|---:|---:|
 | beginner | 0–10% | 0% / 0.1% / 1.5% | 12 of 12 | 0% |
-| easy | 5–25% | 0% / 1.2% / 7% | 1 of 15 | 0% |
-| normal | 15–40% | 0% / 14.9% / 47% | 6 of 15 | 0.5% |
-| challenge | 25–65% | 13% / 50% / 78.5% | 12 of 15 | 2.4% |
+| easy | 5–25% | 0% / 1.2% / 8.5% | 1 of 15 | 0% |
+| normal | 15–40% | 0% / 12.7% / 43% | 2 of 15 | 0.4% |
+| challenge | 25–65% | 10.5% / 48.3% / 73.5% | 12 of 15 | 2.2% |
 
 ## 4. Solver measurements
 
 | tier | A* states expanded (max) | A* time ms (max) | breadth first search finished |
 |---|---:|---:|---:|
-| beginner | 48 | 1 | 12 of 12 |
-| easy | 1353 | 5 | 15 of 15 |
-| normal | 20163 | 98 | 15 of 15 |
-| challenge | 106670 | 655 | 15 of 15 |
+| beginner | 245 | 1 | 12 of 12 |
+| easy | 2733 | 13 | 15 of 15 |
+| normal | 19659 | 68 | 15 of 15 |
+| challenge | 107074 | 477 | 15 of 15 |
 
 Levels without a proved fewest-pours count (completion only, no best count shown): **0**.
 
 ## 5. Levels outside the spec target
 
-- challenge-01: 9 colours, 11 bottles, fewest pours 31, target 35–120. Kept on purpose because the plan requires a 9-colour / 11-bottle level; every candidate tried for 9 colours and 2 empty bottles (up to 24 attempts per method) needed at most 31 pours, so no such level reached the range.
+- beginner-08: 4 colours, 6 bottles, fewest one-layer pours 11, target 4–10 (above the top of the range by 1). The board is kept and the target is not changed (one-layer rule, catalog version 2).
+- beginner-10: 4 colours, 6 bottles, fewest one-layer pours 11, target 4–10 (above the top of the range by 1). The board is kept and the target is not changed (one-layer rule, catalog version 2).
+- beginner-11: 4 colours, 6 bottles, fewest one-layer pours 11, target 4–10 (above the top of the range by 1). The board is kept and the target is not changed (one-layer rule, catalog version 2).
+- easy-14: 6 colours, 8 bottles, fewest one-layer pours 21, target 8–20 (above the top of the range by 1). The board is kept and the target is not changed (one-layer rule, catalog version 2).
+- easy-15: 6 colours, 8 bottles, fewest one-layer pours 21, target 8–20 (above the top of the range by 1). The board is kept and the target is not changed (one-layer rule, catalog version 2).
 
 ## 6. Colours and patterns
 
