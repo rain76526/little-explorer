@@ -89,7 +89,13 @@
     var A = (typeof globalThis !== 'undefined' && globalThis.LE && globalThis.LE.art) || null;
     return A && A.files && typeof id === 'string' && Object.prototype.hasOwnProperty.call(A.files, id) ? A.files[id] : null;
   }
+  // a drawn token that has a real picture (art-map.js TOKENS) is drawn as the picture when no picture is named
+  function tokenArt(g) {
+    var M = typeof globalThis !== 'undefined' && globalThis.LE && globalThis.LE.artMap;
+    return M && M.forToken ? M.forToken(g) : null;
+  }
   function html(g, artId) {
+    if (typeof artId !== 'string') artId = tokenArt(g);
     var fb = plain(g), f = artFile(artId);
     if (!f) return fb;
     return '<img class="art" src="' + text(f.file) + '" width="' + f.w + '" height="' + f.h + '" alt="" aria-hidden="true" decoding="async" draggable="false" data-art="' + text(artId) + '" data-fb="' + text(fb) + '">';

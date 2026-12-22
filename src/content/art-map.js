@@ -37,6 +37,19 @@
   var FRUIT_GLYPH = { '🍎': 'apple', '🍌': 'banana', '🍃': 'leaf', 'svg:basket': 'basket', '🗄️': 'shelf' };
   var GEM = { 'svg:dot-red': 'gem-red', 'svg:dot-blue': 'gem-blue', 'svg:dot-yellow': 'gem-yellow', 'svg:dot-green': 'gem-green' };
 
+  // ---- interface pictures (assets/art/icons, certs) ----
+  // A drawn token (svg:check) that has a real picture is drawn as that picture everywhere glyphs.html is used.
+  var TOKENS = { 'svg:check': 'icon.ui-check', 'svg:lock': 'icon.level-lock', 'svg:star-full': 'icon.star-full', 'svg:star-grey': 'icon.star-empty', 'svg:restart': 'icon.ui-retry' };
+  // named interface pictures for places that draw an emoji or a letter now (the emoji stays as the fallback there)
+  var ICONS = { speaker: 'icon.ui-speaker', 'speaker-task': 'icon.ui-speaker-task', coin: 'icon.ui-coin', star: 'icon.star-full', 'star-empty': 'icon.star-empty',
+    lock: 'icon.level-lock', check: 'icon.ui-check', done: 'icon.ui-done', hint: 'icon.ui-hint-down', warn: 'icon.ui-warn',
+    'area-home': 'icon.area-home', 'area-logic': 'icon.area-logic', 'area-math': 'icon.area-math', 'area-story': 'icon.area-story' };
+  // one certificate picture per task (the task ids of tasks.js); a place without a certificate yet shows cert-empty
+  var CERTS = { 'math.count.fruit': 'cert-fruit', 'logic.pattern.abab': 'cert-pattern', 'story.sequence.wash-hands': 'cert-wash-hands', 'story.social.help-friend': 'cert-help-friend', 'story.cause-effect.grow-plant': 'cert-grow-plant' };
+  function forToken(g) { return typeof g === 'string' && has(TOKENS, g) ? TOKENS[g] : null; }
+  function icon(name) { return has(ICONS, name) ? ICONS[name] : null; }
+  function certFor(taskId) { return has(CERTS, taskId) ? CERTS[taskId] : null; }
+
   function has(o, k) { return o !== undefined && Object.prototype.hasOwnProperty.call(o, k); }
   function task(levelId) { var p = String(levelId || '').split('.'); return p[0] === 'story' ? p[2] : null; }
 
@@ -76,6 +89,10 @@
     Object.keys(FRUIT).forEach(function (k) { s[C + 'fruit.' + FRUIT[k]] = 1; });
     Object.keys(FRUIT_GLYPH).forEach(function (k) { s[C + 'fruit.' + FRUIT_GLYPH[k]] = 1; });
     Object.keys(GEM).forEach(function (k) { s[C + 'logic.' + GEM[k]] = 1; });
+    Object.keys(TOKENS).forEach(function (k) { s[TOKENS[k]] = 1; });
+    Object.keys(ICONS).forEach(function (k) { s[ICONS[k]] = 1; });
+    Object.keys(CERTS).forEach(function (k) { s[CERTS[k]] = 1; });
+    s['cert-empty'] = 1;
     return Object.keys(s).sort();
   }
 
@@ -93,5 +110,5 @@
     return Object.keys(out);
   }
 
-  return { artFor: artFor, allIds: allIds, forLevel: forLevel };
+  return { artFor: artFor, allIds: allIds, forLevel: forLevel, forToken: forToken, icon: icon, certFor: certFor };
 });

@@ -61,3 +61,28 @@ test('the answer depends on the task: same item id in different tasks, other lev
 test('the manifest and folder agree (pictures added without rebuilding the manifest fail here)', () => {
   assert.deepEqual(Object.keys(T.scan(ROOT).files).sort(), Object.keys(ART.files).sort());
 });
+
+test('interface pictures: tokens, named icons and one certificate per task all name pictures that exist', () => {
+  const M = require('../../src/content/art-map.js');
+  const T = require('../../src/domain/tasks.js');
+  ['svg:check', 'svg:lock', 'svg:star-full', 'svg:star-grey', 'svg:restart'].forEach((t) => assert.ok(M.forToken(t), t));
+  assert.equal(M.forToken('svg:undo'), null); assert.equal(M.forToken('🍎'), null); assert.equal(M.forToken(3), null);
+  ['speaker', 'speaker-task', 'coin', 'star', 'star-empty', 'lock', 'check', 'done', 'hint', 'warn', 'area-home', 'area-logic', 'area-math', 'area-story'].forEach((n) => assert.ok(M.icon(n), n));
+  assert.equal(M.icon('nope'), null);
+  T.byArea('math').concat(T.byArea('logic'), T.byArea('story')).forEach((d) => assert.ok(M.certFor(d.id), 'certificate for ' + d.id));
+  assert.equal(M.certFor('nope'), null);
+});
+test('glyphs.html draws a token that has a picture as that picture, and the drawing when there is no manifest', () => {
+  const had = globalThis.LE;
+  try {
+    const G = require('../../src/content/glyphs.js'), M = require('../../src/content/art-map.js');
+    globalThis.LE = { artMap: M, art: { files: { 'icon.ui-check': { file: 'assets/art/icons/icon.ui-check.webp', w: 192, h: 192, bytes: 9 } } } };
+    assert.match(G.html('svg:check'), /<img class="art"[^>]*data-art="icon.ui-check"[^>]*data-fb="&lt;svg/);
+    assert.match(G.html('svg:check', 'icon.nope'), /^<svg/, 'a named picture that is not in the manifest: the drawing');
+    assert.match(G.html('svg:undo'), /^<svg/, 'no picture for this token');
+    assert.match(G.html('svg:lock'), /^<svg/, 'picture not in this manifest: the drawing');
+    globalThis.LE = { artMap: M };
+    assert.match(G.html('svg:check'), /^<svg/, 'no manifest at all: the drawing');
+    assert.deepEqual(['a', 'b'].map(G.html), ['a', 'b'], 'list.map(html) still works');
+  } finally { globalThis.LE = had; }
+});
