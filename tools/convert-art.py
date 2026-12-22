@@ -20,7 +20,8 @@ KINDS = {
 def convert(kind, src, dst):
     k = KINDS[kind]
     im = Image.open(src)
-    im = im.convert('RGBA') if 'A' in im.getbands() else im.convert('RGB')
+    im = im.convert('RGBA')                       # palette files carry their transparency outside the bands: always go through RGBA
+    if im.getchannel('A').getextrema()[0] == 255: im = im.convert('RGB')
     w, h = im.size
     scale = min(1.0, k['max'] / float(max(w, h) if kind in ('card', 'pattern') else w))
     if scale < 1.0:
