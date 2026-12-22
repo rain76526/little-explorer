@@ -11,7 +11,7 @@ function levelNodeLabel(p, hasContent) {
 }
 function showArea(area) {
   active = area;
-  clear(area === 'math' ? '兔子的水果商店' : area === 'logic' ? '狐狸的智慧森林' : '小熊故事屋', '選一關開始。完成前一關就會打開下一關。', []);
+  clear(area === 'math' ? '兔子的水果商店' : area === 'logic' ? '狐狸的智慧森林' : '小熊故事屋', '選一關開始。完成前一關就會打開下一關。', ['ui.area.pick']);
   LE.tasks.byArea(area).forEach(def => {
     const row = document.createElement('div');
     row.className = 'taskrow';
@@ -33,9 +33,16 @@ function showArea(area) {
       b.onclick = () => play(p.levelId);
       row.append(b);
     });
+    // a locked level is a disabled button (guide.css lets the tap fall through to the row): answer it with a voice, start nothing
+    row.addEventListener('click', e => {
+      if (e.target.closest && e.target.closest('.node:not(:disabled)')) return;
+      const hit = [...row.querySelectorAll('.node:disabled')].find(n => { const r = n.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+      if (hit) say(['ui.area.locked'], false);
+    });
     $('visual').append(row);
   });
   button('回村莊', welcome);
+  say(spoken, false);
 }
 
 // ---------- a round ----------
