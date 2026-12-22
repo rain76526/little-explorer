@@ -89,7 +89,7 @@ function roleTap(g, ev) {
     return;
   }
   const r = LE.outfit.chooseGender(state, g, outfitAvail);
-  if (!r.ok) return;
+  if (!r.ok) { outfitRefresh(); return; } // its pictures went away while the screen was open: the screen is redrawn or closed
   state = r.state;
   save();
   roleClose();

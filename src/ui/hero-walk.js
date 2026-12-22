@@ -110,7 +110,8 @@
       timers: { setTimeout: function (f, ms) { return win.setTimeout(f, ms); }, clearTimeout: function (t) { win.clearTimeout(t); }, setInterval: function (f, ms) { return win.setInterval(f, ms); }, clearInterval: function (t) { win.clearInterval(t); } }
     });
 
-    function fail() { if (!ctl.isBroken()) { ctl.giveUp(); hero.classList.add('hero-old'); } }
+    // the first set failed: everything is given up, and the page is told so it can take back what depended on her pictures
+    function fail() { if (!ctl.isBroken()) { ctl.giveUp(); hero.classList.add('hero-old'); if (typeof ctl.onSetLost === 'function') ctl.onSetLost(BASE_SET); } }
     if (ready) {
       var st = art['hero.stand'];
       img.classList.add('hero-img'); img.dataset.frame = 'stand'; img.dataset.set = current;
