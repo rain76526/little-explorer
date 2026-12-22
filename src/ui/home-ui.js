@@ -11,13 +11,13 @@ function homeTap(id, fromEl) {
   const now = Date.now();
   if (homeLast.id === id && now - homeLast.at < HOME_TAP_GAP_MS) return; // a double tap is one tap
   homeLast = { id, at: now };
-  if (!store.canSettle()) { homeMessage(homeText('nosave')); return; }
+  if (!store.canSettle()) { homeMessage(homeText('nosave')); say(['ui.home.nosave-voice'], false); return; }
   const piece = LE.home.get(id);
   let fromRect = null;
   try { fromRect = (fromEl || document.querySelector('[data-furniture="' + id + '"]')).getBoundingClientRect(); } catch (e) { /* no animation then */ }
   const r = LE.home.tap(state, id);
   if (!r.ok) {
-    if (r.reason === 'insufficient') homeMessage(homeText('short', { n: piece.price - state.coins }));
+    if (r.reason === 'insufficient') { homeMessage(homeText('short', { n: piece.price - state.coins })); say(['ui.home.earn'], false); }
     return;
   }
   state = r.state;
@@ -124,7 +124,7 @@ function renderHome() {
 }
 
 function showHome() {
-  clear('我的家園', '使用探險獲得的金幣布置房間。', ['common.home']);
+  clear('我的家園', '使用探險獲得的金幣布置房間。', store.canSettle() ? ['common.home'] : ['common.home', 'ui.home.nosave-voice']);
   say(spoken, false);
   renderHome();
   if (!store.canSettle()) homeMessage(homeText('nosave'));
