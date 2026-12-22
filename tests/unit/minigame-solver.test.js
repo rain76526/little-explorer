@@ -133,3 +133,18 @@ test('already solved: zero pours', () => {
   assert.equal(S.bfs([[0, 0, 0, 0], [1, 1, 1, 1], [], []], 4).moves, 0);
   assert.equal(S.astar([[0, 0, 0, 0], [1, 1, 1, 1], [], []], 4).moves, 0);
 });
+
+test('the search pours equal the engine pours on boards in the middle of a game too (partial pours, part-filled bottles)', () => {
+  const rng = P.create(2024);
+  let partial = 0;
+  for (let t = 0; t < 300; t++) {
+    let board = randomDeal(rng, 4, 6, 4);
+    const walk = 1 + P.int(rng, 25);
+    for (let s = 0; s < walk; s++) { const legal = E.legalMoves(board, 4); if (!legal.length) break; board = E.applyMove(board, legal[P.int(rng, legal.length)]); }
+    E.legalMoves(board, 4).forEach((m) => { if (m.amount < E.topRun(board[m.from])) partial++; });
+    const eng = new Set(E.legalMoves(board, 4).filter((m) => !(board[m.to].length === 0 && m.amount === board[m.from].length)).map((m) => S.key(S.toStrings(E.applyMove(board, m)))));
+    const sol = new Set(S.successors(S.toStrings(board), 4).map(S.key));
+    assert.deepEqual([...sol].sort(), [...eng].sort());
+  }
+  assert.ok(partial > 20, 'the test really met partial pours: ' + partial);
+});

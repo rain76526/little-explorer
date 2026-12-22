@@ -89,3 +89,13 @@ test('random deal: same seed same board; right layer counts; no bottle already f
 test('random deal: golden board pinned', () => {
   assert.equal(G.randomDeal(5, { colorCount: 8, bottleCount: 10, capacity: 4 }).text, 'ehgh|hcad|gebf||chda|abga|fdeg|ebff||ccbd');
 });
+test('random deal skips a deal that starts with a finished bottle (small boards where it is common)', () => {
+  let skipped = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const g = G.randomDeal(seed, { colorCount: 2, bottleCount: 4, capacity: 2 });
+    assert.ok(g);
+    assert.equal(g.board.some((x) => x.length === 2 && x[0] === x[1]), false);
+    if (g.branch > 0) skipped++;
+  }
+  assert.ok(skipped > 20, 'skipped ' + skipped);
+});

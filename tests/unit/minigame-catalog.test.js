@@ -169,3 +169,12 @@ test('playing the stored solution through the engine, tap by tap, completes the 
     assert.equal(s.status, 'complete'); assert.equal(s.moves, l.solution.length);
   }
 });
+
+test('a level without an exact proof shows no best count (made-up catalog data)', () => {
+  const mk = (id, index, moves) => ({ id, tier: 'beginner', index, method: 'random-deal', seed: 1, capacity: 4, board: 'ab|ba||', hash: 'x', optimalMoves: moves, referenceMoves: moves === null ? 7 : null, solution: [] });
+  const c = C.make({ catalogVersion: 1, generatorVersion: 1, levels: [mk('beginner-01', 1, 5), mk('beginner-02', 2, null)] });
+  assert.equal(c.showsBest('beginner-01'), true);
+  assert.equal(c.showsBest('beginner-02'), false);
+  assert.equal(c.showsBest('nope'), false);
+  assert.equal(c.isUnlocked('beginner-02', new Set(['beginner-01'])), true);
+});

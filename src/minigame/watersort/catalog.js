@@ -14,6 +14,9 @@
   'use strict';
 
   var TIERS = ['beginner', 'easy', 'normal', 'challenge'];
+
+  // make(data) builds the catalog API over a data object shaped like catalog-data.js (tests use it with made-up data)
+  function make(data) {
   var byId = {}, byTier = {};
   TIERS.forEach(function (t) { byTier[t] = []; });
   data.levels.forEach(function (l) { byId[l.id] = l; byTier[l.tier].push(l); });
@@ -49,9 +52,15 @@
   }
   function showsBest(id) { var l = get(id); return !!l && l.optimalMoves !== null && l.optimalMoves !== undefined; }
 
-  return {
+  var api = {
     TIERS: TIERS, catalogVersion: data.catalogVersion, generatorVersion: data.generatorVersion,
     get: get, levels: levels, toLevel: toLevel, hashOk: hashOk, isUnlocked: isUnlocked, nextToPlay: nextToPlay, showsBest: showsBest,
     knownLevel: function (gameId, levelId) { return gameId === 'watersort' && get(levelId) !== null; }
   };
+  return api;
+  }
+
+  var main = make(data);
+  main.make = make;
+  return main;
 });
