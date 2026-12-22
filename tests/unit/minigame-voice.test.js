@@ -24,10 +24,11 @@ test('no line says wrong or failed, or speaks a number or colour name', () => {
   }
 });
 test('register refuses to replace an existing line and keeps old lines as they were', () => {
+  const before = VL.textOf('common.fail');
   assert.throws(() => VL.register({ 'common.fail': 'x' }), /already/);
   assert.throws(() => VL.register({ 'watersort.undo': 'x' }), /already/);
   assert.throws(() => VL.register({ 'new.line': '  ' }), /text/);
-  assert.equal(VL.textOf('common.fail'), '沒關係，我們再試一次。');
+  assert.equal(VL.textOf('common.fail'), before);
   assert.equal(VL.has('__proto__'), false); assert.equal(VL.has('toString'), false);
 });
 test('the main voice list itself is unchanged: its own LINES do not contain the mini-game lines', () => {
