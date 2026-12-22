@@ -13,7 +13,7 @@ const outfitText = (id, vars) => Object.keys(vars || {}).reduce((t, k) => t.repl
 const outfitName = (id) => LE.voiceLines.textOf('outfit.' + id) || id;
 const outfitAvail = (set) => !!(LE.hero && LE.hero.available && LE.hero.available(set));
 function outfitMessage(text) { $('feedback').textContent = text; }
-function outfitSay(id) { voice.play([id], { onUnavailable: () => {} }); }
+function outfitSay(ids) { voice.play([].concat(ids), { onUnavailable: () => {} }); }
 
 // The picture file of the standing pose of a set, or null.
 function outfitPic(set) {
@@ -85,7 +85,7 @@ function roleTap(g, ev) {
     rolePicked = g; rolePickedAt = now;
     document.querySelectorAll('#rolepick .rolecard').forEach((b) => { const on = b.dataset.role === g; b.classList.toggle('picked', on); b.setAttribute('aria-pressed', String(on)); });
     const hint = document.querySelector('#rolepick .rolehint'); if (hint) hint.textContent = LE.voiceLines.textOf('outfit.pick.hint');
-    outfitSay('outfit.' + g);
+    outfitSay(['outfit.' + g, 'outfit.pick.hint']);   // who it is, then what to do (a child who cannot read does not see the written hint)
     return;
   }
   const r = LE.outfit.chooseGender(state, g, outfitAvail);
@@ -143,7 +143,7 @@ function wardrobeRender() {
 }
 
 function showWardrobe() {
-  clear('衣櫃', '換上喜歡的衣服。', ['common.wardrobe']);
+  clear('衣櫃', '換上喜歡的衣服。', ['outfit.wardrobe.hint']);   // says what to do, not the name of the screen
   say(spoken, false);
   wardrobeRender();
   if (!store.canSettle()) outfitMessage(outfitText('nosave'));

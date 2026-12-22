@@ -21,6 +21,7 @@
     'outfit.prince-a': '王子服 A',
     'outfit.prince-b': '王子服 B',
     'common.wardrobe': '衣櫃',
+    'outfit.wardrobe.hint': '點一件衣服，穿上它。',
     'ui.outfit.bought': '買好了，已經換上！',
     'ui.outfit.worn': '換好了。',
     'ui.outfit.removed': '換回探險家的衣服了。',

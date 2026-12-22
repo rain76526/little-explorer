@@ -32,6 +32,11 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
       Storage.prototype.setItem = function (k, v) { window.__writes.push(k); return set.call(this, k, v); };
       if (!sessionStorage.getItem('__seeded')) { sessionStorage.setItem('__seeded', '1'); Object.keys(seed || {}).forEach((k) => localStorage.setItem(k, seed[k])); window.__writes.length = 0; }
     }, opts.seed || {});
+    if (opts.speech) await p.addInitScript(() => {   // a fake voice: every utterance asked for is kept, in order
+      window.__said = [];
+      Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.__said.push(u.text); } }, configurable: true });
+      window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+    });
     const sets = opts.sets || [];
     if (Array.isArray(opts.sets)) await p.route('**/assets/art/manifest.js', async (route) => {
       const res = await route.fetch();
@@ -400,6 +405,21 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
     await p.evaluate(() => LE.hero.markFailed('boy'));
     await p.click('.rolecard[data-role=boy]'); await p.waitForTimeout(300); await p.click('.rolecard[data-role=boy]'); await p.waitForTimeout(400);
     chk('R14 choosing a set that has just become unusable is refused: nothing saved, the screen is not left open with a dead card', (await stored(p)).hero.gender === null && (await picker(p)) === null, { pk: await picker(p), s: await stored(p) });
+    await p.context().close();
+  }
+
+  {
+    // what a child who cannot read hears: the first tap on a card says who it is AND that one more tap chooses; the wardrobe says what to do, not its own name
+    const p = await open({ speech: true });
+    await p.evaluate(() => { window.__said.length = 0; });
+    await p.click('.rolecard[data-role=girl]'); await p.waitForTimeout(200);
+    chk('V1 first tap on a card says its name, then "tap once more, that is the one"', JSON.stringify(await p.evaluate(() => window.__said)) === JSON.stringify(await p.evaluate(() => [LE.voiceLines.textOf('outfit.girl'), '再點一下，就是這一位。'])), await p.evaluate(() => window.__said));
+    await p.waitForTimeout(300); await p.click('.rolecard[data-role=girl]'); await p.waitForTimeout(400);
+    await goHome(p);
+    await p.evaluate(() => { window.__said.length = 0; });
+    await openWardrobe(p);
+    const wsaid = await p.evaluate(() => window.__said);
+    chk('V2 the wardrobe says what to do ("點一件衣服，穿上它。"), not its own name', wsaid.length >= 1 && wsaid[wsaid.length - 1] === '點一件衣服，穿上它。' && !wsaid.includes('衣櫃'), wsaid);
     await p.context().close();
   }
 
