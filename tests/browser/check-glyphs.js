@@ -53,7 +53,7 @@ const chk = (n, c, extra) => { if (c) { pass++; console.log('PASS', n); } else {
   await p.evaluate(() => { state.coins = 200; });
   await p.evaluate(() => { document.querySelector('[data-place=home]').click(); });
   await collect('home');
-  chk('home: the five inline pictures (wood table, basket, three chairs) are drawn', (await p.evaluate(() => document.querySelectorAll('#panel svg.gsvg').length)) === 5);
+  chk('home: the five pieces that used inline drawings (wood table, picnic table, three chairs) show a picture (the furniture picture, or its drawing)', (await p.evaluate(() => ['table.wood', 'table.picnic', 'chair.red', 'chair.blue', 'chair.yellow'].filter((id) => document.querySelector('.style[data-furniture="' + id + '"] .g img.art[data-art^="furn."], .style[data-furniture="' + id + '"] .g svg.gsvg')).length)) === 5);
   chk('home: no raw "svg:" text on screen', !(await p.evaluate(() => document.body.innerText)).includes('svg:'));
 
   const bad = [];
