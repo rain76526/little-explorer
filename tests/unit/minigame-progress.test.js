@@ -7,9 +7,9 @@ const PR = require('../../src/minigame/progress.js');
 const REG = require('../../src/minigame/registry.js');
 
 const KNOWN = { 'beginner-01': 1, 'beginner-02': 1, 'hard-01': 1 };
-const ctx = { catalogVersion: 1, games: ['watersort'], knownLevel: (g, l) => g === 'watersort' && !!KNOWN[l] };
+const ctx = { catalogVersion: 2, games: ['watersort'], knownLevel: (g, l) => g === 'watersort' && !!KNOWN[l] };
 const MAIN = { 'explorer-v4': '{"main":"save"}', 'explorer-v3': 'old3', 'explorer-v2': 'old2', 'explorer-v1': 'old1', 'explorer-v4-damaged-abc': 'kept' };
-const good = (levels) => JSON.stringify({ schemaVersion: 1, catalogVersion: 1, watersort: { levels } });
+const good = (levels) => JSON.stringify({ schemaVersion: 1, catalogVersion: 2, watersort: { levels } });
 const store = (data) => { const a = createMemoryAdapter(Object.assign({}, MAIN, data || {})); return { a, s: PR.createProgressStore(a, ctx) }; };
 const mainUntouched = (a) => Object.keys(MAIN).forEach((k) => assert.equal(a.data[k], MAIN[k], k));
 const mainTouched = (a) => a.log.filter((e) => e[0] !== 'keys' && e[1] !== PR.KEY);
@@ -71,18 +71,18 @@ test('unknown level or game, and a bad step count, are refused and write nothing
 const DAMAGED = [
   ['not json', '{oops'],
   ['array', '[]'],
-  ['wrong schemaVersion', JSON.stringify({ schemaVersion: 0, catalogVersion: 1, watersort: { levels: {} } })],
-  ['string schemaVersion', JSON.stringify({ schemaVersion: '1', catalogVersion: 1 })],
+  ['wrong schemaVersion', JSON.stringify({ schemaVersion: 0, catalogVersion: 2, watersort: { levels: {} } })],
+  ['string schemaVersion', JSON.stringify({ schemaVersion: '1', catalogVersion: 2 })],
   ['missing catalogVersion', JSON.stringify({ schemaVersion: 1, watersort: { levels: {} } })],
-  ['unknown top field', JSON.stringify({ schemaVersion: 1, catalogVersion: 1, coins: 5, watersort: { levels: {} } })],
-  ['unknown game', JSON.stringify({ schemaVersion: 1, catalogVersion: 1, puzzle: { levels: {} } })],
+  ['unknown top field', JSON.stringify({ schemaVersion: 1, catalogVersion: 2, coins: 5, watersort: { levels: {} } })],
+  ['unknown game', JSON.stringify({ schemaVersion: 1, catalogVersion: 2, puzzle: { levels: {} } })],
   ['unknown level id', good({ 'beginner-99': { completed: true } })],
   ['completed false', good({ 'beginner-01': { completed: false } })],
   ['bestMoves zero', good({ 'beginner-01': { completed: true, bestMoves: 0 } })],
   ['bestMoves fraction', good({ 'beginner-01': { completed: true, bestMoves: 1.5 } })],
   ['bestMoves text', good({ 'beginner-01': { completed: true, bestMoves: '9' } })],
   ['extra level field', good({ 'beginner-01': { completed: true, stars: 3 } })],
-  ['extra game field', JSON.stringify({ schemaVersion: 1, catalogVersion: 1, watersort: { levels: {}, coins: 1 } })]
+  ['extra game field', JSON.stringify({ schemaVersion: 1, catalogVersion: 2, watersort: { levels: {}, coins: 1 } })]
 ];
 for (const [name, text] of DAMAGED) {
   test('damaged key (' + name + '): playable, readonly, text kept untouched, nothing written, main save untouched', () => {
@@ -99,7 +99,7 @@ for (const [name, text] of DAMAGED) {
 }
 
 test('a newer schemaVersion or catalogVersion is read-only, not damaged', () => {
-  for (const t of [JSON.stringify({ schemaVersion: 2, anything: 1 }), JSON.stringify({ schemaVersion: 1, catalogVersion: 2, watersort: { levels: {} } })]) {
+  for (const t of [JSON.stringify({ schemaVersion: 2, anything: 1 }), JSON.stringify({ schemaVersion: 1, catalogVersion: 3, watersort: { levels: {} } })]) {
     const { a, s } = store({ [PR.KEY]: t });
     const r = s.load();
     assert.equal(r.mode, 'readonly'); assert.equal(r.reason, 'future');
@@ -176,4 +176,33 @@ test('registry: validates, keeps order, refuses duplicates, hands out frozen cop
   assert.throws(() => r.register({ id: 'c', title: 'x', status: 'playable' }), /icon/);
   assert.equal(Object.isFrozen(r.get('puzzle')), true);
   r.list().pop(); assert.equal(r.list().length, 2);
+});
+
+// ---- catalog version 2: bestMoves of an older save is dropped, completed levels stay ----
+test('a save made under catalog version 1 keeps the completed levels and loses bestMoves (they counted whole-run pours)', () => {
+  const old = JSON.stringify({ schemaVersion: 1, catalogVersion: 1, watersort: { levels: { 'beginner-01': { completed: true, bestMoves: 7 }, 'beginner-02': { completed: true } } } });
+  const r = PR.validate(JSON.parse(old), ctx);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.value.watersort.levels, { 'beginner-01': { completed: true }, 'beginner-02': { completed: true } });
+  assert.equal(r.value.catalogVersion, 2);
+  assert.equal(PR.BEST_MOVES_SINCE_CATALOG, 2);
+});
+test('a save made under catalog version 2 keeps bestMoves; a damaged bestMoves in an old save is still damaged', () => {
+  const now = JSON.parse(good({ 'beginner-01': { completed: true, bestMoves: 9 } }));
+  assert.deepEqual(PR.validate(now, ctx).value.watersort.levels['beginner-01'], { completed: true, bestMoves: 9 });
+  const bad = { schemaVersion: 1, catalogVersion: 1, watersort: { levels: { 'beginner-01': { completed: true, bestMoves: 'x' } } } };
+  assert.equal(PR.validate(bad, ctx).ok, false);
+});
+test('the store reading an old save: bestMoves is gone, the first new record becomes the best and is not a "new record" message', () => {
+  const old = JSON.stringify({ schemaVersion: 1, catalogVersion: 1, watersort: { levels: { a: { completed: true, bestMoves: 3 } } } });
+  const o = JSON.parse(old); o.watersort.levels = { 'beginner-01': { completed: true, bestMoves: 3 } };
+  const { a, s: st } = store({ [PR.KEY]: JSON.stringify(o) });
+  st.load();
+  assert.equal(st.isCompleted('watersort', 'beginner-01'), true);
+  assert.equal(st.bestMoves('watersort', 'beginner-01'), null);
+  const r = st.record('watersort', 'beginner-01', 12, true);
+  assert.equal(r.saved, true); assert.equal(r.newBest, false);
+  assert.equal(st.bestMoves('watersort', 'beginner-01'), 12);
+  assert.equal(JSON.parse(a.data[PR.KEY]).catalogVersion, 2);
+  assert.equal(a.data['explorer-v4'], MAIN['explorer-v4'], 'the main save is not touched');
 });

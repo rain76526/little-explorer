@@ -24,6 +24,9 @@
 
   var KEY = 'explorer-minigames-v1';
   var SCHEMA_VERSION = 1;
+  // bestMoves counts one-layer pours since catalog version 2. A save made under an older catalog counted whole-run pours, so
+  // its bestMoves cannot be compared with the new counts: it is dropped when the save is read (completed levels stay).
+  var BEST_MOVES_SINCE_CATALOG = 2;
 
   function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
   function isPosInt(n) { return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 1000000; }
@@ -41,6 +44,7 @@
     for (var t = 0; t < tops.length; t++) {
       if (tops[t] !== 'schemaVersion' && tops[t] !== 'catalogVersion' && ctx.games.indexOf(tops[t]) === -1) return { ok: false, kind: 'damaged', why: 'unknown field ' + tops[t] };
     }
+    var keepBest = value.catalogVersion >= BEST_MOVES_SINCE_CATALOG;
     var out = { schemaVersion: SCHEMA_VERSION, catalogVersion: ctx.catalogVersion };
     for (var g = 0; g < ctx.games.length; g++) {
       var gid = ctx.games[g];
@@ -55,7 +59,7 @@
         var keys = Object.keys(e);
         for (var k = 0; k < keys.length; k++) if (keys[k] !== 'completed' && keys[k] !== 'bestMoves') return { ok: false, kind: 'damaged', why: 'level field ' + keys[k] };
         if (hasOwn(e, 'bestMoves') && !isPosInt(e.bestMoves)) return { ok: false, kind: 'damaged', why: 'bestMoves ' + ids[i] };
-        lv[ids[i]] = hasOwn(e, 'bestMoves') ? { completed: true, bestMoves: e.bestMoves } : { completed: true };
+        lv[ids[i]] = hasOwn(e, 'bestMoves') && keepBest ? { completed: true, bestMoves: e.bestMoves } : { completed: true };
       }
       out[gid] = { levels: lv };
     }
@@ -155,5 +159,5 @@
     };
   }
 
-  return { createLocalStorageAdapter: createLocalStorageAdapter, KEY: KEY, SCHEMA_VERSION: SCHEMA_VERSION, validate: validate, emptyProgress: emptyProgress, createProgressStore: createProgressStore };
+  return { createLocalStorageAdapter: createLocalStorageAdapter, KEY: KEY, SCHEMA_VERSION: SCHEMA_VERSION, BEST_MOVES_SINCE_CATALOG: BEST_MOVES_SINCE_CATALOG, validate: validate, emptyProgress: emptyProgress, createProgressStore: createProgressStore };
 });
