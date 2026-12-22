@@ -65,6 +65,10 @@
             for (var k = 0; k < amt; k++) s2[a].push(s2[b].pop());
             // amt real one-layer pours from a to b must undo this exactly (the trace keeps them as one entry of `amt` layers)
             var back = { from: a, to: b, amount: amt };
+            // Generator version 1 only kept scramble moves that the old whole-run pour undid in one go (its amount was the run on
+            // top of a, or the room in b, whichever is smaller). The catalog boards come from that rule, so it stays here to
+            // rebuild them exactly, even though the game now pours one layer at a time.
+            if (Math.min(engine.topRun(s2[a]), p.capacity - s2[b].length) !== amt) continue;
             if (!sameBoard(pourBack(s2, p.capacity, back), state)) continue;
             if (runsOfBoard(s2) < runsNow + (p.minGain === undefined ? 1 : p.minGain)) continue;   // must mix at least this much more
             if (seen[solver.key(solver.toStrings(s2))]) continue;             // a board seen before (this also stops an undo)
