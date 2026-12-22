@@ -123,6 +123,17 @@ test('migrate v4 -> v5: everything is carried over, the hero starts empty, the n
   assert.deepEqual(migration, { v1Fingerprint: null, v2Fingerprint: null, v3Fingerprint: 'abcdef12-55', v4Fingerprint: S.fingerprint(raw), at: AT });
 });
 
+test('migrate v4 -> v5: a v4 with all four levels of a task at 3 stars and its certificate keeps both', () => {
+  const lv = ['L1', 'L2', 'L3', 'L4'].reduce((o, l) => Object.assign(o, { [FRUIT + '.' + l]: { bestStars: 3, coinsEarned: 5 } }), {});
+  const v4 = Object.assign(realV4(), { levels: lv, certificates: [{ taskId: FRUIT, date: D }] });
+  assert.equal(S.classify(v4), 'v4');
+  const r = M.migrateV4toV5(v4, JSON.stringify(v4), AT);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.state.certificates, [{ taskId: FRUIT, date: D }]);
+  assert.deepEqual(r.state.levels, lv);
+  assert.notEqual(r.state.certificates[0], v4.certificates[0], 'copied, not shared');
+});
+
 test('migrate v4 -> v5: pure: same input same output, no shared objects with the input', () => {
   const v4 = realV4(), raw = JSON.stringify(v4);
   const a = M.migrateV4toV5(v4, raw, AT), b = M.migrateV4toV5(v4, raw, AT);

@@ -41,8 +41,9 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
       await route.fulfill({ response: res, body, headers: Object.assign({}, res.headers(), { 'content-length': String(Buffer.byteLength(body)) }) });
     });
     if (opts.block) await p.route(opts.block, (r) => r.abort());
-    await p.goto(base);
-    await p.waitForTimeout(600);
+    if (opts.delay) await p.route(opts.delay, async (r) => { await new Promise((res) => setTimeout(res, 1500)); r.continue(); });
+    await p.goto(base, { waitUntil: opts.delay ? 'domcontentloaded' : 'load' }); // a slow picture would hold the load event back
+    await p.waitForTimeout(opts.delay ? 500 : 600);
     await p.evaluate(() => { window.__base = window.__writes.length; }); // a fresh visit writes its empty save once (old behaviour); count from here
     return p;
   }
@@ -270,6 +271,28 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
     const p = await open({ sets: ALL, expectErrors: true, block: '**/hero/boy/stand.png' });
     await p.waitForTimeout(500);
     chk('H7 the boy\'s picture fails on the choosing screen: no choice is left, the screen closes, nothing is saved', (await picker(p)) === null && (await stored(p)).hero.gender === null, { pk: await picker(p) });
+    await p.context().close();
+  }
+
+  {
+    // she changes only when every picture of the new set is there: while the last one is still coming she keeps her old look
+    const p = await open({ sets: ALL, delay: '**/hero/princess-a/walk-4.png', seed: { [KEY]: saveHero({ gender: 'girl', outfits: ['princess-a'], worn: 'princess-a' }, 3) } });
+    const early = (await heroSet(p))[0];
+    await p.waitForTimeout(1600);
+    const late = (await heroSet(p))[0];
+    chk('H8 one picture of the outfit is slow: she keeps her old look until all six are loaded, then changes', early === 'girl' && late === 'princess-a', { early, late });
+    await p.context().close();
+  }
+  {
+    // a picture of the worn outfit fails AFTER she put it on: she goes back to the plain explorer (not the old drawing) and the outfit is not offered
+    const p = await open({ sets: ALL, seed: { [KEY]: saveHero({ gender: 'girl', outfits: ['princess-a'], worn: 'princess-a' }, 3) } });
+    const before = (await heroSet(p))[0];
+    await p.evaluate(() => document.querySelector('#hero img').dispatchEvent(new Event('error')));
+    await p.waitForTimeout(300);
+    const after = await p.evaluate(() => { const i = document.querySelector('#hero img'); return [i.dataset.set, i.classList.contains('hero-img'), document.getElementById('hero').classList.contains('hero-old'), LE.hero.available('princess-a'), LE.hero.currentSet()]; });
+    chk('H9 a worn picture fails later: back to the plain explorer pictures (not the old drawing), the outfit is marked failed', before === 'princess-a' && after.join() === 'girl,true,false,false,girl', { before, after });
+    await goHome(p);
+    chk('H10 and the home screen still works, the wardrobe offers the other outfit only', (await wardrobeBtn(p)) && (await (async () => { await openWardrobe(p); return (await items(p)).join(); })()) === 'explorer,princess-b');
     await p.context().close();
   }
 

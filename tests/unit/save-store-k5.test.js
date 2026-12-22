@@ -195,6 +195,12 @@ test('rebuild compare: a damaged v5 that still reads and has a hero the rebuilt 
   const same = peek(JSON.stringify(v5obj({ hero: { gender: null, outfits: [], worn: null } })));
   assert.deepEqual(same.fields.hero, { ok: true, value: ['gender|', 'worn|'] });
   assert.deepEqual(peek(v4raw()).fields.hero, { ok: true, value: [] }, 'an older shape has no hero: reads as empty');
+  assert.deepEqual(peek(JSON.stringify(v5obj({ hero: { gender: 'boy', outfits: ['prince-a'], worn: 'prince-a' } }))).fields.hero.value, ['gender|boy', 'outfit|prince-a', 'worn|prince-a']);
+  // only the character differs (same outfits, same worn): the rebuilt save would lose the choice, so it is a loss
+  const onlyGender = JSON.stringify(v5obj({ hero: { gender: 'boy', outfits: [], worn: null }, levels: { [L1]: { bestStars: 4, coinsEarned: 1 } } }));
+  const a2 = createMemoryAdapter({ [K5]: onlyGender, [K4]: JSON.stringify(realV4()) });
+  const s2 = mk(a2); s2.load();
+  assert.equal(s2.rebuildPlan().rows.find((x) => x.field === 'hero').status, 'loss');
   assert.equal(peek(JSON.stringify(v5obj({ hero: { gender: 3, outfits: [], worn: null } }))).fields.hero.ok, false);
 });
 
