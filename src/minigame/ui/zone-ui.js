@@ -44,7 +44,7 @@ const zone = (function () {
   function show(route, how) {
     // how: 'push' (new place), 'replace', or 'none' (the address already says it)
     active = true; current = route;
-    document.body.classList.add('in-games');
+    document.body.classList.add('in-games'); document.body.classList.remove('ws-play');
     rendering = true;
     try {
       if (route.view === 'zone') renderZone();
@@ -56,7 +56,7 @@ const zone = (function () {
   function deactivate() {
     if (!active) return;
     active = false; current = null;
-    document.body.classList.remove('in-games');
+    document.body.classList.remove('in-games'); document.body.classList.remove('ws-play');
     clearHash();
   }
   function leaveToMap() { deactivate(); welcome(); }
