@@ -25,7 +25,7 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
   const bal = () => p.$eval('#balance', (e) => getComputedStyle(e).display);
 
   // --- the entrance
-  chk('A map has a fifth place "小遊戲屋" with a drawn picture', (await text('[data-games-place]')).includes('小遊戲屋') && await p.$eval('[data-games-place]', (e) => !!e.querySelector('svg')));
+  chk('A map has a fifth place "小遊戲屋" with a drawn picture', (await text('[data-games-place]')).includes('小遊戲屋') && await p.$eval('[data-games-place]', (e) => !!e.querySelector('svg, img.art')));
   chk('A the place sits at the bottom centre and is not under the hero', await p.evaluate(() => { const a = document.querySelector('[data-games-place]').getBoundingClientRect(), h = document.getElementById('hero').getBoundingClientRect(); return !(a.left < h.right && a.right > h.left && a.top < h.bottom && a.bottom > h.top) && a.height >= 44; }));
   chk('A the four old places still work the same (data-place count 4)', (await p.$$('[data-place]')).length === 4);
   const balBefore = await text('#balance');

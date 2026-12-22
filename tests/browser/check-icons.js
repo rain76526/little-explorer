@@ -68,6 +68,18 @@ const OUT = process.env.SHOTS || '';
   chk('I only the coin picture blocked: coin back to its emoji, star picture stays', await s2.evaluate(() => { const t = document.getElementById('balance'); return t.textContent.includes('💰') && !!t.querySelector('img.art[data-art="icon.star-full"]') && !t.querySelector('img.art[data-art="icon.ui-coin"]'); }));
   await s2.close();
 
+  // the five map places show their character pictures; blocked, they show the old animal drawings / emoji / house drawing again
+  const pl = await open(375, 667);
+  await pl.waitForTimeout(300);
+  const got = await pl.$$eval('.place', (a) => a.map((b) => [b.dataset.place || 'games', [...b.querySelectorAll('img.art')].map((i) => i.dataset.art).join()]));
+  chk('K each map place shows its own character picture', JSON.stringify(got.sort()) === JSON.stringify([['games', 'place.games-bulldog'], ['home', 'place.home-house'], ['logic', 'place.forest-fox'], ['math', 'place.fruit-rabbit'], ['story', 'place.story-bear']]), got);
+  await pl.close();
+  const pb = await open(375, 667, { block: '**/assets/art/places/**' });
+  await pb.waitForTimeout(400);
+  const old = await pb.$$eval('.place', (a) => a.map((b) => [b.dataset.place || 'games', b.querySelectorAll('img.art').length, !!b.querySelector('img[src*="assets/"]:not(.art)') || b.textContent.includes('🏡') || !!b.querySelector('svg')]));
+  chk('K2 place pictures blocked: every place is back to its old drawing, none empty, the words stay', old.length === 5 && old.every((x) => x[1] === 0 && x[2]), old);
+  await pb.close();
+
   chk('J no console errors or page errors', errs.length === 0, errs);
   await b.close();
   console.log('pass', pass, 'fail', fail);
