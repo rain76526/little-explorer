@@ -421,7 +421,8 @@ function win(c) {
   if (r.settled && r.certificate) motion.queueCert(r.certificate.taskId);
   if (r.settled) { state = r.state; if (r.saved === 'failed') warnSave(); balance(); $('feedback').textContent = winText(r); }
   else $('feedback').textContent = '任務完成！目前存檔無法使用，這次先不計分。';
-  say(c.speak.concat([nextLevelId() ? 'ui.win.next' : 'ui.win.again']));   // the praise, then what to press (the buttons come 1.6 s later)
+  say(c.speak.concat([nextLevelId() ? 'ui.win.next' : 'ui.win.again']));
+  LE.coach.use(() => [nextLevelId() ? 'ui.win.next' : 'ui.win.again']);   // the praise, then what to press (the buttons come 1.6 s later)
   lockInput(1600);
   clearTimeout(buttonTimer);
   buttonTimer = setTimeout(() => { buttonTimer = null; panelButtons(area); }, 1600);
@@ -448,6 +449,7 @@ function fail() {
   $('feedback').classList.add('sr-only');   // the panel already shows these words; keep them for assistive technology
   LE.sfx.play('sfx.feedback.try-again');
   say(['common.fail', 'ui.fail.again']);
+  LE.coach.use(() => ['ui.fail.again']);
   const bs = [button('再試一次', () => play(id, sd)), button('回關卡', () => showArea(area)), button('回村莊', welcome)];
   bs.forEach(x => { x.disabled = true; });
   clearTimeout(buttonTimer);
@@ -468,6 +470,15 @@ function play(levelId, seed) {
   LE.glyphs.preload(LE.artMap.forLevel(lvl));
   renderRound();
   say(spoken, false);
+  LE.coach.use(levelIdle);
+}
+// what to say again when the child has been quiet in a level: the picture in the hand, the box, or that it can be finished
+function levelIdle() {
+  if (!round || !lvl) return spoken;
+  if (held) return ['ui.round.held'];
+  const v = round.view();
+  if (v.canComplete) return [].concat(lvl.voice.complete || 'common.complete-choice');
+  return v.tray.length ? ['ui.round.tray'] : spoken;
 }
 function start(area) {
   active = area;

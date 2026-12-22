@@ -39,6 +39,8 @@
       use: function (fn) { getIds = fn; },
       // the child did something
       touch: function () { if (armed) { repeats = 0; schedule(); } },
+      // something that was being said has ended: the quiet time starts from now (the count is not given back)
+      rest: function () { if (armed && repeats < maxRepeats) schedule(); },
       stop: function () { armed = false; cancel(); },
       setIdleMs: function (ms) { if (ms > 0) idleMs = ms; },
       state: function () { return { armed: armed, repeats: repeats, idleMs: idleMs }; }

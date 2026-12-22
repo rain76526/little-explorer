@@ -61,6 +61,7 @@ function roleOpen() {
   ['header', 'main'].forEach((s) => { const el = document.querySelector(s); if (el) el.inert = true; });
   const first = o.querySelector('button'); if (first) first.focus();
   voice.play(['outfit.pick.title'], { onUnavailable: () => {} });
+  LE.coach.arm(() => ['outfit.pick.title']);   // the screen behind is not what to talk about
 }
 function roleRender() {
   const o = $('rolepick');
@@ -76,6 +77,7 @@ function roleClose() {
   if (o) o.remove();
   ['header', 'main'].forEach((s) => { const el = document.querySelector(s); if (el) el.inert = false; });
   rolePicked = '';
+  LE.coach.arm(() => spoken);   // back to the screen behind it
 }
 // First tap picks (the name is said), second tap on the same one chooses. A keyboard or screen-reader click chooses at once.
 function roleTap(g, ev) {
