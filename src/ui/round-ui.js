@@ -301,7 +301,7 @@ function onItem(id) {
   if (targets.length > 1) {
     held = id;
     const it = lvl.items.find(i => i.id === id);
-    if (it.voice) say([it.voice]);
+    say((it.voice ? [it.voice] : []).concat(['ui.round.held']));   // its name, then what to do with it
     renderRound();
     $('feedback').textContent = '選一個空格，把它放下去。';
     return;
@@ -364,11 +364,20 @@ function endDrag(e) {
 }
 function cancelDrag() { finishDrag(); drag = null; }
 
+// "done" before it can be pressed is a disabled button (guide.css lets the tap fall through to the box it sits in): tell what is missing
+$('choices').addEventListener('click', e => {
+  const d = document.getElementById('done');
+  if (!d || !d.disabled || !round) return;
+  const r = d.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+  $('feedback').textContent = needText(round.view());
+  say(['ui.round.need-more'], false);
+});
 function onDone() {
   if (!round) return;
   const c = round.complete();
   if (c.outcome === 'ignored') return;
-  if (c.outcome === 'not-ready') { $('feedback').textContent = needText(round.view()); return; }
+  if (c.outcome === 'not-ready') { $('feedback').textContent = needText(round.view()); say(['ui.round.need-more'], false); return; }
   if (c.outcome === 'correct') return win(c);
   if (c.outcome === 'failed') return fail();
   fb = { mood: 'confused', targets: c.feedbackTargets || [], newWrong: c.newWrong };
@@ -412,7 +421,7 @@ function win(c) {
   if (r.settled && r.certificate) motion.queueCert(r.certificate.taskId);
   if (r.settled) { state = r.state; if (r.saved === 'failed') warnSave(); balance(); $('feedback').textContent = winText(r); }
   else $('feedback').textContent = '任務完成！目前存檔無法使用，這次先不計分。';
-  say(c.speak);
+  say(c.speak.concat([nextLevelId() ? 'ui.win.next' : 'ui.win.again']));   // the praise, then what to press (the buttons come 1.6 s later)
   lockInput(1600);
   clearTimeout(buttonTimer);
   buttonTimer = setTimeout(() => { buttonTimer = null; panelButtons(area); }, 1600);
@@ -438,7 +447,7 @@ function fail() {
   $('feedback').textContent = text;
   $('feedback').classList.add('sr-only');   // the panel already shows these words; keep them for assistive technology
   LE.sfx.play('sfx.feedback.try-again');
-  say(['common.fail']);
+  say(['common.fail', 'ui.fail.again']);
   const bs = [button('再試一次', () => play(id, sd)), button('回關卡', () => showArea(area)), button('回村莊', welcome)];
   bs.forEach(x => { x.disabled = true; });
   clearTimeout(buttonTimer);
@@ -454,6 +463,8 @@ function play(levelId, seed) {
   current = instances.make(L, { seed: seedUsed });
   clear(lvl.title, lvl.prompt, [].concat(lvl.voice.instruction));
   round = LE.round.createRound(lvl, { seed: seedUsed });
+  // after the task: what to do with the pictures in the box (also what the listen button says again)
+  if (round.view().tray.length) spoken = spoken.concat(['ui.round.tray']);
   LE.glyphs.preload(LE.artMap.forLevel(lvl));
   renderRound();
   say(spoken, false);
