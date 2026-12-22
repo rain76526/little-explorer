@@ -113,11 +113,20 @@ test('dead-end rates and difficulty score are recomputed from the board and the 
   }
 });
 
-test('levels outside their tier target are only those marked belowTarget (and the reason is in the report)', () => {
+test('levels outside their tier target are exactly those marked belowTarget / aboveTarget (and the reason is in the report)', () => {
   for (const l of ALL) {
-    const inside = l.optimalMoves >= l.targetRange[0] && l.optimalMoves <= l.targetRange[1];
-    assert.equal(inside || l.belowTarget === true, true, l.id);
+    const below = l.optimalMoves < l.targetRange[0], above = l.optimalMoves > l.targetRange[1];
+    assert.equal(l.belowTarget === true, below, l.id);
+    assert.equal(l.aboveTarget === true, above, l.id);
   }
+});
+test('catalog version 2 = one-layer pours: the five levels one pour above their range are listed, none is below, ranges are the version 1 ranges', () => {
+  assert.equal(C.catalogVersion, 2);
+  assert.deepEqual(ALL.filter((l) => l.aboveTarget).map((l) => l.id + '=' + l.optimalMoves), ['beginner-08=11', 'beginner-10=11', 'beginner-11=11', 'easy-14=21', 'easy-15=21']);
+  assert.equal(ALL.filter((l) => l.belowTarget).length, 0);
+  const ranges = { beginner: [4, 10], easy: [8, 20], normal: [18, 38], challenge: [35, 120] };
+  ALL.forEach((l) => assert.deepEqual(l.targetRange, ranges[l.tier], l.id));
+  ALL.forEach((l) => l.solution.forEach((m) => assert.equal(m[2], 1, l.id + ' every stored pour moves one layer')));
 });
 
 test('unlock: the first level of each tier is open; the others open only after the one before in the same tier', () => {
@@ -165,7 +174,8 @@ test('knownLevel is what the progress store needs', () => {
 test('playing the stored solution through the engine, tap by tap, completes the level (the engine decides the win)', () => {
   for (const l of ALL.filter((x, i) => i % 5 === 0)) {
     let s = E.start(C.toLevel(l.id));
-    for (const [f, t] of l.solution) { assert.equal(s.status, 'playing'); s = E.tap(E.tap(s, f), t); assert.equal(s.event.type, 'poured'); }
+    // the source stays picked up after a pour: tap the source only when it is not the picked one, and put another picked one down first (a child's taps)
+    for (const [f, t] of l.solution) { assert.equal(s.status, 'playing'); if (s.selected !== f) { if (s.selected !== null) s = E.tap(s, s.selected); s = E.tap(s, f); } s = E.tap(s, t); assert.equal(s.event.type, 'poured'); }
     assert.equal(s.status, 'complete'); assert.equal(s.moves, l.solution.length);
   }
 });
