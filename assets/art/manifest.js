@@ -62,7 +62,7 @@
     "card.wash-hands.tap-on": {"file":"assets/art/cards/card.wash-hands.tap-on.webp","w":512,"h":512,"bytes":21492},
     "card.wash-hands.towel": {"file":"assets/art/cards/card.wash-hands.towel.webp","w":512,"h":512,"bytes":29636},
     "card.wash-hands.wash": {"file":"assets/art/cards/card.wash-hands.wash.webp","w":512,"h":512,"bytes":25476},
-    "home-living-room-bg": {"file":"assets/art/bg/home-living-room-bg.webp","w":1536,"h":1024,"bytes":351560},
+    "home-living-room-empty": {"file":"assets/art/bg/home-living-room-empty.webp","w":1536,"h":1024,"bytes":282802},
     "map-village": {"file":"assets/art/bg/map-village.webp","w":1536,"h":1024,"bytes":268386},
     "pattern-01": {"file":"assets/art/pattern/pattern-01.webp","w":128,"h":128,"bytes":4886},
     "pattern-02": {"file":"assets/art/pattern/pattern-02.webp","w":128,"h":128,"bytes":4048},
