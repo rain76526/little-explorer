@@ -6,6 +6,12 @@ const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 const fileUrl = 'file:///' + path.resolve(__dirname, '..', '..', 'index.html').replace(/\\/g, '/');
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
+// the source stays picked up after a pour (KEEP_SOURCE_AFTER_POUR): tap the source only when it is not the picked one, putting another picked one down first
+const pourOn = async (pg, from, to) => {
+  const sel = await pg.evaluate(() => LE.minigame.watersortUI._state().selected);
+  if (sel !== from) { if (sel !== null) await pg.click('.wsbottle[data-index="' + sel + '"]'); await pg.click('.wsbottle[data-index="' + from + '"]'); }
+  await pg.click('.wsbottle[data-index="' + to + '"]');
+};
 const SPY = () => {
   window.__st = [];
   for (const m of ['getItem', 'setItem', 'removeItem', 'clear']) { const o = Storage.prototype[m]; Storage.prototype[m] = function (...a) { window.__st.push([m, a[0]]); return o.apply(this, a); }; }
@@ -47,18 +53,18 @@ const OPEN = (id) => { LE.minigame.zone.show({ view: 'zone' }, 'none'); LE.minig
   const before = await p.evaluate(() => JSON.stringify(LE.minigame.watersortUI._state().bottles));
   const bad = await p.evaluate(() => { const E = LE.minigame.watersort.engine, s = LE.minigame.watersortUI._state(); for (let i = 0; i < s.bottles.length; i++) { if (!s.bottles[i].length) continue; for (let j = 0; j < s.bottles.length; j++) if (i !== j && !E.findMove(s.bottles, s.capacity, i, j)) return [i, j]; } return null; });
   if (bad) {
-    await p.click('.wsbottle[data-index="' + bad[0] + '"]'); await p.click('.wsbottle[data-index="' + bad[1] + '"]');
+    await pourOn(p, bad[0], bad[1]);
     chk('B an impossible pour changes nothing, says so softly, never says wrong', (await p.evaluate(() => JSON.stringify(LE.minigame.watersortUI._state().bottles))) === before && (await p.textContent('#wslive')).includes('不能接水') && !/錯/.test(await p.textContent('#wslive')));
     await p.evaluate(() => document.querySelector('.wsbottle[aria-pressed=true]') && document.querySelector('.wsbottle[aria-pressed=true]').click());
   } else chk('B (no impossible pour on this board)', true);
   const m2 = await mv();
-  await p.click('.wsbottle[data-index="' + m2.from + '"]'); await p.click('.wsbottle[data-index="' + m2.to + '"]');
-  chk('C a legal pour: moves 1, boards changed, undo and restart enabled, nothing selected', (await p.textContent('#wsmoves')).includes('1') && (await p.evaluate(() => JSON.stringify(LE.minigame.watersortUI._state().bottles))) !== before && await p.$eval('#wsundo', (e) => e.getAttribute('aria-disabled') === 'false') && await p.$eval('#wsrestart', (e) => e.getAttribute('aria-disabled') === 'false') && await p.$$eval('.wsbottle', (a) => a.every((x) => x.getAttribute('aria-pressed') === 'false')));
+  await pourOn(p, m2.from, m2.to);
+  chk('C a legal pour: moves 1, one layer moved, boards changed, undo and restart enabled, the source stays picked up', (await p.textContent('#wsmoves')).includes('1') && (await p.evaluate(() => JSON.stringify(LE.minigame.watersortUI._state().bottles))) !== before && await p.$eval('#wsundo', (e) => e.getAttribute('aria-disabled') === 'false') && await p.$eval('#wsrestart', (e) => e.getAttribute('aria-disabled') === 'false') && await p.$$eval('.wsbottle', (a, f) => a.filter((x) => x.getAttribute('aria-pressed') === 'true').map((x) => +x.dataset.index).join() === String(f), m2.from) && (await p.evaluate(() => LE.minigame.watersortUI._state().history.length)) === 1);
   await p.click('#wsundo');
   chk('C undo: exact board back, moves 0, undo disabled again', (await p.evaluate(() => JSON.stringify(LE.minigame.watersortUI._state().bottles))) === before && (await p.textContent('#wsmoves')).includes('0') && await p.$eval('#wsundo', (e) => e.getAttribute('aria-disabled') === 'true'));
   await p.click('#wsundo', { force: true });
   chk('C undo at the start: says so, nothing breaks', (await p.textContent('#wslive')).includes('最開始'));
-  await p.click('.wsbottle[data-index="' + m2.from + '"]'); await p.click('.wsbottle[data-index="' + m2.to + '"]'); await p.click('#wsrestart');
+  await pourOn(p, m2.from, m2.to); await p.click('#wsrestart');
   chk('C restart (no confirmation dialog): board back to the start, moves 0', (await p.evaluate(() => JSON.stringify(LE.minigame.watersortUI._state().bottles))) === before && (await p.textContent('#wsmoves')).includes('0') && (await p.$$('#panel [role=dialog], .confirm')).length === 0);
   // keyboard
   await p.focus('.wsbottle[data-index="0"]'); await p.keyboard.press('Enter');
@@ -97,7 +103,7 @@ const OPEN = (id) => { LE.minigame.zone.show({ view: 'zone' }, 'none'); LE.minig
   });
   chk('L the first level has a solution the page can find', !!sol && sol.length > 0, sol);
   for (let i = 0; i < sol.length; i++) {
-    await g.click('.wsbottle[data-index="' + sol[i][0] + '"]'); await g.click('.wsbottle[data-index="' + sol[i][1] + '"]');
+    await pourOn(g, sol[i][0], sol[i][1]);
     if (i === sol.length - 2) chk('L before the last pour: no finished panel and nothing saved yet', (await g.$$('.wsdone')).length === 0 && (await g.evaluate(() => window.__st.filter((x) => x[1] === 'explorer-minigames-v1' && x[0] === 'setItem').length)) === 0);
   }
   chk('L last pour: finished panel (picture, step count) and the live sentence says finished', (await g.$$('.wsdone svg')).length >= 1 && (await g.textContent('.wsdone')).includes('用了 ' + sol.length + ' 步') && (await g.textContent('#wslive')).includes('完成'));
@@ -113,7 +119,7 @@ const OPEN = (id) => { LE.minigame.zone.show({ view: 'zone' }, 'none'); LE.minig
   chk('M Back after next level goes to the list, not to the finished level', (await g.evaluate(() => location.hash)) === '#games/watersort');
   chk('M the list shows level 1 done and level 2 open', await g.evaluate(() => { const c = document.querySelectorAll('.levelcard'); return c[0].dataset.state === 'done' && c[1].dataset.state === 'open'; }));
   await g.evaluate(OPEN, lvl1);
-  for (let i = 0; i < sol.length; i++) { await g.click('.wsbottle[data-index="' + sol[i][0] + '"]'); await g.click('.wsbottle[data-index="' + sol[i][1] + '"]'); }
+  for (let i = 0; i < sol.length; i++) { await pourOn(g, sol[i][0], sol[i][1]); }
   await g.click('#wsagain');
   chk('N play again: board back to the start, finished panel gone, moves 0', (await g.$$('.wsdone')).length === 0 && (await g.textContent('#wsmoves')).includes('0'));
 
@@ -130,7 +136,7 @@ const OPEN = (id) => { LE.minigame.zone.show({ view: 'zone' }, 'none'); LE.minig
   chk('O a dead-end board exists in the catalog for the test', !!stuck);
   if (stuck) {
     await h.evaluate(OPEN, stuck.id);
-    for (const [a, c] of stuck.path) { await h.click('.wsbottle[data-index="' + a + '"]'); await h.click('.wsbottle[data-index="' + c + '"]'); }
+    for (const [a, c] of stuck.path) { await pourOn(h, a, c); }
     chk('O dead end: soft panel, no word wrong / fail, undo and restart buttons', (await h.$$('.wsstuck')).length === 1 && !/錯|失敗|輸/.test(await h.textContent('.wsstuck')) && (await h.$$('#wsstuckundo')).length === 1 && (await h.$$('#wsstuckrestart')).length === 1);
     await h.click('#wsstuckundo');
     chk('O undo from the panel: panel gone, one pour back', (await h.$$('.wsstuck')).length === 0 && (await h.textContent('#wsmoves')).includes(String(stuck.path.length - 1)));
@@ -178,7 +184,7 @@ const OPEN = (id) => { LE.minigame.zone.show({ view: 'zone' }, 'none'); LE.minig
   await f.evaluate(OPEN, L.five); await f.waitForTimeout(400);
   chk('H picture blocked: board drawn with the plain SVG jar (no <image>), 5 buttons', (await f.$$eval('.wsbottle', (a) => a.length)) === 5 && (await f.$$('.wsbottle image.ws-jar')).length === 0 && (await f.$$('.wsbottle svg')).length === 5);
   const fm = await f.evaluate(() => { const E = LE.minigame.watersort.engine, s = LE.minigame.watersortUI._state(); return E.legalMoves(s.bottles, s.capacity)[0]; });
-  await f.click('.wsbottle[data-index="' + fm.from + '"]'); await f.click('.wsbottle[data-index="' + fm.to + '"]');
+  await pourOn(f, fm.from, fm.to);
   chk('H and a pour still works', (await f.textContent('#wsmoves')).includes('1'));
 
   // ---- file://

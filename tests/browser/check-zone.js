@@ -112,10 +112,16 @@ const SPY = () => {
 
   // --- progress shown, and readonly mode
   const q2 = await (await b.newContext({ viewport: { width: 375, height: 667 } })).newPage();
-  await q2.addInitScript(() => localStorage.setItem('explorer-minigames-v1', JSON.stringify({ schemaVersion: 1, catalogVersion: 1, watersort: { levels: { 'beginner-01': { completed: true, bestMoves: 7 } } } })));
+  await q2.addInitScript(() => localStorage.setItem('explorer-minigames-v1', JSON.stringify({ schemaVersion: 1, catalogVersion: 2, watersort: { levels: { 'beginner-01': { completed: true, bestMoves: 7 } } } })));
   await q2.goto(base);
   await q2.click('[data-games-place]'); await q2.click('.gamecard[data-game=watersort]');
   chk('H saved progress shows: level 1 done with best, level 2 open, tier count 1/12', await q2.evaluate(() => { const c = document.querySelectorAll('.levelcard'); return c[0].dataset.state === 'done' && c[0].textContent.includes('最佳 7 步') && c[1].dataset.state === 'open' && document.querySelector('.tierbtn[data-tier=beginner]').textContent.includes('1 / 12'); }));
+  // a save made before the one-layer rule (catalog version 1): level done stays, the old best (whole-run count) is not shown
+  const q2b = await (await b.newContext({ viewport: { width: 375, height: 667 } })).newPage();
+  await q2b.addInitScript(() => { if (!localStorage.getItem('explorer-minigames-v1')) localStorage.setItem('explorer-minigames-v1', JSON.stringify({ schemaVersion: 1, catalogVersion: 1, watersort: { levels: { 'beginner-01': { completed: true, bestMoves: 7 } } } })); });
+  await q2b.goto(base);
+  await q2b.click('[data-games-place]'); await q2b.click('.gamecard[data-game=watersort]');
+  chk('H2 an old (catalog 1) save: level 1 still done, its old best is not shown, level 2 still open, tier count 1/12', await q2b.evaluate(() => { const c = document.querySelectorAll('.levelcard'); return c[0].dataset.state === 'done' && !c[0].textContent.includes('最佳') && c[1].dataset.state === 'open' && document.querySelector('.tierbtn[data-tier=beginner]').textContent.includes('1 / 12'); }));
   const q3 = await (await b.newContext({ viewport: { width: 375, height: 667 } })).newPage();
   await q3.addInitScript(() => { localStorage.setItem('explorer-minigames-v1', '{broken'); });
   await q3.goto(base);
