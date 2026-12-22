@@ -8,7 +8,7 @@ const fileUrl = 'file:///' + path.resolve(__dirname, '..', '..', 'index.html').r
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 // where each place should sit on the 1536 x 1024 picture (centre, as a fraction of the picture): the landmark it stands on
-const SPOT = { logic: [0.16, 0.20, '森林'], story: [0.73, 0.22, '黃色田野與風車'], math: [0.68, 0.60, '水果攤旁'], home: [0.90, 0.64, '河邊'], games: [0.47, 0.44, '村莊中心'] };
+const SPOT = { logic: [0.16, 0.20, '森林'], story: [0.73, 0.22, '黃色田野與風車'], math: [0.66, 0.60, '水果攤旁'], home: [0.88, 0.64, '河邊'], games: [0.45, 0.44, '村莊中心'] };
 
 async function geometry(p) {
   return p.evaluate(() => {
