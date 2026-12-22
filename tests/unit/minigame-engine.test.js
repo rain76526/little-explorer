@@ -77,6 +77,8 @@ test('kept source is let go when it is empty, when the level is complete, and by
   let w = E.start(lvl([[0, 0, 0], [0], []]));
   w = E.tap(E.tap(w, 1), 0);
   assert.equal(w.status, 'complete'); assert.equal(w.selected, null);
+  let fin = E.tap(E.tap(E.start(lvl([[0, 0, 0], [1, 0]])), 1), 0);   // the last pour leaves a non-empty source, and the level is done
+  assert.equal(fin.status, 'complete'); assert.deepEqual(fin.bottles, [[0, 0, 0, 0], [1]]); assert.equal(fin.selected, null); assert.equal(fin.carried, false);
   let u = E.tap(E.tap(E.start(lvl([[0, 1], [1, 0], []])), 0), 2);
   assert.equal(u.selected, 0);
   u = E.dispatch(u, { type: 'undo' });

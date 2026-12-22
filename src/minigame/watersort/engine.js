@@ -131,7 +131,7 @@
     }
     var hist2 = state.history.concat([copyBoard(state.bottles)]);
     var after = applyMove(state.bottles, mv);
-    var keep = config.KEEP_SOURCE_AFTER_POUR && after[mv.from].length > 0 && !isSolved(after);
+    var keep = config.KEEP_SOURCE_AFTER_POUR && after[mv.from].length > 0;   // finish() lets go of it when the level is complete or stuck
     return finish(withEvent(state, { type: 'poured', from: mv.from, to: mv.to, amount: mv.amount }, { bottles: after, history: hist2, moves: state.moves + 1, selected: keep ? mv.from : null, carried: keep }));
   }
   // one tap on a bottle: the source when nothing is picked up, otherwise the target
