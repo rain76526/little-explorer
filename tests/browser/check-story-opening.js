@@ -83,7 +83,7 @@ const holdSkip = async (p) => { const r = await p.evaluate(() => { const r = doc
     const s1 = await story(p), after = JSON.parse(await stored(p));
     chk(tag + ' C2 the ending wrote prologueSeen = true and nothing else of the save changed', s1 && s1.prologueSeen === true && JSON.stringify(Object.assign({}, after, { story: null })) === JSON.stringify(Object.assign({}, JSON.parse(before), { story: null })), { s1 });
     const rq = reqs.filter((x) => x.startsWith('') && /\.(landscape|portrait)\.webp/.test(x));
-    chk(tag + ' D1 network: only this direction\'s pictures were asked for (' + dir + '), none of the ' + other + ' ones; each at most once', rq.length > 0 && rq.every((x) => x.includes('.' + dir + '.')) && new Set(rq).size >= 13, { n: rq.length, other: rq.filter((x) => x.includes(other)).length, uniq: new Set(rq).size });
+    chk(tag + ' D1 network: only this direction\'s pictures were asked for (' + dir + '), none of the ' + other + ' ones; ' + rq.length + ' requests, ' + new Set(rq).size + ' different, ' + rq.filter((x) => x.includes(other)).length + ' of the other direction', rq.length > 0 && rq.every((x) => x.includes('.' + dir + '.')) && new Set(rq).size >= 13, { n: rq.length, other: rq.filter((x) => x.includes(other)).length, uniq: new Set(rq).size });
     await p.reload(); await p.waitForTimeout(3500);
     chk(tag + ' C3 after a reload the opening does not come again', !(await has(p)));
     // the tree page: look again, writes nothing
