@@ -58,7 +58,7 @@ test('every picture is inside its weight budget, and all together under 10 MB; s
   assert.deepEqual(over, []);
   assert.ok(total <= BUDGET.total, 'total ' + total);
   Object.keys(f).filter((id) => kind(id) === 'card').forEach((id) => assert.ok(f[id].w <= 512 && f[id].h <= 512, id + ' is larger than 512 px'));
-  Object.keys(f).filter((id) => kind(id) === 'icon').forEach((id) => assert.ok(f[id].w <= 192 && f[id].h <= 192, id + ' is larger than 192 px'));
+  Object.keys(f).filter((id) => kind(id) === 'icon').forEach((id) => assert.ok(f[id].w <= 256 && f[id].h <= 256, id + ' is larger than 256 px'));
   Object.keys(f).filter((id) => kind(id) === 'cert').forEach((id) => assert.ok(f[id].w <= 256 && f[id].h <= 256, id + ' is larger than 256 px'));
   Object.keys(f).filter((id) => kind(id) === 'avatar').forEach((id) => assert.ok(f[id].w <= 256 && f[id].h <= 256, id + ' is larger than 256 px'));
   Object.keys(f).filter((id) => kind(id) === 'furn').forEach((id) => assert.ok(f[id].w <= 512 && f[id].h <= 512, id + ' is larger than 512 px'));

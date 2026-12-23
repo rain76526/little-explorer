@@ -22,7 +22,7 @@ test('cards in the manifest that no level uses (kept for later): only these', ()
   assert.deepEqual(unused, ['card.grow-plant.grow-leaf', 'card.logic.gap', 'card.wash-hands.soap']);
 });
 
-test('every item, slot, group, layout block, sequence cell and goal glyph with a drawing has a picture, except the gap slots', () => {
+test('every item, slot, group, layout block, sequence cell and goal glyph with a drawing has a picture (the gap slots draw the question-mark icon)', () => {
   const unmapped = [];
   L.ids().forEach((id) => {
     const l = L.get(id);
@@ -30,7 +30,9 @@ test('every item, slot, group, layout block, sequence cell and goal glyph with a
     (l.items || []).forEach((o) => chk('item', o)); (l.slots || []).forEach((o) => chk('slot', o)); (l.groups || []).forEach((o) => chk('group', o));
     (l.layout || []).forEach((o) => chk('block', o)); (l.sequence || []).forEach((o) => { if (!o.slot) chk('glyph', o); }); ((l.goal && l.goal.glyphs) || []).forEach((g) => chk('glyph', g));
   });
-  assert.ok(unmapped.length > 0 && unmapped.every((u) => /^logic\.pattern\.abab\.\S+ slot gap\d?$/.test(u)), unmapped.join('\n'));
+  assert.equal(unmapped.length, 0, unmapped.join('\n'));
+  ['gap', 'gap1', 'gap2'].forEach((g) => assert.equal(M.artFor('logic.pattern.abab.L1', 'slot', { id: g, glyph: '❓' }), 'icon.slot-question'));
+  assert.equal(M.artFor('math.count.fruit.L1', 'slot', { id: 'gap', glyph: '❓' }), null, 'only the pattern levels');
 });
 
 test('forLevel lists exactly the pictures a level draws, no duplicates, all in the manifest', () => {
@@ -65,8 +67,8 @@ test('the manifest and folder agree (pictures added without rebuilding the manif
 test('interface pictures: tokens, named icons and one certificate per task all name pictures that exist', () => {
   const M = require('../../src/content/art-map.js');
   const T = require('../../src/domain/tasks.js');
-  ['svg:check', 'svg:lock', 'svg:star-full', 'svg:star-grey', 'svg:restart'].forEach((t) => assert.ok(M.forToken(t), t));
-  assert.equal(M.forToken('svg:undo'), null); assert.equal(M.forToken('🍎'), null); assert.equal(M.forToken(3), null);
+  ['svg:check', 'svg:lock', 'svg:star-full', 'svg:star-grey', 'svg:restart', 'svg:arrow-back', 'svg:undo', 'svg:mark-wrong', 'svg:mark-short', 'svg:tier-1', 'svg:tier-2', 'svg:tier-3', 'svg:tier-4', 'svg:game-water', 'svg:game-puzzle', 'svg:game-tangram'].forEach((t) => assert.ok(M.forToken(t), t));
+  assert.equal(M.forToken('svg:undo'), 'icon.ui-undo'); assert.equal(M.forToken('svg:arrow-back'), 'icon.ui-back'); assert.equal(M.forToken('svg:soap'), null, 'drawings that a card picture covers stay drawings'); assert.equal(M.forToken('🍎'), null); assert.equal(M.forToken(3), null);
   ['speaker', 'speaker-task', 'coin', 'star', 'star-empty', 'lock', 'check', 'done', 'hint', 'warn', 'area-home', 'area-logic', 'area-math', 'area-story'].forEach((n) => assert.ok(M.icon(n), n));
   assert.equal(M.icon('nope'), null);
   T.byArea('math').concat(T.byArea('logic'), T.byArea('story')).forEach((d) => assert.ok(M.certFor(d.id), 'certificate for ' + d.id));

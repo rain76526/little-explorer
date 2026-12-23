@@ -39,7 +39,10 @@
 
   // ---- interface pictures (assets/art/icons, certs) ----
   // A drawn token (svg:check) that has a real picture is drawn as that picture everywhere glyphs.html is used.
-  var TOKENS = { 'svg:check': 'icon.ui-check', 'svg:lock': 'icon.level-lock', 'svg:star-full': 'icon.star-full', 'svg:star-grey': 'icon.star-empty', 'svg:restart': 'icon.ui-retry' };
+  var TOKENS = { 'svg:check': 'icon.ui-check', 'svg:lock': 'icon.level-lock', 'svg:star-full': 'icon.star-full', 'svg:star-grey': 'icon.star-empty', 'svg:restart': 'icon.ui-retry',
+    'svg:arrow-back': 'icon.ui-back', 'svg:undo': 'icon.ui-undo', 'svg:mark-wrong': 'icon.mark-wrong', 'svg:mark-short': 'icon.mark-short',
+    'svg:tier-1': 'icon.tier-1', 'svg:tier-2': 'icon.tier-2', 'svg:tier-3': 'icon.tier-3', 'svg:tier-4': 'icon.tier-4',
+    'svg:game-water': 'icon.game-water', 'svg:game-puzzle': 'icon.game-puzzle', 'svg:game-tangram': 'icon.game-tangram' };
   // named interface pictures for places that draw an emoji or a letter now (the emoji stays as the fallback there)
   var ICONS = { speaker: 'icon.ui-speaker', 'speaker-task': 'icon.ui-speaker-task', coin: 'icon.ui-coin', star: 'icon.star-full', 'star-empty': 'icon.star-empty',
     lock: 'icon.level-lock', check: 'icon.ui-check', retry: 'icon.ui-retry', next: 'icon.ui-next', levels: 'icon.ui-levels', map: 'icon.ui-map', done: 'icon.ui-done', hint: 'icon.ui-hint-down', warn: 'icon.ui-warn',
@@ -83,6 +86,7 @@
       return null;
     }
     if (id.indexOf('logic.pattern.') === 0 && has(GEM, o.glyph)) return C + 'logic.' + GEM[o.glyph];
+    if (id.indexOf('logic.pattern.') === 0 && role === 'slot' && o.glyph === '❓') return 'icon.slot-question';   // the empty place to fill
     return null;
   }
 
@@ -99,6 +103,7 @@
     Object.keys(FRUIT_GLYPH).forEach(function (k) { s[C + 'fruit.' + FRUIT_GLYPH[k]] = 1; });
     Object.keys(GEM).forEach(function (k) { s[C + 'logic.' + GEM[k]] = 1; });
     Object.keys(TOKENS).forEach(function (k) { s[TOKENS[k]] = 1; });
+    s['icon.slot-question'] = 1;
     Object.keys(ICONS).forEach(function (k) { s[ICONS[k]] = 1; });
     Object.keys(CERTS).forEach(function (k) { s[CERTS[k]] = 1; });
     s['cert-empty'] = 1;
