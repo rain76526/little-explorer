@@ -52,6 +52,36 @@ test('chooseGender: sets the character; keeps the bought list; an outfit of the 
   assert.deepEqual(first.state.hero, { gender: 'boy', outfits: [], worn: null });
 });
 
+test('swap: coins untouched, bought outfits of both characters are kept, only the current character\'s are shown', () => {
+  let s = deepFreeze(st({ coins: 30 }, { gender: 'girl', outfits: ['princess-a', 'mystery-9'], worn: 'princess-a' }));
+  const toBoy = O.chooseGender(s, 'boy', ALL).state;
+  assert.equal(toBoy.coins, 30);
+  assert.deepEqual(toBoy.hero.outfits, ['princess-a', 'mystery-9'], 'nothing bought is dropped, an id of a newer build too');
+  assert.equal(toBoy.hero.worn, null);
+  assert.equal(O.currentSet(toBoy, ALL), 'boy');
+  assert.deepEqual(O.shop(toBoy, ALL).map((x) => x.id), ['explorer', 'prince-a', 'prince-b']);
+  assert.equal(O.shop(toBoy, ALL).every((x) => !x.owned || x.id === 'explorer'), true);
+  const bought = O.tap(toBoy, 'prince-a', ALL);
+  assert.equal(bought.action, 'bought'); assert.equal(bought.state.coins, 30 - 8);
+  const backToGirl = O.chooseGender(bought.state, 'girl', ALL).state;
+  const princess = O.shop(backToGirl, ALL).find((x) => x.id === 'princess-a');
+  assert.equal(princess.owned, true, 'bought before, still hers');
+  assert.equal(O.tap(backToGirl, 'princess-a', ALL).action, 'worn', 'wearing it again costs nothing');
+  assert.deepEqual(O.chooseGender(bought.state, 'girl', ALL).state.hero.outfits, ['princess-a', 'mystery-9', 'prince-a']);
+  assert.equal(S.validateV5(toBoy) && S.validateV5(backToGirl), true);
+  assert.equal(O.tap(toBoy, 'princess-b', ALL).reason, 'wrong-gender', 'the other character\'s outfit cannot be bought or worn');
+});
+
+test('swap: the swap button is offered only when the other character has all its pictures', () => {
+  const g = st({}, { gender: 'girl' }), b = st({}, { gender: 'boy' });
+  assert.equal(O.otherGender(g, ALL), 'boy');
+  assert.equal(O.otherGender(b, ALL), 'girl');
+  assert.equal(O.otherGender(g, only('girl')), null);
+  assert.equal(O.otherGender(b, only('girl')), null, 'a boy whose pictures are missing is drawn as the girl: nothing to swap to');
+  assert.equal(O.otherGender(b, only('boy')), null);
+  assert.equal(O.otherGender(st(), ALL), 'boy', 'not chosen yet counts as the default girl');
+});
+
 test('chooseGender: refuses an unknown character or one whose pictures are missing, changing nothing', () => {
   const s = st();
   for (const g of ['robot', undefined, null, 'GIRL', 7]) {

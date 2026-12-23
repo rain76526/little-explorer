@@ -79,6 +79,14 @@
     return { ok: true, action: 'chosen', reason: null, state: withHero(state, { gender: g, worn: c && c.gender !== g ? null : h.worn }) };
   }
 
+  // The other character, when she may swap to it (both characters have all their pictures); null otherwise.
+  // The wardrobe shows its "change explorer" button only for a character this returns.
+  function otherGender(state, avail) {
+    avail = avail || allAvail;
+    var g = drawnGender(state, avail), other = GENDERS.filter(function (x) { return x !== g; })[0];
+    return other && avail(other) ? other : null;
+  }
+
   // What the wardrobe shows: the plain explorer, then the outfits of the character that are available.
   function shop(state, avail) {
     avail = avail || allAvail;
@@ -124,6 +132,6 @@
   return {
     GENDERS: GENDERS, DEFAULT_GENDER: DEFAULT_GENDER, EXPLORER: EXPLORER, OUTFITS: OUTFITS,
     get: get, owns: owns, genderOf: genderOf, drawnGender: drawnGender, currentSet: currentSet, offered: offered,
-    needsPick: needsPick, chooseGender: chooseGender, shop: shop, hasWardrobe: hasWardrobe, tap: tap, totalPrice: totalPrice
+    needsPick: needsPick, chooseGender: chooseGender, otherGender: otherGender, shop: shop, hasWardrobe: hasWardrobe, tap: tap, totalPrice: totalPrice
   };
 });
