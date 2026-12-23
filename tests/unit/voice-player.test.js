@@ -255,3 +255,17 @@ test('busy(): true while something is being said, false after it ends, after sto
   none.play(['common.welcome']);
   assert.equal(none.busy(), false);
 });
+
+test('an utterance that fails (onerror) counts as ended: the page is not kept waiting; a stale one from before does nothing', () => {
+  const sp = fakeSpeech();
+  let done = 0;
+  const p = createVoicePlayer({ speech: sp, Utterance: Utt });
+  p.play('common.fail', { onDone: () => { done += 1; } });
+  const first = sp.spoken[0];
+  assert.equal(p.busy(), true);
+  sp.spoken[0].onerror({ error: 'synthesis-failed' });
+  assert.equal(done, 1); assert.equal(p.busy(), false);
+  p.play('common.fail', { onDone: () => { done += 10; } });
+  first.onerror({ error: 'interrupted' });   // the first one's late error event
+  assert.equal(done, 1);
+});

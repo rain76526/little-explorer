@@ -60,7 +60,8 @@
           var u = new env.Utterance(t);
           u.lang = env.lang || 'zh-TW';
           u.rate = env.rate || 0.8;
-          if (i === texts.length - 1) u.onend = function () { if (myGen === gen && done) done(); };
+          // an utterance that fails (no voice for the language, a device that refuses) counts as ended: nothing waits for an event that never comes
+          if (i === texts.length - 1) u.onend = u.onerror = function () { if (myGen === gen && done) done(); };
           env.speech.speak(u);
         });
       } catch (e) { return false; }
