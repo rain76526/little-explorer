@@ -59,6 +59,9 @@
   function wall(id) { return WALLS.indexOf(id) >= 0 ? id : null; }
   function place(id) { return has(PLACES, id) ? PLACES[id] : null; }
   function forToken(g) { return typeof g === 'string' && has(TOKENS, g) ? TOKENS[g] : null; }
+  ['math','cognition','language','social','nature','creative'].forEach(function (g) { ICONS['gem-' + g] = 'icon.gem-' + g; ICONS['gem-' + g + '-empty'] = 'icon.gem-' + g + '-empty'; });
+  // the wisdom tree: stage 0..6 (one more gem lit each) and the finished tree; null for anything else
+  function tree(stage) { var id = stage === 'restored' ? 'tree.restored' : (typeof stage === 'number' && stage >= 0 && stage <= 6 && Math.floor(stage) === stage ? 'tree.stage-' + stage : null); return id; }
   function icon(name) { return has(ICONS, name) ? ICONS[name] : null; }
   function certFor(taskId) { return has(CERTS, taskId) ? CERTS[taskId] : null; }
 
@@ -107,6 +110,8 @@
     Object.keys(ICONS).forEach(function (k) { s[ICONS[k]] = 1; });
     Object.keys(CERTS).forEach(function (k) { s[CERTS[k]] = 1; });
     s['cert-empty'] = 1;
+    for (var t = 0; t <= 6; t++) s['tree.stage-' + t] = 1;
+    s['tree.restored'] = 1;
     Object.keys(PLACES).forEach(function (k) { s[PLACES[k]] = 1; });
     FURN.forEach(function (k) { s['furn.' + k] = 1; });
     WALLS.forEach(function (k) { s[k] = 1; });
@@ -127,5 +132,5 @@
     return Object.keys(out);
   }
 
-  return { artFor: artFor, allIds: allIds, forLevel: forLevel, forToken: forToken, place: place, furniture: furniture, wall: wall, icon: icon, certFor: certFor };
+  return { artFor: artFor, allIds: allIds, forLevel: forLevel, forToken: forToken, place: place, furniture: furniture, wall: wall, tree: tree, icon: icon, certFor: certFor };
 });

@@ -107,3 +107,15 @@ test('walls: the three shop walls have a thumbnail picture (the wall picture its
   assert.equal(M.wall('rug.star'), null);
   assert.equal(M.wall(undefined), null);
 });
+
+test('gems: twelve pictures (six coloured, six grey) are mapped and in the manifest', () => {
+  ['math', 'cognition', 'language', 'social', 'nature', 'creative'].forEach((g) => {
+    [M.icon('gem-' + g), M.icon('gem-' + g + '-empty')].forEach((id) => { assert.ok(id, g); assert.ok(ART.files[id], id); assert.equal(ART.files[id].w, 192); assert.ok(M.allIds().includes(id)); });
+  });
+});
+
+test('tree: stages 0..6 and the restored tree are mapped, 768 square, in the manifest; anything else has none', () => {
+  for (let i = 0; i <= 6; i++) { const id = M.tree(i); assert.equal(id, 'tree.stage-' + i); assert.ok(ART.files[id]); assert.equal(ART.files[id].w, 768); assert.equal(ART.files[id].h, 768); assert.ok(M.allIds().includes(id)); }
+  assert.equal(M.tree('restored'), 'tree.restored'); assert.ok(ART.files['tree.restored']);
+  [-1, 7, 1.5, '3', null, undefined].forEach((x) => assert.equal(M.tree(x), null));
+});
