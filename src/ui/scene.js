@@ -178,14 +178,15 @@
   }
 
   // Every settled win. A reward (the gems, written elsewhere) can hook in here:
-  //   LE.sceneHooks.onTaskComplete(({ taskId, area, npcId, container, result, narrated }) => Promise)
+  //   LE.sceneHooks.onTaskComplete = ({ taskId, area, npcId, container, result, narrated }) => Promise)
   // container = #scene-reward, in the middle of the scene; result = what settleLevelWin returned (the hook decides if there is a gem);
   // narrated = true when the dialogue box has already said the line (the hook must not say it again; we never do, so false).
   // The buttons of the result wait for that promise (at most 4 s), so a reward that never ends cannot lock the page. No hook: nothing happens.
   const REWARD_MAX_MS = 4000;
-  let hookFn = null, pending = null;
+  let pending = null;
   function taskComplete(info) {
-    if (!root || !hookFn) return Promise.resolve();
+    const hookFn = window.LE && LE.sceneHooks && LE.sceneHooks.onTaskComplete;
+    if (!root || typeof hookFn !== 'function') return Promise.resolve();
     let box = $('scene-reward');
     if (!box) { box = document.createElement('div'); box.id = 'scene-reward'; box.className = 'scene-reward'; box.setAttribute('aria-live', 'polite'); $('scene-stage').insertBefore(box, $('choices')); }
     let p;
@@ -197,7 +198,8 @@
   }
 
   window.LE = window.LE || {};
-  const setHook = (fn) => { hookFn = typeof fn === 'function' ? fn : null; };
-  LE.sceneHooks = { onTaskComplete: setHook, register: setHook };
+  // LE.sceneHooks.onTaskComplete = fn is set by whoever has a reward (gems-ui.js); hooked tells it that a scene calls it, so the old direct call is skipped
+  LE.sceneHooks = LE.sceneHooks || {};
+  Object.defineProperty(LE.sceneHooks, 'hooked', { get: () => !!root, configurable: true });
   LE.scene = { enter, leave, ensure, say, pose, said, screenChanged, taskComplete, gen: () => genCount, active: () => !!root, area: () => area };
 })();
