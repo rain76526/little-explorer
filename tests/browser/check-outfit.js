@@ -324,7 +324,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
     const p = await open();
     const rows = await p.evaluate(async () => {
       const out = [];
-      const ids = Object.keys(LE.art.files).filter((id) => /^hero\./.test(id));
+      const ids = Object.keys(LE.art.files).filter((id) => /^hero\./.test(id) && !/^hero\.head\./.test(id));   // the round heads of the scenes are not frames
       for (const id of ids) {
         const f = LE.art.files[id];
         const im = new Image(); im.src = f.file; await im.decode();
