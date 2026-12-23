@@ -1,0 +1,80 @@
+/* UI: the story of a place instead of a list of levels (step 2 of the story flow; rules in src/domain/story-flow.js, words in
+   src/content/story-ch01.js). Entering a place that has a chapter: its character tells the story that is current (what is wrong,
+   what he needs, a pointer), then the level starts by itself. The same story again in one visit: only the short line. After a win:
+   thanks, the result, the stars, the question; then two pictures, no words: the round arrow (again) and the glowing footprints
+   (go on). Nothing is shown that has not come yet and nothing says "locked".
+   Only inside a scene; with ?scene=off, ?story=off (tests and checking the old pages), a place without a chapter, or a place that is
+   finished (the picture book comes later) the page keeps its list of levels.
+   Classic script: shares the page's top-level names (state, clear, play, welcome, $, motion, LE.scene ...). */
+(function () {
+  'use strict';
+  const told = new Set();   // stories already told in this visit (memory only: a reload tells them again in full)
+  const TITLE = { math: '兔子的水果商店', logic: '狐狸的智慧森林', story: '小熊故事屋' };
+  const off = () => /[?&]story=off(&|$)/.test(location.search);
+  const sceneOn = () => !!(LE.scene && LE.scene.active());
+
+  // the story a level belongs to, while a scene is up and the story flow is not switched off; else null (the old behaviour)
+  function storyOf(levelId) {
+    if (off() || !sceneOn() || !LE.stories) return null;
+    return LE.stories.storyOfLevel(levelId);
+  }
+  const lines = (beats) => beats.map((b) => ({ ids: b.ids, pose: b.pose, speaker: b.speaker }));
+
+  // tell a story: its full entry the first time in this visit, else the short line; then the level
+  function tell(storyId) {
+    const s = LE.stories.story(storyId), c = LE.stories.chapter(s.chapterId);
+    const beats = told.has(s.id) ? s.replay : s.entry;
+    told.add(s.id);
+    clear(TITLE[c.area] || c.area, '', []);
+    spoken = [beats[beats.length - 1].ids[0]];
+    LE.scene.say(lines(beats), () => play(s.levelId));
+  }
+
+  // true when the story took the screen
+  function enter(area) {
+    if (off() || !LE.scene || !LE.storyFlow || !LE.stories) return false;
+    const cur = LE.storyFlow.current(state, area);
+    if (cur.mode !== 'story') return false;
+    clear(TITLE[area] || area, '', []);
+    if (!LE.scene.ensure(area, null)) return false;
+    tell(cur.storyId);
+    return true;
+  }
+
+  // what is said after a win: the answer, the thanks and the result, the stars of this round, and the question (said by the character, happy)
+  function sayResult(story, correct, stars, hasNext, done) {
+    const mid = story.complete.filter((b) => b.role === 'thanks' || b.role === 'result');
+    const ask = hasNext ? 'story.choose' : 'story.choose.end';
+    const list = (correct && correct.length ? [{ ids: correct, pose: 'happy' }] : []).concat(lines(mid),
+      [{ ids: [LE.voiceLinesStory.starLine(stars)], pose: 'happy' }, { ids: [ask], pose: 'talk' }]);
+    spoken = [ask];
+    LE.scene.say(list, done, true);
+  }
+  const finishLine = (story) => { const f = story.complete.filter((b) => b.role === 'finish')[0]; return f ? f.ids : null; };
+
+  // The art of the two pictures is icon.story-again / icon.story-forward (assets/art, drawn later); until it exists the buttons wear the
+  // pictures of "try again" and "next".
+  const artOf = (name, placeholder) => { const id = 'icon.' + name; return LE.glyphs.artFile && LE.glyphs.artFile(id) ? id : LE.artMap.icon(placeholder); };
+  // a button that is only a picture: the word is its label for screen readers, not text on the screen
+  function pictureButton(label, art, fallback, fn, cls) {
+    const b = document.createElement('button');
+    b.className = 'iconbtn story-pic ' + cls;
+    b.setAttribute('aria-label', label);
+    b.innerHTML = '<span class="ib" aria-hidden="true">' + LE.glyphs.html(fallback, art) + '</span>';
+    b.onclick = fn;
+    $('choices').append(b);
+    return b;
+  }
+  const again = (story) => () => tell(story.id);
+  const forward = (story) => () => {
+    const c = LE.storyFlow.current(state, LE.stories.chapter(story.chapterId).area);
+    if (c.mode === 'story') tell(c.storyId); else welcome();   // the last story of the chapter: the way back (the ceremony comes later)
+  };
+  function showChoices(story) {
+    pictureButton('再玩一次', artOf('story-again', 'retry'), 'svg:restart', again(story), 'ib-retry ib-again');
+    const f = pictureButton('往前走', artOf('story-forward', 'next'), 'svg:arrow-back', forward(story), 'ib-next ib-forward flip');
+    f.focus();
+  }
+
+  LE.storyUi = { enter, storyOf, tell, sayResult, finishLine, showChoices, told: () => [...told], forget: () => told.clear() };
+})();

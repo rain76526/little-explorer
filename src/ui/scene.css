@@ -154,3 +154,12 @@ body.in-scene{overflow:hidden}
 .scene-games .scene-stage .wspanel{margin:0;width:100%;background:#fffaf0}
 .scene-games .scene-stage #wsextra:empty{display:none}
 @media (prefers-reduced-motion:reduce){.scene{animation:none}.dlg-next .tri,.dlg-next .nextpic{animation:none!important}}
+
+/* The two pictures after a result (story-ui.js): the round arrow (again) and the glowing footprints (go on). No words on them. */
+.scene .story-pic{min-width:88px;min-height:88px;padding:10px;border-radius:22px;margin:0 8px}
+.scene .story-pic .ib{width:68px;height:68px}
+.scene .story-pic .ib img.art,.scene .story-pic .ib svg{width:68px;height:68px}
+.scene .story-pic.ib-forward{box-shadow:0 0 0 4px #ffe27a,0 0 18px 6px rgba(255,214,64,.75),0 3px 0 #8fbf7a;animation:storyglow 1.6s ease-in-out infinite}
+@keyframes storyglow{0%,100%{box-shadow:0 0 0 4px #ffe27a,0 0 10px 3px rgba(255,214,64,.5),0 3px 0 #8fbf7a}50%{box-shadow:0 0 0 4px #ffe27a,0 0 22px 8px rgba(255,214,64,.9),0 3px 0 #8fbf7a}}
+@media (prefers-reduced-motion:reduce){.scene .story-pic.ib-forward{animation:none;box-shadow:0 0 0 6px #ffcf33,0 3px 0 #8fbf7a}}
+@media (max-width:340px),(max-height:450px){.scene .story-pic{min-width:72px;min-height:72px;margin:0 4px}.scene .story-pic .ib,.scene .story-pic .ib img.art,.scene .story-pic .ib svg{width:56px;height:56px}}
