@@ -40,6 +40,8 @@ body.in-scene{overflow:hidden}
 .npc-right .scene-npc{right:2%}.npc-left .scene-npc{left:2%}
 .scene-npc .npcpic{height:100%;width:auto;display:block;object-fit:contain}
 .scene-npc[data-art^="place."] .npcpic{height:auto;max-height:256px}   /* the small map picture stands in until the big one is drawn: never stretched */
+.scene-hud{flex-wrap:nowrap;white-space:nowrap;min-width:0}.scene-hud .scene-balance{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}   /* the bar never wraps: it gets smaller instead */
+@media (max-width:520px){.scene-top{gap:4px;padding-left:8px;padding-right:8px}.scene-top .iconbtn{min-width:56px}.scene-hud{gap:5px;padding:4px 7px}.scene-hud .scene-gems .gem,.scene-hud .scene-gems .gem img.art,.scene-hud .scene-gems .gem svg{width:16px;height:16px}.scene-hud .scene-gems{gap:1px}.scene-hud #roundhud{gap:3px}.scene-hud #roundstars{gap:0}.scene-hud #roundstars img.art,.scene-hud #roundstars svg{width:18px;height:18px}.scene-hud .scene-balance img.art,.scene-hud .scene-balance svg{width:20px;height:20px}.scene-hud .hud-n{font-size:14px}}
 .scene-hud .hud-n{font-weight:800}.scene-hud img.art,.scene-hud svg{width:26px;height:26px;vertical-align:middle}
 .scene-dialog{position:relative;z-index:4;margin:0 8px 8px;padding:16px 54px 8px 66px;min-height:82px;border:4px solid #fff;border-radius:22px;background:#fff9edf2;box-shadow:0 6px 0 #c9b98a,0 10px 24px #46634b40}
 .dlg-name{position:absolute;left:64px;top:-16px;padding:2px 16px;border-radius:14px;background:#f2b84b;color:#4a3410;font-weight:800;font-size:18px;box-shadow:0 3px 0 #c98f22}
@@ -84,8 +86,8 @@ body.in-scene{overflow:hidden}
   .dlg-ctl{gap:3px;right:6px}
   .dlg-face{width:56px;height:70px}.dlg-name,.dlg-name.plated{left:56px}.dlg-name.plated{min-width:0;padding:5px 14px 7px;font-size:14px}   /* the name tag stays clear of the three buttons; also on a wide but short window: the box padding above is for this small face */
 }
-/* a tablet: everything the child works with is bigger */
-@media (min-width:600px){
+/* a tablet: everything the child works with is bigger (not a short window: a phone on its side, or a zoomed-in screen, keeps the small sizes) */
+@media (min-width:600px) and (min-height:601px){
   .scene-stage{gap:14px;padding-top:8px}
   .scene-stage .goal img.art,.scene-stage .goal svg{width:44px;height:44px}
   .scene-stage .slot .empty{width:60px;height:60px}.scene-stage .slot .g img.art,.scene-stage .slot .g svg{width:50px;height:50px}
@@ -97,5 +99,32 @@ body.in-scene{overflow:hidden}
   .scene-stage #done{width:92px;height:108px;bottom:130px}.scene-stage #done .ib,.scene-stage #done .ib img.art{width:56px;height:56px}
   .scene-stage #why{font-size:20px!important}
   .dlg-text{font-size:22px}
+}
+/* a short window (zoomed in 200%, a phone on its side): the bars shrink so the middle keeps room; at 300% even the character steps out */
+@media (max-height:450px){
+  .scene-top{padding:2px 8px}.scene-top .iconbtn{min-height:48px;min-width:48px;padding:2px 6px;font-size:11px}.scene-top .iconbtn .ib,.scene-top .iconbtn .ib img.art,.scene-top .iconbtn .ib svg{width:26px;height:26px}
+  .scene-hud{padding:2px 8px;gap:6px;font-size:14px;flex-wrap:nowrap}.scene-hud img.art,.scene-hud svg{width:20px;height:20px}
+  .scene-stage{padding-bottom:26px}
+  .scene-dialog.framed{min-height:60px;padding:16px 12px 8px 66px}.dlg-text{font-size:15px;min-height:2.6em}
+  .scene-npc{height:min(30vh,110px);bottom:50px}
+  .scene-stage #done{width:56px;height:64px;bottom:76px}.scene-stage #done .ib,.scene-stage #done .ib img.art{width:30px;height:30px}
+}
+@media (max-height:300px){.scene-npc{display:none}.scene-hud #roundhud{display:none}.scene-hud .scene-balance .hud-n{font-size:13px}}
+/* a very big window (zoomed out to 50%): the middle and the character grow, so the child is not looking at a few small cards in a big room */
+@media (min-width:1300px) and (min-height:800px){
+  .scene-stage{gap:18px;padding-top:12px}
+  .scene-stage #visual,.scene-stage #choices{max-width:980px}
+  .scene-stage .goal img.art,.scene-stage .goal svg{width:60px;height:60px}
+  .scene-stage .slot .empty{width:84px;height:84px}.scene-stage .slot .g img.art,.scene-stage .slot .g svg{width:70px;height:70px}
+  .scene-stage .seq .cell{width:76px;height:76px}
+  .scene-stage #choices .opt{width:150px;flex-basis:150px}.scene-stage #choices .opt .item{width:150px;height:156px;font-size:22px}
+  .scene-stage #choices .opt .item img.art,.scene-stage #choices .opt .item svg{width:92px;height:92px}
+  .scene-stage #choices .opt .replay{width:56px;height:56px}.scene-stage #choices .opt .replay img.art{width:32px;height:32px}
+  .scene-stage .node{font-size:26px}
+  .scene-stage #why{font-size:26px!important}
+  .scene-npc{height:min(46vh,480px)}
+  .scene-dialog{margin:0 14% 18px}.scene-dialog.framed{min-height:130px;padding:34px 30px 22px 140px}
+  .dlg-face{width:110px;height:136px}.dlg-name.plated{left:130px;font-size:22px}.dlg-text{font-size:28px}
+  .scene-stage #done{width:110px;height:128px;bottom:170px}.scene-stage #done .ib,.scene-stage #done .ib img.art{width:68px;height:68px}
 }
 @media (prefers-reduced-motion:reduce){.scene{animation:none}.dlg-next .tri,.dlg-next .nextpic{animation:none!important}}

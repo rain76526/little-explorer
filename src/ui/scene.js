@@ -124,6 +124,25 @@
     });
   }
 
+  // The step the child is on (the part of the page with the first empty place, else the first empty place) must be in sight: when the
+  // middle is taller than the screen (a small or a zoomed window) it scrolls there, centred (a part taller than the middle: its top).
+  // Instantly with reduced motion. The top bar, the box, the character and the done button do not scroll: only #scene-stage does.
+  let focusRaf = 0;
+  function focusCurrent() {
+    focusRaf = 0;
+    const st = root && $('scene-stage');
+    if (!st || st.scrollHeight <= st.clientHeight + 1) return;
+    const empty = st.querySelector('#visual .empty');
+    const el = empty && (empty.closest('.part') || empty.closest('.slot') || empty);
+    if (!el) return;
+    const s = st.getBoundingClientRect(), r = el.getBoundingClientRect();
+    if (r.top >= s.top && r.bottom <= s.bottom) return;   // already in sight: no jumping
+    const target = r.height >= s.height ? r.top - s.top - 4 : (r.top + r.bottom) / 2 - (s.top + s.bottom) / 2;
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    st.scrollTo({ top: Math.max(0, st.scrollTop + target), behavior: reduce ? 'auto' : 'smooth' });
+  }
+  const queueFocus = () => { if (!focusRaf) focusRaf = requestAnimationFrame(focusCurrent); };
+
   function enter(a) {
     if (root) return true;
     if (/[?&]scene=off(&|$)/.test(location.search)) return false;   // for tests and for checking the old pages: the places open as before
@@ -157,9 +176,11 @@
       // buttons that arrive late (the result's) must be in sight: the middle scrolls to them
       const btns = new MutationObserver((ms) => { if (ms.some((m) => [...m.addedNodes].some((n) => n.classList && n.classList.contains('iconbtn')))) { const s = $('scene-stage'); if (s) s.scrollTop = s.scrollHeight; } });
       btns.observe($('choices'), { childList: true }); obs.push(btns);
+      const vis = new MutationObserver(queueFocus);
+      vis.observe($('visual'), { childList: true, subtree: true }); obs.push(vis);
       const bal = new MutationObserver(hud);
       bal.observe($('balance'), { childList: true, characterData: true, subtree: true }); obs.push(bal);
-      onResize = () => { drawBackground(); fitText(); }; window.addEventListener('resize', onResize);
+      onResize = () => { drawBackground(); fitText(); queueFocus(); }; window.addEventListener('resize', onResize);
       mirror();
       return true;
     } catch (e) { leave(); return false; }   // a scene that cannot be built: the old page is there, nothing is lost
@@ -168,6 +189,7 @@
   function leave() {
     if (dlg) dlg.stop();
     obs.forEach((m) => m.disconnect()); obs = [];
+    if (focusRaf) { cancelAnimationFrame(focusRaf); focusRaf = 0; }
     if (onResize) { window.removeEventListener('resize', onResize); onResize = null; }
     MOVED.slice().reverse().forEach((id) => {
       const mark = homeOf[id], el = $(id);
