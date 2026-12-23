@@ -89,6 +89,7 @@
 
   function enter(a) {
     if (root) return true;
+    if (/[?&]scene=off(&|$)/.test(location.search)) return false;   // for tests and for checking the old pages: the places open as before
     const sc = LE.scenes.forArea(a);
     if (!sc) return false;
     try {
