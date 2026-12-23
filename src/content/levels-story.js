@@ -1280,5 +1280,9 @@
     }
   ];
 
+  // A story card is a sentence ("問他還好嗎"): hearing the card read is its content for a child who cannot read yet, not the name of a
+  // picture, so a touched card still says itself (the round engine says item voices only on a level with speakItems).
+  LEVELS.forEach(function (l) { l.speakItems = true; });
+
   return { LEVELS: LEVELS };
 });

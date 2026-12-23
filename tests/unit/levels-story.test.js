@@ -233,3 +233,8 @@ test('two-question levels: every part has a heading icon, and each slot accepts 
     l.groups.forEach((g) => assert.ok(l.items.filter((c) => c.group === g.id).length >= 2));
   });
 });
+
+test('story cards are sentences: every story level reads a touched card (speakItems); the picture levels of fruit and forest do not', () => {
+  ALL.forEach((id) => assert.equal(L.get(id).speakItems, true, id));
+  L.ids().filter((id) => !id.startsWith('story.')).forEach((id) => assert.notEqual(L.get(id).speakItems, true, id));
+});
