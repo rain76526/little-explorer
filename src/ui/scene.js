@@ -56,10 +56,18 @@
     if (b && typeof state !== 'undefined') b.setAttribute('aria-label', '星星' + state.stars + '顆，金幣' + state.coins + '枚');
   }
   function showText(t) { if (root) root.querySelector('.dlg-text').textContent = t || ''; }
+  // What the box shows when the character is not in his own lines: the last thing the page said aloud (said()), or what the
+  // page wrote in #feedback after that, else the line of the screen (#prompt). Said aloud = shown, so the words never differ from the voice.
+  let saidText = '', saidAt = 0, fbAt = 0;
   function mirror() {
     if (!root || !mirroring) return;
     const fb = $('feedback').textContent.trim();
-    showText(fb || $('prompt').textContent);
+    showText(saidText && saidAt >= fbAt ? saidText : (fb || saidText || $('prompt').textContent));
+  }
+  function said(ids) {
+    if (!root) return;
+    saidText = [].concat(ids).map(text).join(' '); saidAt = Date.now();
+    mirror();
   }
 
   function build() {
@@ -105,7 +113,10 @@
       document.body.classList.add('in-scene');
       drawBackground(); drawNpc('talk');
       root.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'IMG') { const up = t.parentElement; t.remove(); if (up && up.classList.contains('scene-npc')) { up.dataset.art = ''; } } }, true);
-      [['prompt', mirror], ['feedback', mirror]].forEach(([id, fn]) => { const m = new MutationObserver(fn); m.observe($(id), { childList: true, characterData: true, subtree: true }); obs.push(m); });
+      [['prompt', mirror], ['feedback', () => { fbAt = Date.now(); mirror(); }]].forEach(([id, fn]) => { const m = new MutationObserver(fn); m.observe($(id), { childList: true, characterData: true, subtree: true }); obs.push(m); });
+      // buttons that arrive late (the result's) must be in sight: the middle scrolls to them
+      const btns = new MutationObserver((ms) => { if (ms.some((m) => [...m.addedNodes].some((n) => n.classList && n.classList.contains('iconbtn')))) { const s = $('scene-stage'); if (s) s.scrollTop = s.scrollHeight; } });
+      btns.observe($('choices'), { childList: true }); obs.push(btns);
       const bal = new MutationObserver(hud);
       bal.observe($('balance'), { childList: true, characterData: true, subtree: true }); obs.push(bal);
       onResize = () => drawBackground(); window.addEventListener('resize', onResize);
@@ -145,12 +156,42 @@
     const fresh = !root;
     if (!enter(a)) return false;
     const sc = current;
-    say(fresh ? [sc.lines.intro, sc.lines.pick] : [sc.lines.pick]);
+    document.querySelectorAll('#choices .ib-map').forEach((b) => b.remove());   // the top bar has this button
+    spoken = [sc.lines.pick];   // what the replay button and the idle reminder say again on this page
+    say(fresh ? [sc.lines.intro, sc.lines.pick] : [sc.lines.pick], () => { mirroring = false; showText(text(sc.lines.pick)); });
     if (window.LE && LE.coach) LE.coach.use(() => [sc.lines.pick]);
     return true;
   }
   function pose(name) { drawNpc(name); }
 
+  // The screen changed (clear() in app.js): whatever the character was saying stops, the words follow the page again.
+  let genCount = 0;
+  function screenChanged() {
+    genCount += 1; pending = null; saidText = ''; saidAt = 0; fbAt = 0;
+    if (!root) return;
+    if (dlg) dlg.stop();
+    mirroring = true; drawNpc('talk'); mirror();
+    const r = $('scene-reward'); if (r) r.remove();
+  }
+
+  // The first time all four levels of a place are done. A reward (the gems, written elsewhere) can hook in here:
+  //   LE.sceneHooks.register(({ taskId, area, npcId, container }) => Promise)   - the container is #scene-reward, in the middle of the scene
+  // The buttons of the result wait for that promise (at most 8 s), so a reward that never ends cannot lock the page. No hook: nothing happens.
+  const REWARD_MAX_MS = 8000;
+  let hookFn = null, pending = null;
+  function taskComplete(info) {
+    if (!root || !hookFn) return Promise.resolve();
+    let box = $('scene-reward');
+    if (!box) { box = document.createElement('div'); box.id = 'scene-reward'; box.className = 'scene-reward'; box.setAttribute('aria-live', 'polite'); $('scene-stage').insertBefore(box, $('choices')); }
+    let p;
+    try { p = Promise.resolve(hookFn({ taskId: info.taskId, area: info.area || area, npcId: current.npc.id, container: box })); } catch (e) { p = Promise.resolve(); }
+    const mine = genCount;
+    const capped = Promise.race([p.catch(() => {}), new Promise((res) => setTimeout(res, REWARD_MAX_MS))]);
+    pending = capped;
+    return capped.then(() => { if (mine === genCount) { const b = $('scene-reward'); if (b && !b.childElementCount) b.remove(); } });
+  }
+
   window.LE = window.LE || {};
-  LE.scene = { enter, leave, ensure, say, pose, active: () => !!root, area: () => area };
+  LE.sceneHooks = { register: (fn) => { hookFn = typeof fn === 'function' ? fn : null; } };
+  LE.scene = { enter, leave, ensure, say, pose, said, screenChanged, taskComplete, gen: () => genCount, active: () => !!root, area: () => area };
 })();
