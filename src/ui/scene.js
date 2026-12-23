@@ -175,17 +175,19 @@
     const r = $('scene-reward'); if (r) r.remove();
   }
 
-  // The first time all four levels of a place are done. A reward (the gems, written elsewhere) can hook in here:
-  //   LE.sceneHooks.register(({ taskId, area, npcId, container }) => Promise)   - the container is #scene-reward, in the middle of the scene
-  // The buttons of the result wait for that promise (at most 8 s), so a reward that never ends cannot lock the page. No hook: nothing happens.
-  const REWARD_MAX_MS = 8000;
+  // Every settled win. A reward (the gems, written elsewhere) can hook in here:
+  //   LE.sceneHooks.onTaskComplete(({ taskId, area, npcId, container, result, narrated }) => Promise)
+  // container = #scene-reward, in the middle of the scene; result = what settleLevelWin returned (the hook decides if there is a gem);
+  // narrated = true when the dialogue box has already said the line (the hook must not say it again; we never do, so false).
+  // The buttons of the result wait for that promise (at most 4 s), so a reward that never ends cannot lock the page. No hook: nothing happens.
+  const REWARD_MAX_MS = 4000;
   let hookFn = null, pending = null;
   function taskComplete(info) {
     if (!root || !hookFn) return Promise.resolve();
     let box = $('scene-reward');
     if (!box) { box = document.createElement('div'); box.id = 'scene-reward'; box.className = 'scene-reward'; box.setAttribute('aria-live', 'polite'); $('scene-stage').insertBefore(box, $('choices')); }
     let p;
-    try { p = Promise.resolve(hookFn({ taskId: info.taskId, area: info.area || area, npcId: current.npc.id, container: box })); } catch (e) { p = Promise.resolve(); }
+    try { p = Promise.resolve(hookFn({ taskId: info.taskId, area: info.area || area, npcId: current.npc.id, container: box, result: info.result, narrated: false })); } catch (e) { p = Promise.resolve(); }
     const mine = genCount;
     const capped = Promise.race([p.catch(() => {}), new Promise((res) => setTimeout(res, REWARD_MAX_MS))]);
     pending = capped;
@@ -193,6 +195,7 @@
   }
 
   window.LE = window.LE || {};
-  LE.sceneHooks = { register: (fn) => { hookFn = typeof fn === 'function' ? fn : null; } };
+  const setHook = (fn) => { hookFn = typeof fn === 'function' ? fn : null; };
+  LE.sceneHooks = { onTaskComplete: setHook, register: setHook };
   LE.scene = { enter, leave, ensure, say, pose, said, screenChanged, taskComplete, gen: () => genCount, active: () => !!root, area: () => area };
 })();
