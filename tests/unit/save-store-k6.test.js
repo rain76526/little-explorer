@@ -85,8 +85,8 @@ test('v4 only: migrates in memory to v6 (the v4 chain goes through v5), nothing 
   assert.equal(r1.state.migration.v1Fingerprint, S.fingerprint(raw1)); assert.equal(r1.state.migration.v5Fingerprint, null);
   assert.equal(writesTo(b, K1), 0); assert.equal(b.data[K1], raw1);
 });
-test('v6 key claims a newer version (7): blocked, nothing written; unknown field (anywhere): readonly "unsupported", kept; a v5 text under the v6 key is damaged', () => {
-  const a = createMemoryAdapter({ [K6]: JSON.stringify({ schemaVersion: 7, coins: 99 }) });
+test('v6 key claims a newer version (8): blocked, nothing written; unknown field (anywhere): readonly "unsupported", kept; a v5 text under the v6 key is damaged', () => {
+  const a = createMemoryAdapter({ [K6]: JSON.stringify({ schemaVersion: 8, coins: 99 }) });
   const r = mk(a).load(); assert.equal(r.status, 'blocked'); assert.equal(r.mode, 'blocked'); assert.equal(anyWrites(a), 0);
   const s = mk(a); s.load(); assert.equal(s.save(S.freshSaveV6()), 'blocked');
   for (const bad of [Object.assign(S.freshSaveV6(), { extra: 1 }), Object.assign(S.freshSaveV6(), { tree: { restoredOn: null, glow: 1 } }), Object.assign(S.freshSaveV6(), { gems: { creative: { date: D, source: 'home', note: 'x' } } })]) {

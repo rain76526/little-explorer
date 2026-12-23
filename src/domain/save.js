@@ -227,6 +227,7 @@
       var fps = [m.v1Fingerprint, m.v2Fingerprint, m.v3Fingerprint];
       if (fpCount > 3) fps.push(m.v4Fingerprint);
       if (fpCount > 4) fps.push(m.v5Fingerprint);
+      if (fpCount > 5) fps.push(m.v6Fingerprint);
       if (!fps.every(function (f) { return f === null || nonEmptyString(f); })) return false;
       if (fps.every(function (f) { return f === null; })) return false;
     }
@@ -262,10 +263,43 @@
   function validateV6(s) {
     return isPlainObject(s) && s.schemaVersion === 6 && validHero(s.hero) && validateV4Body(s, 5) && validGems(s) && validTree(s);
   }
-  function hasUnknownFieldsV6(s) {
-    return hasUnknownFieldsV4(s, V6_FIELDS) || Object.keys(s.hero).some(function (k) { return HERO_FIELDS.indexOf(k) === -1; }) ||
+  function hasUnknownFieldsV6(s, fields) {
+    return hasUnknownFieldsV4(s, fields || V6_FIELDS) || Object.keys(s.hero).some(function (k) { return HERO_FIELDS.indexOf(k) === -1; }) ||
       Object.keys(s.gems).some(function (id) { return Object.keys(s.gems[id]).some(function (k) { return GEM_ENTRY_FIELDS.indexOf(k) === -1; }); }) ||
       Object.keys(s.tree).some(function (k) { return TREE_FIELDS.indexOf(k) === -1; });
+  }
+
+  // ---- schema v7 (the story flow) ----
+  // v7 adds `story`: whether the opening was seen and, per chapter, when its gem ceremony was done (null = not yet).
+  // Only the shape is judged here: a chapter id is `ch` + two digits, whether such a chapter exists is the content's
+  // business (stories.js), so a chapter id nobody knows is kept, never a reason to call a save damaged. The current story
+  // and the pending ceremony are derived (from `levels` and `gems`), never stored. Its key is explorer-v7. Older keys are only read.
+  var SAVE_KEY_V7 = 'explorer-v7';
+  var V7_FIELDS = V6_FIELDS.concat(['story']);
+  var STORY_FIELDS = ['prologueSeen', 'chapters'];
+  var CHAPTER_FIELDS = ['ceremonyDone'];
+  var CHAPTER_ID = /^ch\d{2}$/;
+
+  function freshSaveV7() {
+    var f = freshSaveV6();
+    f.schemaVersion = 7; f.story = { prologueSeen: false, chapters: {} };
+    return f;
+  }
+  function validStory(st) {
+    if (!isPlainObject(st) || typeof st.prologueSeen !== 'boolean' || !isPlainObject(st.chapters)) return false;
+    return Object.keys(st.chapters).every(function (id) {
+      var c = st.chapters[id];
+      if (!CHAPTER_ID.test(id) || !isPlainObject(c) || !('ceremonyDone' in c)) return false;
+      return c.ceremonyDone === null || (nonEmptyString(c.ceremonyDone) && !isNaN(Date.parse(c.ceremonyDone)));
+    });
+  }
+  // v7: the v6 rules (six migration fingerprints now) plus the story.
+  function validateV7(s) {
+    return isPlainObject(s) && s.schemaVersion === 7 && validHero(s.hero) && validateV4Body(s, 6) && validGems(s) && validTree(s) && validStory(s.story);
+  }
+  function hasUnknownFieldsV7(s) {
+    return hasUnknownFieldsV6(s, V7_FIELDS) || Object.keys(s.story).some(function (k) { return STORY_FIELDS.indexOf(k) === -1; }) ||
+      Object.keys(s.story.chapters).some(function (id) { return Object.keys(s.story.chapters[id]).some(function (k) { return CHAPTER_FIELDS.indexOf(k) === -1; }); });
   }
 
   function hasUnknownFieldsV5(s) {
@@ -293,7 +327,13 @@
     if (!isPlainObject(parsed)) return 'damaged';
     if (!Object.prototype.hasOwnProperty.call(parsed, 'schemaVersion')) return validateV1(parsed) ? 'v1' : 'damaged';
     var v = parsed.schemaVersion;
-    if (Number.isInteger(v) && v > 6) return 'future';
+    if (Number.isInteger(v) && v > 7) return 'future';
+    if (v === 7) {
+      var known7 = {};
+      V7_FIELDS.forEach(function (k) { if (k in parsed) known7[k] = parsed[k]; });
+      if (!validateV7(known7)) return 'damaged';
+      return hasUnknownFieldsV7(parsed) ? 'unsupported' : 'v7';
+    }
     if (v === 6) {
       var known6 = {};
       V6_FIELDS.forEach(function (k) { if (k in parsed) known6[k] = parsed[k]; });
@@ -332,11 +372,11 @@
   }
 
   return {
-    SAVE_KEY: SAVE_KEY, LEGACY_KEY: LEGACY_KEY, SAVE_KEY_V2: SAVE_KEY_V2, SAVE_KEY_V3: SAVE_KEY_V3, SAVE_KEY_V4: SAVE_KEY_V4, SAVE_KEY_V5: SAVE_KEY_V5, SAVE_KEY_V6: SAVE_KEY_V6,
+    SAVE_KEY: SAVE_KEY, LEGACY_KEY: LEGACY_KEY, SAVE_KEY_V2: SAVE_KEY_V2, SAVE_KEY_V3: SAVE_KEY_V3, SAVE_KEY_V4: SAVE_KEY_V4, SAVE_KEY_V5: SAVE_KEY_V5, SAVE_KEY_V6: SAVE_KEY_V6, SAVE_KEY_V7: SAVE_KEY_V7,
     COINS_BY_STARS: COINS_BY_STARS,
-    freshSave: freshSaveV6, freshSaveV6: freshSaveV6, freshSaveV5: freshSaveV5, freshHero: freshHero, GENDERS: GENDERS, freshSaveV2: freshSaveV2, freshSaveV3: freshSaveV3, freshSaveV4: freshSaveV4,
+    freshSave: freshSaveV6, freshSaveV6: freshSaveV6, freshSaveV7: freshSaveV7, freshSaveV5: freshSaveV5, freshHero: freshHero, GENDERS: GENDERS, freshSaveV2: freshSaveV2, freshSaveV3: freshSaveV3, freshSaveV4: freshSaveV4,
     isNonNegInt: isNonNegInt,
-    isValidSave: validateV1, validateV1: validateV1, validateV2: validateV2, validateV3: validateV3, validateV4: validateV4, validateV5: validateV5, validateV6: validateV6,
+    isValidSave: validateV1, validateV1: validateV1, validateV2: validateV2, validateV3: validateV3, validateV4: validateV4, validateV5: validateV5, validateV6: validateV6, validateV7: validateV7,
     classify: classify, fingerprint: fingerprint
   };
 });

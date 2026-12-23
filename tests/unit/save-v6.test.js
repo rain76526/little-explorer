@@ -65,7 +65,7 @@ test('v6: the tree: restoredOn is null or a date; a restored tree needs all six 
   assert.equal(S.validateV6(v6({ tree: null })), false);
   assert.equal(S.validateV6(v6({ tree: undefined })), false);
 });
-test('v6: classify: v6 / unknown field anywhere (top, gem entry, tree, hero) is unsupported / unknown + broken is damaged / 7 is future / v5 shape claiming 6 is damaged', () => {
+test('v6: classify: v6 / unknown field anywhere (top, gem entry, tree, hero) is unsupported / unknown + broken is damaged / 8 is future / v5 shape claiming 6 is damaged', () => {
   const g = v6({ gems: { creative: { date: D, source: 'home' } } });
   assert.equal(S.classify(g), 'v6');
   assert.equal(S.classify(Object.assign(clone(g), { extra: 1 })), 'unsupported');
@@ -73,7 +73,7 @@ test('v6: classify: v6 / unknown field anywhere (top, gem entry, tree, hero) is 
   assert.equal(S.classify(Object.assign(clone(g), { tree: { restoredOn: null, glow: 1 } })), 'unsupported');
   assert.equal(S.classify(Object.assign(clone(g), { hero: { gender: null, outfits: [], worn: null, hat: 1 } })), 'unsupported');
   assert.equal(S.classify(Object.assign(clone(g), { extra: 1, gems: { ruby: { date: D, source: 'home' } } })), 'damaged');
-  assert.equal(S.classify({ schemaVersion: 7, whatever: 1 }), 'future');
+  assert.equal(S.classify({ schemaVersion: 8, whatever: 1 }), 'future');
   assert.equal(S.classify(Object.assign(S.freshSaveV5(), { schemaVersion: 6 })), 'damaged');
   assert.equal(S.classify(S.freshSaveV5()), 'v5', 'a v5 stays a v5 (it is read, never written)');
   assert.equal(S.validateV6(S.freshSaveV5()), false); assert.equal(S.validateV5(S.freshSaveV6()), false);

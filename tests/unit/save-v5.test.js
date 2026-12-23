@@ -85,8 +85,8 @@ test('v5: classify: v5 / unknown field (hero or top level) is unsupported / newe
   assert.equal(S.classify(Object.assign(S.freshSaveV5(), { hero: { gender: null, outfits: [], worn: null, hat: 'x' } })), 'unsupported');
   assert.equal(S.classify(Object.assign(S.freshSaveV5(), { hero: { gender: 'x', outfits: [], worn: null, hat: 'x' } })), 'damaged', 'unknown + broken is damaged');
   assert.equal(S.classify(Object.assign(S.freshSaveV5(), { schemaVersion: 6 })), 'damaged', 'a v5 shape claiming v6 has no gems: damaged');
-  assert.equal(S.classify(Object.assign(S.freshSaveV5(), { schemaVersion: 7 })), 'future');
-  assert.equal(S.classify({ schemaVersion: 7, coins: 'x' }), 'future');
+  assert.equal(S.classify(Object.assign(S.freshSaveV5(), { schemaVersion: 8 })), 'future');
+  assert.equal(S.classify({ schemaVersion: 8, coins: 'x' }), 'future');
   assert.equal(S.classify(Object.assign(S.freshSaveV4(), { schemaVersion: 5 })), 'damaged');
   assert.equal(S.classify(S.freshSaveV4()), 'v4', 'a v4 stays a v4 (it is read, never written)');
   assert.equal(S.validateV5(S.freshSaveV4()), false);
