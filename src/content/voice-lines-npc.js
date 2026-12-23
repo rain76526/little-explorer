@@ -18,6 +18,7 @@
     'npc.logic.pick': '想做哪一關？點一個。',
     'npc.story.intro': '歡迎來到故事屋！我是小熊老師。',
     'npc.story.pick': '今天聽哪個故事？點一個。',
+    'npc.games.intro': '歡迎來到遊樂室！我是奶油。',
     // the three buttons of the dialogue box: said when a child holds one down, and once when the first scene of the visit opens
     'npc.ui.prev': '橘色的左箭頭，聽上一句。',
     'npc.ui.replay': '綠色的喇叭，從頭再聽一次。',

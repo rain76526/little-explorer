@@ -14,13 +14,13 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  function scene(area, key, npcId, npcName, side, place, introLine, pickLine) {
+  function scene(area, key, npcId, npcName, side, place, introLine, pickLine, offer) {
     return Object.freeze({
       area: area, enabled: true,
       bg: Object.freeze({ port: 'scene.' + key + '.port', land: 'scene.' + key + '.land' }),
       npc: Object.freeze({
         id: npcId, name: npcName, side: side, portrait: place,
-        poses: Object.freeze({ talk: 'npc.' + npcId + '.talk', happy: 'npc.' + npcId + '.happy', wonder: 'npc.' + npcId + '.puzzled' }),
+        poses: Object.freeze(Object.assign({ talk: 'npc.' + npcId + '.talk', happy: 'npc.' + npcId + '.happy', wonder: 'npc.' + npcId + '.puzzled' }, offer ? { offer: 'npc.' + npcId + '.offer' } : {})),
         heads: Object.freeze({ talk: 'npc.' + npcId + '.head.talk', happy: 'npc.' + npcId + '.head.happy', wonder: 'npc.' + npcId + '.head.puzzled' })
       }),
       lines: Object.freeze({ intro: introLine, pick: pickLine })
@@ -30,7 +30,9 @@
   var SCENES = Object.freeze({
     math: scene('math', 'fruit-shop', 'rabbit', '兔子商人', 'right', 'place.fruit-rabbit', 'npc.math.intro', 'npc.math.pick'),
     logic: scene('logic', 'forest', 'fox', '狐狸', 'left', 'place.forest-fox', 'npc.logic.intro', 'npc.logic.pick'),
-    story: scene('story', 'story-house', 'bear', '小熊老師', 'right', 'place.story-bear', 'npc.story.intro', 'npc.story.pick')
+    story: scene('story', 'story-house', 'bear', '小熊老師', 'right', 'place.story-bear', 'npc.story.intro', 'npc.story.pick'),
+    // the mini-game house: Butter the bulldog (he holds out the thing to pick when he asks); the picture of the room is not drawn yet (plain colour until then)
+    games: scene('games', 'games-room', 'butter', '奶油', 'left', 'place.games-bulldog', 'npc.games.intro', 'minigame.zone.subtitle', true)
   });
 
   // The shared pieces of the dialogue box (one picture each, same for every place).
@@ -62,8 +64,8 @@
   // Every picture id the scenes ask for that is not a map portrait (what the artist still has to draw).
   function artNeeded() {
     var out = [];
-    areas().forEach(function (a) { var s = SCENES[a]; out.push(s.bg.port, s.bg.land, s.npc.poses.talk, s.npc.poses.happy, s.npc.poses.wonder, s.npc.heads.talk, s.npc.heads.happy, s.npc.heads.wonder); });
-    return out.concat([UI_ART.frame, UI_ART.name, UI_ART.next]);
+    areas().forEach(function (a) { var s = SCENES[a]; out.push(s.bg.port, s.bg.land, s.npc.poses.talk, s.npc.poses.happy, s.npc.poses.wonder, s.npc.poses.offer, s.npc.heads.talk, s.npc.heads.happy, s.npc.heads.wonder); });
+    return out.filter(Boolean).concat([UI_ART.frame, UI_ART.name, UI_ART.next]);
   }
 
   return { SCENES: SCENES, UI_ART: UI_ART, get: get, forArea: forArea, areas: areas, npcPicture: npcPicture, headPicture: headPicture, bgPicture: bgPicture, artNeeded: artNeeded };

@@ -215,15 +215,21 @@
   }
 
   // Coming into a place (or back to its list of levels): the first time with his greeting, then what to pick.
-  function ensure(a) {
+  // pick = the sentences that say what to do on this screen (default: the place's own "which level"); null = only be in the scene,
+  // the page says its own sentences (a mini-game level). A character that has an "offer" picture holds it out while he asks.
+  function ensure(a, pick) {
     const fresh = !root;
     if (!enter(a)) return false;
     const sc = current;
     document.querySelectorAll('#choices .ib-map').forEach((b) => b.remove());   // the top bar has this button
-    spoken = [sc.lines.pick];   // what the replay button and the idle reminder say again on this page
+    if (pick === null) return true;
+    const ids = pick === undefined ? [sc.lines.pick] : [].concat(pick);
+    spoken = ids;   // what the replay button and the idle reminder say again on this page
+    const ask = ids.map((id) => ({ ids: [id], pose: sc.npc.poses.offer ? 'offer' : undefined }));
     // the very first scene of the visit also says what the three buttons are (a child who cannot read cannot read them)
     const first = fresh && !controlsTold; if (first) controlsTold = true;
-    say(first ? [sc.lines.intro, sc.lines.pick, 'npc.ui.controls'] : fresh ? [sc.lines.intro, sc.lines.pick] : [sc.lines.pick], () => { mirroring = false; showText(text(sc.lines.pick)); });
+    const lines = (fresh ? [{ ids: [sc.lines.intro] }] : []).concat(ask, first ? [{ ids: ['npc.ui.controls'] }] : []);
+    say(lines, () => { mirroring = false; if (ids.length) showText(text(ids[ids.length - 1])); });
     return true;
   }
   // The page's own sentences (what say() in app.js was given), said one by one through the dialogue: the box shows the sentence that is
