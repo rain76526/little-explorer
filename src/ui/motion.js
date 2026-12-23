@@ -25,7 +25,7 @@ const motion = (function () {
   }
 
   // A copy of the glyph travels from the style button to its place in the room.
-  function fly(fromRect, toEl, glyph) {
+  function fly(fromRect, toEl, glyph, art) {
     if (!motionOn() || !fromRect || !toEl || !toEl.getBoundingClientRect || !document.body.animate) return;
     let c = null;
     try {
@@ -33,7 +33,7 @@ const motion = (function () {
       c = document.createElement('span');
       c.className = 'flier';
       c.setAttribute('aria-hidden', 'true');
-      c.innerHTML = LE.glyphs.html(glyph);
+      c.innerHTML = LE.glyphs.html(glyph, art || null);   // the real picture of the piece when it has one, else the old drawing
       c.style.cssText = 'position:fixed;left:' + (fromRect.left + fromRect.width / 2) + 'px;top:' + (fromRect.top + fromRect.height / 2) + 'px;font-size:36px;pointer-events:none;z-index:9;transform:translate(-50%,-50%)';
       document.body.append(c);
       const dx = to.left + to.width / 2 - (fromRect.left + fromRect.width / 2);
@@ -52,7 +52,7 @@ const motion = (function () {
     if (!motionOn()) return;
     safe(() => {
       const spot = document.querySelector('[data-room="' + piece.slot + '"]');
-      if (action === 'bought') fly(fromRect, spot, piece.glyph);
+      if (action === 'bought') fly(fromRect, spot, piece.glyph, LE.artMap.furniture(piece.id));
       if (spot && action !== 'recalled' && piece.slot === 'plant') addFor(spot.querySelector('.g'), 'grow', 600);
       else if (spot && action === 'placed') addFor(spot.querySelector('.g'), 'fade', 300);
       if (action !== 'recalled' && piece.slot === 'lamp') addFor(spot, 'glow', 600);
@@ -90,5 +90,30 @@ const motion = (function () {
     }
   }
 
-  return { motionOn, lowPower, arrived, queueCert, hangPending, pending, dropStar };
+  // A new outfit: a copy of its picture on the card travels to the explorer in the preview and lands on her. The
+  // wardrobe is already drawn again with her new clothes by the time this runs; with no motion wanted, or a picture
+  // that is not there, nothing is added.
+  function flyOutfit(fromImg, f, toEl) {   // f: where the card picture was, read before the wardrobe was drawn again
+    if (!motionOn() || !fromImg || !f || !toEl || !toEl.getBoundingClientRect || !document.body.animate) return;
+    let c = null;
+    try {
+      const t = toEl.getBoundingClientRect();
+      if (!f.width || !t.width) return;
+      c = fromImg.cloneNode(false);
+      c.className = 'flier flier-outfit';
+      c.setAttribute('aria-hidden', 'true');
+      c.style.cssText = 'position:fixed;left:' + f.left + 'px;top:' + f.top + 'px;width:' + f.width + 'px;height:' + f.height + 'px;margin:0;pointer-events:none;z-index:9;object-fit:contain';
+      document.body.append(c);
+      const dx = t.left + t.width / 2 - (f.left + f.width / 2), dy = t.top + t.height / 2 - (f.top + f.height / 2);
+      const k = Math.max(1, Math.min(2.2, t.height / f.height));
+      const a = c.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + k + ')', opacity: 0.2 }], { duration: 450, easing: 'ease-in-out' });
+      const gone = () => c.remove();
+      a.onfinish = gone; a.oncancel = gone;
+      setTimeout(gone, 700);
+    } catch (e) {
+      if (c) c.remove();   // thrown half way: do not leave the copy lying on the page
+    }
+  }
+
+  return { motionOn, lowPower, flyOutfit, arrived, queueCert, hangPending, pending, dropStar };
 })();
