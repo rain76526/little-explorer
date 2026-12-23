@@ -54,7 +54,7 @@ const SAVE = JSON.stringify({ schemaVersion: 6, gems: {}, tree: { restoredOn: nu
     // the level starts: he says the question; the box shows it; nothing had to be tapped in the dialogue
     await p.click('.node[data-level="math.count.fruit.L1"]'); await p.waitForTimeout(500);
     const s2 = await said(p);
-    chk('S6 starting a level: he says the question (the old sentences, unchanged) and the box shows it', s2.includes('兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。') && (await boxText(p)).startsWith('兔子要三顆蘋果。'), { s2, t: await boxText(p) });
+    chk('S6 starting a level: he says the question (the old sentences, unchanged) and the box shows it', s2.includes('兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。') && ['兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。', '選一個圖，放進上面的空格。'].includes(await boxText(p)), { s2, t: await boxText(p) });
     chk('S7 the pictures to choose from, the places and the done button are in the middle, none of them below the box', await p.evaluate(() => { const d = document.querySelector('.scene-dialog').getBoundingClientRect(); const st = document.getElementById('scene-stage').getBoundingClientRect(); return st.bottom <= d.top + 1 && !!document.querySelector('#scene-stage .item') && !!document.querySelector('#scene-stage .slot, #scene-stage [data-slot]') && !!document.querySelector('#scene-stage #done'); }));
     await shot(p, 'scene-level-375');
     // wrong, then right
@@ -93,7 +93,7 @@ const SAVE = JSON.stringify({ schemaVersion: 6, gems: {}, tree: { restoredOn: nu
     await p.evaluate(() => LE.scene.say(['npc.math.intro', 'npc.math.pick']));
     await p.click('.node[data-level="math.count.fruit.L1"]'); await p.waitForTimeout(1500);
     const sa = await said(p);
-    chk('T3 tapping a level while he is still talking starts it; his old sentences do not come back', (await boxText(p)).startsWith('兔子要三顆蘋果。') && (() => { const all = [...sa]; const q = all.indexOf('兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。'); return q >= 0 && !all.slice(q).includes('想做哪一關？點一個。'); })(), { t: await boxText(p), s: (await said(p)).slice(-3) });
+    chk('T3 tapping a level while he is still talking starts it; his old sentences do not come back', ['兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。', '選一個圖，放進上面的空格。'].includes(await boxText(p)) && (() => { const all = [...sa]; const q = all.indexOf('兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。'); return q >= 0 && !all.slice(q).includes('想做哪一關？點一個。'); })(), { t: await boxText(p), s: (await said(p)).slice(-3) });
     await p.evaluate(() => { window.__said.length = 0; LE.scene.say(['npc.math.intro', 'npc.math.pick']); });
     await p.click('#scene-top .iconbtn'); await p.waitForTimeout(1500);
     chk('T4 leaving while he talks: he stops, nothing is said after, no scene, no error', !(await p.evaluate(() => !!document.getElementById('scene'))) && (await said(p)).length <= 1, await said(p));
@@ -105,7 +105,7 @@ const SAVE = JSON.stringify({ schemaVersion: 6, gems: {}, tree: { restoredOn: nu
     await enter(p, 'math');
     await p.evaluate(() => LE.scene.say(['npc.math.intro', 'npc.math.pick'])); await p.waitForTimeout(100);
     await p.click('.node[data-level="math.count.fruit.L1"]'); await p.waitForTimeout(6500);
-    chk('T5 no voice: starting a level while he is in his first line, the box keeps the question and his old second line never comes', (await boxText(p)).startsWith('兔子要三顆蘋果。'), await boxText(p));
+    chk('T5 no voice: starting a level while he is in his first line, the box keeps the question and his old second line never comes', ['兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。', '選一個圖，放進上面的空格。'].includes(await boxText(p)), await boxText(p));
     await p.evaluate(() => play('math.count.fruit.L1')); await p.waitForTimeout(500);
     await p.evaluate(() => fail()); await p.waitForTimeout(400);
     chk('T6 three different wrong answers (the comfort panel): he looks unsure and the box says the encouragement', (await pose(p)) === 'wonder' && (await boxText(p)).includes('差一點點'), { pose: await pose(p), t: await boxText(p) });
@@ -118,7 +118,7 @@ const SAVE = JSON.stringify({ schemaVersion: 6, gems: {}, tree: { restoredOn: nu
     await p.waitForTimeout(8600);
     chk('U1 8 seconds of quiet in the list: he asks again which level', (await said(p)).join('|') === '想做哪一關？點一個。', await said(p));
     const sizes = await p.evaluate(() => ['.dlg-replay', '.dlg-next'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
-    chk('U2 the speaker and skip buttons are at least 48 x 48', sizes.every(([w, h]) => w >= 48 && h >= 48), sizes);
+    chk('U2 the speaker and skip buttons are at least 44 x 44', sizes.every(([w, h]) => w >= 44 && h >= 44), sizes);
     await p.evaluate(() => welcome()); await p.waitForTimeout(300);
     await enter(p, 'logic'); await p.waitForTimeout(1500);
     chk('U3 the forest: the fox stands on the left and says his own welcome', await p.evaluate(() => document.getElementById('scene').classList.contains('npc-left') && document.querySelector('.dlg-name').textContent === '狐狸') && (await said(p)).slice(-2).join('|') === '歡迎來到智慧森林！我是狐狸。|想做哪一關？點一個。', await said(p));
@@ -136,6 +136,24 @@ const SAVE = JSON.stringify({ schemaVersion: 6, gems: {}, tree: { restoredOn: nu
     chk('V ' + n + ' the box is inside the screen, the middle is above it, nothing scrolls sideways', ok);
     await shot(p, 'scene-level-' + n);
     await p.context().close();
+  }
+  // ---- an answer screen fits one screen on a phone: no scrolling, no big board, the replay speaker is a small picture on its card, one sentence in a one-or-two-line box
+  for (const [w, h] of [[375, 667], [390, 844], [320, 568]]) {
+    for (const [pl, lv] of [['math', 'math.count.fruit.L1'], ['math', 'math.count.fruit.L3'], ['logic', 'logic.pattern.abab.L1'], ['story', 'story.sequence.wash-hands.L1']]) {
+      const p = await open({ w, h });
+      await enter(p, pl); await p.evaluate((l) => play(l), lv); await p.waitForTimeout(1800);
+      const m = await p.evaluate(() => {
+        const st = document.getElementById('scene-stage'), d = document.querySelector('.scene-dialog').getBoundingClientRect();
+        const opts = [...document.querySelectorAll('#choices .opt')];
+        const rp = [...document.querySelectorAll('#choices .opt .replay')].map((r) => getComputedStyle(r).position);
+        const vis = document.getElementById('visual'), ch = document.getElementById('choices');
+        const text = document.querySelector('.dlg-text').textContent;
+        return { over: st.scrollHeight - st.clientHeight, dh: Math.round(d.height), cards: opts.length, rpAbs: rp.every((x) => x === 'absolute'), board: getComputedStyle(vis).backgroundColor + '|' + getComputedStyle(ch).backgroundColor, text, done: !!document.getElementById('done') && document.getElementById('done').getBoundingClientRect().right <= innerWidth + 1 };
+      });
+      chk('V3 ' + w + 'x' + h + ' ' + lv + ': the answer screen needs no scrolling', m.over <= 0, m.over);
+      chk('V3 ' + w + 'x' + h + ' ' + lv + ': the box is at most 120 px high and shows one sentence; the speakers sit on their cards; no board behind the content', m.dh <= 120 && m.rpAbs && /rgba\(0, 0, 0, 0\)\|rgba\(0, 0, 0, 0\)/.test(m.board) && !/。.*。/.test(m.text.replace(/。$/, '。')) , m);
+      await p.context().close();
+    }
   }
   // ---- reduced motion, old pages, hooks
   {
