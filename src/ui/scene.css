@@ -1,0 +1,42 @@
+/* The scene of a place (see scene.js). Mobile first: a column - top bar, the middle (the page's own content), the dialogue box.
+   The character stands behind the middle, on the side the scene says; pictures that are missing leave a plain colour. */
+body.in-scene{overflow:hidden}
+.scene{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:#e8eacb;animation:sceneIn .4s ease both}
+@keyframes sceneIn{from{opacity:0}to{opacity:1}}
+.scene-math{background:linear-gradient(#ffe9b8,#f7c98a)}
+.scene-logic{background:linear-gradient(#cfeab8,#8cc79a)}
+.scene-story{background:linear-gradient(#f6dcc0,#d9a77c)}
+.scene-bg{position:absolute;inset:0;background-size:cover;background-position:center;z-index:0}
+.scene-top{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px}
+.scene-hud{display:flex;align-items:center;gap:10px;margin-left:auto;padding:6px 12px;border-radius:16px;background:#fff9edcc;font-size:16px;font-weight:700}
+.scene-hud #roundhud{display:flex;align-items:center;gap:8px}
+.scene-stage{position:relative;z-index:2;flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding:4px 12px 8px;-webkit-overflow-scrolling:touch}
+.scene-stage>:first-child{margin-top:auto}.scene-stage>:last-child{margin-bottom:auto}   /* centred when it fits, scrollable from its top when it does not */
+.scene-stage #visual,.scene-stage #choices{width:100%;max-width:640px;margin:0;justify-content:center}
+.scene-stage #visual:empty,.scene-stage #choices:empty{display:none}
+.scene-stage #visual,.scene-stage #choices{background:#fff9edd9;border-radius:20px;padding:10px}
+.scene-stage #feedback{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* read aloud and by screen readers; what it says is shown in the box */
+.scene-npc{position:absolute;z-index:1;bottom:96px;height:min(46vh,340px);pointer-events:none;display:flex;align-items:flex-end}
+.npc-right .scene-npc{right:2%}.npc-left .scene-npc{left:2%}
+.scene-npc .npcpic{height:100%;width:auto;display:block;object-fit:contain}
+.scene-npc[data-art^="place."] .npcpic{height:auto;max-height:256px}   /* the small map picture stands in until the big one is drawn: never stretched */
+.scene-hud .hud-n{font-weight:800}.scene-hud img.art,.scene-hud svg{width:26px;height:26px;vertical-align:middle}
+.scene-dialog{position:relative;z-index:4;margin:0 8px 8px;padding:22px 56px 12px 96px;min-height:96px;border:4px solid #fff;border-radius:22px;background:#fff9edf2;box-shadow:0 6px 0 #c9b98a,0 10px 24px #46634b40}
+.dlg-name{position:absolute;left:92px;top:-18px;padding:2px 16px;border-radius:14px;background:#f2b84b;color:#4a3410;font-weight:800;font-size:18px;box-shadow:0 3px 0 #c98f22}
+.dlg-face{position:absolute;left:8px;bottom:6px;width:80px;height:104px;display:block}
+.dlg-face .facepic{width:100%;height:100%;object-fit:contain;object-position:bottom;display:block}
+.dlg-text{margin:0;font-size:20px;line-height:1.45;min-height:2.9em}
+.dlg-replay,.dlg-next{position:absolute;right:8px;width:48px;height:48px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.dlg-replay{top:8px}.dlg-next{bottom:8px}
+.dlg-replay img.art,.dlg-replay svg{width:30px;height:30px}
+.dlg-next .tri{display:block;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:15px solid #245d99}
+.dlg-next .nextpic{width:28px;height:28px}
+.dlg-next:not(:disabled) .tri{animation:triBob 1.2s ease-in-out infinite}
+@keyframes triBob{50%{transform:translateY(4px)}}
+@media (min-width:700px) and (orientation:landscape){
+  .scene-npc{height:min(56vh,420px);bottom:120px}
+  .scene-dialog{margin:0 10% 12px;padding-left:120px}
+  .dlg-face{width:104px;height:132px}.dlg-name{left:116px}
+  .dlg-text{font-size:24px}
+}
+@media (prefers-reduced-motion:reduce){.scene{animation:none}.dlg-next .tri{animation:none!important}}
