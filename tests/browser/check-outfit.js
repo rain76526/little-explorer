@@ -12,7 +12,7 @@ const FRAMES = ['stand', 'cheer', 'walk-1', 'walk-2', 'walk-3', 'walk-4'];
 const WIDTH = { boy: 150, 'princess-a': 190, 'princess-b': 200, 'prince-a': 160, 'prince-b': 170 };
 const ALL = Object.keys(WIDTH);
 const KEY = 'explorer-v7';
-const save5 = (o) => JSON.stringify(Object.assign({ schemaVersion: 7, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: false, chapters: {} }, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: null, outfits: [], worn: null }, migration: null }, o));
+const save5 = (o) => JSON.stringify(Object.assign({ schemaVersion: 7, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: true, chapters: {} }, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: null, outfits: [], worn: null }, migration: null }, o));
 const saveHero = (hero, coins) => save5({ coins: coins || 0, hero: Object.assign({ gender: null, outfits: [], worn: null }, hero) });
 const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furniture: ['rug.rainbow'], records: [], levels: {}, certificates: [], placements: { rug: 'rug.rainbow' }, migration: { v1Fingerprint: null, v2Fingerprint: null, v3Fingerprint: 'abcdef12-55', v4Fingerprint: null, v5Fingerprint: null, v6Fingerprint: null, at: '2026-12-20T00:00:00.000Z' } });
 
@@ -24,6 +24,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
     opts = opts || {};
     const ctx = await b.newContext({ viewport: { width: opts.w || 375, height: opts.h || 667 }, reducedMotion: opts.reduce ? 'reduce' : 'no-preference' });
     const p = await ctx.newPage();
+    await p.addInitScript(() => { window.__LE_NO_OPENING = true; });   // the opening story is not what this script is about
     p.on('pageerror', (e) => errs.push(e.message));
     p.on('console', (m) => { if (m.type() === 'error' && !opts.expectErrors) errs.push(m.text()); });
     await p.addInitScript((seed) => {

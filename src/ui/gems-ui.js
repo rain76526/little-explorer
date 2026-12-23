@@ -105,7 +105,20 @@
       go.onclick = () => finale(go);
       $('choices').append(go);
     }
+    openingButton();
     iconButton('回村莊', 'map', 'svg:arrow-back', welcome, 'ib-map');
+  }
+  // the opening story again: the picture of its first scene with a play mark (a tap on it is the asking; nothing is written)
+  function openingButton() {
+    if (!LE.opening || !LE.storyOpening) return;
+    const first = LE.storyOpening.beats()[0], files = (LE.art && LE.art.files) || {};
+    const id = first.image[window.innerHeight >= window.innerWidth ? 'portrait' : 'landscape'];
+    const b = document.createElement('button');
+    b.id = 'openingbtn'; b.className = 'openingbtn';
+    b.setAttribute('aria-label', '再看一次開場故事');
+    b.innerHTML = (files[id] ? '<img src="' + files[id].file + '" alt="" draggable="false" loading="lazy">' : '') + '<span class="playmark" aria-hidden="true"></span>';
+    b.onclick = () => { LE.opening.replay(); };
+    $('choices').append(b);
   }
   // The six gems go to their branches one by one (the name of each is said); then the tree is restored, once, saved.
   async function finale(go) {

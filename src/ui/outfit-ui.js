@@ -112,6 +112,7 @@ function roleTap(g, ev) {
   outfitApplyHero(0);
   if (swapped && $('wardrobe')) wardrobeRender();   // her pictures, the outfits of this character, the button with the other face
   outfitSay(swapped ? 'outfit.swap.done' : 'outfit.pick.done');
+  if (!swapped && window.LE && LE.opening) LE.opening.maybePlay();   // the opening, once, after the first choice (it waits for what is being said)
 }
 
 // ---- the wardrobe ----
@@ -197,5 +198,6 @@ function outfitStart() {
   LE.hero.onSetLost = () => outfitRefresh();
   outfitApplyHero(0);
   if (store.canSettle() && LE.outfit.needsPick(state, outfitAvail)) roleOpen();
+  else if (window.LE && LE.opening) LE.opening.maybePlay();   // already chosen: the opening is still owed once
 }
 outfitStart();

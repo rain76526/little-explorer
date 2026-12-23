@@ -12,7 +12,7 @@ const FRAMES = ['stand', 'cheer', 'walk-1', 'walk-2', 'walk-3', 'walk-4'];
 const WIDTH = { boy: 150, 'princess-a': 190, 'princess-b': 200, 'prince-a': 160, 'prince-b': 170 };
 const ALL = Object.keys(WIDTH);
 const KEY = 'explorer-v7';
-const save5 = (o) => JSON.stringify(Object.assign({ schemaVersion: 7, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: false, chapters: {} }, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: null, outfits: [], worn: null }, migration: null }, o));
+const save5 = (o) => JSON.stringify(Object.assign({ schemaVersion: 7, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: true, chapters: {} }, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: null, outfits: [], worn: null }, migration: null }, o));
 const saveHero = (hero, coins) => save5({ coins: coins || 0, hero: Object.assign({ gender: null, outfits: [], worn: null }, hero) });
 const T = { hint: '點一件衣服，穿上它。想換成另一位探險家，就按藍色框、有小人的那顆。', title: '想換成哪一位探險家？', nowGirl: '你現在是女孩探險家。', nowBoy: '你現在是男孩探險家。', cancel: '不想換，就按藍色、往左的箭頭。', stay: '好，不換了。', done: '換好了！', girl: '女孩探險家', boy: '男孩探險家', again: '再點一下，就是這一位。', current: '你現在就是這一位。' };
 
@@ -23,6 +23,7 @@ const T = { hint: '點一件衣服，穿上它。想換成另一位探險家，�
     opts = opts || {};
     const ctx = await b.newContext({ viewport: { width: opts.w || 375, height: opts.h || 667 }, reducedMotion: opts.reduce ? 'reduce' : 'no-preference' });
     const p = await ctx.newPage();
+    await p.addInitScript(() => { window.__LE_NO_OPENING = true; });   // the opening story is not what this script is about
     p.on('pageerror', (e) => errs.push(e.message));
     p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
     await p.addInitScript((seed) => {

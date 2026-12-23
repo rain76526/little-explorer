@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const OUT = process.env.SHOTS || '';
 const KEY = 'explorer-v7';
-const SAVE = JSON.stringify({ schemaVersion: 7, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: false, chapters: {} }, coins: 12, stars: 5, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: 'girl', outfits: [], worn: null }, migration: null });
+const SAVE = JSON.stringify({ schemaVersion: 7, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: true, chapters: {} }, coins: 12, stars: 5, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: 'girl', outfits: [], worn: null }, migration: null });
 
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
