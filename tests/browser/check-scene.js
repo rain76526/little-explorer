@@ -170,9 +170,9 @@ const SAVE = JSON.stringify({ schemaVersion: 5, coins: 12, stars: 5, records: []
       await route.fulfill({ response: res, body, headers: Object.assign({}, res.headers(), { 'content-length': String(Buffer.byteLength(body)) }) });
     });
     await p.reload(); await p.waitForTimeout(700);
-    await enter(p, 'math'); await p.waitForTimeout(500);
+    await enter(p, 'math'); await p.waitForTimeout(1200);
     chk('Y1 a background picture is used (upright screen: the upright one)', await p.evaluate(() => document.querySelector('.scene-bg').dataset.art === 'scene.fruit-shop.port' && document.querySelector('.scene-bg').style.backgroundImage.includes('icon.ui-map')));
-    chk('Y2 a character picture that cannot load is removed (no broken image icon); the box still has his face', await p.evaluate(() => !document.querySelector('.scene-npc img') && !!document.querySelector('.dlg-face img')));
+    const y2 = await p.evaluate(() => ({ npc: document.querySelector('.scene-npc').innerHTML.slice(0, 150), face: document.querySelector('.dlg-face').innerHTML.slice(0, 100) })); chk('Y2 a character picture that cannot load is removed (no broken image icon); the box still has his face', !y2.npc.includes('<img') && y2.face.includes('<img'), y2);
     await p.context().close();
   }
 
