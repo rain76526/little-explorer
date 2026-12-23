@@ -28,10 +28,12 @@ body.in-scene{overflow:hidden}
 .dlg-face .facepic{width:100%;height:100%;object-fit:contain;object-position:bottom;display:block}
 .dlg-text{margin:0;font-size:20px;line-height:1.45;min-height:2.9em}
 .dlg-replay,.dlg-next{position:absolute;right:8px;width:48px;height:48px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.scene-dialog.framed{border:0;border-image:var(--frame) 90 fill / 36px / 0 stretch;background:none;box-shadow:none;margin-bottom:0;padding:30px 64px 22px 96px}
+.dlg-name.plated{background:var(--plate) center/100% 100% no-repeat;box-shadow:none;border-radius:0;padding:8px 26px 10px;top:-26px;min-width:96px;text-align:center}
 .dlg-replay{top:8px}.dlg-next{bottom:8px}
 .dlg-replay img.art,.dlg-replay svg{width:30px;height:30px}
 .dlg-next .tri{display:block;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:15px solid #245d99}
-.dlg-next .nextpic{width:28px;height:28px}
+.dlg-next .nextpic{width:36px;height:36px}.dlg-next:not(:disabled) .nextpic{animation:triBob 1.2s ease-in-out infinite}
 .dlg-next:not(:disabled) .tri{animation:triBob 1.2s ease-in-out infinite}
 @keyframes triBob{50%{transform:translateY(4px)}}
 /* the character shows the mood now: the small faces and the big comfort face of the page are not needed */
@@ -44,4 +46,4 @@ body.in-scene{overflow:hidden}
   .dlg-face{width:104px;height:132px}.dlg-name{left:116px}
   .dlg-text{font-size:24px}
 }
-@media (prefers-reduced-motion:reduce){.scene{animation:none}.dlg-next .tri{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.scene{animation:none}.dlg-next .tri,.dlg-next .nextpic{animation:none!important}}

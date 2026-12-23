@@ -34,7 +34,7 @@
   });
 
   // The shared pieces of the dialogue box (one picture each, same for every place).
-  var UI_ART = Object.freeze({ frame: 'ui.dialog-frame', name: 'ui.dialog-name', next: 'ui.dialog-next' });
+  var UI_ART = Object.freeze({ frame: 'ui.dialog-frame', name: 'ui.name-plate', next: 'icon.ui-continue' });
 
   function get(area) { return Object.prototype.hasOwnProperty.call(SCENES, area) ? SCENES[area] : null; }
   // The scene to use for a place, or null when it has none or is switched off (the old page is used then).

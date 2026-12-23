@@ -109,6 +109,9 @@
       root.querySelector('.dlg-replay').innerHTML = LE.glyphs.html('🔈', LE.artMap.icon('speaker'));
       root.querySelector('.dlg-replay').onclick = () => { if (dlg && dlg.state().running) dlg.replay(); else speak(); };
       root.querySelector('.dlg-next').onclick = () => { if (dlg && dlg.state().running) dlg.skip(); };
+      const U = LE.scenes.UI_ART, dg = root.querySelector('.scene-dialog'), nm = root.querySelector('.dlg-name');
+      if (has(U.frame)) { dg.style.setProperty('--frame', 'url("' + new URL(files()[U.frame].file, document.baseURI).href + '")'); dg.classList.add('framed'); }   // stretched in nine parts (CSS)
+      if (has(U.name)) { nm.style.setProperty('--plate', 'url("' + new URL(files()[U.name].file, document.baseURI).href + '")'); nm.classList.add('plated'); }
       if (has(LE.scenes.UI_ART.next)) root.querySelector('.dlg-next').innerHTML = img(LE.scenes.UI_ART.next, 'nextpic');
       ['header', 'main'].forEach((s) => { const e = document.querySelector(s); if (e) e.inert = true; });
       document.body.classList.add('in-scene');
