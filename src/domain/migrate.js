@@ -234,7 +234,68 @@
     return migrateV5toV6(a.state, null, nowIso);
   }
 
+  // ---- v6 -> v7 (the story flow) ----
+  // Same promises (pure, no shared objects, same input same output; a valid v7 comes back as the very same object).
+  // Everything is carried over as it is; only `story` is new. A chapter whose gem the player already holds is marked
+  // done at `nowIso` (they saw the old flash, nobody replays a ceremony); the opening has not been seen, for everyone
+  // (it can be skipped). `chapterList` is the chapter table (default: gems.chapters()). v6Raw is the exact stored
+  // text of the v6 save (fingerprinted); null when `v6` is only an in-memory step of an older chain.
+  function migrateV6toV7(v6, v6Raw, nowIso, chapterList) {
+    if (v6 && typeof v6 === 'object' && v6.schemaVersion === 7) {
+      return saveRules.classify(v6) === 'v7' ? { ok: true, state: v6, reason: null } : fail();
+    }
+    if (saveRules.classify(v6) !== 'v6' || typeof nowIso !== 'string') return fail();
+    var m = v6.migration;
+    var f = [m ? m.v1Fingerprint : null, m ? m.v2Fingerprint : null, m ? m.v3Fingerprint : null, m ? m.v4Fingerprint : null, m ? m.v5Fingerprint : null];
+    var f6 = typeof v6Raw === 'string' ? saveRules.fingerprint(v6Raw) : null;
+    var out = {
+      schemaVersion: 7,
+      coins: v6.coins,
+      stars: v6.stars,
+      records: v6.records.map(function (r) { return Object.assign({}, r); }),
+      furniture: v6.furniture.slice(),
+      levels: {},
+      certificates: v6.certificates.map(function (c) { return Object.assign({}, c); }),
+      placements: Object.assign({}, v6.placements),
+      hero: { gender: v6.hero.gender, outfits: v6.hero.outfits.slice(), worn: v6.hero.worn },
+      gems: {},
+      tree: { restoredOn: v6.tree.restoredOn },
+      story: { prologueSeen: false, chapters: {} },
+      migration: (f.every(function (x) { return x === null; }) && f6 === null) ? null
+        : { v1Fingerprint: f[0], v2Fingerprint: f[1], v3Fingerprint: f[2], v4Fingerprint: f[3], v5Fingerprint: f[4], v6Fingerprint: f6, at: nowIso }
+    };
+    Object.keys(v6.levels).forEach(function (k) { out.levels[k] = Object.assign({}, v6.levels[k]); });
+    Object.keys(v6.gems).forEach(function (k) { out.gems[k] = Object.assign({}, v6.gems[k]); });
+    gems.chapters(chapterList).forEach(function (ch) {
+      if (gems.owned(out, ch.gemId)) out.story.chapters[ch.id] = { ceremonyDone: nowIso };
+    });
+    return saveRules.validateV7(out) ? { ok: true, state: out, reason: null } : fail();
+  }
+
+  // v5, v4, v3, v2 and v1 -> v7 in one go. The fingerprint of the stored text they start from is kept.
+  function migrateV5toV7(v5, v5Raw, nowIso, chapterList) {
+    var a = migrateV5toV6(v5, v5Raw, nowIso);
+    return a.ok ? migrateV6toV7(a.state, null, nowIso, chapterList) : a;
+  }
+  function migrateV4toV7(v4, v4Raw, nowIso, chapterList) {
+    var a = migrateV4toV6(v4, v4Raw, nowIso);
+    return a.ok ? migrateV6toV7(a.state, null, nowIso, chapterList) : a;
+  }
+  function migrateV3toV7(v3, v3Raw, nowIso, chapterList) {
+    var a = migrateV3toV6(v3, v3Raw, nowIso);
+    return a.ok ? migrateV6toV7(a.state, null, nowIso, chapterList) : a;
+  }
+  function migrateV2toV7(v2, v2Raw, nowIso, chapterList) {
+    var a = migrateV2toV6(v2, v2Raw, nowIso);
+    return a.ok ? migrateV6toV7(a.state, null, nowIso, chapterList) : a;
+  }
+  function migrateV1toV7(v1, v1Raw, nowIso, chapterList) {
+    var a = migrateV1toV6(v1, v1Raw, nowIso);
+    return a.ok ? migrateV6toV7(a.state, null, nowIso, chapterList) : a;
+  }
+
   return {
+    migrateV6toV7: migrateV6toV7, migrateV5toV7: migrateV5toV7, migrateV4toV7: migrateV4toV7, migrateV3toV7: migrateV3toV7, migrateV2toV7: migrateV2toV7, migrateV1toV7: migrateV1toV7,
     migrateV5toV6: migrateV5toV6, migrateV4toV6: migrateV4toV6, migrateV3toV6: migrateV3toV6, migrateV2toV6: migrateV2toV6, migrateV1toV6: migrateV1toV6,
     migrateV4toV5: migrateV4toV5, migrateV3toV5: migrateV3toV5, migrateV2toV5: migrateV2toV5, migrateV1toV5: migrateV1toV5,
     migrateV1toV2: migrateV1toV2, migrateV2toV3: migrateV2toV3, migrateV1toV3: migrateV1toV3,
