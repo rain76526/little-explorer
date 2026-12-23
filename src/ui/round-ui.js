@@ -423,8 +423,8 @@ function win(c) {
   const r = store.commitWin(state, current, c.wrongCount, new Date().toISOString());
   if (r.settled && r.certificate) motion.queueCert(r.certificate.taskId);
   if (LE.scene) LE.scene.pose('happy');
-  // the first time all four levels of a place are done: the scene may show a reward before the buttons come (sceneHooks)
-  const gate = LE.scene && r.settled && r.certificate ? LE.scene.taskComplete({ taskId: r.certificate.taskId, area }) : null;
+  // every settled win: the scene may show a reward before the buttons come (sceneHooks.onTaskComplete decides if there is one)
+  const gate = LE.scene && r.settled ? LE.scene.taskComplete({ taskId: current.taskId, area, result: r }) : null;
   const seq = LE.scene ? LE.scene.gen() : 0;
   if (r.settled) { state = r.state; if (r.saved === 'failed') warnSave(); balance(); $('feedback').innerHTML = winHtml(r); if (LE.gemsUi) LE.gemsUi.afterWin(r); }
   else $('feedback').textContent = '任務完成！目前存檔無法使用，這次先不計分。';
