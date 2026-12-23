@@ -158,7 +158,8 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
         let overlap = 0; for (let a = 0; a < bs.length; a++) for (let c = a + 1; c < bs.length; c++) if (bs[a].l < bs[c].r - 0.5 && bs[a].r > bs[c].l + 0.5 && bs[a].t < bs[c].b - 0.5 && bs[a].b > bs[c].t + 0.5) overlap++;
         return { n: bs.length, overlap, minW: Math.min(...bs.map((x) => x.r - x.l)), minH: Math.min(...bs.map((x) => x.b - x.t)), sw: document.documentElement.scrollWidth, iw: innerWidth, strapRight: Math.max(...inners.map((x, i) => x.right + strapOut)), cols: +document.getElementById('wsboard').dataset.cols, layer: +document.getElementById('wsboard').dataset.layer };
       });
-      chk(w + 'x' + h + ' ' + name + ' bottles: buttons ' + r.n + ', tap boxes do not overlap, each >= 48 px, no sideways scroll, strap on screen (' + r.cols + ' cols, layer ' + r.layer + ')', r.overlap === 0 && r.minW >= 48 && r.minH >= 48 && r.sw <= r.iw && r.strapRight <= r.iw + 1 && r.layer >= (w < 330 ? 18 : 20), r);
+      // the games scene fits the board to the height (planJar fitHeight, c36b2c9): on a short phone screen the layer may be the smallest allowed (18, pinned by the unit tests), the middle then scrolls; elsewhere it stays >= 20
+      chk(w + 'x' + h + ' ' + name + ' bottles: buttons ' + r.n + ', tap boxes do not overlap, each >= 48 px, no sideways scroll, strap on screen (' + r.cols + ' cols, layer ' + r.layer + ')', r.overlap === 0 && r.minW >= 48 && r.minH >= 48 && r.sw <= r.iw && r.strapRight <= r.iw + 1 && r.layer >= (w < 330 || h < 700 ? 18 : 20), r);
     }
     if (w === 375) {
       await q.evaluate(OPEN, L.eleven); await q.waitForTimeout(100);
