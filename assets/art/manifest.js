@@ -155,6 +155,7 @@
     "icon.ui-back": {"file":"assets/art/icons/icon.ui-back.webp","w":192,"h":192,"bytes":8188},
     "icon.ui-check": {"file":"assets/art/icons/icon.ui-check.webp","w":192,"h":192,"bytes":6286},
     "icon.ui-coin": {"file":"assets/art/icons/icon.ui-coin.webp","w":192,"h":192,"bytes":7358},
+    "icon.ui-continue": {"file":"assets/art/scenes/icon.ui-continue.webp","w":96,"h":96,"bytes":2204},
     "icon.ui-done": {"file":"assets/art/icons/icon.ui-done.webp","w":192,"h":192,"bytes":7812},
     "icon.ui-dots-empty": {"file":"assets/art/icons/icon.ui-dots-empty.webp","w":192,"h":192,"bytes":6114},
     "icon.ui-dots-full": {"file":"assets/art/icons/icon.ui-dots-full.webp","w":192,"h":192,"bytes":5054},
@@ -220,6 +221,9 @@
     "tree.stage-4": {"file":"assets/art/tree/tree.stage-4.webp","w":768,"h":768,"bytes":123204},
     "tree.stage-5": {"file":"assets/art/tree/tree.stage-5.webp","w":768,"h":768,"bytes":126958},
     "tree.stage-6": {"file":"assets/art/tree/tree.stage-6.webp","w":768,"h":768,"bytes":139840},
+    "ui.card-slot": {"file":"assets/art/scenes/ui.card-slot.webp","w":256,"h":256,"bytes":14784},
+    "ui.dialog-frame": {"file":"assets/art/scenes/ui.dialog-frame.webp","w":768,"h":256,"bytes":28112},
+    "ui.name-plate": {"file":"assets/art/scenes/ui.name-plate.webp","w":320,"h":96,"bytes":7688},
     "wall.rainbow": {"file":"assets/art/wall/wall.rainbow.webp","w":1086,"h":362,"bytes":52728},
     "wall.star": {"file":"assets/art/wall/wall.star.webp","w":1086,"h":362,"bytes":51668},
     "wall.wood": {"file":"assets/art/wall/wall.wood.webp","w":1086,"h":362,"bytes":41532}
