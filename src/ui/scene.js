@@ -145,13 +145,13 @@
   }
 
   // The character says these lines (voice ids, or { ids, pose }) one after another; the words follow in the box.
-  function say(list, onEnd) {
+  function say(list, onEnd, keep) {
     if (!root) return;
     const lines = (list || []).map((l) => (typeof l === 'string' ? { ids: [l] } : l));
     mirroring = false;
     ensureDialogue().start(lines, {
-      onLine: (i, line) => { drawNpc(line.pose || 'talk'); showText([].concat(line.ids || line.id).map(text).join('')); },
-      onEnd: () => { mirroring = true; drawNpc('talk'); mirror(); if (onEnd) onEnd(); }
+      onLine: (i, line) => { drawNpc(line.pose || lastPose); showText([].concat(line.ids || line.id).map(text).join('')); },
+      onEnd: () => { if (keep) { mirroring = false; } else { mirroring = true; drawNpc(lastPose); mirror(); } if (onEnd) onEnd(); }
     });
   }
 
@@ -164,6 +164,12 @@
     spoken = [sc.lines.pick];   // what the replay button and the idle reminder say again on this page
     say(fresh ? [sc.lines.intro, sc.lines.pick] : [sc.lines.pick], () => { mirroring = false; showText(text(sc.lines.pick)); });
     return true;
+  }
+  // The page's own sentences (what say() in app.js was given), said one by one through the dialogue: the box shows the sentence that is
+  // being said, nothing else. The voice and the words are the same lines as before, only the gap between them is the dialogue's.
+  function sayIds(ids, onEnd) {
+    say([].concat(ids).map((id) => ({ ids: [id] })), onEnd, true);
+    return { via: 'scene' };
   }
   function pose(name) { drawNpc(name); }
 
@@ -201,5 +207,5 @@
   // LE.sceneHooks.onTaskComplete = fn is set by whoever has a reward (gems-ui.js); hooked tells it that a scene calls it, so the old direct call is skipped
   LE.sceneHooks = LE.sceneHooks || {};
   Object.defineProperty(LE.sceneHooks, 'hooked', { get: () => !!root, configurable: true });
-  LE.scene = { enter, leave, ensure, say, pose, said, screenChanged, taskComplete, gen: () => genCount, active: () => !!root, area: () => area };
+  LE.scene = { enter, leave, ensure, say, sayIds, pose, said, screenChanged, taskComplete, gen: () => genCount, active: () => !!root, area: () => area };
 })();
