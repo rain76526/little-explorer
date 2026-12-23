@@ -1,0 +1,63 @@
+/* The scene of each place a child can go into (math = the fruit shop, logic = the forest, story = the story house):
+   which picture is behind, which character stands in it (and on which side), what that character says first. Data only.
+   - bg: two pictures, one for a phone held upright (port) and one for a wide screen (land); a missing picture means a plain
+     colour (see scene.js), never a broken page.
+   - npc.poses: talk / happy / wonder pictures of the standing character; a pose that has no picture falls back to talk, and
+     that to the small portrait of the map (place.*) - see npcPicture().
+   - enabled: false sends that place back to the old page (no scene). It is data, not a setting for children.
+   Art ids that do not exist yet are listed in ART_NEEDED, so the artist's list and this file cannot drift apart.
+   Classic script: window.LE.scenes and require() in node. */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.LE = root.LE || {}; root.LE.scenes = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  function scene(area, key, npcId, npcName, side, place, introLine, pickLine) {
+    return Object.freeze({
+      area: area, enabled: true,
+      bg: Object.freeze({ port: 'scene.' + key + '.port', land: 'scene.' + key + '.land' }),
+      npc: Object.freeze({
+        id: npcId, name: npcName, side: side, portrait: place,
+        poses: Object.freeze({ talk: 'npc.' + npcId + '.talk', happy: 'npc.' + npcId + '.happy', wonder: 'npc.' + npcId + '.wonder' })
+      }),
+      lines: Object.freeze({ intro: introLine, pick: pickLine })
+    });
+  }
+
+  var SCENES = Object.freeze({
+    math: scene('math', 'fruit-shop', 'rabbit', '兔子商人', 'right', 'place.fruit-rabbit', 'npc.math.intro', 'npc.math.pick'),
+    logic: scene('logic', 'forest', 'fox', '狐狸', 'left', 'place.forest-fox', 'npc.logic.intro', 'npc.logic.pick'),
+    story: scene('story', 'story-house', 'bear', '小熊老師', 'right', 'place.story-bear', 'npc.story.intro', 'npc.story.pick')
+  });
+
+  // The shared pieces of the dialogue box (one picture each, same for every place).
+  var UI_ART = Object.freeze({ frame: 'ui.dialog-frame', name: 'ui.dialog-name', next: 'ui.dialog-next' });
+
+  function get(area) { return Object.prototype.hasOwnProperty.call(SCENES, area) ? SCENES[area] : null; }
+  // The scene to use for a place, or null when it has none or is switched off (the old page is used then).
+  function forArea(area) { var s = get(area); return s && s.enabled ? s : null; }
+  function areas() { return Object.keys(SCENES); }
+
+  // The picture of the character in a pose: that pose, else the talking one, else the small portrait; has(id) says what exists.
+  function npcPicture(sc, pose, has) {
+    var order = [sc.npc.poses[pose], sc.npc.poses.talk, sc.npc.portrait];
+    for (var i = 0; i < order.length; i++) if (order[i] && has(order[i])) return order[i];
+    return null;
+  }
+  // The background in the shape of the screen: the picture for that shape, else the other one, else null (a plain colour).
+  function bgPicture(sc, upright, has) {
+    var order = upright ? [sc.bg.port, sc.bg.land] : [sc.bg.land, sc.bg.port];
+    for (var i = 0; i < order.length; i++) if (has(order[i])) return order[i];
+    return null;
+  }
+  // Every picture id the scenes ask for that is not a map portrait (what the artist still has to draw).
+  function artNeeded() {
+    var out = [];
+    areas().forEach(function (a) { var s = SCENES[a]; out.push(s.bg.port, s.bg.land, s.npc.poses.talk, s.npc.poses.happy, s.npc.poses.wonder); });
+    return out.concat([UI_ART.frame, UI_ART.name, UI_ART.next]);
+  }
+
+  return { SCENES: SCENES, UI_ART: UI_ART, get: get, forArea: forArea, areas: areas, npcPicture: npcPicture, bgPicture: bgPicture, artNeeded: artNeeded };
+});

@@ -71,4 +71,6 @@
 
 | `src/content/voice-lines-outfit.js` | 24 | 選探險家與衣櫃。換角色（衣櫃的藍色小人鈕）新增 7 句：`outfit.swap.title`「想換成哪一位探險家？」、`outfit.swap.now.girl`／`.boy`「你現在是女孩／男孩探險家。」、`outfit.swap.current`「你現在就是這一位。」、`outfit.swap.cancel`「不想換，就按藍色、往左的箭頭。」、`outfit.swap.stay`「好，不換了。」、`outfit.swap.done`「換好了！」；`outfit.wardrobe.hint` 加一句「想換成另一位探險家，就按藍色框、有小人的那顆。」 |
 
-待錄音合計 57 句（上表四列）。
+| `src/content/voice-lines-npc.js` | 6 | 進入場景時 NPC 的開場白與選關句（每個地方 2 句：`npc.math.intro`「歡迎光臨！我是兔子商人。」、`npc.math.pick`「想做哪一關？點一個。」、`npc.logic.*`、`npc.story.intro`「歡迎來到故事屋！我是小熊老師。」、`npc.story.pick`「今天聽哪個故事？點一個。」）；關卡的題目、答對、提示、失敗句仍用原本那些，由同一位 NPC 念 |
+
+待錄音合計 63 句（上表五列）。
