@@ -31,7 +31,7 @@
     math: scene('math', 'fruit-shop', 'rabbit', '兔子商人', 'right', 'place.fruit-rabbit', 'npc.math.intro', 'npc.math.pick'),
     logic: scene('logic', 'forest', 'fox', '狐狸', 'left', 'place.forest-fox', 'npc.logic.intro', 'npc.logic.pick'),
     story: scene('story', 'story-house', 'bear', '小熊老師', 'right', 'place.story-bear', 'npc.story.intro', 'npc.story.pick'),
-    // the mini-game house: Butter the bulldog (he holds out the thing to pick when he asks); the picture of the room is not drawn yet (plain colour until then)
+    // the mini-game house: Butter the bulldog (he holds out the thing to pick when he asks)
     games: scene('games', 'games-room', 'butter', '奶油', 'left', 'place.games-bulldog', 'npc.games.intro', 'minigame.zone.subtitle', true)
   });
 

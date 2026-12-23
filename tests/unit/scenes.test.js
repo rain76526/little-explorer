@@ -62,9 +62,7 @@ test('artNeeded lists every picture the scenes ask for: 3 places x (2 background
   assert.equal(n.length, 36); assert.equal(new Set(n).size, 36);
   assert.ok(n.includes('scene.fruit-shop.port') && n.includes('npc.bear.puzzled') && n.includes('npc.fox.head.happy') && n.includes('icon.ui-continue') && n.includes('ui.name-plate'));
   const files = require('../../tools/build-art-manifest.js').scan(require('path').join(__dirname, '..', '..')).files;
-  // the room of the mini-game house is not drawn yet (a plain colour stands in); take an id off this list when its picture is added
-  const NOT_DRAWN_YET = ['scene.games-room.port', 'scene.games-room.land'];
-  assert.deepEqual(n.filter((id) => !files[id]).sort(), NOT_DRAWN_YET.slice().sort(), 'every picture the scenes ask for is in assets/art, except the room of the games');
+  assert.deepEqual(n.filter((id) => !files[id]), [], 'every picture the scenes ask for is in assets/art');
 });
 
 test('headPicture: the head in that mood, else the talking one, else the map portrait, else nothing', () => {

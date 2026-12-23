@@ -219,6 +219,8 @@
     "scene.forest.port": {"file":"assets/art/scenes/scene.forest.port.webp","w":1024,"h":1536,"bytes":281106},
     "scene.fruit-shop.land": {"file":"assets/art/scenes/scene.fruit-shop.land.webp","w":1536,"h":1024,"bytes":231902},
     "scene.fruit-shop.port": {"file":"assets/art/scenes/scene.fruit-shop.port.webp","w":1024,"h":1536,"bytes":274040},
+    "scene.games-room.land": {"file":"assets/art/scenes/scene.games-room.land.webp","w":1536,"h":1024,"bytes":295954},
+    "scene.games-room.port": {"file":"assets/art/scenes/scene.games-room.port.webp","w":1024,"h":1536,"bytes":299844},
     "scene.story-house.land": {"file":"assets/art/scenes/scene.story-house.land.webp","w":1536,"h":1024,"bytes":286292},
     "scene.story-house.port": {"file":"assets/art/scenes/scene.story-house.port.webp","w":1024,"h":1536,"bytes":246088},
     "tree.restored": {"file":"assets/art/tree/tree.restored.webp","w":768,"h":768,"bytes":124952},
