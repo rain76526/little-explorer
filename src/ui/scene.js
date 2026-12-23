@@ -157,7 +157,7 @@
         el.parentNode.insertBefore(mark, el); homeOf[id] = mark;
         $('scene-stage').append(el);
       });
-      iconButton('回村莊', 'map', 'svg:arrow-back', () => welcome(), 'ib-map', 'scene-top');
+      iconButton('回村莊', 'map', 'svg:arrow-back', () => leaveSoon(), 'ib-map', 'scene-top');
       $('scene-top').append($('scene-hud'));
       $('scene-hud').innerHTML = '<span class="scene-balance"></span>';
       hud();
@@ -186,7 +186,19 @@
     } catch (e) { leave(); return false; }   // a scene that cannot be built: the old page is there, nothing is lost
   }
 
+  // The way back to the map: the sentence being said is finished first (3 s at most); a second tap goes at once.
+  const LEAVE_WAIT_MS = 3000;
+  let leaving = null;
+  function leaveSoon() {
+    if (leaving) { leaving.now(); return; }
+    if (!(LE.gate && root)) { welcome(); return; }
+    let fired = false;
+    const h = LE.gate.whenQuiet(() => { fired = true; leaving = null; welcome(); }, LEAVE_WAIT_MS);
+    if (!fired) leaving = h;
+  }
+
   function leave() {
+    if (leaving) { leaving.cancel(); leaving = null; }
     if (dlg) dlg.stop();
     obs.forEach((m) => m.disconnect()); obs = [];
     if (focusRaf) { cancelAnimationFrame(focusRaf); focusRaf = 0; }
