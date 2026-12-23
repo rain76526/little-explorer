@@ -45,7 +45,7 @@ const SAVE = JSON.stringify({ schemaVersion: 5, coins: 12, stars: 5, records: []
     await enter(p, 'math');
     chk('S1 a scene opens over the page: rabbit shopkeeper, name tag, dialogue box, on the right', await p.evaluate(() => { const s = document.getElementById('scene'); return !!s && s.classList.contains('npc-right') && s.querySelector('.dlg-name').textContent === '兔子商人' && !!s.querySelector('.dlg-text') && document.body.classList.contains('in-scene'); }));
     chk('S2 the page\'s own places moved into the scene (same ids), the header and the map behind are inert', await p.evaluate(() => ['visual', 'choices', 'feedback', 'roundhud'].every((i) => document.getElementById(i).closest('#scene')) && document.querySelector('header').inert && document.querySelector('main').inert));
-    chk('S3 no scene picture exists yet: a plain colour, no broken image', await p.evaluate(() => { const bg = document.querySelector('.scene-bg'); return bg.dataset.art === '' && !document.querySelector('#scene img[src=""]'); }));
+    chk('S3 the scene picture of the place (upright one on a phone) is the background, no broken image', await p.evaluate(() => { const bg = document.querySelector('.scene-bg'); return bg.dataset.art === 'scene.fruit-shop.port' && bg.style.backgroundImage.includes('scene.fruit-shop.port') && !document.querySelector('#scene img[src=""]'); }));
     await p.waitForTimeout(1500);
     const s1 = await said(p);
     chk('S4 he greets and asks which level, one sentence after the other, with no tap (the second follows the first by itself)', s1.slice(-2).join('|') === '歡迎光臨！我是兔子商人。|想做哪一關？點一個。', s1);
