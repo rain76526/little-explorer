@@ -170,6 +170,18 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   chk('S23 after a reload the story is told in full again', (await since(p, m6)).includes('我們需要三顆蘋果。'));
   await p.context().close();
 
+  // ---- the old page, last level, 2 stars: "play again" is said once (in the star line), not a second time
+  p = await open('?story=off');
+  await p.evaluate(() => { ['L1', 'L2', 'L3'].forEach((l) => { state.levels['math.count.fruit.' + l] = { bestStars: 1, coinsEarned: 0 }; }); play('math.count.fruit.L4'); });
+  await p.waitForTimeout(400);
+  await p.click('#choices [data-item="leaf-1"]'); await p.click('#done'); await p.waitForTimeout(1700); await p.click('#visual [data-item="leaf-1"]');
+  for (const id of ['apple-1', 'apple-2', 'apple-3', 'banana-1', 'banana-2']) await p.click('#choices [data-item="' + id + '"]');
+  const m7 = await mark(p);
+  await p.click('#done'); await p.waitForTimeout(2300);
+  const s7 = await since(p, m7);
+  chk('S24 old page, last level, 2 stars: the star line says "play again" and the voice does not say it a second time', s7.includes('你這次拿到兩顆星，好棒唷！我們再加油，再玩一次。') && !s7.includes('好棒！想再玩，就按黃色轉圈圈的箭頭。'), s7);
+  await p.context().close();
+
   chk('no page errors', errs.length === 0, errs);
   await b.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
