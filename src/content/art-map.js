@@ -51,6 +51,9 @@
   // the picture of each piece of furniture: 'furn.' + the item id (chair.red -> furn.chair.red); only the 15 sold pieces have one
   var FURN = ['rug.rainbow', 'rug.star', 'rug.cloud', 'table.wood', 'table.round', 'table.picnic', 'chair.red', 'chair.blue', 'chair.yellow', 'lamp.sun', 'lamp.moon', 'lamp.star', 'plant.sprout', 'plant.sunflower', 'plant.flower'];
   function furniture(id) { return FURN.indexOf(id) >= 0 ? 'furn.' + id : null; }
+  // the three shop walls: the wide picture of the wall itself (1086x362), used as the shop card's thumbnail
+  var WALLS = ['wall.wood', 'wall.rainbow', 'wall.star'];
+  function wall(id) { return WALLS.indexOf(id) >= 0 ? id : null; }
   function place(id) { return has(PLACES, id) ? PLACES[id] : null; }
   function forToken(g) { return typeof g === 'string' && has(TOKENS, g) ? TOKENS[g] : null; }
   function icon(name) { return has(ICONS, name) ? ICONS[name] : null; }
@@ -101,6 +104,7 @@
     s['cert-empty'] = 1;
     Object.keys(PLACES).forEach(function (k) { s[PLACES[k]] = 1; });
     FURN.forEach(function (k) { s['furn.' + k] = 1; });
+    WALLS.forEach(function (k) { s[k] = 1; });
     return Object.keys(s).sort();
   }
 
@@ -118,5 +122,5 @@
     return Object.keys(out);
   }
 
-  return { artFor: artFor, allIds: allIds, forLevel: forLevel, forToken: forToken, place: place, furniture: furniture, icon: icon, certFor: certFor };
+  return { artFor: artFor, allIds: allIds, forLevel: forLevel, forToken: forToken, place: place, furniture: furniture, wall: wall, icon: icon, certFor: certFor };
 });

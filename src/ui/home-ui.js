@@ -115,7 +115,7 @@ function renderHome() {
       b.dataset.furniture = s.id;
       const status = s.placed ? '擺著（再點收起來）' : s.owned ? '已有（點一下換上）' : s.price + ' 枚金幣';
       b.setAttribute('aria-label', s.name + '，' + status);
-      b.innerHTML = '<span class="g">' + LE.glyphs.html(s.glyph, LE.artMap.furniture(s.id)) + '</span><small>' + s.name + '</small><small class="price">' + (s.placed ? LE.glyphs.html('✔', LE.artMap.icon('check')) + ' 擺著' : s.owned ? '已有' : LE.glyphs.html('💰', LE.artMap.icon('coin')) + ' ' + s.price) + '</small>';
+      b.innerHTML = '<span class="g' + (LE.artMap.wall(s.id) ? ' gwall' : '') + '">' + LE.glyphs.html(s.glyph, LE.artMap.furniture(s.id) || LE.artMap.wall(s.id)) + '</span><small>' + s.name + '</small><small class="price">' + (s.placed ? LE.glyphs.html('✔', LE.artMap.icon('check')) + ' 擺著' : s.owned ? '已有' : LE.glyphs.html('💰', LE.artMap.icon('coin')) + ' ' + s.price) + '</small>';
       b.onclick = () => homeTap(s.id, b);
       row.append(b);
     });

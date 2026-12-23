@@ -98,3 +98,10 @@ test('furniture: every sold piece (not the walls) has a picture named furn.<id>,
   assert.equal(M.furniture(undefined), null);
   assert.ok(M.allIds().includes('furn.lamp.moon'));
 });
+
+test('walls: the three shop walls have a thumbnail picture (the wall picture itself, in the manifest); anything else has none', () => {
+  ['wall.wood', 'wall.rainbow', 'wall.star'].forEach((id) => { assert.equal(M.wall(id), id); assert.ok(ART.files[M.wall(id)], id); assert.ok(M.allIds().includes(id)); });
+  assert.equal(M.wall('wall.default'), null);
+  assert.equal(M.wall('rug.star'), null);
+  assert.equal(M.wall(undefined), null);
+});
