@@ -61,3 +61,4 @@ html[class*="art-wall"] .wall{max-width:640px;margin-left:auto;margin-right:auto
 .place-bubble.below::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:#245d99}
 @keyframes placewiggle{0%,100%{transform:translate(-50%,-50%) scale(1.12) rotate(-3deg)}50%{transform:translate(-50%,-50%) scale(1.12) rotate(3deg)}}
 .place.place-selected.place-wiggle{animation:placewiggle .6s ease-in-out infinite}
+.starline{display:inline-flex;align-items:center;gap:2px;vertical-align:middle}.starline img.art{width:1.4em;height:1.4em}

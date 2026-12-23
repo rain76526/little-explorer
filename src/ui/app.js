@@ -18,9 +18,14 @@ function button(label,fn,where='choices'){const b=document.createElement('button
 function iconButton(label,icon,fallback,fn,cls,where='choices'){const b=document.createElement('button');b.className='iconbtn '+(cls||'');b.innerHTML='<span class="ib">'+LE.glyphs.html(fallback,LE.artMap.icon(icon))+'</span>';b.append(document.createTextNode(label));b.onclick=fn;$(where).append(b);return b}
 const starsText=n=>'★'.repeat(n)+'☆'.repeat(3-n)+'（'+n+' 顆星）';
 const taskTitle=id=>LE.tasks.getDefinition(id).title;
-function winText(r){const t=['任務完成！本輪 '+starsText(r.starsGained)];
+// star pictures for the result page (icon.star-full / icon.star-empty; the old ★☆ stay as the fallback); the picture row is hidden from
+// screen readers and the words "n 顆星" are read instead
+const starsHtml=n=>'<span class="starline" aria-hidden="true">'+LE.glyphs.html('★',LE.artMap.icon('star')).repeat(n)+LE.glyphs.html('☆',LE.artMap.icon('star-empty')).repeat(3-n)+'</span><span class="sr-only">'+n+' 顆星</span>';
+const escHtml=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function winParts(r,stars,esc){const t=['任務完成！本輪 '+stars(r.starsGained)];
  if(r.coinsGiven>0)t.push('獲得 '+r.coinsGiven+' 枚金幣（這一關累計 '+r.level.coinsEarned+' / 5）');else t.push('這一關的金幣沒有增加（要拿到更多星星才會補，最多 5 枚）');
- t.push('這一關最佳 '+starsText(r.level.bestStars));
- if(r.certificate)t.push('四關全部三顆星！得到「'+taskTitle(r.certificate.taskId)+'」獎狀');
+ t.push('這一關最佳 '+stars(r.level.bestStars));
+ if(r.certificate)t.push('四關全部三顆星！得到「'+esc(taskTitle(r.certificate.taskId))+'」獎狀');
  return t.join('。')+'。'}
+function winHtml(r){return winParts(r,starsHtml,escHtml)}
 function welcome(){active='';clear('歡迎來到奇幻島','點選地圖上的居民，開始探險！',['common.welcome'])}
