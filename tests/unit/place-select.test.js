@@ -8,7 +8,7 @@ const VL = require('../../src/content/voice-lines.js');
 const VP = require('../../src/content/voice-lines-places.js');
 
 // a fake world: a clock, timers, and a hero whose walk ends when the test says so (arrive())
-function rig() {
+function rig(extra) {
   const log = []; let t = 1000, k = 0; const timers = new Map(); let arrival = null, walking = false;
   const s = PS.create({
     now: () => t,
@@ -19,7 +19,8 @@ function rig() {
     walkTo: (x, y) => { log.push('ground ' + x + ',' + y); arrival = null; },
     mark: (id, on) => log.push((on ? 'mark ' : 'unmark ') + id),
     later: (f, ms) => { timers.set(++k, { at: t + ms, f }); return k; },
-    unlater: (h) => timers.delete(h)
+    unlater: (h) => timers.delete(h),
+    ...(extra || {})
   });
   const advance = (ms) => { t += ms; [...timers.entries()].filter(([, v]) => v.at <= t).forEach(([h, v]) => { timers.delete(h); v.f(); }); };
   return { s, log, advance, at: (ms) => { t = ms; }, enter: (n) => () => log.push('enter ' + n), arrive: () => { if (arrival) { const f = arrival; arrival = null; walking = false; f(); } }, walking: () => walking, timers: () => timers.size };
@@ -117,4 +118,43 @@ test('five place-name lines are registered, say just the name, and are all pendi
   assert.deepEqual(Object.values(VP.LINES).sort(), ['小遊戲屋', '我的家', '故事屋', '智慧森林', '水果商店'].sort());
   for (const [id, text] of Object.entries(VP.LINES)) { assert.equal(VL.has(id), true, id); assert.equal(VL.textOf(id), text); assert.equal(VL.audioFile(id), null, id); }
   assert.equal(Object.keys(VL.LINES).some((k) => k.indexOf('place.') === 0), false, 'the main list is unchanged');
+});
+
+// ---- the place waits for the name still being said (voice gate)
+function gated(quietNow) {
+  const waits = [];
+  const r = rig({
+    whenQuiet: (f) => {
+      const w = { done: false, cancel() { w.done = true; }, now() { if (!w.done) { w.done = true; f(); } } };
+      waits.push(w); if (quietNow) w.now(); return w;
+    }
+  });
+  return Object.assign(r, { waits });
+}
+test('voice still being said when she arrives: the place waits, then opens once the voice has ended', () => {
+  const r = gated(false);
+  r.s.tap('math', r.enter('math'), false); r.arrive(); r.advance(PS.ENTER_MS);
+  assert.equal(count(r.log, 'enter'), 0); assert.equal(r.s.phase(), 'speech'); assert.equal(r.s.selected(), 'math');
+  r.waits[0].now();   // the voice ended (or the limit passed)
+  assert.equal(count(r.log, 'enter'), 1); assert.equal(r.s.selected(), null);
+});
+test('nothing being said: opens as before, no waiting phase left', () => {
+  const r = gated(true);
+  r.s.tap('math', r.enter('math'), false); r.arrive(); r.advance(PS.ENTER_MS);
+  assert.equal(count(r.log, 'enter'), 1); assert.equal(r.s.phase(), null);
+});
+test('while it waits: a tap right away is a double tap (ignored), a later tap on the same place opens it at once', () => {
+  const r = gated(false);
+  r.s.tap('math', r.enter('math'), false); r.arrive(); r.advance(PS.ENTER_MS);
+  assert.equal(r.s.tap('math', r.enter('math'), false), 'guard'); assert.equal(count(r.log, 'enter'), 0);
+  r.advance(PS.GUARD_MS);
+  assert.equal(r.s.tap('math', r.enter('math'), false), 'skip'); assert.equal(count(r.log, 'enter'), 1);
+});
+test('while it waits: another place or bare ground cancels, the late voice end opens nothing', () => {
+  const r = gated(false);
+  r.s.tap('math', r.enter('math'), false); r.arrive(); r.advance(PS.ENTER_MS);
+  const w = r.waits[0];
+  r.s.tap('logic', r.enter('logic'), false);
+  assert.equal(w.done, true); w.now(); assert.equal(count(r.log, 'enter'), 0);
+  r.s.ground(10, 10); assert.equal(r.s.selected(), null);
 });

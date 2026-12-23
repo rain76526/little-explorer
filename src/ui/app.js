@@ -6,6 +6,7 @@ function showModeNotice(){const m=store.mode();if(m==='readonly')notice('modenot
 if(info.status==='unavailable')warnSave();showModeNotice();
 let active='';function balance(){$('balance').innerHTML=LE.glyphs.html('⭐',LE.artMap.icon('star'))+' 累計星數 '+state.stars+'（歷程，非貨幣）　'+LE.glyphs.html('💰',LE.artMap.icon('coin'))+' 金幣 '+state.coins}function save(){if(store.save(state)==='failed')warnSave();balance()}if(info.status==='new')save();else balance();
 const voice=LE.voice.createVoicePlayer({speech:window.speechSynthesis,Utterance:window.SpeechSynthesisUtterance,createAudio:()=>new Audio(),setTimeout:window.setTimeout.bind(window),clearTimeout:window.clearTimeout.bind(window)});
+const gate=LE.voiceGateFactory.create({busy:()=>voice.busy(),setTimeout:window.setTimeout.bind(window),clearTimeout:window.clearTimeout.bind(window),now:()=>Date.now()});LE.gate=gate;
 let spoken=['common.welcome'];
 // the reminder: after a while of quiet, say again what to do (coach.js); every screen is armed in clear(), a screen may change what is said with LE.coach.use()
 LE.coach=LE.coachFactory.create({setTimeout:window.setTimeout.bind(window),clearTimeout:window.clearTimeout.bind(window),speak:ids=>say(ids,false),busy:()=>voice.busy(),hidden:()=>document.hidden});

@@ -520,6 +520,7 @@ LE.placeSelect = LE.placeSelectFactory.create({
   skip: () => !!(LE.hero && LE.hero.finish && LE.hero.finish()),
   later: (f, ms) => setTimeout(f, ms),
   unlater: h => clearTimeout(h),
+  whenQuiet: f => LE.gate.whenQuiet(f),   // the place opens after "我們去…" has been said (at most 6 s)
   walkTo: (x, y) => heroGo(x, y, false),
   mark: (id, on) => {
     const b = placeButton(id); if (!b) return;

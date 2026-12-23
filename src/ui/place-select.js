@@ -19,10 +19,13 @@
   var GUARD_MS = 250;   // a second tap this soon after the first is a double tap, not a skip
   var ENTER_MS = 400;   // after she has arrived (the cheer picture is up) the place opens this much later
 
-  // deps: { now(): ms, speak(id), walk(id, onArrive), jump(id), stop(), skip(): bool, walkTo(x, y), mark(id, on), later(fn, ms): handle, unlater(handle) }
+  // deps: { now(): ms, speak(id), walk(id, onArrive), jump(id), stop(), skip(): bool, walkTo(x, y), mark(id, on), later(fn, ms): handle, unlater(handle),
+  //         whenQuiet(fn): { cancel(), now() } (optional: runs fn when nothing is being said any more, at the latest after a limit; voice-gate.js) }
+  // Once she has arrived, the place waits for the name that is still being said ("我們去…"), so a scene never cuts a sentence off; tapping
+  // the same place again then opens it at once.
   function create(deps) {
-    var sel = null, phase = null, at = 0, token = 0, timer = null;
-    function drop() { if (timer !== null) { deps.unlater(timer); timer = null; } token += 1; }
+    var sel = null, phase = null, at = 0, token = 0, timer = null, gate = null, waitAt = 0;
+    function drop() { if (timer !== null) { deps.unlater(timer); timer = null; } if (gate) { gate.cancel(); gate = null; } token += 1; }
     // let go of the picked place and cancel whatever is going on (a walk, a wait to open)
     function clear() {
       var walking = phase === 'walk';
@@ -41,7 +44,11 @@
         timer = deps.later(function () {
           timer = null;
           if (mine !== token || sel !== id) return;
-          clear(); enter();
+          var open = function () { gate = null; if (mine !== token || sel !== id) return; clear(); enter(); };
+          if (!deps.whenQuiet) { open(); return; }
+          phase = 'speech'; waitAt = deps.now();
+          var g = deps.whenQuiet(open);
+          if (phase === 'speech' && sel === id && mine === token) gate = g;   // it may have opened at once (nothing was being said)
         }, ENTER_MS);
       });
     }
@@ -51,6 +58,7 @@
       if (keyboard) { clear(); deps.jump(id); enter(); return 'enter'; }
       if (sel === id) {
         if (phase === 'wait') return 'guard';
+        if (phase === 'speech') { if (deps.now() - waitAt < GUARD_MS || !gate) return 'guard'; gate.now(); return 'skip'; }
         if (deps.now() - at < GUARD_MS) return 'guard';
         deps.skip();
         return 'skip';
