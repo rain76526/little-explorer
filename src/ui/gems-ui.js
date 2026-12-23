@@ -1,0 +1,168 @@
+/* UI: the six wisdom gems and the wisdom tree. All rules are in src/domain/gems.js (what earns a gem, once only, the tree
+   rule); this file only draws and plays them.
+   - the gem row in the header (#gemrow): six gems, owned = colour, not yet = grey outline; a tap opens the tree page and says
+     what she has found;
+   - the tree page: the tree with one more branch lit per gem; with all six gems a glowing button starts the finale (the six
+     gems fly to their branches one by one, each says its name, then the tree is restored: once, saved);
+   - celebrate(): the gem she has just earned appears large in the middle, is named aloud, and flies into its place in the row.
+     LE.sceneHooks.onTaskComplete(ctx) is the entry for the scene screens (ctx.result is the settle result; ctx.container the
+     reward box; ctx.narrated true when the scene already said the gem sentence) and returns a Promise.
+   Pictures: assets/art/icons/icon.gem-<id>[-empty].webp and assets/art/tree/tree.stage-<0..6>.webp when they exist; the
+   drawn gems (glyphs.js) and a drawn tree are the fallback.
+   Classic script: shares the page's top-level names (state, store, save, say, clear, $, iconButton, welcome, motion ...). */
+(function () {
+  'use strict';
+  const G = LE.gems;
+  const gemArt = (id, owned) => LE.artMap.icon('gem-' + id + (owned ? '' : '-empty'));
+  const gemMarkup = (id, owned) => LE.glyphs.html(['svg', 'gem-' + id + (owned ? '' : '-empty')].join(':'), gemArt(id, owned));
+  const calm = () => !(typeof motion !== 'undefined' && motion.motionOn && motion.motionOn());
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const mine = () => G.view(state);
+
+  // ---- the row in the header ----
+  function refresh() {
+    const row = document.getElementById('gemrow');
+    if (!row) return;
+    const v = mine(), n = v.filter((g) => g.owned).length;
+    row.innerHTML = v.map((g) => '<span class="gem' + (g.owned ? ' got' : '') + '" data-gem="' + g.id + '">' + gemMarkup(g.id, g.owned) + '</span>').join('');
+    row.setAttribute('aria-label', '智慧寶石，' + (n ? v.filter((g) => g.owned).map((g) => g.name).join('、') : '還沒有') + '。點一下看智慧之樹');
+  }
+  function openFromRow() {
+    const v = mine().filter((g) => g.owned);
+    // her first tap says what she has; the page it opens says what to do next
+    say(v.length ? ['ui.gems.have'].concat(v.map((g) => 'gem.name.' + g.id)) : ['ui.gems.none'], false);
+    showTree(true);
+  }
+
+  // ---- the tree ----
+  const SLOTS = { math: [62, 92], cognition: [150, 44], language: [238, 92], social: [48, 172], nature: [252, 172], creative: [150, 124] };
+  const COLORS = { math: '#ef4b4b', cognition: '#4b8def', language: '#f5cf3b', social: '#f07ab0', nature: '#4cc26b', creative: '#a56bf0' };
+  function treeDrawn(lit) {
+    const branches = G.GEM_IDS.map((id) => '<path d="M150 178 L' + SLOTS[id][0] + ' ' + SLOTS[id][1] + '" stroke="#7a4f26" stroke-width="9" stroke-linecap="round" fill="none"/>').join('');
+    const slots = G.GEM_IDS.map((id) => {
+      const p = SLOTS[id], on = lit.indexOf(id) !== -1;
+      return '<g data-slot="' + id + '" class="' + (on ? 'lit' : 'dim') + '"><circle cx="' + p[0] + '" cy="' + p[1] + '" r="22" fill="' + (on ? COLORS[id] : '#f1efe8') + '" stroke="' + (on ? '#fff' : '#b3b3b3') + '" stroke-width="' + (on ? 5 : 3) + '"' + (on ? '' : ' stroke-dasharray="6 4"') + '/></g>';
+    }).join('');
+    return '<svg class="treedraw" viewBox="0 0 300 300" role="img" aria-label="智慧之樹"><path d="M138 292 L146 170 L154 170 L162 292 Z" fill="#8a5a2b"/>' + branches + '<circle cx="150" cy="150" r="70" fill="#559b76" opacity=".35"/>' + slots + '</svg>';
+  }
+  // stage 0..6 (one more gem lit each); 'restored' = the finished tree after the finale. The canopy of the later pictures
+  // reaches the edge of the picture, so the box around it (.treepic) keeps room and never crops.
+  function treeMarkup(lit, stage, restored) {
+    const f = LE.glyphs.artFile(LE.artMap.tree(restored ? 'restored' : stage));
+    return f ? '<img class="art treeimg" src="' + f.file + '" width="' + f.w + '" height="' + f.h + '" alt="智慧之樹" decoding="async" draggable="false" data-stage="' + (restored ? 'restored' : stage) + '">' : treeDrawn(lit);
+  }
+  let token = 0;
+  function showTree(fromRow) {
+    token++;
+    const n = G.count(state), full = G.complete(state), done = G.restored(state);
+    const ids = ['ui.tree.title'].concat(done ? ['ui.tree.again'] : full ? ['ui.tree.ready'] : ['ui.tree.locked']);
+    clear('智慧之樹', done ? '智慧之樹亮起來了！' : full ? '寶石都找到了！按發光的按鈕。' : '去玩遊戲，找齊六顆寶石。', fromRow ? [] : ids);
+    const lit = G.GEM_IDS.filter((id) => G.owned(state, id));
+    const box = document.createElement('div');
+    box.id = 'treebox'; box.className = 'treebox' + (done ? ' restored' : '');
+    box.innerHTML = '<div class="treepic">' + treeMarkup(lit, G.treeStage(state), done) + '</div>';
+    const row = document.createElement('div');
+    row.className = 'treegems';
+    mine().forEach((g) => {
+      const b = document.createElement('button');
+      b.className = 'treegem' + (g.owned ? ' got' : ''); b.dataset.gem = g.id;
+      b.setAttribute('aria-label', g.name + (g.owned ? '' : '（還沒找到）'));
+      b.innerHTML = gemMarkup(g.id, g.owned);
+      b.onclick = () => say(g.owned ? ['gem.name.' + g.id] : ['ui.tree.locked'], false);
+      row.append(b);
+    });
+    box.append(row);
+    $('visual').append(box);
+    try { box.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) { /* stays where it is */ }
+    if (fromRow) say(ids, false); // after what she has found (said by the row)
+    if (full && !done) {
+      const go = document.createElement('button');
+      go.className = 'treego'; go.id = 'treego';
+      go.setAttribute('aria-label', '讓智慧之樹亮起來');
+      go.innerHTML = '<span class="ib">' + gemMarkup('creative', true) + '</span>讓樹亮起來';
+      go.onclick = () => finale(go);
+      $('choices').append(go);
+    }
+    iconButton('回村莊', 'map', 'svg:arrow-back', welcome, 'ib-map');
+  }
+  // The six gems go to their branches one by one (the name of each is said); then the tree is restored, once, saved.
+  async function finale(go) {
+    if (go.disabled) return;
+    if (!store.canSettle()) { say(['ui.tree.nosave'], false); return; }
+    go.disabled = true;
+    const mineToken = ++token, alive = () => mineToken === token && document.getElementById('treebox');
+    const lit = [];
+    for (const id of G.GEM_IDS) {
+      if (!alive()) return;
+      const btn = document.querySelector('.treegem[data-gem="' + id + '"]');
+      if (btn) btn.classList.add('flying');
+      say(['gem.name.' + id], false);
+      await sleep(calm() ? 700 : 1300);
+      if (!alive()) return;
+      lit.push(id);
+      const pic = document.querySelector('#treebox .treepic');
+      if (pic) pic.innerHTML = treeMarkup(lit, lit.length);
+      if (btn) { btn.classList.remove('flying'); btn.classList.add('placed'); }
+    }
+    const r = G.restoreTree(state, new Date().toISOString());
+    if (r.ok) { state = r.state; save(); }
+    say(['ui.tree.done'], false);
+    await sleep(calm() ? 900 : 1800);
+    if (alive()) showTree(false);
+  }
+
+  // ---- a gem has just been earned ----
+  // Returns a Promise that is resolved when she has flown into the row (never later than 4 s, so nothing waits on it for ever).
+  function celebrate(id, opts) {
+    opts = opts || {};
+    refresh();
+    const slot = document.querySelector('#gemrow [data-gem="' + id + '"]');
+    if (slot) slot.classList.add('arriving');
+    let box = opts.container || document.getElementById('scene-reward') || document.getElementById('gem-reward');
+    let made = false;
+    if (!box) { box = document.createElement('div'); box.id = 'gem-reward'; box.className = 'gemreward'; box.setAttribute('aria-live', 'polite'); document.body.append(box); made = true; }
+    box.hidden = false;
+    const big = document.createElement('div');
+    big.className = 'gembig'; big.dataset.gem = id;
+    big.innerHTML = gemMarkup(id, true) + '<span class="sr-only">' + G.NAMES[id] + '</span>';
+    box.append(big);
+    if (!opts.narrated) say(['scene.reward.gem.' + id], false);
+    return new Promise((resolve) => {
+      let over = false;
+      const end = () => {
+        if (over) return; over = true;
+        big.remove(); if (made) box.remove();
+        if (slot) { slot.classList.remove('arriving'); slot.classList.add('pulse'); setTimeout(() => slot.classList.remove('pulse'), 700); }
+        resolve();
+      };
+      const guard = setTimeout(end, 4000);
+      const fly = () => {
+        const to = slot && slot.getBoundingClientRect(), from = big.getBoundingClientRect();
+        if (calm() || !to || !to.width || !big.animate) { end(); clearTimeout(guard); return; }
+        const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2), k = to.width / from.width;
+        const a = big.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + k + ')', opacity: 1 }], { duration: 700, easing: 'ease-in', fill: 'forwards' });
+        a.onfinish = () => { clearTimeout(guard); end(); }; a.oncancel = () => { clearTimeout(guard); end(); };
+      };
+      setTimeout(fly, calm() ? 1000 : 1500);
+    });
+  }
+  // the page without the scene screens: called once after every settled win
+  function afterWin(r) {
+    if (r && r.gem && !(LE.sceneHooks && LE.sceneHooks.hooked)) celebrate(r.gem.id, {});
+  }
+
+  LE.sceneHooks = LE.sceneHooks || {};
+  LE.sceneHooks.onTaskComplete = function (ctx) {
+    const r = ctx && ctx.result;
+    if (!r || !r.gem) return Promise.resolve();
+    return celebrate(r.gem.id, { container: ctx.container, narrated: !!ctx.narrated });
+  };
+  LE.gemsUi = { refresh: refresh, showTree: showTree, celebrate: celebrate, afterWin: afterWin };
+
+  // the header row follows every change of the balance line, and a tap on it opens the tree
+  const row = document.getElementById('gemrow');
+  if (row) { row.onclick = openFromRow; row.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFromRow(); } }; }
+  const baseBalance = window.balance;
+  window.balance = function () { baseBalance(); refresh(); };
+  refresh();
+})();

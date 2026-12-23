@@ -21,9 +21,12 @@ function homeTap(id, fromEl) {
     return;
   }
   state = r.state;
+  const gem = LE.gems.afterHome(state, new Date().toISOString());   // the creative gem: the first time the room has all five floor pieces
+  state = gem.state;
   save();
   renderHome();
   homeMessage(homeText(r.action));
+  if (gem.gem && LE.gemsUi) LE.gemsUi.celebrate(gem.gem.id, {});
   motion.arrived(r.action, piece, fromRect);
 }
 

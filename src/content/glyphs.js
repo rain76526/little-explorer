@@ -31,6 +31,18 @@
     return svg('<circle cx="24" cy="24" r="20" fill="#ffe3b0" stroke="#c98a4b" stroke-width="3"/><circle cx="17" cy="21" r="2.500" fill="#4a3320"/><circle cx="31" cy="21" r="2.500" fill="#4a3320"/>' + brows + mouth);
   }
 
+  // --- the six wisdom gems (placeholders until assets/art/icons/icon.gem-*.webp exist; the ids stay) ---
+  // Six different shapes as well as six colours (the colour is never the only sign); the "-empty" twin is the grey outline.
+  var GEM_SHAPES = {
+    math: function (f, st) { return '<path d="M24 4 L42 18 L35 42 H13 L6 18 Z" fill="' + f + '" stroke="' + st + '" stroke-width="3" stroke-linejoin="round"/><path d="M6 18 H42 M24 4 L17 18 L24 42 L31 18 Z" fill="none" stroke="' + st + '" stroke-width="1.500" opacity=".5"/>'; },
+    cognition: function (f, st) { return '<rect x="8" y="8" width="32" height="32" rx="6" fill="' + f + '" stroke="' + st + '" stroke-width="3"/><rect x="15" y="15" width="18" height="18" rx="3" fill="none" stroke="' + st + '" stroke-width="1.500" opacity=".5"/>'; },
+    language: function (f, st) { return '<path d="M24 4 C24 4 8 22 8 31 A16 16 0 0 0 40 31 C40 22 24 4 24 4 Z" fill="' + f + '" stroke="' + st + '" stroke-width="3" stroke-linejoin="round"/><ellipse cx="18" cy="30" rx="3" ry="5" fill="#fff" opacity=".45"/>'; },
+    social: function (f, st) { return '<path d="M24 42 C6 28 4 18 10 12 C16 6 22 10 24 15 C26 10 32 6 38 12 C44 18 42 28 24 42 Z" fill="' + f + '" stroke="' + st + '" stroke-width="3" stroke-linejoin="round"/>'; },
+    nature: function (f, st) { return '<path d="M8 40 C6 18 20 6 42 6 C42 28 30 42 8 40 Z" fill="' + f + '" stroke="' + st + '" stroke-width="3" stroke-linejoin="round"/><path d="M8 40 C18 28 26 20 36 12" fill="none" stroke="' + st + '" stroke-width="2" stroke-linecap="round" opacity=".6"/>'; },
+    creative: function (f, st) { return '<path d="M24 3 L30 18 L46 18 L33 28 L38 44 L24 34 L10 44 L15 28 L2 18 L18 18 Z" fill="' + f + '" stroke="' + st + '" stroke-width="3" stroke-linejoin="round"/>'; }
+  };
+  var GEM_COLORS = { math: ['#ef4b4b', '#b02f2f'], cognition: ['#4b8def', '#2f5fb0'], language: ['#f5cf3b', '#b08f1c'], social: ['#f07ab0', '#b03f7c'], nature: ['#4cc26b', '#2d8a47'], creative: ['#a56bf0', '#6f3fb0'] };
+
   var SVG = {
     'stone': svg(STONE),
     'stone-wet': svg('<g transform="translate(-4 4) scale(.85)">' + STONE + '</g>' + DROP),
@@ -63,12 +75,18 @@
     'restart': svg('<path d="M38 24 a14 14 0 1 1 -5 -11" fill="none" stroke="#245d99" stroke-width="5" stroke-linecap="round"/><path d="M34 4 V15 H23" fill="none" stroke="#245d99" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'),
     'star-full': svg(STAR + 'fill="#f5b82e" stroke="#c98a00"/>'),
     'star-grey': svg(STAR + 'fill="#dcdcdc" stroke="#b3b3b3"/>'),
+    // gem tokens are added below
     'mark-wrong': svg('<circle cx="24" cy="24" r="21" fill="#ee6b2f" stroke="#b9461a" stroke-width="3"/>' + QUESTION),
     'mark-short': svg('<rect x="5" y="5" width="38" height="38" rx="8" fill="#f1efe8" stroke="#ee6b2f" stroke-width="3" stroke-dasharray="6 4"/><path d="M17 18 A7 7 0 1 1 27 24 C25 25.500 24 26.500 24 29" fill="none" stroke="#ee6b2f" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="37" r="2.800" fill="#ee6b2f"/>'),
     'char-confused': face('<path d="M17 33 Q20 29 24 33 Q28 37 31 33" fill="none" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>', '<path d="M12 14 Q17 9 21 13 M27 16 L36 16" fill="none" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>'),
     'char-happy': face('<path d="M16 29 Q24 38 32 29" fill="#fff" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>', '<path d="M12 15 Q17 12 21 15 M27 15 Q31 12 36 15" fill="none" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>'),
     'char-comfort': face('<path d="M18 32 Q24 36 30 32" fill="none" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>', '<path d="M12 17 Q17 13 21 14 M36 17 Q31 13 27 14" fill="none" stroke="#4a3320" stroke-width="3" stroke-linecap="round"/>')
   };
+
+  Object.keys(GEM_SHAPES).forEach(function (id) {
+    SVG['gem-' + id] = svg(GEM_SHAPES[id](GEM_COLORS[id][0], GEM_COLORS[id][1]));
+    SVG['gem-' + id + '-empty'] = svg(GEM_SHAPES[id]('#e4e4e4', '#b3b3b3'));
+  });
 
   var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   function text(s) { return String(s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }

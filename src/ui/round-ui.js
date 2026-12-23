@@ -421,7 +421,7 @@ function win(c) {
   // the result is settled and saved right here; only the buttons wait, so the child sees the result first
   const r = store.commitWin(state, current, c.wrongCount, new Date().toISOString());
   if (r.settled && r.certificate) motion.queueCert(r.certificate.taskId);
-  if (r.settled) { state = r.state; if (r.saved === 'failed') warnSave(); balance(); $('feedback').innerHTML = winHtml(r); }
+  if (r.settled) { state = r.state; if (r.saved === 'failed') warnSave(); balance(); $('feedback').innerHTML = winHtml(r); if (LE.gemsUi) LE.gemsUi.afterWin(r); }
   else $('feedback').textContent = '任務完成！目前存檔無法使用，這次先不計分。';
   say(c.speak.concat([nextLevelId() ? 'ui.win.next' : 'ui.win.again']));
   LE.coach.use(() => [nextLevelId() ? 'ui.win.next' : 'ui.win.again']);   // the praise, then what to press (the buttons come 1.6 s later)
