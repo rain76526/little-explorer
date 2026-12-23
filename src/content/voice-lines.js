@@ -19,7 +19,7 @@
     'common.home': '點一個家具，放進房間。',
     // shared round lines
     'common.full': '已經夠了，可以拿出一個再換。',
-    'common.fail': '差一點點！再試一次，就能把三顆星帶回家。',
+    'common.fail': '沒關係，我們再試一次。',
     'ui.round.keep-trying': '慢慢想，還有機會。',
     'common.complete-choice': '選好了，按綠色的勾勾。',
     // wrong-answer feedback (WRONG-FEEDBACK.md section 6): spoken before the level's hint; the fallback for a level with no line of its own

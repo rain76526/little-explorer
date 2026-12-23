@@ -1,0 +1,30 @@
+/* The lines of the story flow that belong to no one chapter: the stars of a round (said by the place's own character, happy), the
+   question after a result (stay or go on), and the line after a third wrong answer. Their words are Ryder's (stars, retry) and the
+   script's (the question). None is recorded yet: every line is pending (speech synthesis) and is added to the main voice list.
+   Words here must not take anything away from the child (no 少、扣、失去、沒拿到、失敗): a round only ever gives.
+   Classic script: window.LE.voiceLinesStory and require() in node. */
+(function (root, factory) {
+  var deps = (typeof module === 'object' && module.exports) ? { voiceLines: require('./voice-lines.js') } : root.LE;
+  var api = factory(deps.voiceLines);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.LE = root.LE || {}; root.LE.voiceLinesStory = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (voiceLines) {
+  'use strict';
+
+  var LINES = Object.freeze({
+    'common.result.3': '三顆星都拿到了，你好厲害！',
+    'common.result.2': '你這次拿到兩顆星，好棒唷！我們再加油，再玩一次。',
+    'common.result.1': '你這次拿到一顆星，好棒唷！我們再加油，再玩一次。',
+    // after the result: stay (the round arrow) or go on (the glowing footprints); the second when there is no next story
+    'story.choose': '想再試一次，還是跟我往前走？',
+    'story.choose.end': '想再試一次，還是我們去看看別的朋友？'
+  });
+  var PENDING = Object.freeze(Object.keys(LINES));
+
+  voiceLines.register(LINES);
+
+  // the line for a round that gave n stars (1..3)
+  function starLine(n) { return 'common.result.' + (n >= 3 ? 3 : n <= 1 ? 1 : 2); }
+
+  return { LINES: LINES, PENDING: PENDING, starLine: starLine };
+});
