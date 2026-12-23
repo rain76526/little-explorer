@@ -42,7 +42,7 @@ function showArea(area) {
     $('visual').append(row);
   });
   iconButton('回村莊', 'map', 'svg:arrow-back', welcome, 'ib-map');
-  say(spoken, false);
+  if (!(LE.scene && LE.scene.ensure(area))) say(spoken, false);   // in a scene the character greets and asks which level (scene.js); else the page says it
 }
 
 // ---------- a round ----------
@@ -396,6 +396,7 @@ function onDone() {
   }
   lockInput(1500);
   say(['common.wrong'].concat(c.speak));
+  if (LE.scene) LE.scene.pose('wonder');
 }
 function nextLevelId() {
   const next = LE.tasks.levelIdOf(current.taskId, LE.tasks.getLevel(current.levelId).order + 1);
@@ -421,18 +422,24 @@ function win(c) {
   // the result is settled and saved right here; only the buttons wait, so the child sees the result first
   const r = store.commitWin(state, current, c.wrongCount, new Date().toISOString());
   if (r.settled && r.certificate) motion.queueCert(r.certificate.taskId);
+  if (LE.scene) LE.scene.pose('happy');
+  // the first time all four levels of a place are done: the scene may show a reward before the buttons come (sceneHooks)
+  const gate = LE.scene && r.settled && r.certificate ? LE.scene.taskComplete({ taskId: r.certificate.taskId, area }) : null;
+  const seq = LE.scene ? LE.scene.gen() : 0;
   if (r.settled) { state = r.state; if (r.saved === 'failed') warnSave(); balance(); $('feedback').innerHTML = winHtml(r); if (LE.gemsUi) LE.gemsUi.afterWin(r); }
   else $('feedback').textContent = '任務完成！目前存檔無法使用，這次先不計分。';
   say(c.speak.concat([nextLevelId() ? 'ui.win.next' : 'ui.win.again']));
   LE.coach.use(() => [nextLevelId() ? 'ui.win.next' : 'ui.win.again']);   // the praise, then what to press (the buttons come 1.6 s later)
   lockInput(1600);
   clearTimeout(buttonTimer);
-  buttonTimer = setTimeout(() => { buttonTimer = null; panelButtons(area); }, 1600);
+  const showButtons = () => { if (LE.scene && LE.scene.gen() !== seq) return; panelButtons(area); };   // the child may have left meanwhile
+  buttonTimer = setTimeout(() => { buttonTimer = null; if (gate) gate.then(showButtons, showButtons); else showButtons(); }, 1600);
 }
 // The third different wrong answer: the answer area gives way to a calm panel. Nothing is saved or counted here.
 function fail() {
   const area = current.area, id = current.levelId, sd = seedUsed;
   fb = { mood: 'comfort', targets: [] };
+  if (LE.scene) LE.scene.pose('wonder');
   $('roundhud').hidden = true;
   $('visual').replaceChildren();
   $('choices').replaceChildren();
