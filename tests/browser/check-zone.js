@@ -11,7 +11,7 @@ const SPY = () => {
   const ko = Object.keys; // Object.keys(localStorage) lists keys
 };
 // a map place takes two taps now: the first picks it, the second (after the 250 ms guard) goes in
-const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTimeout(320); await pg.click(sel, { force: true }); };   // force: the picked place wiggles, so it is never "stable"
+const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTimeout(320); await pg.click(sel, { force: true }); await pg.waitForTimeout(900); };   // the second tap skips the walk, the place opens after a short cheer; force: the picked place wiggles, so it is never "stable"
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
   const ctx = await b.newContext({ viewport: { width: 375, height: 667 } });
