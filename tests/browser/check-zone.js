@@ -35,7 +35,7 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
   await enterPlace(p, '[data-games-place]');
   chk('B zone opens: title, hash #games, balance line hidden', (await text('#title')) === '小遊戲專區' && (await hash()) === '#games' && (await bal()) === 'none');
   chk('B three cards in order', JSON.stringify(await p.$$eval('.gamecard', (a) => a.map((x) => x.dataset.game))) === '["watersort","puzzle","tangram"]');
-  chk('B each card has a picture and a text (not colour alone)', await p.$$eval('.gamecard', (a) => a.every((x) => x.querySelector('svg') && x.textContent.trim().length > 2)));
+  chk('B each card has a picture and a text (not colour alone)', await p.$$eval('.gamecard', (a) => a.every((x) => x.querySelector('svg, img.art') && x.textContent.trim().length > 2)));
   chk('B coming-soon cards: focusable, dashed, with a lock picture and the word', await p.$$eval('.gamecard[data-status="coming-soon"]', (a) => a.length === 2 && a.every((x) => x.tabIndex >= 0 && !x.disabled && x.querySelector('small svg, small img.art') && x.textContent.includes('快要來了'))));
   chk('B card touch size >= 48', await p.$$eval('.gamecard', (a) => a.every((x) => { const r = x.getBoundingClientRect(); return r.width >= 48 && r.height >= 48; })));
   await p.focus('.gamecard[data-game=puzzle]');

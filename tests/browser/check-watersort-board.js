@@ -109,7 +109,7 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
     await pourOn(g, sol[i][0], sol[i][1]);
     if (i === sol.length - 2) chk('L before the last pour: no finished panel and nothing saved yet', (await g.$$('.wsdone')).length === 0 && (await g.evaluate(() => window.__st.filter((x) => x[1] === 'explorer-minigames-v1' && x[0] === 'setItem').length)) === 0);
   }
-  chk('L last pour: finished panel (picture, step count) and the live sentence says finished', (await g.$$('.wsdone svg')).length >= 1 && (await g.textContent('.wsdone')).includes('用了 ' + sol.length + ' 步') && (await g.textContent('#wslive')).includes('完成'));
+  chk('L last pour: finished panel (picture, step count) and the live sentence says finished', (await g.$$('.wsdone svg, .wsdone img.art')).length >= 1 && (await g.textContent('.wsdone')).includes('用了 ' + sol.length + ' 步') && (await g.textContent('#wslive')).includes('完成'));
   const wr = await g.evaluate(() => window.__st.filter((x) => x[0] === 'setItem'));
   chk('L progress written only to explorer-minigames-v1 (main save untouched)', wr.length >= 1 && wr.every((x) => x[1] === 'explorer-minigames-v1'), wr);
   chk('L balance line stays hidden and the panel has no coin / star / certificate words', await g.$eval('#balance', (e) => getComputedStyle(e).display === 'none') && !/金幣|星星|證書/.test(await g.textContent('.wsdone')));
