@@ -1,8 +1,9 @@
 /* The six wisdom gems: the row in the header, the gem that appears when one is earned, and the wisdom tree page. */
-#gemrow{display:inline-flex;gap:4px;margin-left:10px;vertical-align:middle;cursor:pointer;padding:2px 6px;border-radius:14px;min-height:44px;align-items:center}
+header{position:relative}
+#gemrow{display:inline-flex;gap:3px;margin:0;vertical-align:middle;cursor:pointer;padding:6px 4px;border-radius:14px;min-height:32px;align-items:center}
 #gemrow:focus-visible{outline:3px solid #2a6ad8;outline-offset:2px}
-#gemrow .gem{display:inline-flex;width:28px;height:28px}
-#gemrow .gem svg,#gemrow .gem img{width:28px;height:28px}
+#gemrow .gem{display:inline-flex;width:24px;height:24px}
+#gemrow .gem svg,#gemrow .gem img{width:24px;height:24px}
 #gemrow .gem:not(.got){opacity:.7}
 #gemrow .gem.arriving{visibility:hidden}
 #gemrow .gem.pulse{animation:gem-pulse .6s ease-out}
@@ -25,4 +26,6 @@
 .treego{min-height:64px;font-size:20px;border:3px solid #f5b800;background:#fff7d6;animation:gem-pulse 1.4s ease-in-out infinite}
 .treego .ib{display:inline-flex;width:40px;height:40px;vertical-align:middle;margin-right:6px}
 .treego .ib svg,.treego .ib img{width:100%;height:100%}
+/* narrow screens: the header wraps, so the row sits at the right end of the title line (the title is short) and adds no height */
+@media (max-width:480px){#gemrow{position:absolute;top:14px;right:12px;margin:0;gap:2px;padding:6px 4px;min-height:32px}#gemrow .gem,#gemrow .gem svg,#gemrow .gem img{width:20px;height:20px}}
 @media (prefers-reduced-motion:reduce){#gemrow .gem.pulse,.gembig,.treegem.flying,.treego{animation:none}}
