@@ -46,7 +46,7 @@ test('the pages hold no Chinese sentence of their own for the home messages (the
 });
 
 test('failure and wrong-answer texts are encouraging and name no fault', () => {
-  assert.equal(VL.textOf('common.fail'), '差一點點！再試一次，就能把三顆星帶回家。');
+  assert.equal(VL.textOf('common.fail'), '沒關係，我們再試一次。');
   assert.equal(VL.textOf('ui.round.keep-trying'), '慢慢想，還有機會。');
   ['common.fail', 'ui.round.keep-trying'].forEach((i) => assert.doesNotMatch(VL.textOf(i), /錯|不對|失敗|笨/));
 });
