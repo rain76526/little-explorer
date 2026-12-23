@@ -77,3 +77,34 @@ test('chapter functions never mutate their input', () => {
   const a = Object.freeze(st(lvl(['a.1'], 1))), b = Object.freeze(st(lvl(['a.1', 'a.2', 'a.3'], 1)));
   G.chapterDone(a, b, FAKE[0]); G.chapterCleared(b, FAKE[0]); G.chapterCompleted(a, b, { id: 'math' }, FAKE);
 });
+
+// ---- ceremony and opening flags (pure) ----
+const withGem = (extra) => Object.assign(st(), { gems: { math: { date: D, source: 'task:math.count.fruit' } }, story: { prologueSeen: false, chapters: {} } }, extra);
+const FRUIT_CH = [{ id: 'ch01', gemId: 'math', levelIds: T.levelIdsOf('math.count.fruit') }];
+
+test('ceremonyPending: the gem is held and the chapter has no ceremonyDone; nothing for a chapter without its gem', () => {
+  assert.deepEqual(G.ceremonyPending(withGem(), FRUIT_CH), ['ch01']);
+  assert.deepEqual(G.ceremonyPending(withGem({ story: { prologueSeen: false, chapters: { ch01: { ceremonyDone: D } } } }), FRUIT_CH), []);
+  assert.deepEqual(G.ceremonyPending(withGem({ story: { prologueSeen: false, chapters: { ch01: { ceremonyDone: null } } } }), FRUIT_CH), ['ch01']);
+  assert.deepEqual(G.ceremonyPending(Object.assign(withGem(), { gems: {} }), FRUIT_CH), []);
+  assert.deepEqual(G.ceremonyPending(withGem()), ['ch01'], 'default table');
+});
+
+test('markCeremonyDone: sets only that chapter flag; same state back when already done / unknown chapter / gem not held; input untouched', () => {
+  const s = deepFreeze(withGem({ coins: 7, stars: 9 }));
+  const n = G.markCeremonyDone(s, 'ch01', D, FRUIT_CH);
+  assert.deepEqual(n.story, { prologueSeen: false, chapters: { ch01: { ceremonyDone: D } } });
+  Object.keys(s).filter((k) => k !== 'story').forEach((k) => assert.equal(n[k], s[k], k + ' is carried by reference, not touched'));
+  assert.equal(G.markCeremonyDone(n, 'ch01', '2027-01-01T00:00:00.000Z', FRUIT_CH), n, 'once done, never moved');
+  assert.equal(G.markCeremonyDone(s, 'ch09', D, FRUIT_CH), s, 'unknown chapter');
+  assert.equal(G.markCeremonyDone(Object.assign(withGem(), { gems: {} }), 'ch01', D, FRUIT_CH).story.chapters.ch01, undefined, 'gem not held: no flag');
+  assert.equal(G.markCeremonyDone(s, 'ch01', undefined, FRUIT_CH), s, 'no clock');
+});
+
+test('markPrologueSeen: sets only that flag; same state back when already seen', () => {
+  const s = deepFreeze(withGem({ coins: 3 }));
+  const n = G.markPrologueSeen(s);
+  assert.equal(n.story.prologueSeen, true); assert.deepEqual(n.story.chapters, {}); assert.equal(n.coins, 3);
+  assert.equal(G.markPrologueSeen(n), n);
+});
+function deepFreeze(o) { Object.freeze(o); Object.values(o).forEach((v) => { if (v && typeof v === 'object' && !Object.isFrozen(v)) deepFreeze(v); }); return o; }

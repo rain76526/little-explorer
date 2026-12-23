@@ -115,6 +115,30 @@
     return ch && chapterDone(before, after, ch) ? { chapterId: ch.id, gemId: ch.gemId } : null;
   }
 
+  // ---- the story flags (state.story) ----
+  // The ceremony is only a show: the gem is already in `gems`. `ceremonyDone` says the show was seen (or skipped), so a
+  // chapter whose gem is held and whose flag is empty is owed one ceremony (the child left in the middle of it).
+  function storyOf(state) { return state && state.story && state.story.chapters ? state.story : { prologueSeen: false, chapters: {} }; }
+  function ceremonyPending(state, list) {
+    var chs = storyOf(state).chapters;
+    return chapters(list).filter(function (ch) { return owned(state, ch.gemId) && !(has(chs, ch.id) && chs[ch.id].ceremonyDone); }).map(function (ch) { return ch.id; });
+  }
+  // Only the one flag changes; every other field is carried over as it is. The same state object comes back when there is
+  // nothing to do (already done, unknown chapter, gem not held, no clock).
+  function markCeremonyDone(state, chapterId, nowIso, list) {
+    var ch = chapterById(chapterId, list);
+    if (!ch || typeof nowIso !== 'string' || nowIso === '' || !owned(state, ch.gemId)) return state;
+    var st = storyOf(state);
+    if (has(st.chapters, ch.id) && st.chapters[ch.id].ceremonyDone) return state;
+    var chs = Object.assign({}, st.chapters); chs[ch.id] = { ceremonyDone: nowIso };
+    return Object.assign({}, state, { story: { prologueSeen: st.prologueSeen, chapters: chs } });
+  }
+  function markPrologueSeen(state) {
+    var st = storyOf(state);
+    if (st.prologueSeen) return state;
+    return Object.assign({}, state, { story: { prologueSeen: true, chapters: Object.assign({}, st.chapters) } });
+  }
+
   function count(state) { return GEM_IDS.filter(function (id) { return owned(state, id); }).length; }
   function complete(state) { return count(state) === GEM_IDS.length; }
   // for the page: every gem in tree order with whether it is owned and the date
@@ -136,7 +160,7 @@
     GEM_IDS: GEM_IDS, NAMES: NAMES, TASK_GEM: TASK_GEM, FLOOR_SLOTS: FLOOR_SLOTS, HOME_SOURCE: HOME_SOURCE,
     isGemId: isGemId, gemOfTask: gemOfTask, taskOfGem: taskOfGem, sourceOfGem: sourceOfGem, owned: owned,
     taskCleared: taskCleared, homeFurnished: homeFurnished, check: check, afterWin: afterWin, afterHome: afterHome,
-    chapters: chapters, chapterById: chapterById, chapterOfGem: chapterOfGem, chapterCleared: chapterCleared, chapterDone: chapterDone, chapterCompleted: chapterCompleted,
+    chapters: chapters, chapterById: chapterById, chapterOfGem: chapterOfGem, chapterCleared: chapterCleared, chapterDone: chapterDone, chapterCompleted: chapterCompleted, ceremonyPending: ceremonyPending, markCeremonyDone: markCeremonyDone, markPrologueSeen: markPrologueSeen,
     count: count, complete: complete, view: view, restored: restored, restoreTree: restoreTree, treeStage: treeStage
   };
 });
