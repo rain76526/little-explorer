@@ -169,3 +169,64 @@ test('sets: a set is complete only with all six pictures in the manifest; ids th
   assert.equal(HW.complete(null, 'girl'), false);
   assert.equal(HW.complete(undefined, 'girl'), false);
 });
+
+// ---- walking along a list of points (the roads) ----
+const P3 = [{ x: 60, y: 80 }, { x: 60, y: 40 }, { x: 80, y: 40 }];
+test('pathDuration: speed of one glide, but 500..3000 ms for the whole walk', () => {
+  assert.equal(HW.pathDuration(0), 500); assert.equal(HW.pathDuration(130), 500);
+  assert.equal(HW.pathDuration(520), 2000); assert.equal(HW.pathDuration(99999), 3000);
+});
+test('walkPath goes through every point in order, one segment after the other, then cheers and calls onArrive once, after the cheer picture', () => {
+  const r = rig(); let arrived = 0;
+  const w = r.c.walkPath(P3, { cheer: true, onArrive: () => { arrived++; r.log.push('ARRIVE'); } });
+  assert.equal(w.mode, 'walk'); assert.equal(w.segments, 3);
+  const ps = () => r.log.filter((x) => x.startsWith('P:')).map((x) => x.slice(2).split(',').slice(0, 2).join(','));
+  assert.deepEqual(ps(), ['60,80']);
+  r.advance(w.ms + 200);
+  assert.deepEqual(ps(), ['60,80', '60,40', '80,40']);
+  assert.equal(arrived, 1);
+  assert.ok(r.log.indexOf('F:cheer') >= 0 && r.log.indexOf('F:cheer') < r.log.indexOf('ARRIVE'), r.log.join(' '));
+  r.advance(5000); assert.equal(arrived, 1); assert.equal(r.pending(), 0);
+});
+test('walkPath: the segments share the total time by length, and she is mirrored to the left only on a left-going segment', () => {
+  const r = rig(); r.c.walkPath([{ x: 10, y: 80 }, { x: 10, y: 20 }], { cheer: false });
+  const ms = r.log.filter((x) => x.startsWith('P:')).map((x) => +x.split(',')[2]);
+  assert.equal(ms.length, 1); // first segment now; the next ones are set when each is done
+  r.advance(1000);
+  const all = r.log.filter((x) => x.startsWith('P:')).map((x) => +x.split(',')[2]);
+  assert.equal(all.length, 2);
+  assert.ok(all[0] > 0 && all[1] > 0 && Math.abs(all[0] / all[1] - 160 / 180) < 0.05); // 160 px left, then 180 px down (the rig map is 400x300)
+  assert.equal(r.log.filter((x) => x.startsWith('flip:')).join(), 'flip:true');
+});
+test('walkPath with motion off: put there at once (120 ms), still cheers and calls onArrive', () => {
+  const r = rig({ motion: false }); let n = 0;
+  const w = r.c.walkPath(P3, { cheer: true, onArrive: () => n++ });
+  assert.equal(w.mode, 'still'); assert.equal(r.pos.x, 80); assert.equal(r.pos.y, 40);
+  r.advance(500); assert.equal(n, 1); assert.ok(frames(r.log).includes('cheer'));
+  assert.ok(!frames(r.log).some((f) => /^walk-/.test(f)));
+});
+test('walkPath cut short by another walk: the old onArrive is never called', () => {
+  const r = rig(); let a = 0, b = 0;
+  r.c.walkPath(P3, { cheer: true, onArrive: () => a++ }); r.advance(300);
+  r.c.walkTo(10, 10); r.advance(5000);
+  r.c.walkPath(P3, { cheer: true, onArrive: () => b++ }); r.advance(5000);
+  assert.equal(a, 0); assert.equal(b, 1);
+});
+test('finish(): jumps to the last point, cheers, calls onArrive exactly once; nothing left running; false when no path walk is going', () => {
+  const r = rig(); let n = 0;
+  assert.equal(r.c.finish(), false);
+  r.c.walkPath(P3, { cheer: true, onArrive: () => n++ }); r.advance(300);
+  assert.equal(r.c.finish(), true);
+  assert.equal(n, 1); assert.equal(r.pos.x, 80); assert.ok(frames(r.log).includes('cheer'));
+  r.advance(5000); assert.equal(n, 1); assert.equal(r.pending(), 0);
+  assert.equal(r.c.finish(), false);
+});
+test('walkPath with no usable points calls onArrive straight away; with all frames given up she glides in 250 ms and still arrives', () => {
+  const r = rig(); let n = 0;
+  assert.equal(r.c.walkPath([], { onArrive: () => n++ }).mode, 'none'); assert.equal(n, 1);
+  r.c.giveUp(); r.c.walkPath(P3, { onArrive: () => n++ }); r.advance(400); assert.equal(n, 2); assert.equal(r.pos.x, 80);
+});
+test('walkPath: points on top of where she already stands are skipped (no zero-length segment)', () => {
+  const r = rig(); const w = r.c.walkPath([{ x: 50, y: 80 }, { x: 50, y: 80 }, { x: 70, y: 80 }], {});
+  assert.equal(w.segments, 1);
+});
