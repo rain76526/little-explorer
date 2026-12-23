@@ -42,6 +42,8 @@
   // The scene to use for a place, or null when it has none or is switched off (the old page is used then).
   function forArea(area) { var s = get(area); return s && s.enabled ? s : null; }
   function areas() { return Object.keys(SCENES); }
+  // The scene whose character is npcId (a line said by another character than the place's own borrows his pictures and name), or null.
+  function byNpc(npcId) { var a = areas().filter(function (k) { return SCENES[k].npc.id === npcId; })[0]; return a ? SCENES[a] : null; }
 
   // The picture of the character in a pose: that pose, else the talking one, else the small portrait; has(id) says what exists.
   function npcPicture(sc, pose, has) {
@@ -68,5 +70,5 @@
     return out.filter(Boolean).concat([UI_ART.frame, UI_ART.name, UI_ART.next]);
   }
 
-  return { SCENES: SCENES, UI_ART: UI_ART, get: get, forArea: forArea, areas: areas, npcPicture: npcPicture, headPicture: headPicture, bgPicture: bgPicture, artNeeded: artNeeded };
+  return { SCENES: SCENES, UI_ART: UI_ART, get: get, forArea: forArea, byNpc: byNpc, areas: areas, npcPicture: npcPicture, headPicture: headPicture, bgPicture: bgPicture, artNeeded: artNeeded };
 });
