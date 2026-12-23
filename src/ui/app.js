@@ -24,7 +24,7 @@ const taskTitle=id=>LE.tasks.getDefinition(id).title;
 const starsHtml=n=>'<span class="starline" aria-hidden="true">'+LE.glyphs.html('★',LE.artMap.icon('star')).repeat(n)+LE.glyphs.html('☆',LE.artMap.icon('star-empty')).repeat(3-n)+'</span><span class="sr-only">'+n+' 顆星</span>';
 const escHtml=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function winParts(r,stars,esc){const t=['任務完成！本輪 '+stars(r.starsGained)];
- if(r.coinsGiven>0)t.push('獲得 '+r.coinsGiven+' 枚金幣（這一關累計 '+r.level.coinsEarned+' / 5）');else t.push('這一關的金幣沒有增加（要拿到更多星星才會補，最多 5 枚）');
+ if(r.coinsGiven>0)t.push('獲得 '+r.coinsGiven+' 枚金幣（這一關累計 '+r.level.coinsEarned+' / 5）');else t.push('這一關的金幣，星星拿得更多還會再補，最多 5 枚');
  t.push('這一關最佳 '+stars(r.level.bestStars));
  if(r.certificate)t.push('四關全部三顆星！得到「'+esc(taskTitle(r.certificate.taskId))+'」獎狀');
  return t.join('。')+'。'}
