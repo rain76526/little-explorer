@@ -123,3 +123,50 @@ test('onEnd that starts another dialogue is allowed', () => {
   r.played[0].o.onDone('audio'); r.advance(D.GAP_MS);
   assert.deepEqual(r.log, ['A0', 'B0']);
 });
+
+test('prev goes back one line (the first line: itself again); the voice of the line left is stopped', () => {
+  const r = rig(); r.d.start([{ ids: ['a'] }, { ids: ['b'] }, { ids: ['a'] }], r.hooks);
+  r.d.skip(); r.d.skip();
+  assert.deepEqual(r.log, ['line0', 'line1', 'line2']);
+  assert.equal(r.d.prev(), true);
+  assert.deepEqual(r.log, ['line0', 'line1', 'line2', 'line1']);
+  r.d.prev(); r.d.prev();
+  assert.deepEqual(r.log.slice(-2), ['line0', 'line0'], 'on the first line it says that line again');
+  r.played[0].o.onDone('audio'); r.advance(5000);
+  assert.equal(r.log.filter((x) => x === 'end').length, 0, 'an old call cannot move the dialogue');
+});
+
+test('restart goes back to the first line from any line', () => {
+  const r = rig(); r.d.start([{ ids: ['a'] }, { ids: ['b'] }], r.hooks);
+  r.d.skip(); assert.equal(r.log.slice(-1)[0], 'line1');
+  r.d.restart(); assert.equal(r.log.slice(-1)[0], 'line0');
+  assert.deepEqual(r.played.slice(-1)[0].ids, ['a']);
+});
+
+test('after the end prev and restart run the lines again, the end is not announced a second time (onReplayEnd instead)', () => {
+  const r = rig(); const re = [];
+  r.hooks.onReplayEnd = () => re.push('re');
+  r.d.start([{ ids: ['a'] }, { ids: ['b'] }], r.hooks);
+  r.d.skip(); r.d.skip();
+  assert.deepEqual(r.log, ['line0', 'line1', 'end']);
+  r.d.prev();
+  assert.equal(r.log.slice(-1)[0], 'line0', 'the line before the one that was last shown');
+  r.d.skip(); r.d.skip(); assert.deepEqual(r.log.filter((x) => x === 'end').length, 1, 'end fired once');
+  assert.deepEqual(re, ['re']);
+  r.d.restart(); assert.equal(r.log.slice(-1)[0], 'line0');
+  r.d.skip(); r.d.skip(); assert.equal(r.log.filter((x) => x === 'end').length, 1); assert.equal(re.length, 2);
+});
+
+test('a single line: prev says it again; after stop (or a new screen) prev and restart do nothing', () => {
+  const r = rig(); r.d.start([{ ids: ['a'] }], r.hooks);
+  r.d.prev(); assert.equal(r.played.length, 2);
+  r.d.stop();
+  assert.equal(r.d.prev(), false); assert.equal(r.d.restart(), false); assert.equal(r.played.length, 2);
+  assert.equal(r.d.state().running, false);
+});
+
+test('a start after an earlier end announces its own end again (once per start)', () => {
+  const r = rig(); r.d.start([{ ids: ['a'] }], r.hooks); r.d.skip();
+  r.d.start([{ ids: ['b'] }], r.hooks); r.d.skip();
+  assert.equal(r.log.filter((x) => x === 'end').length, 2);
+});

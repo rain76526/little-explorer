@@ -5,6 +5,9 @@
    - A line without a voice (nothing recorded and no speech in the browser) stays as long as its words need to be read aloud
      (600 ms + 150 ms a character, between 1.2 s and 6 s), then the next follows.
    - skip(): the next line now (the last line: the end). replay(): say the current line again. stop(): nothing more happens.
+   - prev(): the line before now (on the first line: that line again). restart(): from the first line again. Both also work
+     AFTER the end (the lines are kept until the next start); the end is then not announced a second time (hooks.onEnd fires once
+     per start, a run after it ends with hooks.onReplayEnd if there is one), so a page's "he has finished" work never runs twice.
    - Between two lines there is a short pause (350 ms). While the page is hidden it waits.
    - A call that was cancelled (stop, a new start, skip) never fires a late callback.
    Pure: the page gives it play(ids, { onDone, onUnavailable }) -> { via }, stop(), textOf(id), setTimeout/clearTimeout, hidden().
@@ -19,15 +22,15 @@
   var GAP_MS = 350, MIN_MS = 1200, MAX_MS = 6000, BASE_MS = 600, PER_CHAR_MS = 150, HIDDEN_RETRY_MS = 500;
 
   function create(env) {
-    var lines = [], index = -1, hooks = {}, gen = 0, timer = null, running = false, speaking = false;
+    var lines = [], index = -1, hooks = {}, gen = 0, timer = null, running = false, speaking = false, ended = false;
 
     function cancelTimer() { if (timer !== null) { env.clearTimeout(timer); timer = null; } }
     function idsOf(line) { return [].concat(line.ids || line.id || []); }
     function textOf(line) { return idsOf(line).map(function (id) { return env.textOf(id) || ''; }).join(''); }
 
     function finish() {
-      var h = hooks; running = false; speaking = false; index = lines.length; cancelTimer();
-      if (h.onEnd) h.onEnd();
+      var h = hooks, again = ended; running = false; speaking = false; index = lines.length; cancelTimer(); ended = true;
+      if (again) { if (h.onReplayEnd) h.onReplayEnd(); } else if (h.onEnd) h.onEnd();
     }
     function later(ms, fn, myGen) {
       cancelTimer();
@@ -67,13 +70,20 @@
       start: function (list, h) {
         env.stop(); cancelTimer(); gen += 1;
         lines = (list || []).filter(function (l) { return l && idsOf(l).length; });
-        hooks = h || {}; running = true; index = -1;
+        hooks = h || {}; running = true; ended = false; index = -1;
         show(0);
       },
       skip: function () { if (!running) return; env.stop(); cancelTimer(); show(index + 1); },
       replay: function () { if (!running || index < 0 || index >= lines.length) return; env.stop(); cancelTimer(); gen += 1; say(gen); },
-      stop: function () { gen += 1; running = false; speaking = false; cancelTimer(); env.stop(); },
-      state: function () { return { index: index, total: lines.length, running: running, speaking: speaking }; }
+      // the line before (the first line: itself again); after the end it runs again from the line that was last
+      prev: function () {
+        if (!lines.length) return false;
+        var i = running ? index - 1 : lines.length - 2;
+        env.stop(); cancelTimer(); running = true; show(Math.max(0, i)); return true;
+      },
+      restart: function () { if (!lines.length) return false; env.stop(); cancelTimer(); running = true; show(0); return true; },
+      stop: function () { gen += 1; running = false; speaking = false; lines = []; index = -1; cancelTimer(); env.stop(); },
+      state: function () { return { index: index, total: lines.length, running: running, speaking: speaking, ended: ended }; }
     };
   }
 
