@@ -1,13 +1,13 @@
-// Legacy regression script (was outside the repo, C:\temp\phase1-dev). PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir/>] node tests/browser/check-legacy-story.js <port>
+// Legacy regression script (was outside the repo, C:\temp\little-explorer-verify\phase1). PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir/>] node tests/browser/check-legacy-story.js <port>
 require('../helpers/answer-pick.js');
 const {chromium}=require(process.env.PLAYWRIGHT_CORE);
-const URL='http://127.0.0.1:'+process.argv[2]+'/index.html';
+const URL='http://127.0.0.1:'+process.argv[2]+'/index.html?scene=off';
 const OUT=process.env.SHOTS||'';
 let pass=0,fail=0;const chk=(n,c,extra)=>{if(c){pass++;console.log('PASS',n)}else{fail++;console.log('FAIL',n,extra===undefined?'':JSON.stringify(extra))}};
 const settle=async p=>{await p.waitForSelector('#choices button',{timeout:4000}).catch(()=>{});return p.textContent('#choices')};
 const W='story.sequence.wash-hands',S='story.social.help-friend',G='story.cause-effect.grow-plant';
 // a map place takes two taps now: the first picks it, the second (after the 250 ms guard) goes in
-const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForFunction(() => document.getElementById('title').textContent !== '歡迎來到奇幻島', null, { timeout: 8000 }); await pg.waitForTimeout(150); };   // one tap: she walks the road, cheers, then goes in (title changes)
+const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTimeout(320); await pg.click(sel, { force: true }); await pg.waitForTimeout(900); };   // force: the picked place wiggles, so it is never "stable"
 (async()=>{
 const b=await chromium.launch({executablePath:process.env.CHROME,headless:true});
 const open=async(seed,opt)=>{opt=opt||{};const c=await b.newContext({viewport:opt.vp||{width:1024,height:1400},hasTouch:!!opt.touch});const p=await c.newPage();p.cons=[];
@@ -39,7 +39,7 @@ chk('A three tasks, 12 nodes, only the three level 1s open',(await p.$$('.taskro
 // ---- B: wash hands L1-L4 ----
 await p.click(`[data-level="${W}.L1"]`);
 chk('B L1: four position slots numbered, four cards, done disabled with reason',(await p.$$('[data-slot]')).length===4&&(await tray(p)).length===4&&await p.isDisabled('#done')&&(await p.textContent('#why')).includes('還要放 4 張'),await p.textContent('#why'));
-chk('B L1 instruction spoken',(await said(p)).some(x=>x.includes('請排出洗手的四個步驟')));
+chk('B L1 instruction spoken',(await said(p)).includes('小熊要吃點心。請排出洗手的四個步驟，排好了就按綠色的勾勾。'));
 await p.evaluate(()=>{window.__sets.length=0});
 const before=await p.evaluate(()=>(localStorage.getItem('explorer-v6')??localStorage.getItem('explorer-v4')));
 await sortIt(p,['soap','water','rinse','dry']);

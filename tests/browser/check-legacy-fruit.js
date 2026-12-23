@@ -1,13 +1,13 @@
-// Legacy regression script (was outside the repo, C:\temp\phase1-dev). PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir/>] node tests/browser/check-legacy-fruit.js <port>
+// Legacy regression script (was outside the repo, C:\temp\little-explorer-verify\phase1). PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir/>] node tests/browser/check-legacy-fruit.js <port>
 require('../helpers/answer-pick.js');
 const {chromium}=require(process.env.PLAYWRIGHT_CORE);
-const URL='http://127.0.0.1:'+process.argv[2]+'/index.html';
+const URL='http://127.0.0.1:'+process.argv[2]+'/index.html?scene=off';
 const OUT=process.env.SHOTS||'';
 let pass=0,fail=0;const chk=(n,c,extra)=>{if(c){pass++;console.log('PASS',n)}else{fail++;console.log('FAIL',n,extra===undefined?'':JSON.stringify(extra))}};
 const settle=async p=>{await p.waitForSelector('#choices button',{timeout:4000}).catch(()=>{});return p.textContent('#choices')};
 const F='math.count.fruit';
 // a map place takes two taps now: the first picks it, the second (after the 250 ms guard) goes in
-const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForFunction(() => document.getElementById('title').textContent !== '歡迎來到奇幻島', null, { timeout: 8000 }); await pg.waitForTimeout(150); };   // one tap: she walks the road, cheers, then goes in (title changes)
+const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTimeout(320); await pg.click(sel, { force: true }); await pg.waitForTimeout(900); };   // force: the picked place wiggles, so it is never "stable"
 (async()=>{
 const b=await chromium.launch({executablePath:process.env.CHROME,headless:true});
 const open=async(seed,opt)=>{opt=opt||{};const c=await b.newContext({viewport:opt.vp||{width:1024,height:1200},hasTouch:!!opt.touch});const p=await c.newPage();p.cons=[];

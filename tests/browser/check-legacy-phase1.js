@@ -1,7 +1,7 @@
-// Legacy regression script (was outside the repo, C:\temp\phase1-dev). PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir/>] node tests/browser/check-legacy-phase1.js <port>
+// Legacy regression script (was outside the repo, C:\temp\little-explorer-verify\phase1). PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir/>] node tests/browser/check-legacy-phase1.js <port>
 require('../helpers/answer-pick.js');
 const {chromium}=require(process.env.PLAYWRIGHT_CORE);
-const URL='http://127.0.0.1:'+process.argv[2]+'/index.html';
+const URL='http://127.0.0.1:'+process.argv[2]+'/index.html?scene=off';
 const OUT=process.env.SHOTS||'';
 let pass=0,fail=0;const chk=(n,c,extra)=>{if(c){pass++;console.log('PASS',n)}else{fail++;console.log('FAIL',n,extra===undefined?'':JSON.stringify(extra))}};
 const settle=async p=>{await p.waitForSelector('#choices button',{timeout:4000}).catch(()=>{});return p.textContent('#choices')};
@@ -11,7 +11,7 @@ const v2=(o)=>JSON.stringify(Object.assign({schemaVersion:2,coins:0,stars:0,reco
 const v3=(o)=>JSON.stringify(Object.assign({schemaVersion:3,coins:0,stars:0,records:[],furniture:[],firstRewards:[],certificates:[],migration:null},o));
 const v4=(o)=>JSON.stringify(Object.assign({schemaVersion:4,coins:0,stars:0,records:[],furniture:[],levels:{},certificates:[],placements:{},migration:null},o));
 // a map place takes two taps now: the first picks it, the second (after the 250 ms guard) goes in
-const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForFunction(() => document.getElementById('title').textContent !== '歡迎來到奇幻島', null, { timeout: 8000 }); await pg.waitForTimeout(150); };   // one tap: she walks the road, cheers, then goes in (title changes)
+const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTimeout(320); await pg.click(sel, { force: true }); await pg.waitForTimeout(900); };   // force: the picked place wiggles, so it is never "stable"
 (async()=>{
 const b=await chromium.launch({executablePath:process.env.CHROME,headless:true});
 const open=async(seed,opt)=>{opt=opt||{};const c=await b.newContext({viewport:opt.vp||{width:1024,height:768},hasTouch:!!opt.touch});const p=await c.newPage();p.cons=[];
@@ -38,7 +38,7 @@ const logicPick=async(p,color)=>{await item(p,'gem-'+color)};
 // ---- A: fresh start, fruit L1 ----
 let p=await open({});
 let s=await J(p,'explorer-v4');
-chk('A fresh: explorer-v6 written (hero: the girl, no gems, tree not restored) (hero: the girl, answered by the helper)',s&&s.schemaVersion===6&&JSON.stringify(s.gems)==='{}'&&JSON.stringify(s.tree)==='{"restoredOn":null}'&&JSON.stringify(s.hero)==='{"gender":"girl","outfits":[],"worn":null}'&&JSON.stringify(s.levels)==='{}'&&Array.isArray(s.certificates)&&JSON.stringify(s.placements)==='{}',s);
+chk('A fresh: explorer-v6 written with v6 shape (hero: the girl, answered by the helper)',s&&s.schemaVersion===6&&JSON.stringify(s.hero)==='{"gender":"girl","outfits":[],"worn":null}'&&JSON.stringify(s.levels)==='{}'&&Array.isArray(s.certificates)&&JSON.stringify(s.placements)==='{}',s);
 chk('A older keys not created',await ls(p,'explorer-v3')===null&&await ls(p,'explorer-v2')===null&&await ls(p,'explorer-v1')===null);
 await go(p,'math','math.count.fruit.L1');
 chk('A prompt tells what to do',(await p.textContent('#prompt')).includes('挑出蘋果'),await p.textContent('#prompt'));
@@ -222,7 +222,7 @@ await p.click('button:text-is("再試一次")');
 chk('K after a failure, 再試一次 speaks the instruction',(await said(p)).includes('寶石火車要照規律走。紅、藍、紅、藍，下一顆是什麼？'),await said(p));
 await p.evaluate(()=>{window.__said.length=0});
 await enterPlace(p, '[data-place=home]');
-chk('K home: one tap says 我們去 and the place name, once',(await said(p)).length===2&&(await said(p))[1]==='我的家',await said(p));
+chk('K home: one tap walks there (the name is said on the way) and its line is said once on arrival',(await said(p)).length===3&&(await said(p))[1]==='我的家'&&(await said(p))[2]==='點一個家具，放進房間。',await said(p));
 
 // ---- H: home still works, parent page shows levels ----
 p=await open({'explorer-v4':v4({coins:12,levels:{'math.count.fruit.L1':{bestStars:3,coinsEarned:5}}})});

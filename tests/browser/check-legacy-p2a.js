@@ -1,13 +1,13 @@
-// Legacy regression script (was outside the repo, C:\temp\phase1-dev). PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir/>] node tests/browser/check-legacy-p2a.js <port>
+// Legacy regression script (was outside the repo, C:\temp\little-explorer-verify\phase1). PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir/>] node tests/browser/check-legacy-p2a.js <port>
 require('../helpers/answer-pick.js');
 const {chromium}=require(process.env.PLAYWRIGHT_CORE);
-const URL='http://127.0.0.1:'+process.argv[2]+'/index.html';
+const URL='http://127.0.0.1:'+process.argv[2]+'/index.html?scene=off';
 const OUT=process.env.SHOTS||'';
 let pass=0,fail=0;const chk=(n,c,extra)=>{if(c){pass++;console.log('PASS',n)}else{fail++;console.log('FAIL',n,extra===undefined?'':JSON.stringify(extra))}};
 const settle=async p=>{await p.waitForSelector('#choices button',{timeout:4000}).catch(()=>{});return p.textContent('#choices')};
 const F='logic.pattern.abab';
 // a map place takes two taps now: the first picks it, the second (after the 250 ms guard) goes in
-const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForFunction(() => document.getElementById('title').textContent !== '歡迎來到奇幻島', null, { timeout: 8000 }); await pg.waitForTimeout(150); };   // one tap: she walks the road, cheers, then goes in (title changes)
+const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTimeout(320); await pg.click(sel, { force: true }); await pg.waitForTimeout(900); };   // force: the picked place wiggles, so it is never "stable"
 (async()=>{
 const b=await chromium.launch({executablePath:process.env.CHROME,headless:true});
 const open=async(seed,opt)=>{opt=opt||{};const c=await b.newContext({viewport:opt.vp||{width:1024,height:768},hasTouch:!!opt.touch});const p=await c.newPage();p.cons=[];
@@ -76,7 +76,7 @@ noErr('C',p);
 
 // ---- D: level 3 wrong x3 fails, writes nothing, retry same tray ----
 await p.click('text=下一關');
-chk('D L3 is the 3-colour level, single gap: a tap places straight away',(await p.textContent('#prompt')).includes('紅、黃、藍')&&(await p.$$('#visual .seq .slot')).length===1);
+chk('D L3 is the 3-colour level, single gap: a tap places straight away',(await p.textContent('#prompt')).includes('紅、黃、藍，紅、黃，下一顆是什麼')&&(await p.$$('#visual .seq .slot')).length===1);
 const order0=await p.$$eval('#choices [data-item]',e=>e.map(x=>x.dataset.item));
 await p.evaluate(()=>{window.__sets.length=0});
 const before=await p.evaluate(()=>(localStorage.getItem('explorer-v6')??localStorage.getItem('explorer-v4')));
@@ -88,7 +88,7 @@ await p.click('[data-item="berry-green"]');await p.click('#done');
 chk('D wrong 3: gentle fail, retry + back to list',(await fb(p))==='差一點點！再試一次，就能把三顆星帶回家。'&&(await settle(p)).includes('回關卡'));
 chk('D failed round wrote nothing',(await sets(p)).length===0&&await p.evaluate(()=>(localStorage.getItem('explorer-v6')??localStorage.getItem('explorer-v4')))===before);
 await p.click('button:text-is("再試一次")');
-chk('D retry: same tray order, empty gap, instruction spoken again',JSON.stringify(await p.$$eval('#choices [data-item]',e=>e.map(x=>x.dataset.item)))===JSON.stringify(order0)&&(await inSlot(p,'gap')).length===0&&(await said(p)).filter(x=>x.includes('紅、黃、藍，紅、黃')).length===2);
+chk('D retry: same tray order, empty gap, instruction spoken again',JSON.stringify(await p.$$eval('#choices [data-item]',e=>e.map(x=>x.dataset.item)))===JSON.stringify(order0)&&(await inSlot(p,'gap')).length===0&&(await said(p)).filter(x=>x.includes('紅、黃、藍，紅、黃，下一顆是什麼')).length===2);
 await p.click('[data-item="berry-blue"]');await p.click('#done');
 chk('D then the right berry wins',(await fb(p)).includes('本輪 3 顆星'),await fb(p));
 
