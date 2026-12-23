@@ -20,7 +20,8 @@
       bg: Object.freeze({ port: 'scene.' + key + '.port', land: 'scene.' + key + '.land' }),
       npc: Object.freeze({
         id: npcId, name: npcName, side: side, portrait: place,
-        poses: Object.freeze({ talk: 'npc.' + npcId + '.talk', happy: 'npc.' + npcId + '.happy', wonder: 'npc.' + npcId + '.wonder' })
+        poses: Object.freeze({ talk: 'npc.' + npcId + '.talk', happy: 'npc.' + npcId + '.happy', wonder: 'npc.' + npcId + '.puzzled' }),
+        heads: Object.freeze({ talk: 'npc.' + npcId + '.head.talk', happy: 'npc.' + npcId + '.head.happy', wonder: 'npc.' + npcId + '.head.puzzled' })
       }),
       lines: Object.freeze({ intro: introLine, pick: pickLine })
     });
@@ -46,6 +47,12 @@
     for (var i = 0; i < order.length; i++) if (order[i] && has(order[i])) return order[i];
     return null;
   }
+  // The small round picture of the character for the dialogue box: that pose, else the talking one, else the map portrait.
+  function headPicture(sc, pose, has) {
+    var order = [sc.npc.heads[pose], sc.npc.heads.talk, sc.npc.portrait];
+    for (var i = 0; i < order.length; i++) if (order[i] && has(order[i])) return order[i];
+    return null;
+  }
   // The background in the shape of the screen: the picture for that shape, else the other one, else null (a plain colour).
   function bgPicture(sc, upright, has) {
     var order = upright ? [sc.bg.port, sc.bg.land] : [sc.bg.land, sc.bg.port];
@@ -55,9 +62,9 @@
   // Every picture id the scenes ask for that is not a map portrait (what the artist still has to draw).
   function artNeeded() {
     var out = [];
-    areas().forEach(function (a) { var s = SCENES[a]; out.push(s.bg.port, s.bg.land, s.npc.poses.talk, s.npc.poses.happy, s.npc.poses.wonder); });
+    areas().forEach(function (a) { var s = SCENES[a]; out.push(s.bg.port, s.bg.land, s.npc.poses.talk, s.npc.poses.happy, s.npc.poses.wonder, s.npc.heads.talk, s.npc.heads.happy, s.npc.heads.wonder); });
     return out.concat([UI_ART.frame, UI_ART.name, UI_ART.next]);
   }
 
-  return { SCENES: SCENES, UI_ART: UI_ART, get: get, forArea: forArea, areas: areas, npcPicture: npcPicture, bgPicture: bgPicture, artNeeded: artNeeded };
+  return { SCENES: SCENES, UI_ART: UI_ART, get: get, forArea: forArea, areas: areas, npcPicture: npcPicture, headPicture: headPicture, bgPicture: bgPicture, artNeeded: artNeeded };
 });

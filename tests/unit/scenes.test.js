@@ -55,8 +55,16 @@ test('bgPicture: the picture for the shape of the screen, else the other shape, 
   assert.equal(S.bgPicture(sc, false, () => false), null);
 });
 
-test('artNeeded lists what the artist still draws: 3 places x (2 backgrounds + 3 poses) + the three pieces of the box', () => {
+test('artNeeded lists what the artist still draws: 3 places x (2 backgrounds + 3 poses + 3 heads) + the three pieces of the box', () => {
   const n = S.artNeeded();
-  assert.equal(n.length, 18); assert.equal(new Set(n).size, 18);
-  assert.ok(n.includes('scene.fruit-shop.port') && n.includes('npc.bear.wonder') && n.includes('ui.dialog-next'));
+  assert.equal(n.length, 27); assert.equal(new Set(n).size, 27);
+  assert.ok(n.includes('scene.fruit-shop.port') && n.includes('npc.bear.puzzled') && n.includes('npc.fox.head.happy') && n.includes('ui.dialog-next'));
+});
+
+test('headPicture: the head in that mood, else the talking one, else the map portrait, else nothing', () => {
+  const sc = S.forArea('logic');
+  assert.equal(S.headPicture(sc, 'happy', () => true), 'npc.fox.head.happy');
+  assert.equal(S.headPicture(sc, 'wonder', (id) => id === 'npc.fox.head.talk'), 'npc.fox.head.talk');
+  assert.equal(S.headPicture(sc, 'wonder', (id) => id === sc.npc.portrait), sc.npc.portrait);
+  assert.equal(S.headPicture(sc, 'wonder', () => false), null);
 });

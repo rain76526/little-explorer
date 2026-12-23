@@ -50,8 +50,8 @@ test('the manifest on disk is what the folder says (run tools/build-art-manifest
   assert.equal(onDisk, T.render(now.files));
 });
 
-const BUDGET = { card: 160 * 1024, background: 450 * 1024, pattern: 40 * 1024, icon: 30 * 1024, cert: 40 * 1024, favicon: 12 * 1024, avatar: 40 * 1024, furn: 70 * 1024, sprite: 40 * 1024, total: 10 * 1024 * 1024 };
-const kind = (id) => /^card\./.test(id) ? 'card' : /^pattern-/.test(id) ? 'pattern' : /^icon\./.test(id) ? 'icon' : /^cert-/.test(id) ? 'cert' : id === 'favicon' ? 'favicon' : /^place\./.test(id) ? 'avatar' : /^furn\./.test(id) ? 'furn' : /^hero\./.test(id) ? 'sprite' : 'background';
+const BUDGET = { card: 160 * 1024, background: 450 * 1024, pattern: 40 * 1024, icon: 30 * 1024, cert: 40 * 1024, favicon: 12 * 1024, avatar: 40 * 1024, furn: 70 * 1024, sprite: 40 * 1024, npc: 160 * 1024, head: 40 * 1024, total: 10 * 1024 * 1024 };
+const kind = (id) => /^card\./.test(id) ? 'card' : /^pattern-/.test(id) ? 'pattern' : /^icon\./.test(id) ? 'icon' : /^cert-/.test(id) ? 'cert' : id === 'favicon' ? 'favicon' : /^place\./.test(id) ? 'avatar' : /^furn\./.test(id) ? 'furn' : /\.head\./.test(id) ? 'head' : /^hero\./.test(id) ? 'sprite' : /^npc\.[a-z]+\.(talk|happy|puzzled)$/.test(id) ? 'npc' : /\.head\./.test(id) ? 'head' : 'background';
 test('every picture is inside its weight budget, and all together under 10 MB; size is the size the page will be given', () => {
   const f = T.scan(ROOT).files; let total = 0; const over = [];
   Object.keys(f).forEach((id) => { total += f[id].bytes; if (f[id].bytes > BUDGET[kind(id)]) over.push(id + ' ' + f[id].bytes); });
@@ -61,6 +61,8 @@ test('every picture is inside its weight budget, and all together under 10 MB; s
   Object.keys(f).filter((id) => kind(id) === 'icon').forEach((id) => assert.ok(f[id].w <= 256 && f[id].h <= 256, id + ' is larger than 256 px'));
   Object.keys(f).filter((id) => kind(id) === 'cert').forEach((id) => assert.ok(f[id].w <= 256 && f[id].h <= 256, id + ' is larger than 256 px'));
   Object.keys(f).filter((id) => kind(id) === 'avatar').forEach((id) => assert.ok(f[id].w <= 256 && f[id].h <= 256, id + ' is larger than 256 px'));
+  Object.keys(f).filter((id) => kind(id) === 'npc').forEach((id) => assert.ok(f[id].w <= 600 && f[id].h <= 800, id + ' is larger than 600 x 800 px'));
+  Object.keys(f).filter((id) => kind(id) === 'head').forEach((id) => assert.ok(f[id].w <= 256 && f[id].h <= 256, id + ' is larger than 256 px'));
   Object.keys(f).filter((id) => kind(id) === 'furn').forEach((id) => assert.ok(f[id].w <= 512 && f[id].h <= 512, id + ' is larger than 512 px'));
   // the hero: the first set keeps hero.<frame>; the boy and the four outfits are hero.<set>.<frame>; six frames each, one canvas per set,
   // all 256 px high (so one CSS height fits every set and the feet, at the bottom edge of the canvas, are on one line in all of them)

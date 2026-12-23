@@ -45,9 +45,9 @@
     const body = root.querySelector('.scene-npc'), face = root.querySelector('.dlg-face');
     body.innerHTML = id ? img(id, 'npcpic') : '';
     body.dataset.art = id || ''; body.dataset.pose = lastPose;
-    // the face in the box: the map portrait of the character (a picture drawn for the box is used when there is one)
-    const f = current.npc.portrait;
-    face.innerHTML = has(f) ? img(f, 'facepic') : '';
+    // the face in the box: his round head in the same mood (else the map portrait)
+    const f = LE.scenes.headPicture(current, lastPose, has);
+    face.innerHTML = f ? img(f, 'facepic') : '';
   }
   // stars and coins in the top bar: two pictures and two numbers (the long words of the page's own line are not wanted here)
   function hud() {
@@ -112,8 +112,8 @@
       if (has(LE.scenes.UI_ART.next)) root.querySelector('.dlg-next').innerHTML = img(LE.scenes.UI_ART.next, 'nextpic');
       ['header', 'main'].forEach((s) => { const e = document.querySelector(s); if (e) e.inert = true; });
       document.body.classList.add('in-scene');
-      drawBackground(); drawNpc('talk');
       root.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'IMG') { const up = t.parentElement; t.remove(); if (up && up.classList.contains('scene-npc')) { up.dataset.art = ''; } } }, true);
+      drawBackground(); drawNpc('talk');
       [['prompt', mirror], ['feedback', () => { fbAt = Date.now(); mirror(); }]].forEach(([id, fn]) => { const m = new MutationObserver(fn); m.observe($(id), { childList: true, characterData: true, subtree: true }); obs.push(m); });
       // buttons that arrive late (the result's) must be in sight: the middle scrolls to them
       const btns = new MutationObserver((ms) => { if (ms.some((m) => [...m.addedNodes].some((n) => n.classList && n.classList.contains('iconbtn')))) { const s = $('scene-stage'); if (s) s.scrollTop = s.scrollHeight; } });
