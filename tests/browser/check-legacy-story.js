@@ -54,7 +54,7 @@ await sortIt(p,['dry','soap','water','rinse']);await done(p);
 chk('B L1 second different wrong order: hint 2',(await fb(p)).includes('肥皂要在水後面，擦乾要最後'),await fb(p));
 for(const s of ['step-1','step-2','step-3','step-4'])await p.click(`[data-slot="${s}"] [data-item]`);
 await sortIt(p,['rinse','dry','soap','water']);await done(p);
-chk('B L1 third different wrong order fails gently and writes nothing',(await fb(p))==='差一點點！再試一次，就能把三顆星帶回家。'&&(await sets(p)).length===0&&await p.evaluate(()=>(localStorage.getItem('explorer-v7')??localStorage.getItem('explorer-v4')))===before,await fb(p));
+chk('B L1 third different wrong order fails gently and writes nothing',(await fb(p))==='沒關係，我們再試一次。'&&(await sets(p)).length===0&&await p.evaluate(()=>(localStorage.getItem('explorer-v7')??localStorage.getItem('explorer-v4')))===before,await fb(p));
 await p.click('button:text-is("再試一次")');
 await sortIt(p,['water','soap','rinse','dry']);await done(p);
 let t=await fb(p);

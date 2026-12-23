@@ -1,7 +1,7 @@
 // Legacy regression script (was outside the repo, C:\temp\little-explorer-verify\phase1). PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir/>] node tests/browser/check-legacy-home.js <port>
 require('../helpers/answer-pick.js');
 const {chromium}=require(process.env.PLAYWRIGHT_CORE);
-const URL='http://127.0.0.1:'+process.argv[2]+'/index.html';
+const URL='http://127.0.0.1:'+process.argv[2]+'/index.html?story=off';   // the level buttons of the fruit shop (the story flow has none)
 const OUT=process.env.SHOTS||'';
 let pass=0,fail=0;const chk=(n,c,extra)=>{if(c){pass++;console.log('PASS',n)}else{fail++;console.log('FAIL',n,extra===undefined?'':JSON.stringify(extra))}};
 // a map place takes two taps now: the first picks it, the second (after the 250 ms guard) goes in

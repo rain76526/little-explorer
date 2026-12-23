@@ -17,7 +17,7 @@ const OUT = process.env.SHOTS || '';
     p.on('pageerror', (e) => errs.push(e.message));
     p.on('console', (m) => { if (m.type() === 'error' && !(opts && opts.block)) errs.push(m.text()); });
     if (opts && opts.block) await p.route(opts.block, (r) => r.abort());
-    await p.goto(base);
+    await p.goto(base + '?story=off');   // the level buttons of the fruit shop (the story flow has none)
     return p;
   }
   const arts = (p, sel) => p.$$eval(sel + ' img.art', (a) => a.map((i) => i.dataset.art));

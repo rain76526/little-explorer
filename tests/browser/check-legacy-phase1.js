@@ -68,7 +68,7 @@ chk('A the win wrote storage once',(await sets(p)).length-w0===1,await sets(p));
 if(OUT)await p.screenshot({path:OUT+'A-first-win.png'});
 await p.click('text=再玩一次');await winFruit(p);
 t=await fb(p);
-chk('A replay: no more coins, text says so',t.includes('金幣沒有增加'),t);
+chk('A replay: no more coins, text says so',t.includes('星星拿得更多還會再補'),t);
 s=await J(p,'explorer-v4');
 chk('A replay stored: coins 5 stars 6 records 2',s.coins===5&&s.stars===6&&s.records.length===2,s);
 await p.reload();
@@ -93,7 +93,7 @@ await item(p,'gem-yellow');await p.click('#done');
 chk('B second wrong: second hint',(await fb(p)).includes('紅、藍、紅、藍，下一個是誰'),await fb(p));
 await item(p,'gem-blue');await p.click('#done');
 t=await fb(p);
-chk('B third wrong: gentle fail, retry button, no done button',t==='差一點點！再試一次，就能把三顆星帶回家。'&&(await settle(p)).includes('再試一次')&&(await p.$$('#done')).length===0,t);
+chk('B third wrong: gentle fail, retry button, no done button',t==='沒關係，我們再試一次。'&&(await settle(p)).includes('再試一次')&&(await p.$$('#done')).length===0,t);
 chk('B zero storage writes during the failed round',(await sets(p)).length===0,await sets(p));
 chk('B v4 bytes unchanged',await ls(p,'explorer-v4')===before);
 if(OUT)await p.screenshot({path:OUT+'B-failed.png'});
@@ -121,7 +121,7 @@ s=await J(p,'explorer-v4');
 chk('C stored coins 5, stars 1+3=4, level {3,5}',s.coins===5&&s.stars===4&&s.levels['logic.pattern.abab.L1'].bestStars===3&&s.levels['logic.pattern.abab.L1'].coinsEarned===5,s);
 await p.click('text=再玩一次');await item(p,'gem-blue');await p.click('#done');await item(p,'gem-red');await p.click('#done');
 t=await fb(p);
-chk('C a worse replay never lowers the best nor pays',t.includes('這一關最佳 3 顆星')&&t.includes('金幣沒有增加')&&(await J(p,'explorer-v4')).levels['logic.pattern.abab.L1'].bestStars===3&&(await J(p,'explorer-v4')).coins===5,t);
+chk('C a worse replay never lowers the best nor pays',t.includes('這一關最佳 3 顆星')&&t.includes('星星拿得更多還會再補')&&(await J(p,'explorer-v4')).levels['logic.pattern.abab.L1'].bestStars===3&&(await J(p,'explorer-v4')).coins===5,t);
 noErr('C',p);
 
 // ---- D: story level (help-friend L1) ----
