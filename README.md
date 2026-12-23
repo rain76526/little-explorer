@@ -58,7 +58,7 @@ python -m http.server 8000
 | 測試 | 尚無自動化 | Vitest + Playwright |
 | 後端 | 無 | 有跨裝置需求再評估 ASP.NET Core / SQLite |
 
-現有資料 key 為 explorer-v4（schemaVersion 4：coins、stars、records、furniture、levels、certificates、placements、migration）；舊版的 explorer-v3、explorer-v2、explorer-v1 只在升級時讀取，不會被新版改動。每關記最佳星數與已領金幣（1 星 1 枚、2 星 3 枚、3 星 5 枚，重玩只補差額，每關最多 5 枚）；獎狀需同一任務四關全部三顆星，不含星數。所有語音文字集中在 src/content/voice-lines.js，播放順序為音檔、語音合成（zh-TW）、僅顯示文字。清除瀏覽器網站資料會失去進度。語音可用性依裝置而異。無登入、無分析追蹤或伺服器端個資收集。
+現有資料 key 為 explorer-v6（schemaVersion 6：coins、stars、records、furniture、levels、certificates、placements、hero、gems、tree、migration）；舊版的 explorer-v5、v4、v3、v2、v1 只在升級時讀取，不會被新版改動（載入順序 v6 → v5 → v4 → v3 → v2 → v1，有合法 v6 就只用 v6）。舊存檔在記憶體中遷移，第一次真正存檔才寫入 v6；v5 升 v6 時，已完成的任務與已布置好的家會補發對應寶石（日期取該任務最後一筆紀錄）。智慧寶石六顆（數學、認知、語文、社交、自然、創作），各只給一次、不收回：五個任務各一顆（四關全部至少 1 星，與獎狀的三顆星無關），創作寶石＝我的家五個地面位置（地毯、桌、椅、燈、植物）都有擺放。六顆齊全後可在智慧之樹頁做一次終章，樹復甦（tree.restoredOn）；寶石不鎖任何區域。詳見 docs/SPEC.md 7.00。每關記最佳星數與已領金幣（1 星 1 枚、2 星 3 枚、3 星 5 枚，重玩只補差額，每關最多 5 枚）；獎狀需同一任務四關全部三顆星，不含星數。所有語音文字集中在 src/content/voice-lines.js，播放順序為音檔、語音合成（zh-TW）、僅顯示文字。清除瀏覽器網站資料會失去進度。語音可用性依裝置而異。無登入、無分析追蹤或伺服器端個資收集。
 
 ### 專案結構
 ```text

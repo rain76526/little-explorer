@@ -69,6 +69,17 @@ public/assets/
 遊戲場景不得直接修改存檔；由 domain service 處理任務結算與購買。內容資料與呈現分離。所有隨機題目可注入 seed 供測試。
 
 ## 7. 資料規格
+### 7.00 v6 補充（智慧寶石與智慧之樹；覆蓋下方 v4／v3 敘述中與之衝突的部分）
+現況 key 為 explorer-v6（schemaVersion 6）。key 名稱就是版本；載入順序 explorer-v6 → v5 → v4 → v3 → v2 → v1，有合法 v6 就只用 v6，不回讀、不合併舊 key。舊 key（含 v5）永不被新版改寫、刪除或備份；只有 v6 本身損壞時才會產生備份。
+- v5 起有 `hero`（gender、outfits、worn）。v6 新增兩欄：`gems`（物件，鍵為寶石 id，值 `{date, source}`；source 為 `task:<taskId>` 或 `home`）與 `tree`（`{restoredOn}`，未復甦為 null）。`migration` 多一個 `v5Fingerprint`。
+- 寶石 id 固定：math、cognition、language、social、nature、creative。對應：math＝math.count.fruit、cognition＝logic.pattern.abab、language＝story.sequence.wash-hands、social＝story.social.help-friend、nature＝story.cause-effect.grow-plant、creative＝我的家。
+- 取得條件：任務寶石＝該任務四關 bestStars 皆 ≥ 1（與獎狀需要的三顆星無關）；創作寶石＝五個地面位置（rug、table、chair、lamp、plant）都有擺放。取得只發生一次，重玩或拆家具都不重給、不收回。任務寶石在 `settleLevelWin` 同一次狀態變更中發出（結果帶 `gem`），家的寶石在 `home.tap` 之後發出。
+- 智慧之樹：六顆寶石齊全才能做終章；終章只做一次，寫入 `tree.restoredOn`，之後樹圖固定為復甦版。寶石不鎖任何區域。
+- 驗證：寶石 id 必須已知、`source` 必須與該寶石相符、任務寶石必須真的四關都過、`restoredOn` 非 null 時六顆寶石必須齊全；任何未知欄位（頂層、寶石項、tree、hero）＝unsupported（唯讀、原檔保留）；schemaVersion ＞ 6＝future（擋下、零寫入）；缺欄位或規則不符＝damaged。
+- 遷移 v5 → v6（唯讀、記憶體內）：原 v5 位元組不動；v6 的 migration.v5Fingerprint ＝ v5 原文指紋。回補：每個已四關過關的任務發一顆寶石（日期取該任務最後一筆紀錄，沒有紀錄則為遷移時間）；家已五個地面件齊全則發創作寶石（遷移時間）；tree.restoredOn 一律 null。v4 以下先走原有遷移再接 v6。
+- 回退舊版：舊版讀 explorer-v5，看不到 v6，繼續玩自己的 v5，兩邊各玩各的；再升回新版時 v5 若被改過，家長頁提示、不合併。
+- 家長頁顯示「寶石 n/6」與智慧之樹是否復甦；重建預覽多 gems、tree 兩列。
+
 ### 7.0 v4 補充（關卡框架第一階段，覆蓋下方 v3 敘述中與之衝突的部分）
 現況 key 為 explorer-v4（schemaVersion 4）。載入順序 explorer-v4 → v3 → v2 → v1；舊 key 永不被改寫，沒有 v4 時於記憶體遷移、第一次存檔才寫入 v4（v1 僅有時立即遷移寫入）。
 ```json
