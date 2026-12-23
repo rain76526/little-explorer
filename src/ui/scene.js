@@ -163,7 +163,6 @@
     document.querySelectorAll('#choices .ib-map').forEach((b) => b.remove());   // the top bar has this button
     spoken = [sc.lines.pick];   // what the replay button and the idle reminder say again on this page
     say(fresh ? [sc.lines.intro, sc.lines.pick] : [sc.lines.pick], () => { mirroring = false; showText(text(sc.lines.pick)); });
-    if (window.LE && LE.coach) LE.coach.use(() => [sc.lines.pick]);
     return true;
   }
   function pose(name) { drawNpc(name); }

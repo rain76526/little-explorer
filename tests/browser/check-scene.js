@@ -19,12 +19,12 @@ const SAVE = JSON.stringify({ schemaVersion: 5, coins: 12, stars: 5, records: []
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errs.push(e.message));
     p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-    await p.addInitScript((seed) => {
-      window.__said = [];
-      Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); } }, configurable: true });
+    await p.addInitScript(({ seed, nospeech }) => {
+      window.__said = []; window.__nospeech = nospeech;
+      if (!window.__nospeech) Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); } }, configurable: true });
       window.SpeechSynthesisUtterance = function (t) { this.text = t; };
       if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v5', seed); }
-    }, o.seed || SAVE);
+    }, { seed: o.seed || SAVE, nospeech: !!o.nospeech });
     await p.goto(base + (o.query || ''), { waitUntil: 'load' });
     await p.waitForTimeout(600);
     await p.evaluate(() => { window.__said.length = 0; });
@@ -36,7 +36,7 @@ const SAVE = JSON.stringify({ schemaVersion: 5, coins: 12, stars: 5, records: []
   const pose = (p) => p.evaluate(() => document.querySelector('.scene-npc') && document.querySelector('.scene-npc').dataset.pose);
   const shot = async (p, n) => { if (OUT) await p.screenshot({ path: OUT + '/' + n + '.png' }); };
   const rectOf = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }, sel);
-  const fill = async (p, n) => { for (let k = 0; k < n; k++) { await p.evaluate(() => { const t = document.querySelector('button.item:not(:disabled)'); if (t) t.click(); }); await p.waitForTimeout(90); await p.evaluate(() => { const s = document.querySelector('.empty'); if (s) (s.closest('button') || s).click(); }); await p.waitForTimeout(140); } };
+  const fill = async (p, n) => { for (let k = 0; k < n; k++) { await p.evaluate(() => { const t = document.querySelector('button.item:not(:disabled):not([data-item^="apple"])'); if (t) t.click(); }); await p.waitForTimeout(90); await p.evaluate(() => { const s = document.querySelector('.empty'); if (s) (s.closest('button') || s).click(); }); await p.waitForTimeout(140); } };
   const applesIn = async (p) => { const ids = await p.evaluate(() => [...document.querySelectorAll('button.item')].map((x) => x.dataset.item)); for (const it of ids.filter((x) => x.startsWith('apple')).slice(0, 3)) { await p.evaluate((x) => document.querySelector('button.item[data-item="' + x + '"]').click(), it); await p.waitForTimeout(100); await p.evaluate(() => { const s = document.querySelector('.empty'); if (s) (s.closest('button') || s).click(); }); await p.waitForTimeout(160); } };
 
   // ---- S. the fruit shop scene (phone, upright)
@@ -61,7 +61,7 @@ const SAVE = JSON.stringify({ schemaVersion: 5, coins: 12, stars: 5, records: []
     await fill(p, 3);
     await p.evaluate(() => { const d = document.getElementById('done'); if (!d.disabled) d.click(); }); await p.waitForTimeout(700);
     const wrongPose = await pose(p), wrongText = await boxText(p);
-    chk('S8 a wrong answer: he looks unsure (pose) and says the old wrong sentence and the hint in the box', wrongPose === 'wonder' && wrongText.includes('嗯？這次還不對喔，再看一下。'), { wrongPose, wrongText });
+    chk('S8 a wrong answer: he looks unsure (pose), says the old wrong sentence aloud, and the box shows the hint', wrongPose === 'wonder' && (await said(p)).includes('嗯？這次還不對喔，再看一下。') && wrongText.includes('先找長得一樣的蘋果。'), { wrongPose, wrongText });
     await p.waitForTimeout(1800);
     await p.evaluate(() => play('math.count.fruit.L1')); await p.waitForTimeout(500);
     await applesIn(p);
@@ -91,11 +91,24 @@ const SAVE = JSON.stringify({ schemaVersion: 5, coins: 12, stars: 5, records: []
     chk('T2 the speaker button says the line again', (await said(p)).length === n0 + 1 && (await said(p)).slice(-1)[0] === '想做哪一關？點一個。');
     // pick without waiting for him to finish: the page must not need the dialogue
     await p.evaluate(() => LE.scene.say(['npc.math.intro', 'npc.math.pick']));
-    await p.click('.node[data-level="math.count.fruit.L1"]'); await p.waitForTimeout(500);
-    chk('T3 tapping a level while he is still talking starts it; his old sentences do not come back', (await boxText(p)).startsWith('兔子要三顆蘋果。') && !(await said(p)).slice(-2).includes('想做哪一關？點一個。'), { t: await boxText(p), s: (await said(p)).slice(-3) });
+    await p.click('.node[data-level="math.count.fruit.L1"]'); await p.waitForTimeout(1500);
+    const sa = await said(p);
+    chk('T3 tapping a level while he is still talking starts it; his old sentences do not come back', (await boxText(p)).startsWith('兔子要三顆蘋果。') && (() => { const all = [...sa]; const q = all.indexOf('兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。'); return q >= 0 && !all.slice(q).includes('想做哪一關？點一個。'); })(), { t: await boxText(p), s: (await said(p)).slice(-3) });
     await p.evaluate(() => { window.__said.length = 0; LE.scene.say(['npc.math.intro', 'npc.math.pick']); });
     await p.click('#scene-top .iconbtn'); await p.waitForTimeout(1500);
     chk('T4 leaving while he talks: he stops, nothing is said after, no scene, no error', !(await p.evaluate(() => !!document.getElementById('scene'))) && (await said(p)).length <= 1, await said(p));
+    await p.context().close();
+  }
+  // ---- no voice at all (the device cannot speak): the box paces itself; leaving the page's line must stop his old lines
+  {
+    const p = await open({ nospeech: true });
+    await enter(p, 'math');
+    await p.evaluate(() => LE.scene.say(['npc.math.intro', 'npc.math.pick'])); await p.waitForTimeout(100);
+    await p.click('.node[data-level="math.count.fruit.L1"]'); await p.waitForTimeout(6500);
+    chk('T5 no voice: starting a level while he is in his first line, the box keeps the question and his old second line never comes', (await boxText(p)).startsWith('兔子要三顆蘋果。'), await boxText(p));
+    await p.evaluate(() => play('math.count.fruit.L1')); await p.waitForTimeout(500);
+    await p.evaluate(() => fail()); await p.waitForTimeout(400);
+    chk('T6 three different wrong answers (the comfort panel): he looks unsure and the box says the encouragement', (await pose(p)) === 'wonder' && (await boxText(p)).includes('差一點點'), { pose: await pose(p), t: await boxText(p) });
     await p.context().close();
   }
   // ---- the idle reminder, buttons sizes, other places
