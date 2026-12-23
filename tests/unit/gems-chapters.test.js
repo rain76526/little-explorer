@@ -108,3 +108,21 @@ test('markPrologueSeen: sets only that flag; same state back when already seen',
   assert.equal(G.markPrologueSeen(n), n);
 });
 function deepFreeze(o) { Object.freeze(o); Object.values(o).forEach((v) => { if (v && typeof v === 'object' && !Object.isFrozen(v)) deepFreeze(v); }); return o; }
+
+// ---- the real content: LE.stories (chapters() is a function) ----
+test('the real chapter table (stories.js + story-ch01.js) is read as it is, from LE.stories, and matches the fruit task gem', () => {
+  const stories = require('../../src/content/stories.js');
+  require('../../src/content/story-ch01.js');
+  const real = stories.chapters();
+  assert.ok(real.length >= 1);
+  const c1 = G.chapters(real).find((c) => c.id === 'ch01');
+  assert.ok(c1, 'ch01 passes the table check'); assert.equal(c1.gemId, 'math'); assert.deepEqual(Array.from(c1.levelIds), T.levelIdsOf('math.count.fruit'));
+  // through the global, the way the page reads it
+  const saved = globalThis.LE; globalThis.LE = { stories };
+  try {
+    assert.equal(G.chapters().find((c) => c.id === 'ch01').gemId, 'math');
+    assert.deepEqual(G.chapters().map((c) => c.id), real.map((c) => c.id), 'the content table wins over the derived one');
+    globalThis.LE = { stories: { chapters: real } };
+    assert.equal(G.chapters().length, real.length, 'a plain array is read too');
+  } finally { if (saved === undefined) delete globalThis.LE; else globalThis.LE = saved; }
+});

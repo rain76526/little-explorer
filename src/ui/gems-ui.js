@@ -137,7 +137,7 @@
   // Returns a Promise that is resolved when she has flown into the row (never later than 4 s, so nothing waits on it for ever).
   function celebrate(id, opts) {
     opts = opts || {};
-    if (opts.quiet === undefined ? ceremonyOn() : opts.quiet) return quiet(id);
+    if (opts.quiet === undefined ? (ceremonyOn() && !!G.chapterOfGem(id)) : opts.quiet) return quiet(id);   // a gem no chapter owns has no ceremony: the old show
     refresh();
     const slot = visibleSlot(id);
     if (slot) slot.classList.add('arriving');
@@ -234,7 +234,7 @@
   LE.sceneHooks.onTaskComplete = function (ctx) {
     const r = ctx && ctx.result;
     if (!r || !r.gem) return Promise.resolve();
-    if (ceremonyOn() && r.chapterDone) {
+    if (ceremonyOn() && r.chapterDone) {   // (chapterDone is only set for a gem a chapter owns)
       const hid = r.gem.id; hold = hid; refresh();
       setTimeout(() => { if (hold === hid && !running[hid]) { hold = null; refresh(); } }, 30000);   // the ceremony never came: do not keep her gem hidden
       return Promise.resolve();

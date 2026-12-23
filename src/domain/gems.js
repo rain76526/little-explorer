@@ -88,7 +88,8 @@
   }
   function chapters(list) {
     var g = typeof globalThis !== 'undefined' ? globalThis : {};
-    var src = Array.isArray(list) ? list : (g.LE && g.LE.stories && Array.isArray(g.LE.stories.chapters) ? g.LE.stories.chapters : null);
+    var st = g.LE && g.LE.stories ? g.LE.stories.chapters : null;   // stories.js: chapters() returns the list (a plain array is read too)
+    var src = Array.isArray(list) ? list : (typeof st === 'function' ? st() : (Array.isArray(st) ? st : null));
     var ok = src ? src.filter(validChapter) : [];
     return ok.length ? ok : derivedChapters();
   }
