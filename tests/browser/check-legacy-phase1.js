@@ -47,7 +47,7 @@ chk('A done is disabled while the table is empty, with the reason beside it',awa
 chk('A eight things on the table',(await p.$$('#choices [data-item]')).length===8);
 let ids=await apples(p);
 await p.click(`#choices [data-item="${ids[0]}"]`);
-chk('A tapping an apple says its name',(await said(p)).includes('蘋果'),await said(p));
+chk('A tapping an apple does not say its name',!(await said(p)).includes('蘋果'),await said(p));
 chk('A one apple: done is enabled (too few can be judged)',!(await p.isDisabled('#done')));
 await p.click(`#visual [data-item="${ids[0]}"]`);
 chk('A tapping the apple in the basket takes it out (back on tray, 0 in basket)',(await p.$$('#visual [data-item]')).length===0&&(await p.$$('#choices [data-item]')).length===8);
@@ -84,7 +84,7 @@ chk('B sequence shown and four gems',(await p.$$('#visual .seq .cell')).length==
 const order0=await p.$$eval('#choices [data-item]',e=>e.map(x=>x.dataset.item));
 await item(p,'gem-blue');await item(p,'gem-yellow');await item(p,'gem-green');
 chk('B changing the pick is free: still playing, no wrong text, one gem in the slot',(await fb(p))===''&&(await p.$$('#visual [data-item]')).length===1&&!(await p.isDisabled('#done')),await fb(p));
-chk('B said the names of the gems it touched',JSON.stringify((await said(p)).slice(-3))===JSON.stringify(['藍色寶石','黃色寶石','綠色寶石']),await said(p));
+chk('B did not say the names of the gems it touched',!(await said(p)).some(t=>/寶石$/.test(t)&&t.length===4),await said(p));
 await p.click('#done');
 chk('B first wrong: hint shown, choice kept',(await fb(p)).includes('看前面兩顆怎麼輪流')&&(await p.$$('#visual [data-item="gem-green"]')).length===1,await fb(p));
 await p.click('#done');

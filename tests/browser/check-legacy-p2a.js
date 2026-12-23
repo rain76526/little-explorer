@@ -58,7 +58,7 @@ await p.click(lvl(2));
 chk('C L2: two gaps, four stones, done disabled "還要放 2 個"',(await p.$$('#choices [data-item]')).length===4&&await p.isDisabled('#done')&&(await p.textContent('#why')).includes('還要放 2 個'),await p.textContent('#why'));
 await p.click('[data-item="gem-green-1"]');
 chk('C two gaps: tapping a stone picks it up (held), nothing placed yet',(await p.$$('#visual [data-item]')).length===0&&(await p.$$('.item.held')).length===1&&(await fb(p)).includes('選一個空格'),await fb(p));
-chk('C picking it up says its name',(await said(p)).includes('綠色寶石'),await said(p));
+chk('C picking it up says what to do, not its name',!(await said(p)).includes('綠色寶石')&&(await said(p)).includes('再點一個空格，把它放下去。'),await said(p));
 await p.click('[data-slot="gap2"]');
 chk('C tapping the gap puts it there',(await inSlot(p,'gap2')).join()==='gem-green-1'&&(await inSlot(p,'gap1')).length===0);
 await p.click('[data-item="gem-green-1"]');
