@@ -11,26 +11,45 @@ body.in-scene{overflow:hidden}
 .scene-top .iconbtn{min-height:60px;min-width:60px;padding:4px 8px;font-size:13px}.scene-top .iconbtn .ib,.scene-top .iconbtn .ib img.art,.scene-top .iconbtn .ib svg{width:36px;height:36px}
 .scene-hud{display:flex;align-items:center;gap:10px;margin-left:auto;padding:6px 12px;border-radius:16px;background:#fff9edcc;font-size:16px;font-weight:700}
 .scene-hud #roundhud{display:flex;align-items:center;gap:8px}
-.scene-stage{position:relative;z-index:2;flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding:4px 12px 8px;-webkit-overflow-scrolling:touch}
-.scene-stage>:first-child{margin-top:auto}.scene-stage>:last-child{margin-bottom:auto}   /* centred when it fits, scrollable from its top when it does not */
-.scene-stage #visual,.scene-stage #choices{width:100%;max-width:640px;margin:0;justify-content:center}
+.scene-stage{position:relative;z-index:2;flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:8px;padding:2px 10px 6px;-webkit-overflow-scrolling:touch}
+/* no big board: the background and the character stay in sight. Each thing the child works with has its own cream ground. */
+.scene-stage #visual,.scene-stage #choices{width:100%;max-width:640px;margin:0;justify-content:center;background:none;padding:0;border:0;box-shadow:none}
 .scene-stage #visual:empty,.scene-stage #choices:empty{display:none}
-.scene-stage #visual,.scene-stage #choices{background:#fff9edd9;border-radius:20px;padding:10px}
+.scene-stage #visual{display:flex;flex-direction:column;align-items:center;gap:6px}
+.scene-stage #choices{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.scene-stage .goal,.scene-stage .seq,.scene-stage .slot{background:#fff9edf8;border-radius:16px;padding:4px 8px;box-shadow:0 3px 0 #c9b98a80}
+.scene-stage .goal{gap:6px;min-height:0}.scene-stage .goal img.art,.scene-stage .goal svg{width:30px;height:30px}
+.scene-stage .slot{gap:4px;justify-content:center;align-items:center;flex-wrap:wrap}
+.scene-stage .slot .empty{width:42px;height:42px;min-width:0}
+.scene-stage .slot .g img.art,.scene-stage .slot .g svg{width:34px;height:34px}
+.scene-stage .seq{gap:4px}.scene-stage .seq .cell{width:38px;height:38px}
+.scene-stage #choices .lead{display:none}   /* the box says it */
+.scene-stage #choices .opt{position:relative;width:78px;flex:0 0 78px;height:auto;margin:0;padding:0}
+.scene-stage #choices .opt .item{width:78px;height:80px;min-height:0;padding:3px;font-size:13px;line-height:1.15;background:#fffaf0;box-shadow:0 3px 0 #c9b98a}
+.scene-stage #choices .opt .item img.art,.scene-stage #choices .opt .item svg{width:46px;height:46px}
+.scene-stage #choices .opt .replay{position:absolute;right:-7px;top:-9px;width:34px;height:34px;min-width:0;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.scene-stage #choices .opt .replay img.art,.scene-stage #choices .opt .replay svg{width:20px;height:20px}
+.scene-stage #done{position:fixed;z-index:5;bottom:108px;width:72px;height:84px;min-width:0;min-height:0;padding:2px}
+.npc-right #done{left:10px}.npc-left #done{right:10px}   /* on the side where the character does not stand */
+.scene-stage #done .ib,.scene-stage #done .ib img.art{width:44px;height:44px}
+.scene-stage #why{background:#fff9edf0;border-radius:12px;padding:2px 12px;box-shadow:0 2px 0 #c9b98a80}.scene-stage #why:empty{display:none}
+.scene-stage .node{background:#fffaf0;box-shadow:0 3px 0 #c9b98a;opacity:1}.scene-stage .node.off,.scene-stage .node:disabled{background:#eadfc6;opacity:1;color:#6b6250}
+.scene-stage .taskrow{background:none}.scene-stage .taskrow>strong{display:inline-block;background:#fff9edf0;border-radius:12px;padding:2px 10px;margin-bottom:4px}
 .scene-stage #feedback{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* read aloud and by screen readers; what it says is shown in the box */
-.scene-npc{position:absolute;z-index:1;bottom:96px;height:min(46vh,340px);pointer-events:none;display:flex;align-items:flex-end}
+.scene-npc{position:absolute;z-index:1;bottom:70px;height:min(27vh,210px);pointer-events:none;display:flex;align-items:flex-end}
 .npc-right .scene-npc{right:2%}.npc-left .scene-npc{left:2%}
 .scene-npc .npcpic{height:100%;width:auto;display:block;object-fit:contain}
 .scene-npc[data-art^="place."] .npcpic{height:auto;max-height:256px}   /* the small map picture stands in until the big one is drawn: never stretched */
 .scene-hud .hud-n{font-weight:800}.scene-hud img.art,.scene-hud svg{width:26px;height:26px;vertical-align:middle}
-.scene-dialog{position:relative;z-index:4;margin:0 8px 8px;padding:22px 64px 12px 96px;min-height:116px;border:4px solid #fff;border-radius:22px;background:#fff9edf2;box-shadow:0 6px 0 #c9b98a,0 10px 24px #46634b40}
-.dlg-name{position:absolute;left:92px;top:-18px;padding:2px 16px;border-radius:14px;background:#f2b84b;color:#4a3410;font-weight:800;font-size:18px;box-shadow:0 3px 0 #c98f22}
-.dlg-face{position:absolute;left:8px;bottom:6px;width:80px;height:104px;display:block}
+.scene-dialog{position:relative;z-index:4;margin:0 8px 8px;padding:16px 54px 8px 66px;min-height:82px;border:4px solid #fff;border-radius:22px;background:#fff9edf2;box-shadow:0 6px 0 #c9b98a,0 10px 24px #46634b40}
+.dlg-name{position:absolute;left:64px;top:-16px;padding:2px 16px;border-radius:14px;background:#f2b84b;color:#4a3410;font-weight:800;font-size:18px;box-shadow:0 3px 0 #c98f22}
+.dlg-face{position:absolute;left:6px;bottom:6px;width:56px;height:70px;display:block}
 .dlg-face .facepic{width:100%;height:100%;object-fit:contain;object-position:bottom;display:block}
-.dlg-text{margin:0;font-size:20px;line-height:1.45;min-height:2.9em}
-.dlg-replay,.dlg-next{position:absolute;right:8px;width:48px;height:48px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
-.scene-dialog.framed{border:0;border-image:var(--frame) 90 fill / 36px / 0 stretch;background:none;box-shadow:none;margin-bottom:0;padding:30px 64px 22px 96px}
-.dlg-name.plated{background:var(--plate) center/100% 100% no-repeat;box-shadow:none;border-radius:0;padding:8px 26px 10px;top:-26px;min-width:96px;text-align:center}
-.dlg-replay{top:8px}.dlg-next{bottom:8px}
+.dlg-text{margin:0;font-size:17px;line-height:1.4;min-height:2.8em}
+.dlg-replay,.dlg-next{position:absolute;right:6px;width:44px;height:44px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.scene-dialog.framed{border:0;border-image:var(--frame) 90 fill / 30px / 0 stretch;background:none;box-shadow:none;margin-bottom:0;padding:24px 56px 16px 68px;min-height:86px}
+.dlg-name.plated{background:var(--plate) center/100% 100% no-repeat;box-shadow:none;border-radius:0;padding:6px 22px 8px;top:-24px;font-size:16px;min-width:96px;text-align:center}
+.dlg-replay{top:2px}.dlg-next{bottom:2px}
 .dlg-replay img.art,.dlg-replay svg{width:30px;height:30px}
 .dlg-next .tri{display:block;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:15px solid #245d99}
 .dlg-next .nextpic{width:36px;height:36px}.dlg-next:not(:disabled) .nextpic{animation:triBob 1.2s ease-in-out infinite}
@@ -42,8 +61,36 @@ body.in-scene{overflow:hidden}
 .scene-reward{width:100%;max-width:640px;min-height:0;display:flex;align-items:center;justify-content:center}
 @media (min-width:700px) and (orientation:landscape){
   .scene-npc{height:min(56vh,420px);bottom:120px}
-  .scene-dialog{margin:0 10% 12px;padding-left:120px}
-  .dlg-face{width:104px;height:132px}.dlg-name{left:116px}
-  .dlg-text{font-size:24px}
+  .scene-npc{height:min(46vh,350px)}
+  .scene-dialog{margin:0 10% 12px}.scene-dialog.framed{padding:26px 70px 18px 110px;min-height:100px}
+  .dlg-face{width:84px;height:104px}.dlg-name{left:100px}
+  .dlg-text{font-size:22px}
+}
+/* a small phone (320 wide or 600 high): a little smaller still, so it fits one screen */
+@media (max-width:340px),(max-height:600px){
+  .scene-stage{gap:6px;padding-top:0}.scene-top{padding:4px 8px}
+  .scene-stage .goal img.art,.scene-stage .goal svg{width:24px;height:24px}
+  .scene-stage .slot .empty{width:36px;height:36px}.scene-stage .slot .g img.art,.scene-stage .slot .g svg{width:30px;height:30px}
+  .scene-stage .seq .cell{width:32px;height:32px}
+  .scene-stage #choices{gap:6px}
+  .scene-stage #choices .opt{width:66px;flex-basis:66px}.scene-stage #choices .opt .item{width:66px;height:68px;font-size:12px}
+  .scene-stage #choices .opt .item img.art,.scene-stage #choices .opt .item svg{width:38px;height:38px}
+  .scene-stage #done{width:64px;height:72px;bottom:96px}.scene-stage #done .ib,.scene-stage #done .ib img.art{width:36px;height:36px}
+  .scene-npc{height:min(24vh,150px);bottom:62px}
+  .scene-dialog.framed{min-height:74px;padding:20px 52px 12px 62px}.dlg-text{font-size:16px}
+}
+/* a tablet: everything the child works with is bigger */
+@media (min-width:600px){
+  .scene-stage{gap:14px;padding-top:8px}
+  .scene-stage .goal img.art,.scene-stage .goal svg{width:44px;height:44px}
+  .scene-stage .slot .empty{width:60px;height:60px}.scene-stage .slot .g img.art,.scene-stage .slot .g svg{width:50px;height:50px}
+  .scene-stage .seq .cell{width:56px;height:56px}
+  .scene-stage #choices{gap:12px}
+  .scene-stage #choices .opt{width:112px;flex-basis:112px}.scene-stage #choices .opt .item{width:112px;height:116px;font-size:17px}
+  .scene-stage #choices .opt .item img.art,.scene-stage #choices .opt .item svg{width:68px;height:68px}
+  .scene-stage #choices .opt .replay{width:44px;height:44px}.scene-stage #choices .opt .replay img.art{width:26px;height:26px}
+  .scene-stage #done{width:92px;height:108px;bottom:130px}.scene-stage #done .ib,.scene-stage #done .ib img.art{width:56px;height:56px}
+  .scene-stage #why{font-size:20px!important}
+  .dlg-text{font-size:22px}
 }
 @media (prefers-reduced-motion:reduce){.scene{animation:none}.dlg-next .tri,.dlg-next .nextpic{animation:none!important}}
