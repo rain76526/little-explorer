@@ -135,8 +135,8 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
   // G: the header: the gem row adds no height at 320 / 375 / 1024 and does not overlap the title or leave the screen
   for (const w of [320, 375, 1024]) {
     const ctx2 = await b.newContext({ viewport: { width: w, height: 667 } }); const q = await ctx2.newPage(); await q.goto(base); await q.waitForTimeout(400);
-    const m = await q.evaluate(() => { const g = document.getElementById('gemrow'), h = document.querySelector('header'), t = h.querySelector('strong'); const a = h.getBoundingClientRect().height; g.style.display = 'none'; const z = h.getBoundingClientRect().height; g.style.display = ''; const r = g.getBoundingClientRect(); return { a, z, left: r.left, right: r.right, titleR: t.getBoundingClientRect().right, w: innerWidth, sw: document.documentElement.scrollWidth }; });
-    chk('G ' + w + ' px: the gem row adds no height to the header, sits right of the title, inside the screen', Math.abs(m.a - m.z) < 1 && m.left >= m.titleR && m.right <= m.w && m.sw <= m.w, m);
+    const m = await q.evaluate(() => { const g = document.getElementById('gemrow'), h = document.querySelector('header'), t = h.querySelector('strong'); const a = h.getBoundingClientRect().height; g.style.display = 'none'; const z = h.getBoundingClientRect().height; g.style.display = ''; const r = g.getBoundingClientRect(); return { a, z, rw: r.width, rh: r.height, left: r.left, right: r.right, titleR: t.getBoundingClientRect().right, w: innerWidth, sw: document.documentElement.scrollWidth }; });
+    chk('G ' + w + ' px: the gem row adds no height to the header, sits right of the title, inside the screen, is at least 48 x 48 to touch', Math.abs(m.a - m.z) < 1 && m.left >= m.titleR && m.right <= m.w && m.sw <= m.w && m.rh >= 48 && m.rw >= 48, m);
     await ctx2.close();
   }
 

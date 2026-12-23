@@ -25,8 +25,23 @@
     if (!row) return;
     const v = mine(), n = v.filter((g) => g.owned).length;
     row.innerHTML = v.map((g) => '<span class="gem' + (g.owned ? ' got' : '') + '" data-gem="' + g.id + '">' + gemMarkup(g.id, g.owned) + '</span>').join('');
+    sceneRow(v);
     row.setAttribute('aria-label', '智慧寶石，' + (n ? v.filter((g) => g.owned).map((g) => g.name).join('、') : '還沒有') + '。點一下看智慧之樹');
   }
+  // a scene covers the header: the same six in the scene's HUD (display only), made when the scene appears
+  function sceneRow(v) {
+    const hud = document.getElementById('scene-hud');
+    if (!hud) return;
+    let r = hud.querySelector('.scene-gems');
+    if (!r) { r = document.createElement('span'); r.className = 'scene-gems'; r.setAttribute('aria-hidden', 'true'); hud.prepend(r); }
+    r.innerHTML = v.map((g) => '<span class="gem' + (g.owned ? ' got' : '') + '" data-gem="' + g.id + '">' + gemMarkup(g.id, g.owned) + '</span>').join('');
+  }
+  // the slot she can see: in a scene the scene's HUD row (it covers the header), else the header row
+  const visibleSlot = (id) => {
+    const sc = document.querySelector('.scene-gems [data-gem="' + id + '"]');
+    if (sc && sc.offsetWidth > 0) return sc;
+    return document.getElementById('scene') ? null : document.querySelector('#gemrow [data-gem="' + id + '"]');   // a scene covers the header: nothing to fly to there
+  };
   function openFromRow() {
     const v = mine().filter((g) => g.owned);
     // her first tap says what she has; the page it opens says what to do next
@@ -116,7 +131,7 @@
   function celebrate(id, opts) {
     opts = opts || {};
     refresh();
-    const slot = document.querySelector('#gemrow [data-gem="' + id + '"]');
+    const slot = visibleSlot(id);
     if (slot) slot.classList.add('arriving');
     let box = opts.container || document.getElementById('scene-reward') || document.getElementById('gem-reward');
     let made = false;
@@ -165,4 +180,6 @@
   const baseBalance = window.balance;
   window.balance = function () { baseBalance(); refresh(); };
   refresh();
+  // a scene is built after this page loaded: give its HUD the gem row as soon as it appears
+  new MutationObserver(() => { if (document.getElementById('scene-hud') && !document.querySelector('.scene-gems')) refresh(); }).observe(document.body, { childList: true });
 })();

@@ -1,6 +1,6 @@
 /* The six wisdom gems: the row in the header, the gem that appears when one is earned, and the wisdom tree page. */
 header{position:relative}
-#gemrow{display:inline-flex;gap:3px;margin:0;vertical-align:middle;cursor:pointer;padding:6px 4px;border-radius:14px;min-height:32px;align-items:center}
+#gemrow{display:inline-flex;gap:3px;margin:0;vertical-align:middle;cursor:pointer;padding:6px 4px;border-radius:14px;min-height:48px;align-items:center}
 #gemrow:focus-visible{outline:3px solid #2a6ad8;outline-offset:2px}
 #gemrow .gem{display:inline-flex;width:24px;height:24px}
 #gemrow .gem svg,#gemrow .gem img{width:24px;height:24px}
@@ -27,5 +27,16 @@ header{position:relative}
 .treego .ib{display:inline-flex;width:40px;height:40px;vertical-align:middle;margin-right:6px}
 .treego .ib svg,.treego .ib img{width:100%;height:100%}
 /* narrow screens: the header wraps, so the row sits at the right end of the title line (the title is short) and adds no height */
-@media (max-width:480px){#gemrow{position:absolute;top:14px;right:12px;margin:0;gap:2px;padding:6px 4px;min-height:32px}#gemrow .gem,#gemrow .gem svg,#gemrow .gem img{width:20px;height:20px}}
+@media (max-width:480px){#gemrow{position:absolute;top:8px;right:8px;margin:0;gap:2px;padding:6px 4px;min-height:48px}#gemrow .gem,#gemrow .gem svg,#gemrow .gem img{width:20px;height:20px}}
 @media (prefers-reduced-motion:reduce){#gemrow .gem.pulse,.gembig,.treegem.flying,.treego{animation:none}}
+
+/* inside a scene (full-screen, it covers the header): the same six, display only, in the scene's HUD next to the stars and coins */
+.scene-gems{display:inline-flex;gap:3px;align-items:center}
+.scene-gems .gem{display:inline-flex;width:24px;height:24px}
+.scene-gems .gem svg,.scene-gems .gem img.art{width:24px;height:24px}
+.scene-gems .gem:not(.got){opacity:.7}
+.scene-gems .gem.arriving{visibility:hidden}
+.scene-gems .gem.pulse{animation:gem-pulse .6s ease-out}
+/* a very narrow scene HUD has no room for six more gems next to the stars and coins (it would wrap and push the page down): there the row is left out;
+   the gem still shows in the middle of the scene and is in the header row after she leaves */
+@media (max-width:359px){.scene-gems{display:none}}
