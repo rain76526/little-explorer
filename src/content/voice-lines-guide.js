@@ -1,5 +1,5 @@
 /* Sentences that tell a child who cannot read what to do next, said at the moments the screen used to show only words
-   (first tap on the map, the level list, the box of pictures, a picture in the hand, "done" that cannot be pressed yet,
+   (a tap on a map place, the level list, the box of pictures, a picture in the hand, "done" that cannot be pressed yet,
    the win and fail pages, the home, the water-sort level list). Short, spoken, one instruction each, no numbers.
    None of these is recorded yet, so every line is "pending" and falls back to speech synthesis; they are added to the main
    voice list with register(). Classic script: window.LE.voiceLinesGuide and require() in node. */
@@ -12,7 +12,7 @@
   'use strict';
 
   var LINES = Object.freeze({
-    'ui.map.again': '再點一下，就進去囉。',
+    'ui.map.go': '我們去',
     'ui.area.pick': '點一個數字，開始玩。',
     'ui.area.locked': '這一關還沒開，先玩前面的。',
     'ui.round.tray': '選一個圖，放進上面的空格。',
