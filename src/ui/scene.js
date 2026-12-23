@@ -39,16 +39,20 @@
     bg.style.backgroundImage = id ? 'url("' + files()[id].file + '")' : '';
     bg.dataset.art = id || '';
   }
+  // who is speaking: the place's own character, or (a line with a speaker) another one, who borrows his pictures and name for that line
+  let voiceOf = null;
   function drawNpc(pose) {
     if (!root || !current) return;
     lastPose = pose || 'talk';
-    const id = LE.scenes.npcPicture(current, lastPose, has);
+    const who = voiceOf || current;
+    const id = LE.scenes.npcPicture(who, lastPose, has);
     const body = root.querySelector('.scene-npc'), face = root.querySelector('.dlg-face');
     body.innerHTML = id ? img(id, 'npcpic') : '';
     body.dataset.art = id || ''; body.dataset.pose = lastPose;
     // the face in the box: his round head in the same mood (else the map portrait)
-    const f = LE.scenes.headPicture(current, lastPose, has);
+    const f = LE.scenes.headPicture(who, lastPose, has);
     face.innerHTML = f ? img(f, 'facepic') : '';
+    const nm = root.querySelector('.dlg-name'); if (nm.textContent !== who.npc.name) nm.textContent = who.npc.name;
   }
   // stars and coins in the top bar: two pictures and two numbers (the long words of the page's own line are not wanted here)
   function hud() {
@@ -209,7 +213,7 @@
     });
     homeOf = {};
     if (root) root.remove();
-    root = null; current = null; area = ''; mirroring = true;
+    root = null; current = null; area = ''; mirroring = true; voiceOf = null;
     ['header', 'main'].forEach((s) => { const e = document.querySelector(s); if (e) e.inert = false; });
     document.body.classList.remove('in-scene');
   }
@@ -220,7 +224,7 @@
     const lines = (list || []).map((l) => (typeof l === 'string' ? { ids: [l] } : l));
     mirroring = false;
     ensureDialogue().start(lines, {
-      onLine: (i, line) => { drawNpc(line.pose || lastPose); showText([].concat(line.ids || line.id).map(text).join('')); mark(); },
+      onLine: (i, line) => { voiceOf = (line.speaker && line.speaker !== current.npc.id && LE.scenes.byNpc(line.speaker)) || null; drawNpc(line.pose || lastPose); showText([].concat(line.ids || line.id).map(text).join('')); mark(); },
       onEnd: () => { if (keep) { mirroring = false; } else { mirroring = true; drawNpc(lastPose); mirror(); } mark(); if (onEnd) onEnd(); },
       onReplayEnd: () => { mirroring = false; drawNpc(lastPose); mark(); }   // a run again from the buttons: the last sentence stays, nothing else happens
     });
@@ -258,7 +262,7 @@
     genCount += 1; pending = null; saidText = ''; saidAt = 0; fbAt = 0;
     if (!root) return;
     if (dlg) dlg.stop();
-    mirroring = true; drawNpc('talk'); mirror(); mark();
+    mirroring = true; voiceOf = null; drawNpc('talk'); mirror(); mark();
     const r = $('scene-reward'); if (r) r.remove();
   }
 
