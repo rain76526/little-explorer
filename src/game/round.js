@@ -1,7 +1,8 @@
 /* Round engine: the rules of one play of a level, without any screen. Pure: no DOM, no storage, no clock.
 
    Interaction model (phase 1, "slots"): candidates start on a tray; a tap on a candidate selects it
-   AND says its name (the caller speaks result.speak), by putting it into a slot; a tap on a candidate
+   by putting it into a slot (silently: the child hears the question and the feedback, not the name of every picture she touches;
+   a level whose pictures are the sound itself, e.g. a listening level, sets `speakItems: true` and the caller speaks result.speak); a tap on a candidate
    that sits in a slot takes it back out. A slot has a capacity: a one-place slot swaps its candidate
    for the newly tapped one (changing your mind is free), a bigger slot says "enough" when it is full.
    Only complete() judges. Nothing before it can be wrong: select, change, take out, put back are free.
@@ -224,7 +225,8 @@
       }
       return need;
     }
-    function speakOf(it) { return it.voice ? [it.voice] : []; }
+    // the name of a touched picture is said only on a level that asks for it (`speakItems`): a tap that says "apple, apple, banana" all the time is noise
+    function speakOf(it) { return level.speakItems && it.voice ? [it.voice] : []; }
     function removable(id) { return !isFixed(id) && slotOf(id) !== null; }
     function room(s) { return slotItems[s.id].length < s.capacity; }
     // slots that could take this item (accepts it, not blocked by fixed items), in level order

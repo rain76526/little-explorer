@@ -37,14 +37,14 @@ test('every level with content is a playable description and a known level id wi
   assert.equal(L.has('story.sequence.wash-hands.L5'), false);
 });
 
-test('tap on a tray item selects it into the slot and says its name; tap again takes it out and says it again', () => {
+test('tap on a tray item selects it into the slot, silently; tap again takes it out, silently', () => {
   const r = R.createRound(COUNT, { seed: 1 });
   const a = r.tap('a1');
-  assert.deepEqual([a.action, a.slotId, a.speak], ['placed', 'basket', ['item.apple']]);
+  assert.deepEqual([a.action, a.slotId, a.speak], ['placed', 'basket', []]);
   assert.equal(r.view().slots[0].items.length, 1);
   assert.equal(r.view().tray.length, 5);
   const b = r.tap('a1');
-  assert.deepEqual([b.action, b.slotId, b.speak], ['removed', 'basket', ['item.apple']]);
+  assert.deepEqual([b.action, b.slotId, b.speak], ['removed', 'basket', []]);
   assert.equal(r.view().slots[0].items.length, 0);
   assert.equal(r.view().tray.length, 6);
 });
@@ -81,7 +81,7 @@ test('a one-place slot swaps: tapping another candidate changes the choice, the 
   const r = R.createRound(PICK, { seed: 4 });
   assert.equal(r.tap('gem-blue').action, 'placed');
   const s = r.tap('gem-yellow');
-  assert.deepEqual([s.action, s.replacedId, s.speak], ['replaced', 'gem-blue', ['item.gem.yellow']]);
+  assert.deepEqual([s.action, s.replacedId, s.speak], ['replaced', 'gem-blue', []]);
   const v = r.view();
   assert.deepEqual(v.slots[0].items.map((i) => i.id), ['gem-yellow']);
   assert.equal(v.tray.some((i) => i.id === 'gem-blue'), true);
@@ -294,4 +294,17 @@ test('random tapping on a count level with spare room: 3 stars by luck is rare (
 test('stars used by the engine are the reward rule stars', () => {
   for (const w of [0, 1, 2]) assert.equal(Rw.roundStars(w), 3 - w);
   assert.equal(Rw.MAX_WRONG, 3);
+});
+
+test('a level that sets speakItems (the pictures are the sound, e.g. a listening level) says the name on place, replace and remove; others never do', () => {
+  const L = Object.assign({}, COUNT, { speakItems: true });
+  const r = R.createRound(L, { seed: 1 });
+  assert.deepEqual(r.tap('a1').speak, ['item.apple']);
+  assert.deepEqual(r.tap('a1').speak, ['item.apple']);
+  const q = R.createRound(Object.assign({}, PICK, { speakItems: true }), { seed: 4 });
+  q.tap('gem-blue');
+  assert.deepEqual(q.tap('gem-yellow').speak, ['item.gem.yellow']);
+  const quiet = R.createRound(COUNT, { seed: 1 });
+  assert.deepEqual([quiet.tap('a1').speak, quiet.tap('a1').speak], [[], []]);
+  assert.equal(COUNT.speakItems, undefined);
 });

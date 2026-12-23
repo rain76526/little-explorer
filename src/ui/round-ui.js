@@ -303,7 +303,7 @@ function onItem(id) {
   if (targets.length > 1) {
     held = id;
     const it = lvl.items.find(i => i.id === id);
-    say((it.voice ? [it.voice] : []).concat(['ui.round.held']));   // its name, then what to do with it
+    say((lvl.speakItems && it.voice ? [it.voice] : []).concat(['ui.round.held']));   // what to do with it (its name only on a level that asks for it)
     renderRound();
     $('feedback').textContent = '選一個空格，把它放下去。';
     return;
