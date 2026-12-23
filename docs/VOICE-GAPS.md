@@ -67,7 +67,7 @@
 |---|---|---|
 | `src/content/voice-lines-minigame.js` | 15 | 小遊戲專區與色彩倒水（見 WATERSORT-NOTES） |
 | `src/content/voice-lines-places.js` | 5 | 地圖地點名稱，第一下點地點時念：`place.logic`「智慧森林」、`place.story`「故事屋」、`place.math`「水果商店」、`place.games`「小遊戲屋」、`place.home`「我的家」 |
-| `src/content/voice-lines-guide.js` | 13 | 給不識字的孩子的動作指示（`ui.map.again`「再點一下，就進去囉。」、`ui.area.pick`／`locked`、`ui.round.tray`／`held`／`need-more`、`ui.win.next`／`again`、`ui.fail.again`、`ui.home.earn`／`nosave-voice`、`ui.ws.pick`／`locked`）；另 `common.home` 改成「點一個家具，放進房間。」 |
+| `src/content/voice-lines-guide.js` | 13 | 給不識字的孩子的動作指示（`ui.map.go`「我們去」、`ui.area.pick`／`locked`、`ui.round.tray`／`held`／`need-more`、`ui.win.next`／`again`、`ui.fail.again`、`ui.home.earn`／`nosave-voice`、`ui.ws.pick`／`locked`）；另 `common.home` 改成「點一個家具，放進房間。」 |
 
 | `src/content/voice-lines-outfit.js` | 24 | 選探險家與衣櫃。換角色（衣櫃的藍色小人鈕）新增 7 句：`outfit.swap.title`「想換成哪一位探險家？」、`outfit.swap.now.girl`／`.boy`「你現在是女孩／男孩探險家。」、`outfit.swap.current`「你現在就是這一位。」、`outfit.swap.cancel`「不想換，就按藍色、往左的箭頭。」、`outfit.swap.stay`「好，不換了。」、`outfit.swap.done`「換好了！」；`outfit.wardrobe.hint` 加一句「想換成另一位探險家，就按藍色框、有小人的那顆。」 |
 

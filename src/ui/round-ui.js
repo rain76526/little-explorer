@@ -494,18 +494,25 @@ const heroGo = (x, y, cheer) => {
   if (LE.hero && LE.hero.walkTo) { LE.hero.walkTo(x, y, { cheer }); return; }
   $('hero').style.left = x + '%'; $('hero').style.top = y + '%';
 };
-// She stops beside the place (not on it, where the picked place would hide her and her cheer): on the side with more room, level with its middle
-const standBeside = b => {
-  const m = $('map'), mw = m.clientWidth || 1, mh = m.clientHeight || 1, hero = $('hero').getBoundingClientRect();
-  const x = parseFloat(b.style.left), y = parseFloat(b.style.top), gap = (b.offsetWidth / 2 + Math.max(hero.width, 30) * 0.55) / mw * 100;
-  return { x: Math.max(6, Math.min(94, x + (x > 62 ? -gap : gap))), y: Math.max(8, Math.min(92, y)) };
-};
 const placeButton = id => id === 'games' ? document.querySelector('[data-games-place]') : document.querySelector('[data-place="' + id + '"]');
 LE.placeSelect = LE.placeSelectFactory.create({
   now: () => Date.now(),
-  // the first tap says the name and that one more tap goes in (a child who cannot read does not see the bubble)
-  speak: id => { if (LE.voiceLines.has('place.' + id)) say(['place.' + id, 'ui.map.again'], false); },
-  walk: id => { const b = placeButton(id); if (b) { const s = standBeside(b); heroGo(s.x, s.y, true); } },
+  // a tap says "我們去" and the name (a child who cannot read does not see the bubble)
+  speak: id => { if (LE.voiceLines.has('place.' + id)) say(['ui.map.go', 'place.' + id], false); },
+  // she walks the roads to the place's stop and, once there (and cheered), onArrive lets the place open
+  walk: (id, onArrive) => {
+    const stop = LE.mapPaths && LE.mapPaths.stop(id), here = LE.hero && LE.hero.pos ? LE.hero.pos() : null;
+    if (stop && here && LE.hero.walkPath) { LE.hero.walkPath(LE.mapPaths.route(here, id), { cheer: true, onArrive }); return; }
+    // no road data or no walking pictures: she is simply put at the place, which still opens after a moment
+    if (stop) { $('hero').style.left = stop.x + '%'; $('hero').style.top = stop.y + '%'; }
+    setTimeout(onArrive, 0);
+  },
+  // keyboard / screen reader: no trip, she just goes to the door (the place opens at once)
+  jump: id => { const stop = LE.mapPaths && LE.mapPaths.stop(id); if (stop) heroGo(stop.x, stop.y, true); },
+  stop: () => { if (LE.hero && LE.hero.halt) LE.hero.halt(); },
+  skip: () => !!(LE.hero && LE.hero.finish && LE.hero.finish()),
+  later: (f, ms) => setTimeout(f, ms),
+  unlater: h => clearTimeout(h),
   walkTo: (x, y) => heroGo(x, y, false),
   mark: (id, on) => {
     const b = placeButton(id); if (!b) return;
