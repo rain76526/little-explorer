@@ -419,7 +419,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
     await p.evaluate(() => { window.__said.length = 0; });
     await openWardrobe(p);
     const wsaid = await p.evaluate(() => window.__said);
-    chk('V2 the wardrobe says what to do ("點一件衣服，穿上它。"), not its own name', wsaid.length >= 1 && wsaid[wsaid.length - 1] === '點一件衣服，穿上它。' && !wsaid.includes('衣櫃'), wsaid);
+    chk('V2 the wardrobe says what to do (wear an outfit, and where the swap button is), not its own name', wsaid.length >= 1 && wsaid[wsaid.length - 1] === '點一件衣服，穿上它。想換成另一位探險家，就按藍色框、有小人的那顆。' && !wsaid.includes('衣櫃'), wsaid);
     await p.context().close();
   }
 
