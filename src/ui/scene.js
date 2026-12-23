@@ -11,6 +11,7 @@
 (function () {
   'use strict';
   const MOVED = ['roundhud', 'visual', 'choices', 'feedback'];   // in this order, after the top bar
+  let controlsTold = false;
   let root = null, current = null, area = '', dlg = null, mirroring = true, obs = [], homeOf = {}, onResize = null, lastPose = 'talk';
 
   const files = () => (window.LE && LE.art && LE.art.files) || {};
@@ -55,7 +56,15 @@
     if (b && typeof state !== 'undefined') b.innerHTML = LE.glyphs.html('⭐', LE.artMap.icon('star')) + ' <span class="hud-n">' + state.stars + '</span> ' + LE.glyphs.html('💰', LE.artMap.icon('coin')) + ' <span class="hud-n">' + state.coins + '</span>';
     if (b && typeof state !== 'undefined') b.setAttribute('aria-label', '星星' + state.stars + '顆，金幣' + state.coins + '枚');
   }
-  function showText(t) { if (root) root.querySelector('.dlg-text').textContent = t || ''; }
+  // The words in the box: at most three lines. A longer sentence gets a smaller type (down to 13 px), never a cut line.
+  function fitText() {
+    const el = root && root.querySelector('.dlg-text');
+    if (!el) return;
+    el.style.fontSize = '';
+    let px = parseFloat(getComputedStyle(el).fontSize) || 17;
+    for (let n = 0; n < 12 && el.scrollHeight > el.clientHeight + 1 && px > 13; n++) { px -= 1; el.style.fontSize = px + 'px'; }
+  }
+  function showText(t) { if (root) { root.querySelector('.dlg-text').textContent = t || ''; fitText(); } }
   // What the box shows when the character is not in his own lines: the last thing the page said aloud (said()), or what the
   // page wrote in #feedback after that, else the line of the screen (#prompt). Said aloud = shown, so the words never differ from the voice.
   let saidText = '', saidAt = 0, fbAt = 0;
@@ -81,10 +90,38 @@
       '<div class="scene-dialog" role="group" aria-label="' + current.npc.name + '說">' +
         '<span class="dlg-name">' + current.npc.name + '</span><span class="dlg-face" aria-hidden="true"></span>' +
         '<p class="dlg-text" aria-live="polite"></p>' +
-        '<button type="button" class="dlg-replay" aria-label="再聽一次"></button>' +
-        '<button type="button" class="dlg-next" aria-label="下一句"><span class="tri" aria-hidden="true"></span></button>' +
+        '<div class="dlg-ctl">' +
+          '<button type="button" class="dlg-prev" aria-label="上一句"><span class="tri" aria-hidden="true"></span></button>' +
+          '<button type="button" class="dlg-replay" aria-label="從頭再聽一次"></button>' +
+          '<button type="button" class="dlg-next" aria-label="下一句"><span class="tri" aria-hidden="true"></span></button>' +
+        '</div>' +
       '</div>';
     return o;
+  }
+
+  // The three buttons: the left arrow = the sentence before (orange), the speaker = all of it from the start (green), ▼ the next sentence (blue).
+  // Held down for a moment, a button says what it is for instead of doing it. With nothing to run again (the screen changed) they
+  // say what the page asks again.
+  const HOLD_MS = 600, HINT = { prev: 'npc.ui.prev', replay: 'npc.ui.replay', next: 'npc.ui.next' };
+  function mark() {   // the next button looks tired when there is no next sentence
+    const r = root && root.querySelector('.dlg-next');
+    if (r && dlg) { const s = dlg.state(); r.classList.toggle('rest', !s.running); r.setAttribute('aria-disabled', s.running ? 'false' : 'true'); }
+  }
+  function wireControls() {
+    const act = {
+      prev: () => { if (!(dlg && dlg.prev())) speak(); },
+      replay: () => { if (!(dlg && dlg.restart())) speak(); },
+      next: () => { if (dlg && dlg.state().running) dlg.skip(); }
+    };
+    Object.keys(act).forEach((k) => {
+      const b = root.querySelector('.dlg-' + k);
+      let timer = null, held = false;
+      const cancel = () => { if (timer !== null) { clearTimeout(timer); timer = null; } };
+      b.addEventListener('pointerdown', () => { held = false; cancel(); timer = setTimeout(() => { timer = null; held = true; voice.play([HINT[k]]); }, HOLD_MS); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => b.addEventListener(t, cancel));
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
+      b.onclick = () => { if (held) { held = false; return; } act[k](); };
+    });
   }
 
   function enter(a) {
@@ -107,8 +144,7 @@
       hud();
       $('scene-hud').prepend($('roundhud'));   // the stars of the round sit in the top bar
       root.querySelector('.dlg-replay').innerHTML = LE.glyphs.html('🔈', LE.artMap.icon('speaker'));
-      root.querySelector('.dlg-replay').onclick = () => { if (dlg && dlg.state().running) dlg.replay(); else speak(); };
-      root.querySelector('.dlg-next').onclick = () => { if (dlg && dlg.state().running) dlg.skip(); };
+      wireControls();
       const U = LE.scenes.UI_ART, dg = root.querySelector('.scene-dialog'), nm = root.querySelector('.dlg-name');
       if (has(U.frame)) { dg.style.setProperty('--frame', 'url("' + new URL(files()[U.frame].file, document.baseURI).href + '")'); dg.classList.add('framed'); }   // stretched in nine parts (CSS)
       if (has(U.name)) { nm.style.setProperty('--plate', 'url("' + new URL(files()[U.name].file, document.baseURI).href + '")'); nm.classList.add('plated'); }
@@ -123,7 +159,7 @@
       btns.observe($('choices'), { childList: true }); obs.push(btns);
       const bal = new MutationObserver(hud);
       bal.observe($('balance'), { childList: true, characterData: true, subtree: true }); obs.push(bal);
-      onResize = () => drawBackground(); window.addEventListener('resize', onResize);
+      onResize = () => { drawBackground(); fitText(); }; window.addEventListener('resize', onResize);
       mirror();
       return true;
     } catch (e) { leave(); return false; }   // a scene that cannot be built: the old page is there, nothing is lost
@@ -150,8 +186,9 @@
     const lines = (list || []).map((l) => (typeof l === 'string' ? { ids: [l] } : l));
     mirroring = false;
     ensureDialogue().start(lines, {
-      onLine: (i, line) => { drawNpc(line.pose || lastPose); showText([].concat(line.ids || line.id).map(text).join('')); },
-      onEnd: () => { if (keep) { mirroring = false; } else { mirroring = true; drawNpc(lastPose); mirror(); } if (onEnd) onEnd(); }
+      onLine: (i, line) => { drawNpc(line.pose || lastPose); showText([].concat(line.ids || line.id).map(text).join('')); mark(); },
+      onEnd: () => { if (keep) { mirroring = false; } else { mirroring = true; drawNpc(lastPose); mirror(); } mark(); if (onEnd) onEnd(); },
+      onReplayEnd: () => { mirroring = false; drawNpc(lastPose); mark(); }   // a run again from the buttons: the last sentence stays, nothing else happens
     });
   }
 
@@ -162,7 +199,9 @@
     const sc = current;
     document.querySelectorAll('#choices .ib-map').forEach((b) => b.remove());   // the top bar has this button
     spoken = [sc.lines.pick];   // what the replay button and the idle reminder say again on this page
-    say(fresh ? [sc.lines.intro, sc.lines.pick] : [sc.lines.pick], () => { mirroring = false; showText(text(sc.lines.pick)); });
+    // the very first scene of the visit also says what the three buttons are (a child who cannot read cannot read them)
+    const first = fresh && !controlsTold; if (first) controlsTold = true;
+    say(first ? [sc.lines.intro, sc.lines.pick, 'npc.ui.controls'] : fresh ? [sc.lines.intro, sc.lines.pick] : [sc.lines.pick], () => { mirroring = false; showText(text(sc.lines.pick)); });
     return true;
   }
   // The page's own sentences (what say() in app.js was given), said one by one through the dialogue: the box shows the sentence that is
@@ -179,7 +218,7 @@
     genCount += 1; pending = null; saidText = ''; saidAt = 0; fbAt = 0;
     if (!root) return;
     if (dlg) dlg.stop();
-    mirroring = true; drawNpc('talk'); mirror();
+    mirroring = true; drawNpc('talk'); mirror(); mark();
     const r = $('scene-reward'); if (r) r.remove();
   }
 

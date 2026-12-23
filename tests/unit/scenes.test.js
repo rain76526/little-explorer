@@ -28,11 +28,11 @@ test('each scene: a character with a name, a side, a map portrait that exists, t
 
 test('every sentence a scene says exists in the voice list, with its text', () => {
   S.areas().forEach((a) => { ['intro', 'pick'].forEach((k) => { const id = S.get(a).lines[k]; assert.equal(VL.has(id), true, id); assert.ok(VL.textOf(id).length > 0); }); });
-  assert.equal(Object.keys(N.LINES).length, 6);
+  assert.equal(Object.keys(N.LINES).length, 10, '6 of the places + 4 of the dialogue buttons');
   for (const [id, text] of Object.entries(N.LINES)) {
     assert.equal(VL.audioFile(id), null, id + ' is not recorded yet');
     assert.doesNotMatch(text, /[0-9０-９{}]/, id);
-    assert.ok(text.length <= 18, id + ' is long: ' + text);
+    assert.ok(text.length <= (id.startsWith('npc.ui.') ? 36 : 18), id + ' is long: ' + text);
   }
   assert.match(VL.textOf('npc.story.pick'), /今天聽哪個故事/, 'the story house asks which story');
 });
