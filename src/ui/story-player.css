@@ -1,0 +1,30 @@
+/* The story player's overlay (src/ui/story-player.js). Every class starts with sp-. It covers the whole screen (above the scene, z 40). */
+html.sp-open{overflow:hidden}
+.sp{position:fixed;inset:0;z-index:70;background:#2a2238;color:#fff;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.sp.broken .sp-stage{background:radial-gradient(circle at 50% 40%,#5b4a86,#2a2238 70%)}
+.sp-stage{position:absolute;inset:0;background:#2a2238}
+.sp-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s ease;pointer-events:none}
+.sp-img.in{opacity:1}
+.sp.broken .sp-img{display:none}
+/* the sentence being said: for the parent beside the child (the child hears it) */
+.sp-cap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));width:max-content;max-width:min(92vw,720px);text-wrap:balance;margin:0;padding:10px 18px;border-radius:18px;background:rgba(20,14,32,.62);font-size:clamp(18px,4.6vw,28px);line-height:1.35;text-align:center;pointer-events:none;min-height:1.35em}
+.sp-cap:empty{display:none}
+.sp-bar{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:18px}
+.sp-btn{width:64px;height:64px;min-width:48px;min-height:48px;border:0;border-radius:50%;background:rgba(255,255,255,.9);color:#3a2d52;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.sp-btn:active{transform:scale(.94)}
+.sp-btn:focus-visible,.sp-skip:focus-visible{outline:4px solid #ffd84d;outline-offset:3px}
+.sp-btn img,.sp-btn svg,.sp-btn .glyph{width:38px;height:38px}
+/* back and forward: a triangle */
+.sp-tri{display:block;width:0;height:0;border-style:solid}
+.sp-prev .sp-tri{border-width:14px 22px 14px 0;border-color:transparent #3a2d52 transparent transparent;margin-right:4px}
+.sp-next .sp-tri{border-width:22px 14px 0 14px;border-color:#3a2d52 transparent transparent transparent;margin-top:4px}
+/* skip: apart from the other three (the opposite corner), and it has to be held: the ring fills while it is */
+.sp-skip{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));width:56px;height:56px;min-width:48px;min-height:48px;border:0;border-radius:50%;background:rgba(20,14,32,.55);color:#fff;padding:9px;cursor:pointer;touch-action:none;-webkit-touch-callout:none}
+.sp-skip svg{display:block}
+.sp-skip>svg:not(.sp-ring){width:100%;height:100%;opacity:.85}
+.sp-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);color:#ffd84d;pointer-events:none}
+.sp-ring circle{stroke-dasharray:100;stroke-dashoffset:100}
+.sp-skip.holding .sp-ring circle{animation:sp-fill .7s linear forwards}
+@keyframes sp-fill{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.sp-img{transition:none}}
+@media (min-width:700px) and (min-height:600px){.sp-btn{width:72px;height:72px}.sp-cap{bottom:calc(110px + env(safe-area-inset-bottom))}}

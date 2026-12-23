@@ -113,5 +113,114 @@
     };
   }
 
-  return { createCore: createCore };
+  // ---- the part that draws: a full-screen overlay (class sp-*, story-player.css) ----
+  var SKIP_HOLD_MS = 700;
+  var current = null;   // { core, el, finish }
+
+  function artFiles(o) { return (o && o.art) || (root.LE && root.LE.art && root.LE.art.files) || {}; }
+  function direction() { return root.innerHeight >= root.innerWidth ? 'portrait' : 'landscape'; }
+  // the picture of a scene for the way the screen is held now (the other way when only that one exists)
+  function pictureOf(beat, files) {
+    var im = beat && beat.image, id = null;
+    if (typeof im === 'string') id = im;
+    else if (im) { var d = direction(), other = d === 'portrait' ? 'landscape' : 'portrait'; id = im[d] && files[im[d]] ? im[d] : (im[other] && files[im[other]] ? im[other] : null); }
+    return id && files[id] ? { id: id, file: files[id].file, w: files[id].w, h: files[id].h } : null;
+  }
+  function textOf(id) { return (root.LE && root.LE.voiceLines && root.LE.voiceLines.textOf(id)) || ''; }
+  var ICON_SKIP = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 10 L22 24 L8 38 Z M22 10 L36 24 L22 38 Z" fill="currentColor"/><path d="M40 8 L40 40" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>';
+  var ICON_RING = '<svg class="sp-ring" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="25" fill="none" stroke="currentColor" stroke-width="5" pathLength="100"/></svg>';
+
+  function stop() { if (current) current.core.stop(); }
+
+  function play(o) {
+    o = o || {};
+    if (!root.document) return Promise.resolve({ reason: 'abort', index: -1 });
+    stop();
+    var doc = root.document, files = artFiles(o), beats = (o.beats || []).slice();
+    var el = doc.createElement('div');
+    el.className = 'sp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '故事');
+    var speakerIcon = root.LE && root.LE.glyphs && root.LE.artMap ? root.LE.glyphs.html('🔈', root.LE.artMap.icon('speaker')) : '🔈';
+    el.innerHTML =
+      '<div class="sp-stage"><img class="sp-img" alt="" draggable="false" decoding="async"></div>' +
+      '<p class="sp-cap" aria-live="polite"></p>' +
+      '<div class="sp-bar">' +
+        '<button type="button" class="sp-btn sp-prev" aria-label="上一幕"><span class="sp-tri" aria-hidden="true"></span></button>' +
+        '<button type="button" class="sp-btn sp-say" aria-label="再聽一次">' + speakerIcon + '</button>' +
+        '<button type="button" class="sp-btn sp-next" aria-label="下一幕"><span class="sp-tri" aria-hidden="true"></span></button>' +
+      '</div>' +
+      (o.canSkip === false ? '' : '<button type="button" class="sp-skip" aria-label="略過，按住不放">' + ICON_RING + ICON_SKIP + '</button>');
+    doc.body.appendChild(el);
+    doc.documentElement.classList.add('sp-open');
+    var img = el.querySelector('.sp-img'), cap = el.querySelector('.sp-cap'), skip = el.querySelector('.sp-skip');
+    var shownBeat = null;
+
+    function show(beat) {
+      shownBeat = beat;
+      el.dataset.speaker = beat.speaker || ''; el.dataset.pose = beat.pose || '';
+      cap.textContent = '';
+      var pic = pictureOf(beat, files);
+      img.classList.remove('in'); el.classList.remove('broken');
+      if (!pic) { el.classList.add('broken'); img.removeAttribute('src'); return; }
+      if (img.getAttribute('data-art') === pic.id && img.complete && img.naturalWidth) { img.classList.add('in'); return; }
+      img.setAttribute('data-art', pic.id);
+      img.onload = function () { img.classList.add('in'); };
+      img.onerror = function () { el.classList.add('broken'); };
+      img.src = pic.file;
+    }
+    function preloadNext(i) {   // the next scene's picture, for the way the screen is held now; never blocks anything
+      var b = beats[i + 1]; if (!b) return;
+      var pic = pictureOf(b, files);
+      if (pic) { var im = new root.Image(); im.src = pic.file; }
+    }
+
+    var finishFn;
+    var done = new Promise(function (resolve) { finishFn = resolve; });
+    var core = createCore({
+      // `voice` is the page's own (a top-level const of app.js, not a property of window)
+      play: function (ids, cb) { return (typeof voice !== 'undefined' && voice && voice.play) ? voice.play(ids, cb) : { via: 'none' }; },
+      stop: function () { if (typeof voice !== 'undefined' && voice && voice.stop) voice.stop(); },
+      textOf: textOf,
+      setTimeout: function (fn, ms) { return root.setTimeout(fn, ms); }, clearTimeout: function (t) { root.clearTimeout(t); },
+      now: function () { return Date.now(); }, hidden: function () { return doc.hidden; }
+    });
+
+    var holdTimer = null;
+    function cancelHold() { if (holdTimer !== null) { root.clearTimeout(holdTimer); holdTimer = null; } if (skip) skip.classList.remove('holding'); }
+    function onResize() { if (shownBeat) { var d = pictureOf(shownBeat, files); if (d && img.getAttribute('data-art') !== d.id) show(shownBeat); } }
+    root.addEventListener('resize', onResize);
+
+    function cleanup(res) {
+      cancelHold(); root.removeEventListener('resize', onResize);
+      img.onload = img.onerror = null;
+      if (el.parentNode) el.parentNode.removeChild(el);
+      doc.documentElement.classList.remove('sp-open');
+      if (current && current.el === el) current = null;
+      finishFn(res);
+    }
+
+    el.querySelector('.sp-prev').onclick = function () { core.prev(); };
+    el.querySelector('.sp-say').onclick = function () { core.replay(); };
+    el.querySelector('.sp-next').onclick = function () { core.next(); };
+    if (skip) {
+      // the skip control must be HELD (a tap by a small finger must not end the story); a click with no pointer (keyboard, screen reader) skips at once
+      skip.addEventListener('pointerdown', function (e) {
+        cancelHold(); skip.classList.add('holding');
+        holdTimer = root.setTimeout(function () { holdTimer = null; skip.classList.remove('holding'); core.skip(); }, SKIP_HOLD_MS);
+        if (e.preventDefault) e.preventDefault();
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { skip.addEventListener(n, cancelHold); });
+      skip.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      skip.addEventListener('click', function (e) { if (e.detail === 0) core.skip(); });
+    }
+
+    current = { core: core, el: el };
+    core.start(beats, { startAt: o.startAt, holdAfterVoice: o.holdAfterVoice, waitAtEnd: o.waitAtEnd }, {
+      onAct: function (i, b) { show(b); preloadNext(i); if (o.onAct) o.onAct(i, b); },
+      onLine: function (i, li, line) { cap.textContent = (line && (line.text || textOf(line.id))) || ''; },
+      onEnd: function (res) { cleanup(res); }
+    });
+    return done;
+  }
+
+  return { createCore: createCore, play: play, stop: stop, SKIP_HOLD_MS: SKIP_HOLD_MS };
 });
