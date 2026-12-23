@@ -73,7 +73,7 @@ function trayOption(it) {
   const r = document.createElement('button');
   r.className = 'replay';
   r.dataset.replay = it.id;
-  r.textContent = '🔈';
+  r.innerHTML = LE.glyphs.html('🔈', LE.artMap.icon('speaker'));
   r.setAttribute('aria-label', '再聽一次：' + it.label);
   r.onclick = e => { e.stopPropagation(); say([it.voice], true); };
   w.append(r);
