@@ -127,4 +127,30 @@ body.in-scene{overflow:hidden}
   .dlg-face{width:110px;height:136px}.dlg-name.plated{left:130px;font-size:22px}.dlg-text{font-size:28px}
   .scene-stage #done{width:110px;height:128px;bottom:170px}.scene-stage #done .ib,.scene-stage #done .ib img.art{width:68px;height:68px}
 }
+/* the mini-game house: the game cards, the difficulty buttons, the level cards, the buttons beside the board (all drawn by minigame/ui) */
+.scene-games .scene-stage .gamecards{justify-content:center;gap:10px}
+.scene-games .scene-stage .gamecard{min-width:0;width:104px;min-height:112px;padding:6px;background:#fffaf0;box-shadow:0 3px 0 #c9b98a}
+.scene-games .scene-stage .gamecard[data-status="coming-soon"]{background:#eadfc6;color:#6b6250}
+.scene-games .scene-stage .gamecard .gicon{font-size:44px}.scene-games .scene-stage .gamecard .gicon img.art,.scene-games .scene-stage .gamecard .gicon svg{width:44px;height:44px}
+.scene-games .scene-stage .gamecard strong{font-size:17px}.scene-games .scene-stage .gamecard small{font-size:13px}
+.scene-games .scene-stage .tiers{justify-content:center;gap:6px;margin:0;flex-wrap:nowrap}
+.scene-games .scene-stage .tierbtn{min-width:0;flex:1 1 0;max-width:92px;min-height:64px;padding:4px 2px;background:#fffaf0;box-shadow:0 3px 0 #c9b98a}
+.scene-games .scene-stage .tierbtn strong{font-size:16px}.scene-games .scene-stage .tierbtn small{font-size:13px}
+.scene-games .scene-stage .tierbtn .gicon img.art,.scene-games .scene-stage .tierbtn .gicon svg{width:26px;height:26px}
+.scene-games .scene-stage .tierbtn.on{background:#e8f1fb}
+.scene-games .scene-stage .levelgrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%}
+.scene-games .scene-stage .levelcard{min-height:60px;padding:2px;background:#fffaf0;box-shadow:0 3px 0 #c9b98a}
+.scene-games .scene-stage .levelcard.locked{background:#eadfc6;opacity:1}.scene-games .scene-stage .levelcard.done{background:#e3f3e5}
+.scene-games .scene-stage .levelcard .lnum{font-size:24px}.scene-games .scene-stage .levelcard small{font-size:11px}
+.scene-games .scene-stage .gamenav{justify-content:center;gap:8px;margin:0}
+.scene-games .scene-stage .gnav{background:#fffaf0;box-shadow:0 3px 0 #c9b98a;min-height:48px;font-size:16px;padding:4px 12px}
+.scene-games .scene-stage .gnav.primary{background:#245d99}
+.scene-games .scene-stage .wsnav{flex-wrap:nowrap;gap:6px}.scene-games .scene-stage .wsnav .gnav{padding:4px 8px;font-size:15px;gap:4px}.scene-games .scene-stage .wsnav .gnav .gicon img.art,.scene-games .scene-stage .wsnav .gnav .gicon svg{width:24px;height:24px}
+.scene-games .scene-stage .gnav{white-space:nowrap}
+@media (max-width:340px){.scene-games .scene-stage .wsnav .gnav{padding:4px 6px;font-size:14px}.scene-games .scene-stage .wsnav .gnav .gicon img.art,.scene-games .scene-stage .wsnav .gnav .gicon svg{width:20px;height:20px}.scene-games .scene-stage .wsmoves{padding:4px 6px;font-size:14px}}
+/* a wide screen: the board and the cards stay beside the character, not behind him (he is as wide as 3/4 of his height) */
+@media (min-width:700px) and (orientation:landscape){.scene-games.npc-left .scene-stage{padding-left:calc(2% + min(46vh,350px) * .78)}}
+.scene-games .scene-stage .wsmoves{margin:0;flex:0 0 auto;background:#fff9edf0;border-radius:12px;padding:4px 10px;font-size:16px}
+.scene-games .scene-stage .wspanel{margin:0;width:100%;background:#fffaf0}
+.scene-games .scene-stage #wsextra:empty{display:none}
 @media (prefers-reduced-motion:reduce){.scene{animation:none}.dlg-next .tri,.dlg-next .nextpic{animation:none!important}}

@@ -40,6 +40,7 @@ MG.watersortUI = (function () {
     cur = { id: levelId, meta: meta, ctx: ctx, state: E.start(lvl), firstSelect: true, uid: 'ws' + (++uidCounter), recorded: false, result: null };
     ctx.clear('色彩倒水　第 ' + (CAT.levels(meta.tier).indexOf(meta) + 1) + ' 關', '把相同的水倒在一起。', ['watersort.instruction']);
     document.body.classList.add('ws-play');
+    if (LE.scene) LE.scene.ensure('games', null);   // in the games scene (Butter beside the board); the sentences here are said through his box
     build();
     render();
     sayIds(['watersort.instruction']);
@@ -70,7 +71,11 @@ MG.watersortUI = (function () {
 
   function plan() {
     const w = Math.max(280, Math.floor($('wsboard').parentElement.clientWidth || $('panel').clientWidth - 32));
-    return LYT.planJar({ count: cur.state.bottles.length, capacity: cur.state.capacity, width: w, height: Math.max(300, window.innerHeight - 240) });
+    // in the scene the board gets what is left of the middle (not a window-height guess): the middle's height minus the button row
+    const st = LE.scene && LE.scene.active() && $('scene-stage'), nav = document.querySelector('.wsnav');
+    let h = Math.max(300, window.innerHeight - 240);
+    if (st) { const cs = getComputedStyle(st); h = Math.max(200, st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 2 * (parseFloat(cs.rowGap) || 8) - (nav ? nav.offsetHeight : 56)); }
+    return LYT.planJar({ count: cur.state.bottles.length, capacity: cur.state.capacity, width: w, height: h, fitHeight: !!st });
   }
 
   function render() {
@@ -104,6 +109,7 @@ MG.watersortUI = (function () {
   function afterRender(v) {
     const c = cur, x = $('wsextra'); x.innerHTML = ''; x.className = '';
     b2(v.complete);
+    if (LE.scene) LE.scene.pose(v.complete && c.result ? 'happy' : v.deadEnd ? 'wonder' : 'talk');
     if (v.complete && c.result) {
       x.className = 'wspanel wsdone';
       const R = c.result;

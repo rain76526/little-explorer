@@ -82,8 +82,8 @@ const zone = (function () {
 
   function renderZone() {
     clear('小遊戲專區', '選一個小遊戲！', ['minigame.zone.subtitle']);
-    say(spoken, false);
-    backRow([{ glyph: 'svg:arrow-back', label: '回地圖', fn: leaveToMap, id: 'gamesback' }]);
+    const inScene = !!(LE.scene && LE.scene.ensure('games'));   // Butter greets and asks; the top bar has the way back to the map
+    if (!inScene) { say(spoken, false); backRow([{ glyph: 'svg:arrow-back', label: '回地圖', fn: leaveToMap, id: 'gamesback' }]); }
     const wrap = el('div', 'gamecards');
     wrap.setAttribute('role', 'list');
     Z().gameCards(zoneRegistry).forEach((c) => {
@@ -101,7 +101,7 @@ const zone = (function () {
 
   function renderGame() {
     clear('色彩倒水', '把相同的水倒在一起。', ['ui.ws.pick']);   // the list says to pick a level; the goal of the game is said inside a level
-    say(spoken, false);
+    if (!(LE.scene && LE.scene.ensure('games', ['ui.ws.pick']))) say(spoken, false);
     backRow([{ glyph: 'svg:arrow-back', label: '小遊戲專區', fn: () => show({ view: 'zone' }, 'push'), id: 'gamesback' }]);
     const snap = progress().snapshot();
     const tiers = el('div', 'tiers'); tiers.setAttribute('role', 'group'); tiers.setAttribute('aria-label', '難度');
