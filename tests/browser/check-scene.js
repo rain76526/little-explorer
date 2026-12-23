@@ -1,0 +1,183 @@
+// Browser check: the three places open as scenes (a full-screen picture, the character, the page's content in the middle, a dialogue
+// box that says what the character says). Fake speech records what is said and ends each utterance after 30 ms.
+// No scene pictures exist yet, so this also checks the plain-colour fallback. PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-scene.js <port>
+require('../helpers/answer-pick.js');
+const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
+let pass = 0, fail = 0;
+const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
+const OUT = process.env.SHOTS || '';
+const KEY = 'explorer-v5';
+const SAVE = JSON.stringify({ schemaVersion: 5, coins: 12, stars: 5, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: 'girl', outfits: [], worn: null }, migration: null });
+
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
+  const errs = [];
+  async function open(o) {
+    o = o || {};
+    const ctx = await b.newContext({ viewport: { width: o.w || 375, height: o.h || 667 }, reducedMotion: o.reduce ? 'reduce' : 'no-preference' });
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => errs.push(e.message));
+    p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+    await p.addInitScript((seed) => {
+      window.__said = [];
+      Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); } }, configurable: true });
+      window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+      if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v5', seed); }
+    }, o.seed || SAVE);
+    await p.goto(base + (o.query || ''), { waitUntil: 'load' });
+    await p.waitForTimeout(600);
+    await p.evaluate(() => { window.__said.length = 0; });
+    return p;
+  }
+  const said = (p) => p.evaluate(() => window.__said.slice());
+  const enter = async (p, place) => { await p.evaluate((x) => document.querySelector('[data-place=' + x + ']').click(), place); await p.waitForTimeout(250); };   // a programmatic click enters at once (no hand to pick first)
+  const boxText = (p) => p.evaluate(() => document.querySelector('.dlg-text') && document.querySelector('.dlg-text').textContent);
+  const pose = (p) => p.evaluate(() => document.querySelector('.scene-npc') && document.querySelector('.scene-npc').dataset.pose);
+  const shot = async (p, n) => { if (OUT) await p.screenshot({ path: OUT + '/' + n + '.png' }); };
+  const rectOf = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }, sel);
+  const fill = async (p, n) => { for (let k = 0; k < n; k++) { await p.evaluate(() => { const t = document.querySelector('button.item:not(:disabled)'); if (t) t.click(); }); await p.waitForTimeout(90); await p.evaluate(() => { const s = document.querySelector('.empty'); if (s) (s.closest('button') || s).click(); }); await p.waitForTimeout(140); } };
+  const applesIn = async (p) => { const ids = await p.evaluate(() => [...document.querySelectorAll('button.item')].map((x) => x.dataset.item)); for (const it of ids.filter((x) => x.startsWith('apple')).slice(0, 3)) { await p.evaluate((x) => document.querySelector('button.item[data-item="' + x + '"]').click(), it); await p.waitForTimeout(100); await p.evaluate(() => { const s = document.querySelector('.empty'); if (s) (s.closest('button') || s).click(); }); await p.waitForTimeout(160); } };
+
+  // ---- S. the fruit shop scene (phone, upright)
+  {
+    const p = await open();
+    await enter(p, 'math');
+    chk('S1 a scene opens over the page: rabbit shopkeeper, name tag, dialogue box, on the right', await p.evaluate(() => { const s = document.getElementById('scene'); return !!s && s.classList.contains('npc-right') && s.querySelector('.dlg-name').textContent === '兔子商人' && !!s.querySelector('.dlg-text') && document.body.classList.contains('in-scene'); }));
+    chk('S2 the page\'s own places moved into the scene (same ids), the header and the map behind are inert', await p.evaluate(() => ['visual', 'choices', 'feedback', 'roundhud'].every((i) => document.getElementById(i).closest('#scene')) && document.querySelector('header').inert && document.querySelector('main').inert));
+    chk('S3 no scene picture exists yet: a plain colour, no broken image', await p.evaluate(() => { const bg = document.querySelector('.scene-bg'); return bg.dataset.art === '' && !document.querySelector('#scene img[src=""]'); }));
+    await p.waitForTimeout(1500);
+    const s1 = await said(p);
+    chk('S4 he greets and asks which level, one sentence after the other, with no tap (the second follows the first by itself)', s1.slice(-2).join('|') === '歡迎光臨！我是兔子商人。|想做哪一關？點一個。', s1);
+    chk('S5 the box shows the last thing said; the four level buttons are in the middle', (await boxText(p)) === '想做哪一關？點一個。' && (await p.evaluate(() => document.querySelectorAll('#scene-stage .node').length)) === 4);
+    await shot(p, 'scene-list-375');
+    // the level starts: he says the question; the box shows it; nothing had to be tapped in the dialogue
+    await p.click('.node[data-level="math.count.fruit.L1"]'); await p.waitForTimeout(500);
+    const s2 = await said(p);
+    chk('S6 starting a level: he says the question (the old sentences, unchanged) and the box shows it', s2.includes('兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。') && (await boxText(p)).startsWith('兔子要三顆蘋果。'), { s2, t: await boxText(p) });
+    chk('S7 the pictures to choose from, the places and the done button are in the middle, none of them below the box', await p.evaluate(() => { const d = document.querySelector('.scene-dialog').getBoundingClientRect(); const st = document.getElementById('scene-stage').getBoundingClientRect(); return st.bottom <= d.top + 1 && !!document.querySelector('#scene-stage .item') && !!document.querySelector('#scene-stage .slot, #scene-stage [data-slot]') && !!document.querySelector('#scene-stage #done'); }));
+    await shot(p, 'scene-level-375');
+    // wrong, then right
+    await fill(p, 3);
+    await p.evaluate(() => { const d = document.getElementById('done'); if (!d.disabled) d.click(); }); await p.waitForTimeout(700);
+    const wrongPose = await pose(p), wrongText = await boxText(p);
+    chk('S8 a wrong answer: he looks unsure (pose) and says the old wrong sentence and the hint in the box', wrongPose === 'wonder' && wrongText.includes('嗯？這次還不對喔，再看一下。'), { wrongPose, wrongText });
+    await p.waitForTimeout(1800);
+    await p.evaluate(() => play('math.count.fruit.L1')); await p.waitForTimeout(500);
+    await applesIn(p);
+    await p.evaluate(() => document.getElementById('done').click()); await p.waitForTimeout(2300);
+    chk('S9 a right answer: he is happy (pose), says the praise and which button to press, the box shows it', (await pose(p)) === 'happy' && (await boxText(p)).includes('按綠色的箭頭') , { pose: await pose(p), t: await boxText(p) });
+    chk('S10 the result buttons are in the middle, all in view and above the box', await p.evaluate(() => { const d = document.querySelector('.scene-dialog').getBoundingClientRect(), st = document.getElementById('scene-stage'); const bs = [...document.querySelectorAll('#scene-stage .iconbtn:not(.ib-map)')]; return bs.length === 3 && bs.every((x) => { const r = x.getBoundingClientRect(), sr = st.getBoundingClientRect(); return r.bottom <= d.top + 1 && r.top >= sr.top - 1 && r.width >= 72 && r.height >= 88; }); }));
+    await shot(p, 'scene-win-375');
+    chk('S11 the coin and star counts are in the top bar; the old long line is not', await p.evaluate(() => { const h = document.getElementById('scene-hud'); return !!h.querySelector('.scene-balance .hud-n') && !h.textContent.includes('累計星數'); }));
+    // leave
+    const top = await rectOf(p, '#scene-top .iconbtn');
+    chk('S12 the map button is in the top bar (at least 56 px)', top && top.w >= 56 && top.h >= 56, top);
+    await p.click('#scene-top .iconbtn'); await p.waitForTimeout(500);
+    chk('S13 leaving puts everything back: no scene, the elements are in the panel in their old order, nothing inert', await p.evaluate(() => !document.getElementById('scene') && !document.body.classList.contains('in-scene') && [...document.getElementById('panel').children].map((e) => e.id).filter(Boolean).join() === 'title,prompt,speak,roundhud,visual,choices,feedback' && !document.querySelector('header').inert && !document.querySelector('main').inert));
+    await p.context().close();
+  }
+  // ---- skip, replay, leave while he talks
+  {
+    const p = await open();
+    await enter(p, 'math');
+    await p.evaluate(() => { window.__said.length = 0; });
+    await p.evaluate(() => LE.scene.say(['npc.math.intro', 'npc.math.pick'])); await p.waitForTimeout(100);
+    await p.click('.dlg-next'); await p.waitForTimeout(100);
+    const sk = await said(p);
+    chk('T1 the mark skips to the next sentence now', sk[sk.length - 1] === '想做哪一關？點一個。' && (await boxText(p)) === '想做哪一關？點一個。', sk);
+    const n0 = (await said(p)).length;
+    await p.click('.dlg-replay'); await p.waitForTimeout(100);
+    chk('T2 the speaker button says the line again', (await said(p)).length === n0 + 1 && (await said(p)).slice(-1)[0] === '想做哪一關？點一個。');
+    // pick without waiting for him to finish: the page must not need the dialogue
+    await p.evaluate(() => LE.scene.say(['npc.math.intro', 'npc.math.pick']));
+    await p.click('.node[data-level="math.count.fruit.L1"]'); await p.waitForTimeout(500);
+    chk('T3 tapping a level while he is still talking starts it; his old sentences do not come back', (await boxText(p)).startsWith('兔子要三顆蘋果。') && !(await said(p)).slice(-2).includes('想做哪一關？點一個。'), { t: await boxText(p), s: (await said(p)).slice(-3) });
+    await p.evaluate(() => { window.__said.length = 0; LE.scene.say(['npc.math.intro', 'npc.math.pick']); });
+    await p.click('#scene-top .iconbtn'); await p.waitForTimeout(1500);
+    chk('T4 leaving while he talks: he stops, nothing is said after, no scene, no error', !(await p.evaluate(() => !!document.getElementById('scene'))) && (await said(p)).length <= 1, await said(p));
+    await p.context().close();
+  }
+  // ---- the idle reminder, buttons sizes, other places
+  {
+    const p = await open();
+    await enter(p, 'math'); await p.waitForTimeout(1500); await p.evaluate(() => { window.__said.length = 0; });
+    await p.waitForTimeout(8600);
+    chk('U1 8 seconds of quiet in the list: he asks again which level', (await said(p)).join('|') === '想做哪一關？點一個。', await said(p));
+    const sizes = await p.evaluate(() => ['.dlg-replay', '.dlg-next'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
+    chk('U2 the speaker and skip buttons are at least 48 x 48', sizes.every(([w, h]) => w >= 48 && h >= 48), sizes);
+    await p.evaluate(() => welcome()); await p.waitForTimeout(300);
+    await enter(p, 'logic'); await p.waitForTimeout(1500);
+    chk('U3 the forest: the fox stands on the left and says his own welcome', await p.evaluate(() => document.getElementById('scene').classList.contains('npc-left') && document.querySelector('.dlg-name').textContent === '狐狸') && (await said(p)).slice(-2).join('|') === '歡迎來到智慧森林！我是狐狸。|想做哪一關？點一個。', await said(p));
+    await p.evaluate(() => welcome()); await p.waitForTimeout(300);
+    await enter(p, 'story'); await p.waitForTimeout(1500);
+    chk('U4 the story house: the bear asks "今天聽哪個故事？" and the three stories are in the middle', (await boxText(p)) === '今天聽哪個故事？點一個。' && (await p.evaluate(() => document.querySelectorAll('#scene-stage .taskrow').length)) === 3, await boxText(p));
+    await shot(p, 'scene-story-375');
+    await p.context().close();
+  }
+  // ---- wide screens
+  for (const [w, h, n] of [[768, 1024, '768'], [1024, 768, '1024']]) {
+    const p = await open({ w, h });
+    await enter(p, 'math'); await p.click('.node[data-level="math.count.fruit.L1"]'); await p.waitForTimeout(500);
+    const ok = await p.evaluate(() => { const d = document.querySelector('.scene-dialog').getBoundingClientRect(), st = document.getElementById('scene-stage').getBoundingClientRect(); return st.bottom <= d.top + 1 && d.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth; });
+    chk('V ' + n + ' the box is inside the screen, the middle is above it, nothing scrolls sideways', ok);
+    await shot(p, 'scene-level-' + n);
+    await p.context().close();
+  }
+  // ---- reduced motion, old pages, hooks
+  {
+    const p = await open({ reduce: true });
+    await enter(p, 'math');
+    chk('W1 reduced motion: the scene does not fade in', await p.evaluate(() => getComputedStyle(document.getElementById('scene')).animationName === 'none' || parseFloat(getComputedStyle(document.getElementById('scene')).animationDuration) < 0.01));
+    await p.context().close();
+  }
+  {
+    const p = await open({ query: '?scene=off' });
+    await enter(p, 'math'); await p.waitForTimeout(400);
+    chk('W2 ?scene=off: the old page, no scene', await p.evaluate(() => !document.getElementById('scene') && document.getElementById('title').textContent === '兔子的水果商店' && !!document.querySelector('#visual .taskrow')));
+    await p.context().close();
+  }
+  {   // a reward drawn into the scene before the buttons come (what explorer-b's gems will use)
+    const p = await open();
+    await p.evaluate(() => { window.__hook = []; LE.sceneHooks.onTaskComplete((info) => { window.__hook.push([info.taskId, info.area, info.npcId, !!info.container && info.container.id, !!info.result && info.result.settled === true, info.narrated]); info.container.textContent = 'GEM'; return new Promise((res) => { window.__finish = res; }); }); });
+    await enter(p, 'math'); await p.click('.node[data-level="math.count.fruit.L1"]'); await p.waitForTimeout(500);
+    await applesIn(p); await p.evaluate(() => document.getElementById('done').click()); await p.waitForTimeout(2400);
+    chk('X1 the reward hook is called once for a settled win (not only for a certificate), with the task, the place, the character, the container in the middle, the settled result and narrated=false', JSON.stringify(await p.evaluate(() => window.__hook)) === JSON.stringify([['math.count.fruit', 'math', 'rabbit', 'scene-reward', true, false]]), await p.evaluate(() => window.__hook));
+    chk('X2 while the reward shows the result buttons wait (none yet)', (await p.evaluate(() => document.querySelectorAll('#scene-stage .iconbtn:not(.ib-map)').length)) === 0 && (await p.evaluate(() => document.getElementById('scene-reward').textContent)) === 'GEM');
+    await p.evaluate(() => window.__finish()); await p.waitForTimeout(400);
+    chk('X3 when the reward ends the buttons come', (await p.evaluate(() => document.querySelectorAll('#scene-stage .iconbtn:not(.ib-map)').length)) === 3);
+    await p.context().close();
+    const q = await open();
+    await q.evaluate(() => { LE.sceneHooks.onTaskComplete(() => new Promise(() => {})); });
+    await enter(q, 'math'); await q.click('.node[data-level="math.count.fruit.L1"]'); await q.waitForTimeout(500);
+    await applesIn(q); await q.evaluate(() => document.getElementById('done').click()); await q.waitForTimeout(2400);
+    const early = await q.evaluate(() => document.querySelectorAll('#scene-stage .iconbtn:not(.ib-map)').length);
+    await q.waitForTimeout(4200);
+    chk('X4 a reward that never ends cannot lock the page: the buttons come after at most 4 seconds', early === 0 && (await q.evaluate(() => document.querySelectorAll('#scene-stage .iconbtn:not(.ib-map)').length)) === 3, early);
+    await q.context().close();
+    const r = await open();
+    await enter(r, 'math'); await r.click('.node[data-level="math.count.fruit.L1"]'); await r.waitForTimeout(500);
+    await applesIn(r); await r.evaluate(() => document.getElementById('done').click()); await r.waitForTimeout(2300);
+    chk('X5 no hook registered: the buttons come at once, as before', (await r.evaluate(() => document.querySelectorAll('#scene-stage .iconbtn:not(.ib-map)').length)) === 3 && !(await r.evaluate(() => !!document.getElementById('scene-reward'))));
+    await r.context().close();
+  }
+  // ---- a picture that is there is used; one that cannot load leaves no hole
+  {
+    const p = await open();
+    await p.route('**/assets/art/manifest.js', async (route) => {
+      const res = await route.fetch(); let body = await res.text();
+      body += '\n;(function(){var f=window.LE.art.files;f["scene.fruit-shop.port"]={file:"assets/art/icons/icon.ui-map.webp",w:192,h:192};f["npc.rabbit.talk"]={file:"assets/art/nope-404.webp",w:192,h:192};})();';
+      await route.fulfill({ response: res, body, headers: Object.assign({}, res.headers(), { 'content-length': String(Buffer.byteLength(body)) }) });
+    });
+    await p.reload(); await p.waitForTimeout(700);
+    await enter(p, 'math'); await p.waitForTimeout(500);
+    chk('Y1 a background picture is used (upright screen: the upright one)', await p.evaluate(() => document.querySelector('.scene-bg').dataset.art === 'scene.fruit-shop.port' && document.querySelector('.scene-bg').style.backgroundImage.includes('icon.ui-map')));
+    chk('Y2 a character picture that cannot load is removed (no broken image icon); the box still has his face', await p.evaluate(() => !document.querySelector('.scene-npc img') && !!document.querySelector('.dlg-face img')));
+    await p.context().close();
+  }
+
+  chk('no page error and no console error (404 of the one picture I broke on purpose excepted)', errs.filter((e) => !/nope-404|404|Failed to load resource/.test(e)).length === 0, errs.slice(0, 5));
+  await b.close();
+  console.log('\nPASS ' + pass + '  FAIL ' + fail);
+  process.exit(fail ? 1 : 0);
+})();
