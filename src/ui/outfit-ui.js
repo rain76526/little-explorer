@@ -5,6 +5,7 @@
    Classic script: shares the page's top-level names (state, store, save, $, button, voice, clear, ...) with app.js. */
 let outfitLast = { id: '', at: 0 };
 let rolePicked = '';
+let roleSwap = false;   // the choosing screen opened from the wardrobe: it shows who she is now and has a way back
 let rolePickedAt = 0;
 const OUTFIT_TAP_GAP_MS = 350;
 const ROLE_SECOND_TAP_MS = 250;
@@ -44,14 +45,15 @@ function outfitApplyHero(tries) {
 
 function outfitRefresh() {
   outfitApplyHero(0);
-  if ($('rolepick')) { if (LE.outfit.needsPick(state, outfitAvail)) roleRender(); else roleClose(); }
+  if ($('rolepick')) { if (roleSwap ? LE.outfit.otherGender(state, outfitAvail) : LE.outfit.needsPick(state, outfitAvail)) roleRender(); else roleClose(); }
   if ($('wardrobe')) { if (LE.outfit.hasWardrobe(state, outfitAvail)) wardrobeRender(); else showHome(); }
   else if (document.body.classList.contains('in-home')) renderHome();
 }
 
 // ---- the choosing screen ----
-function roleOpen() {
+function roleOpen(swap) {
   if ($('rolepick')) return;
+  roleSwap = !!swap;
   const o = document.createElement('div');
   o.id = 'rolepick'; o.className = 'rolepick';
   o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'rolepick-title');
@@ -60,43 +62,56 @@ function roleOpen() {
   roleRender();
   ['header', 'main'].forEach((s) => { const el = document.querySelector(s); if (el) el.inert = true; });
   const first = o.querySelector('button'); if (first) first.focus();
-  voice.play(['outfit.pick.title'], { onUnavailable: () => {} });
-  LE.coach.arm(() => ['outfit.pick.title']);   // the screen behind is not what to talk about
+  const ids = roleIds();
+  voice.play(ids, { onUnavailable: () => {} });
+  LE.coach.arm(roleIds);   // the screen behind is not what to talk about
+}
+// What the choosing screen says: the question, and (from the wardrobe) who she is now and how to go back.
+function roleIds() {
+  return roleSwap ? ['outfit.swap.title', 'outfit.swap.now.' + LE.outfit.drawnGender(state, outfitAvail), 'outfit.swap.cancel'] : ['outfit.pick.title'];
 }
 function roleRender() {
   const o = $('rolepick');
   if (!o) return;
   rolePicked = '';
+  const now = LE.outfit.drawnGender(state, outfitAvail);
   const cards = LE.outfit.offered(outfitAvail).map((g) =>
-    '<button type="button" class="rolecard" data-role="' + g + '" aria-pressed="false" aria-label="' + outfitName(g) + '">' + outfitImg(g, 'rolepic') + '<span>' + (g === 'girl' ? '女孩' : '男孩') + '</span></button>').join('');
-  o.innerHTML = '<h2 id="rolepick-title">' + LE.voiceLines.textOf('outfit.pick.title') + '</h2><div class="rolecards">' + cards + '</div><p class="rolehint" role="status"></p>';
+    '<button type="button" class="rolecard' + (roleSwap && g === now ? ' current' : '') + '" data-role="' + g + '" aria-pressed="false" aria-label="' + outfitName(g) + (roleSwap && g === now ? '（現在是這一位）' : '') + '">' + outfitImg(g, 'rolepic') + '<span>' + (g === 'girl' ? '女孩' : '男孩') + (roleSwap && g === now ? '（現在）' : '') + '</span></button>').join('');
+  o.innerHTML = '<h2 id="rolepick-title">' + LE.voiceLines.textOf(roleSwap ? 'outfit.swap.title' : 'outfit.pick.title') + '</h2><div class="rolecards">' + cards + '</div><p class="rolehint" role="status"></p>';
   o.querySelectorAll('.rolecard').forEach((b) => { b.onclick = (e) => roleTap(b.dataset.role, e); });
+  if (roleSwap) iconButton('不換了', 'back', 'svg:arrow-back', roleStay, 'ib-back', 'rolepick');   // a picture and a word, like the buttons of the levels
 }
+function roleStay() { roleClose(); outfitSay('outfit.swap.stay'); }
 function roleClose() {
   const o = $('rolepick');
   if (o) o.remove();
   ['header', 'main'].forEach((s) => { const el = document.querySelector(s); if (el) el.inert = false; });
   rolePicked = '';
+  roleSwap = false;
   LE.coach.arm(() => spoken);   // back to the screen behind it
 }
 // First tap picks (the name is said), second tap on the same one chooses. A keyboard or screen-reader click chooses at once.
 function roleTap(g, ev) {
   const direct = !ev || ev.detail === 0;
   const now = Date.now();
+  const isNow = roleSwap && g === LE.outfit.drawnGender(state, outfitAvail);   // the one she already is
+  if (isNow && (direct || (rolePicked === g && now - rolePickedAt >= ROLE_SECOND_TAP_MS))) { roleStay(); return; }
   if (!direct && !(rolePicked === g && now - rolePickedAt >= ROLE_SECOND_TAP_MS)) {
     rolePicked = g; rolePickedAt = now;
     document.querySelectorAll('#rolepick .rolecard').forEach((b) => { const on = b.dataset.role === g; b.classList.toggle('picked', on); b.setAttribute('aria-pressed', String(on)); });
     const hint = document.querySelector('#rolepick .rolehint'); if (hint) hint.textContent = LE.voiceLines.textOf('outfit.pick.hint');
-    outfitSay(['outfit.' + g, 'outfit.pick.hint']);   // who it is, then what to do (a child who cannot read does not see the written hint)
+    outfitSay(isNow ? ['outfit.' + g, 'outfit.swap.current'] : ['outfit.' + g, 'outfit.pick.hint']);   // who it is, then what to do (a child who cannot read does not see the written hint)
     return;
   }
   const r = LE.outfit.chooseGender(state, g, outfitAvail);
   if (!r.ok) { outfitRefresh(); return; } // its pictures went away while the screen was open: the screen is redrawn or closed
+  const swapped = roleSwap;
   state = r.state;
   save();
   roleClose();
   outfitApplyHero(0);
-  outfitSay('outfit.pick.done');
+  if (swapped && $('wardrobe')) wardrobeRender();   // her pictures, the outfits of this character, the button with the other face
+  outfitSay(swapped ? 'outfit.swap.done' : 'outfit.pick.done');
 }
 
 // ---- the wardrobe ----
@@ -105,6 +120,8 @@ function outfitTap(id, fromEl) {
   if (outfitLast.id === id && now - outfitLast.at < OUTFIT_TAP_GAP_MS) return; // a double tap is one tap
   outfitLast = { id, at: now };
   if (!store.canSettle()) { outfitMessage(outfitText('nosave')); return; }
+  let cardPic = null, cardRect = null;   // the picture that will fly, and where it is (read before the wardrobe is drawn again)
+  try { cardPic = fromEl.querySelector('img.opic'); cardRect = cardPic ? cardPic.getBoundingClientRect() : null; } catch (e) { /* no animation then */ }
   const r = LE.outfit.tap(state, id, outfitAvail);
   if (!r.ok) {
     if (r.reason === 'insufficient') outfitMessage(outfitText('short', { n: LE.outfit.get(id).price - state.coins }));
@@ -115,6 +132,7 @@ function outfitTap(id, fromEl) {
   outfitApplyHero(0);
   wardrobeRender();
   outfitMessage(outfitText(r.action));
+  if (r.action === 'bought') motion.flyOutfit(cardPic, cardRect, document.querySelector('#wardrobe .wpic'));
 }
 
 function wardrobeRender() {
@@ -141,6 +159,17 @@ function wardrobeRender() {
   $('visual').replaceChildren(w);
   $('visual').className = '';
   $('choices').replaceChildren();
+  const other = LE.outfit.otherGender(state, outfitAvail);
+  if (other) {   // the face of the other explorer, in a blue box: the way to change who she is
+    const sw = document.createElement('button');
+    sw.type = 'button'; sw.className = 'iconbtn ib-swap'; sw.dataset.swap = other;
+    sw.setAttribute('aria-label', '換角色（換成' + outfitName(other) + '）');
+    sw.innerHTML = '<span class="ib">' + outfitImg(other, 'swappic') + '</span>';
+    sw.append(document.createTextNode('換角色'));
+    outfitWatchPictures(sw);
+    sw.onclick = () => { if (!store.canSettle()) { outfitMessage(outfitText('nosave')); return; } roleOpen(true); };
+    $('choices').append(sw);
+  }
   button('回我的家', showHome);
 }
 

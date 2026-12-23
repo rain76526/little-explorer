@@ -18,4 +18,8 @@
 .outfitbtn.locked.short{opacity:.7}
 .outfitbtn .price{font-weight:700}
 .wardrobe-open{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:6px 14px}
+.iconbtn.ib-swap{background:#dcebfa;box-shadow:0 3px 0 #86b0d8}
+.iconbtn.ib-swap .swappic{display:block;height:64px;width:auto;max-width:64px;object-fit:contain}
+.iconbtn.ib-back{background:#dcebfa;box-shadow:0 3px 0 #86b0d8}
+.rolecard.current{border-color:#86b0d8;background:#eaf3fb}
 .wardrobe-open .wopen{display:block;height:44px;width:auto;object-fit:contain}
