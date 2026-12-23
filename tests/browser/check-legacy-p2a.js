@@ -85,7 +85,7 @@ chk('D wrong 1: first hint text',(await fb(p)).includes('從紅色重新開始�
 await p.click('[data-item="berry-yellow"]');await p.click('#done');
 chk('D wrong 2: second hint',(await fb(p)).includes('紅、黃、藍，接下來還是藍'),await fb(p));
 await p.click('[data-item="berry-green"]');await p.click('#done');
-chk('D wrong 3: gentle fail, retry + back to list',(await fb(p))==='差一點點！再試一次，就能把三顆星帶回家。'&&(await settle(p)).includes('回關卡'));
+chk('D wrong 3: gentle fail, retry + back to list',(await fb(p))==='沒關係，我們再試一次。'&&(await settle(p)).includes('回關卡'));
 chk('D failed round wrote nothing',(await sets(p)).length===0&&await p.evaluate(()=>(localStorage.getItem('explorer-v7')??localStorage.getItem('explorer-v4')))===before);
 await p.click('button:text-is("再試一次")');
 chk('D retry: same tray order, empty gap, instruction spoken again',JSON.stringify(await p.$$eval('#choices [data-item]',e=>e.map(x=>x.dataset.item)))===JSON.stringify(order0)&&(await inSlot(p,'gap')).length===0&&(await said(p)).filter(x=>x.includes('紅、黃、藍，紅、黃，下一顆是什麼')).length===2);

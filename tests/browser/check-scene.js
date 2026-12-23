@@ -26,7 +26,7 @@ const SAVE = JSON.stringify({ schemaVersion: 7, gems: {}, tree: { restoredOn: nu
       window.SpeechSynthesisUtterance = function (t) { this.text = t; };
       if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v7', seed); }
     }, { seed: o.seed || SAVE, nospeech: !!o.nospeech });
-    await p.goto(base + (o.query || ''), { waitUntil: 'load' });
+    await p.goto(base + (o.query || '?story=off'), { waitUntil: 'load' });   // these checks are about the scene and its list of levels; the story flow has check-story-entry
     await p.waitForTimeout(600);
     await p.evaluate(() => { window.__said.length = 0; });
     return p;
@@ -122,7 +122,7 @@ const SAVE = JSON.stringify({ schemaVersion: 7, gems: {}, tree: { restoredOn: nu
     chk('T5 no voice: starting a level while he is in his first line, the box keeps the question and his old second line never comes', ['兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。', '選一個圖，放進上面的空格。'].includes(await boxText(p)), await boxText(p));
     await p.evaluate(() => play('math.count.fruit.L1')); await p.waitForTimeout(500);
     await p.evaluate(() => fail()); await p.waitForTimeout(400);
-    chk('T6 three different wrong answers (the comfort panel): he looks unsure and the box says the encouragement', (await pose(p)) === 'wonder' && (await boxText(p)).includes('差一點點'), { pose: await pose(p), t: await boxText(p) });
+    chk('T6 three different wrong answers (the comfort panel): he looks unsure and the box says the encouragement', (await pose(p)) === 'wonder' && (await boxText(p)).includes('沒關係'), { pose: await pose(p), t: await boxText(p) });
     await p.context().close();
   }
   // ---- the idle reminder, buttons sizes, other places

@@ -46,7 +46,7 @@ chk('L1 apple + banana: wrong, hint 2',(await fb(p)).includes('籃子裡要剛�
 await p.click('#done');
 chk('L1 pressing done again with the same thing costs nothing (same hint)',(await fb(p)).includes('籃子裡要剛好三顆蘋果'));
 await tap(p,'apple-2');await p.click('#done');
-chk('L1 third different wrong: gentle fail, nothing written',(await fb(p))==='差一點點！再試一次，就能把三顆星帶回家。'&&(await sets(p)).length===0&&await p.evaluate(()=>(localStorage.getItem('explorer-v7')??localStorage.getItem('explorer-v4')))===before,await fb(p));
+chk('L1 third different wrong: gentle fail, nothing written',(await fb(p))==='沒關係，我們再試一次。'&&(await sets(p)).length===0&&await p.evaluate(()=>(localStorage.getItem('explorer-v7')??localStorage.getItem('explorer-v4')))===before,await fb(p));
 await p.click('button:text-is("再試一次")');
 chk('L1 retry: same table order, empty basket',JSON.stringify(await tray(p))===JSON.stringify(order0)&&(await inSlot(p,'basket')).length===0);
 for(const id of ['apple-1','apple-3','apple-4'])await tap(p,id);
