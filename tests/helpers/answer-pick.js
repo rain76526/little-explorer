@@ -21,6 +21,9 @@ async function answer(p) {
 function patchPage(p) {
   if (p.__answers) return p;
   p.__answers = true;
+  // a page that does not set up its own fake speech gets one that ends at once: a screen change waits for the voice to end (voice-gate.js),
+  // and headless Chrome has no voice to end it. A script's own fake (addInitScript later) replaces this one.
+  p.addInitScript(() => { try { Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { setTimeout(() => u.onend && u.onend(), 30); } }, configurable: true }); } catch (e) { /* keep the real one */ } });
   ['goto', 'reload'].forEach((m) => { const f = p[m].bind(p); p[m] = async (...a) => { const r = await f(...a); await answer(p); return r; }; });
   return p;
 }

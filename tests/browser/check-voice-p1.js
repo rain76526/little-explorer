@@ -20,7 +20,7 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
     p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
     await p.addInitScript(() => {
       window.__said = [];
-      const fake = { cancel() {}, speak(u) { window.__said.push(u.text); } };
+      const fake = { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); } };
       Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true });
       window.SpeechSynthesisUtterance = function (t) { this.text = t; };
     });

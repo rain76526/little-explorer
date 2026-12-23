@@ -21,7 +21,8 @@ const SAVE = JSON.stringify({ schemaVersion: 6, gems: {}, tree: { restoredOn: nu
     p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
     await p.addInitScript(({ seed, nospeech }) => {
       window.__said = []; window.__nospeech = nospeech;
-      if (!window.__nospeech) Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); } }, configurable: true });
+      // no voice = no speech in the browser at all (the page's own helper otherwise gives every page a fake that ends at once)
+      Object.defineProperty(window, 'speechSynthesis', { value: window.__nospeech ? undefined : { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); } }, configurable: true });
       window.SpeechSynthesisUtterance = function (t) { this.text = t; };
       if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v6', seed); }
     }, { seed: o.seed || SAVE, nospeech: !!o.nospeech });

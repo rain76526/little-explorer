@@ -21,7 +21,7 @@ const sel = (id) => id === 'games' ? '[data-games-place]' : '[data-place=' + id 
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errs.push(e.message));
     p.on('console', (m) => { if (m.type() === 'error' && !opts.block) errs.push(m.text()); });
-    await p.addInitScript(() => { window.__said = []; const fake = { cancel() {}, speak(u) { window.__said.push(u.text); } }; Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true }); window.SpeechSynthesisUtterance = function (t) { this.text = t; }; });
+    await p.addInitScript(() => { window.__said = []; const fake = { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); } }; Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true }); window.SpeechSynthesisUtterance = function (t) { this.text = t; }; });
     if (opts.block) await p.route(opts.block, (r) => r.abort());
     await p.goto(base);
     return p;

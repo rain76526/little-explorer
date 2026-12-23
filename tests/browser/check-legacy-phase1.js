@@ -20,7 +20,7 @@ const open=async(seed,opt)=>{opt=opt||{};const c=await b.newContext({viewport:op
   window.__sets=[];window.__rem=[];const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){window.__sets.push(k);return o.call(this,k,v)};const r=Storage.prototype.removeItem;Storage.prototype.removeItem=function(k){window.__rem.push(k);return r.call(this,k)};
   window.__said=[];
   if(nospeech){Object.defineProperty(window,'speechSynthesis',{value:undefined,configurable:true})}
-  else{const fake={cancel(){},speak(u){window.__said.push(u.text)}};Object.defineProperty(window,'speechSynthesis',{value:fake,configurable:true});window.SpeechSynthesisUtterance=function(t){this.text=t}}},{seed,nospeech:!!opt.nospeech});
+  else{const fake={cancel(){},speak(u){window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),30)}};Object.defineProperty(window,'speechSynthesis',{value:fake,configurable:true});window.SpeechSynthesisUtterance=function(t){this.text=t}}},{seed,nospeech:!!opt.nospeech});
  await p.goto(URL);return p};
 const ls=(p,k)=>p.evaluate(k=>localStorage.getItem(k),k);
 const J=async(p,k)=>JSON.parse(await p.evaluate(k=>(k==='explorer-v4'?localStorage.getItem('explorer-v6'):null)??localStorage.getItem(k),k));
