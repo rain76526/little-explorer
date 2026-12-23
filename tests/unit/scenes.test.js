@@ -58,7 +58,9 @@ test('bgPicture: the picture for the shape of the screen, else the other shape, 
 test('artNeeded lists what the artist still draws: 3 places x (2 backgrounds + 3 poses + 3 heads) + the three pieces of the box', () => {
   const n = S.artNeeded();
   assert.equal(n.length, 27); assert.equal(new Set(n).size, 27);
-  assert.ok(n.includes('scene.fruit-shop.port') && n.includes('npc.bear.puzzled') && n.includes('npc.fox.head.happy') && n.includes('ui.dialog-next'));
+  assert.ok(n.includes('scene.fruit-shop.port') && n.includes('npc.bear.puzzled') && n.includes('npc.fox.head.happy') && n.includes('icon.ui-continue') && n.includes('ui.name-plate'));
+  const files = require('../../tools/build-art-manifest.js').scan(require('path').join(__dirname, '..', '..')).files;
+  assert.deepEqual(n.filter((id) => !files[id]), [], 'every picture the scenes ask for is in assets/art');
 });
 
 test('headPicture: the head in that mood, else the talking one, else the map portrait, else nothing', () => {
