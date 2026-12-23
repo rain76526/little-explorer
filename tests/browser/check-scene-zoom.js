@@ -37,6 +37,7 @@ const LONG = { math: ['math.count.fruit.L2.instruction', 'common.fail'], logic: 
     if (document.documentElement.scrollWidth > vw + 1) f.push('hscroll');
     const top = R(Q('#scene-top')), hud = R(Q('#scene-hud')), dg = R(Q('.scene-dialog')), st = R(Q('#scene-stage')), npcEl = Q('.scene-npc'), npc = R(Q('.scene-npc .npcpic') || npcEl);
     if (top.h > 100) f.push('top bar wraps');
+    { const tops = [...document.querySelectorAll('.scene-balance .hud-n, .scene-balance img')].map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)); if (tops.length && Math.max(...tops) - Math.min(...tops) > 6) f.push('stars/coins number on a second line'); }
     if (hud && (hud.r > vw + 1 || hud.h > 70)) f.push('hud out/wraps');
     if (dg.b > innerHeight + 1 || dg.l < -1 || dg.r > vw + 1) f.push('box outside');
     if (st.h < 90) f.push('middle too small');
