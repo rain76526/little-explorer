@@ -41,12 +41,10 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
     await reset(p);
     await p.click('[data-place=math]');
     await wait(p, 150);
-    const nm = await T(p, 'place.math'), again = await T(p, 'ui.map.again');
-    chk('A1 first tap on a place says its name, then "tap once more to go in"', again !== null && JSON.stringify(await said(p)) === JSON.stringify([nm, again]), { said: await said(p), again });
-    await wait(p, 320);
-    await p.click('[data-place=math]', { force: true });
-    await wait(p, 200);
-    chk('A2 the second tap goes in', (await p.textContent('#title')) === '兔子的水果商店');
+    const nm = await T(p, 'place.math'), go = await T(p, 'ui.map.go');
+    chk('A1 a tap on a place says "我們去" and then its name', go !== null && JSON.stringify(await said(p)) === JSON.stringify([go, nm]), { said: await said(p), go });
+    await wait(p, 4500);
+    chk('A2 after the walk (and a short cheer) the place opens by itself', (await p.textContent('#title')) === '兔子的水果商店');
     // ---- B. the level list: it says what to do; a locked level answers a tap with a voice
     chk('B1 the level list says "tap a number to play" when it opens', (await tail(p, 1))[0] === await T(p, 'ui.area.pick') && (await T(p, 'ui.area.pick')) !== null, await said(p));
     await reset(p);

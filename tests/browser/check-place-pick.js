@@ -1,14 +1,15 @@
-// Browser check: the map places take two taps (first tap picks: walk, name said, visible pick; second tap goes in), picking
-// another place, bare ground, double tap guard, keyboard, reduced motion, all pictures blocked, leaving the map.
-// PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-twostage.js <port>   (static server on the repo folder running)
+// Browser check: the pick of a map place (one tap: she walks, "我們去" + the name is said, the visible pick; the place opens by itself
+// after the walk; a second tap skips the walk), picking another place, bare ground, double tap guard, keyboard, reduced motion,
+// all pictures blocked, leaving the map. (The walk itself: check-map-walk.js.)
+// PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-place-pick.js <port>   (static server on the repo folder running)
 require('../helpers/answer-pick.js'); // a new player is asked who she or he is first; this answers it like a child (girl, two taps)
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const OUT = process.env.SHOTS || '';
-const AGAIN = '再點一下，就進去囉。';   // every first tap says the name and then this (a child who cannot read does not see the bubble)
-const NAMES = { logic: '智慧森林', story: '故事屋', math: '水果商店', home: '我的家' };
+const GO = '我們去';   // every tap says this and then the name (a child who cannot read does not see the bubble)
+const NAMES = { games: '小遊戲屋', logic: '智慧森林', story: '故事屋', math: '水果商店', home: '我的家' };
 const sel = (id) => id === 'games' ? '[data-games-place]' : '[data-place=' + id + ']';
 
 (async () => {
@@ -37,12 +38,9 @@ const sel = (id) => id === 'games' ? '[data-games-place]' : '[data-place=' + id 
   for (const id of ['logic', 'story', 'math', 'home', 'games']) {
     const p = await open();
     await p.click(sel(id));
-    const spot = await p.evaluate((s) => { const e = document.querySelector(s); return [e.style.left, e.style.top]; }, sel(id));
-    chk(id + ' first tap only picks: the welcome screen stays, the place is picked, the hero walks there, the name is said', (await title(p)) === '歡迎來到奇幻島' && (await picked(p)).join() === (id === 'games' ? 'games' : id) && (await heroBeside(p, id)) && (await said(p)).join() === [NAMES[id === 'games' ? 'games' : id] || '小遊戲屋', AGAIN].join(), { t: await title(p), picked: await picked(p), hero: await hero(p), spot, said: await said(p) });
-    await p.waitForTimeout(320);
-    await p.click(sel(id), { force: true });
-    await p.waitForTimeout(150);
-    chk(id + ' second tap goes in (the screen changes) and the pick is let go', (await title(p)) !== '歡迎來到奇幻島' && (await picked(p)).length === 0, await title(p));
+    chk(id + ' a tap picks at once: the welcome screen stays while she walks, the place is picked, "我們去" and the name are said', (await title(p)) === '歡迎來到奇幻島' && (await picked(p)).join() === id && (await said(p)).join() === [GO, NAMES[id]].join(), { t: await title(p), picked: await picked(p), said: await said(p) });
+    await p.waitForTimeout(4800);
+    chk(id + ' after the walk it opens by itself (the screen changes) and the pick is let go', (await title(p)) !== '歡迎來到奇幻島' && (await picked(p)).length === 0, await title(p));
     await p.context().close();
   }
 
@@ -56,7 +54,7 @@ const sel = (id) => id === 'games' ? '[data-games-place]' : '[data-place=' + id 
   });
   chk('visual: scaled up by 1.12 or so, a heavy ring, a bubble with the name, the bubble is hidden from screen readers (the button already has the name)', look.scale > 1.05 && look.ring !== 'none' && look.bubble === '智慧森林' && look.bubbleHidden === 'true', look);
   chk('visual: wiggle runs when motion is allowed', look.anim === 'placewiggle', look);
-  await shot(p, 'twostage-picked');
+  await shot(p, 'placepick-picked');
   await p.context().close();
 
   const r = await open(375, 667, { reduce: true });
@@ -72,8 +70,8 @@ const sel = (id) => id === 'games' ? '[data-games-place]' : '[data-place=' + id 
   chk('a second tap inside 250 ms is ignored: still picked, nothing opened', (await picked(g)).join() === 'story' && (await title(g)) === '歡迎來到奇幻島');
   await g.waitForTimeout(300);
   await g.click(sel('story'), { force: true });
-  await g.waitForTimeout(100);
-  chk('then a tap after the guard goes in', (await title(g)).includes('故事屋'), await title(g));
+  await g.waitForTimeout(800);
+  chk('then a tap after the guard skips the walk and it opens', (await title(g)).includes('故事屋'), await title(g));
   await g.context().close();
 
   const w = await open();
@@ -82,17 +80,17 @@ const sel = (id) => id === 'games' ? '[data-games-place]' : '[data-place=' + id 
   await w.waitForTimeout(300);
   const mid = await w.evaluate(() => { const h = document.getElementById('hero').getBoundingClientRect(), t = document.querySelector('[data-place=math]').getBoundingClientRect(); return Math.hypot(h.x + h.width / 2 - (t.x + t.width / 2), h.y + h.height / 2 - (t.y + t.height / 2)); });
   await w.click(sel('math'), { force: true });
-  await w.waitForTimeout(100);
-  chk('the second tap counts while the hero is still walking (hero is ' + Math.round(mid) + ' px from the place)', mid > 40 && (await title(w)).includes('水果商店'), { mid, t: await title(w) });
+  await w.waitForTimeout(800);
+  chk('the second tap skips the walk while the hero is still walking (hero is ' + Math.round(mid) + ' px from the place)', mid > 40 && (await title(w)).includes('水果商店'), { mid, t: await title(w) });
   await w.context().close();
 
   const o = await open();
   await o.click(sel('math')); await o.waitForTimeout(300);
   await o.click(sel('home'));
-  chk('tapping another place picks that one: the old pick is gone, one bubble, its name is said, nothing opened', (await picked(o)).join() === 'home' && (await o.$$('.place-bubble')).length === 1 && (await said(o)).join() === [NAMES.math, AGAIN, NAMES.home, AGAIN].join() && (await title(o)) === '歡迎來到奇幻島', { p: await picked(o), s: await said(o) });
+  chk('tapping another place picks that one: the old pick is gone, one bubble, its name is said, nothing opened', (await picked(o)).join() === 'home' && (await o.$$('.place-bubble')).length === 1 && (await said(o)).join() === [GO, NAMES.math, GO, NAMES.home].join() && (await title(o)) === '歡迎來到奇幻島', { p: await picked(o), s: await said(o) });
   await o.waitForTimeout(300);
   await o.click(sel('math'));
-  chk('after re-picking, the first place needs its own second tap (it is not entered by the earlier pick)', (await title(o)) === '歡迎來到奇幻島' && (await picked(o)).join() === 'math');
+  chk('after re-picking, the first place starts its own new trip (the earlier trip did not open it)', (await title(o)) === '歡迎來到奇幻島' && (await picked(o)).join() === 'math');
   const before = await hero(o);
   const box = await o.locator('#map').boundingBox();
   await o.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.85);
@@ -116,7 +114,7 @@ const sel = (id) => id === 'games' ? '[data-games-place]' : '[data-place=' + id 
 
   // ---- leaving the map clears the pick (back from a place shows the map without a pick)
   const l = await open();
-  await l.click(sel('logic')); await l.waitForTimeout(300); await l.click(sel('logic'), { force: true }); await l.waitForTimeout(150);
+  await l.click(sel('logic')); await l.waitForTimeout(300); await l.click(sel('logic'), { force: true }); await l.waitForTimeout(900);
   await l.click('button:text-is("回村莊")');
   await l.waitForTimeout(100);
   chk('back on the map after a place: nothing is picked, no bubble', (await picked(l)).length === 0 && (await l.$$('.place-bubble')).length === 0 && (await title(l)) === '歡迎來到奇幻島');
@@ -126,8 +124,8 @@ const sel = (id) => id === 'games' ? '[data-games-place]' : '[data-place=' + id 
   const x = await open(375, 667, { block: '**/assets/art/**' });
   await x.click(sel('logic')); await x.waitForTimeout(300);
   chk('pictures blocked: first tap picks (bubble, name)', (await picked(x)).join() === 'logic' && (await x.textContent('.place-bubble')) === '智慧森林');
-  await x.click(sel('logic'), { force: true }); await x.waitForTimeout(150);
-  chk('pictures blocked: second tap goes in', (await title(x)).includes('智慧森林'));
+  await x.click(sel('logic'), { force: true }); await x.waitForTimeout(900);
+  chk('pictures blocked: a second tap skips the walk and it opens', (await title(x)).includes('智慧森林'));
   await x.context().close();
 
   // ---- the tap boxes stay big enough while picked, at 320 and 768
@@ -135,7 +133,7 @@ const sel = (id) => id === 'games' ? '[data-games-place]' : '[data-place=' + id 
     const z = await open(pw, ph);
     const sizes = await (async () => { const out = []; for (const id of ['logic', 'story', 'math', 'home', 'games']) { await z.click(sel(id)); out.push(await z.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }, sel(id))); await z.waitForTimeout(30); } return out; })();
     chk(pw + ' every place keeps a tap box of at least 48 px while picked', sizes.every(([sw, sh]) => sw >= 48 && sh >= 48), sizes);
-    if (pw === 768) await shot(z, 'twostage-768');
+    if (pw === 768) await shot(z, 'placepick-768');
     await z.context().close();
   }
 

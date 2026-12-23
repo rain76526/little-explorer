@@ -45,9 +45,10 @@ const sel = (id) => '[data-place=' + id + ']';
   await p.waitForTimeout(2200);
   const s1 = await seen(p), n1 = names(s1);
   chk('B walking frames come in order walk-1 → walk-2 → walk-3 → walk-4 (repeating), then cheer, then stand', JSON.stringify(n1.slice(0, 6)) === JSON.stringify(['stand', 'walk-1', 'walk-2', 'walk-3', 'walk-4', 'walk-1']) && n1.includes('cheer') && n1[n1.length - 1] === 'stand' && n1.indexOf('cheer') > n1.lastIndexOf('walk-4'), n1);
-  const wk = s1.filter((x) => x[1].indexOf('walk') === 0), gaps = wk.slice(1).map((x, k) => x[0] - wk[k][0]).filter((g) => g > 20);
+  // (a change of direction on a bend of the road changes the mirroring too: look at changes of the frame only)
+  const wk = s1.filter((x, k) => x[1].indexOf('walk') === 0 && (k === 0 || s1[k - 1][1] !== x[1])), gaps = wk.slice(1).map((x, k) => x[0] - wk[k][0]).filter((g) => g > 20);
   chk('B2 a frame lasts about 120 ms (the middle ones between 90 and 160)', gaps.length >= 3 && gaps.slice(0, -1).every((g) => g >= 90 && g <= 160), gaps);
-  chk('B3 walking to the left (the fox forest is up-left) mirrors her, and the picture stays mirrored on arrival', s1.filter((x) => x[1].indexOf('walk') === 0).every((x) => x[2]) && s1[s1.length - 1][2], s1.slice(0, 3));
+  chk('B3 the road to the fox forest ends going left: she is mirrored on the last walking frames and the picture stays mirrored on arrival; she also went the other way (not mirrored) on the first bit', s1.filter((x) => x[1].indexOf('walk') === 0).slice(-3).every((x) => x[2]) && s1[s1.length - 1][2], s1.slice(0, 3));
   const cheerLen = (() => { const a = s1.find((x) => x[1] === 'cheer'), z = s1.find((x) => x[1] === 'stand' && x[0] > (a ? a[0] : 0)); return a && z ? z[0] - a[0] : -1; })();
   chk('B4 the cheer lasts about 600 ms', cheerLen >= 520 && cheerLen <= 760, cheerLen);
 
