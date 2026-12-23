@@ -11,6 +11,7 @@ function levelNodeLabel(p, hasContent) {
 }
 function showArea(area) {
   active = area;
+  if (LE.storyUi && LE.storyUi.enter(area)) return;   // a place with a story: its character tells it (story-ui.js); else the list of levels
   clear(area === 'math' ? '兔子的水果商店' : area === 'logic' ? '狐狸的智慧森林' : '小熊故事屋', '選一關開始。完成前一關就會打開下一關。', ['ui.area.pick']);
   LE.tasks.byArea(area).forEach(def => {
     const row = document.createElement('div');
@@ -420,6 +421,7 @@ function win(c) {
   $('panel').dataset.feedback = 'correct';
   LE.sfx.play('sfx.feedback.success');
   // the result is settled and saved right here; only the buttons wait, so the child sees the result first
+  const before = state, sty = LE.storyUi && LE.storyUi.storyOf(current.levelId);   // sty: this level is a story in a scene (story-ui.js)
   const r = store.commitWin(state, current, c.wrongCount, new Date().toISOString());
   if (r.settled && r.certificate) motion.queueCert(r.certificate.taskId);
   if (LE.scene) LE.scene.pose('happy');
@@ -428,12 +430,24 @@ function win(c) {
   const seq = LE.scene ? LE.scene.gen() : 0;
   if (r.settled) { state = r.state; if (r.saved === 'failed') warnSave(); balance(); $('feedback').innerHTML = winHtml(r); if (LE.gemsUi) LE.gemsUi.afterWin(r); }
   else $('feedback').textContent = '任務完成！目前存檔無法使用，這次先不計分。';
-  say(c.speak.concat([nextLevelId() ? 'ui.win.next' : 'ui.win.again']));
-  LE.coach.use(() => [nextLevelId() ? 'ui.win.next' : 'ui.win.again']);   // the praise, then what to press (the buttons come 1.6 s later)
+  const starLine = LE.voiceLinesStory.starLine(c.stars);   // the stars of this round, in Ryder's words (a round only ever gives)
   lockInput(1600);
   clearTimeout(buttonTimer);
-  const showButtons = () => { if (LE.scene && LE.scene.gen() !== seq) return; panelButtons(area); };   // the child may have left meanwhile
-  buttonTimer = setTimeout(() => { buttonTimer = null; if (gate) gate.then(showButtons, showButtons); else showButtons(); }, 1600);
+  const showButtons = () => { if (LE.scene && LE.scene.gen() !== seq) return; if (sty) LE.storyUi.showChoices(sty); else panelButtons(area); };   // the child may have left meanwhile
+  const afterReward = () => { if (gate) gate.then(showButtons, showButtons); else showButtons(); };
+  if (sty) {
+    // the character thanks, shows the result, says the stars and asks; the two pictures come when he has asked (and not before 1.6 s)
+    const info = LE.storyFlow.afterWin(before, r.settled ? r.state : before, sty.id), ask = info.nextStoryId ? 'story.choose' : 'story.choose.end';
+    let waited = false, asked = false, shown = false;
+    const go = () => { if (shown || !waited || !asked) return; shown = true; afterReward(); };
+    LE.storyUi.sayResult(sty, c.speak, c.stars, !!info.nextStoryId, () => { asked = true; go(); });
+    LE.coach.use(() => [ask]);
+    buttonTimer = setTimeout(() => { waited = true; go(); buttonTimer = setTimeout(() => { buttonTimer = null; asked = true; go(); }, 23400); }, 1600);   // a voice that never ends cannot hide the pictures (25 s)
+    return;
+  }
+  say(c.speak.concat([starLine, nextLevelId() ? 'ui.win.next' : 'ui.win.again']));
+  LE.coach.use(() => [nextLevelId() ? 'ui.win.next' : 'ui.win.again']);   // the praise, then what to press (the buttons come 1.6 s later)
+  buttonTimer = setTimeout(() => { buttonTimer = null; afterReward(); }, 1600);
 }
 // The third different wrong answer: the answer area gives way to a calm panel. Nothing is saved or counted here.
 function fail() {
@@ -457,9 +471,12 @@ function fail() {
   $('feedback').textContent = text;
   $('feedback').classList.add('sr-only');   // the panel already shows these words; keep them for assistive technology
   LE.sfx.play('sfx.feedback.try-again');
-  say(['common.fail', 'ui.fail.again']);
+  // "沒關係，我們再試一次。" is always Butter's (he comforts in every place); then the place's own character says what to press
+  if (LE.scene && LE.scene.active()) LE.scene.say([{ ids: ['common.fail'], speaker: 'butter', pose: 'wonder' }, { ids: ['ui.fail.again'] }], () => { if (LE.coach) LE.coach.rest(); }, true);
+  else say(['common.fail', 'ui.fail.again']);
   LE.coach.use(() => ['ui.fail.again']);
-  const bs = [iconButton('再試一次', 'retry', 'svg:restart', () => play(id, sd), 'ib-retry'), iconButton('回關卡', 'levels', 'svg:arrow-back', () => showArea(area), 'ib-levels'), iconButton('回村莊', 'map', 'svg:arrow-back', welcome, 'ib-map')];
+  const sty = LE.storyUi && LE.storyUi.storyOf(id);   // a story has no list of levels to go back to
+  const bs = [iconButton('再試一次', 'retry', 'svg:restart', () => play(id, sd), 'ib-retry')].concat(sty ? [] : [iconButton('回關卡', 'levels', 'svg:arrow-back', () => showArea(area), 'ib-levels')], [iconButton('回村莊', 'map', 'svg:arrow-back', welcome, 'ib-map')]);
   bs.forEach(x => { x.disabled = true; });
   clearTimeout(buttonTimer);
   buttonTimer = setTimeout(() => { buttonTimer = null; bs.forEach(x => { x.disabled = false; }); bs[0].focus(); }, 1800);
@@ -486,7 +503,8 @@ function levelIdle() {
   if (!round || !lvl) return spoken;
   if (held) return ['ui.round.held'];
   const v = round.view();
-  if (v.canComplete) return [].concat(lvl.voice.complete || 'common.complete-choice');
+  const sty = LE.storyUi && LE.storyUi.storyOf(lvl.levelId);
+  if (v.canComplete) return sty && LE.storyUi.finishLine(sty) || [].concat(lvl.voice.complete || 'common.complete-choice');
   return v.tray.length ? ['ui.round.tray'] : spoken;
 }
 function start(area) {
