@@ -112,6 +112,8 @@
       })();
       return { ms: ms, mode: 'walk', segments: segs.length };
     }
+    // she stops where she is (a trip cancelled): no arrival, no cheer
+    function halt() { stopAll(); if (!broken) deps.setFrame('stand'); if (deps.freeze) deps.freeze(); }
     // put her at the end of the walk now (a second tap while she walks): the same arrival as a finished walk
     function finish() {
       if (last === null) return false;
@@ -123,7 +125,7 @@
     }
     // a frame could not be loaded: stop everything and use the old drawing from now on
     function giveUp() { stopAll(); broken = true; deps.setFrame('old'); deps.setFlip(false); }
-    return { walkTo: walkTo, walkPath: walkPath, finish: finish, pos: function () { return deps.curPos(); }, giveUp: giveUp, isBroken: function () { return broken; }, flipped: function () { return flip; }, busy: function () { return tick !== null || end !== null; } };
+    return { walkTo: walkTo, walkPath: walkPath, finish: finish, halt: halt, pos: function () { return deps.curPos(); }, giveUp: giveUp, isBroken: function () { return broken; }, flipped: function () { return flip; }, busy: function () { return tick !== null || end !== null; } };
   }
 
   // ---- the page ----
@@ -154,6 +156,13 @@
         if (img.dataset.frame !== name || img.dataset.set !== current) { img.dataset.frame = name; img.dataset.set = current; img.setAttribute('src', file(frameId(current, name))); }
       },
       setFlip: function (f) { img.classList.toggle('flip', !!f); },
+      // stop a glide where it is (the position she has now becomes her place)
+      freeze: function () {
+        var r = map.getBoundingClientRect(), cs = win.getComputedStyle(hero);
+        if (!r.width || !r.height) return;
+        hero.style.transition = 'none';
+        hero.style.left = (parseFloat(cs.left) / r.width * 100) + '%'; hero.style.top = (parseFloat(cs.top) / r.height * 100) + '%';
+      },
       setPos: function (x, y, ms, linear) {
         var ease = linear ? 'linear' : 'ease-in-out';
         hero.style.transition = ms > 0 ? 'left ' + ms + 'ms ' + ease + ', top ' + ms + 'ms ' + ease : 'none';

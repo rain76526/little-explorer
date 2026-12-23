@@ -230,3 +230,10 @@ test('walkPath: points on top of where she already stands are skipped (no zero-l
   const r = rig(); const w = r.c.walkPath([{ x: 50, y: 80 }, { x: 50, y: 80 }, { x: 70, y: 80 }], {});
   assert.equal(w.segments, 1);
 });
+test('halt(): stops a path walk where she is, no arrival, no cheer, nothing left running', () => {
+  const r = rig(); let n = 0;
+  r.c.walkPath(P3, { cheer: true, onArrive: () => n++ }); r.advance(300);
+  r.c.halt(); r.advance(5000);
+  assert.equal(n, 0); assert.equal(r.pending(), 0); assert.ok(!frames(r.log).includes('cheer'));
+  assert.equal(frames(r.log).pop(), 'stand');
+});
