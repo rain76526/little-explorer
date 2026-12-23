@@ -74,6 +74,47 @@
   // after anything that changed the home
   function afterHome(state, nowIso) { return check(state, 'creative', nowIso); }
 
+  // ---- chapters (the story flow) ----
+  // A chapter is data: { id: 'chNN', gemId, levelIds[] }. The table comes from LE.stories.chapters when the content has
+  // one, else from the five task gems (ch01..ch05, the levels of that task). Nothing here knows how many chapters or
+  // levels there are. The home gem belongs to no chapter.
+  var CHAPTER_ID = /^ch\d{2}$/;
+  function validChapter(c) {
+    return !!c && typeof c === 'object' && CHAPTER_ID.test(c.id) && isGemId(c.gemId) && Array.isArray(c.levelIds) && c.levelIds.length > 0 &&
+      c.levelIds.every(function (l) { return typeof l === 'string' && l !== ''; });
+  }
+  function derivedChapters() {
+    return Object.keys(TASK_GEM).map(function (t, i) { return { id: 'ch0' + (i + 1), gemId: TASK_GEM[t], levelIds: tasks.levelIdsOf(t) }; });
+  }
+  function chapters(list) {
+    var g = typeof globalThis !== 'undefined' ? globalThis : {};
+    var src = Array.isArray(list) ? list : (g.LE && g.LE.stories && Array.isArray(g.LE.stories.chapters) ? g.LE.stories.chapters : null);
+    var ok = src ? src.filter(validChapter) : [];
+    return ok.length ? ok : derivedChapters();
+  }
+  function chapterById(id, list) {
+    var all = chapters(list);
+    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+    return null;
+  }
+  function chapterOfGem(gemId, list) {
+    var all = chapters(list);
+    for (var i = 0; i < all.length; i++) if (all[i].gemId === gemId) return all[i];
+    return null;
+  }
+  function chapterCleared(state, ch) {
+    var ids = ch && ch.levelIds;
+    return !!state && Array.isArray(ids) && ids.length > 0 && ids.every(function (id) { return has(state.levels, id) && state.levels[id].bestStars >= 1; });
+  }
+  // true only when `after` finished the chapter and `before` had not
+  function chapterDone(before, after, ch) { return chapterCleared(after, ch) && !chapterCleared(before, ch); }
+  // The ceremony trigger: a win that finished the chapter for the first time AND gave its gem now. newGem = the `gem` of check/afterWin.
+  function chapterCompleted(before, after, newGem, list) {
+    if (!newGem || !newGem.id) return null;
+    var ch = chapterOfGem(newGem.id, list);
+    return ch && chapterDone(before, after, ch) ? { chapterId: ch.id, gemId: ch.gemId } : null;
+  }
+
   function count(state) { return GEM_IDS.filter(function (id) { return owned(state, id); }).length; }
   function complete(state) { return count(state) === GEM_IDS.length; }
   // for the page: every gem in tree order with whether it is owned and the date
@@ -95,6 +136,7 @@
     GEM_IDS: GEM_IDS, NAMES: NAMES, TASK_GEM: TASK_GEM, FLOOR_SLOTS: FLOOR_SLOTS, HOME_SOURCE: HOME_SOURCE,
     isGemId: isGemId, gemOfTask: gemOfTask, taskOfGem: taskOfGem, sourceOfGem: sourceOfGem, owned: owned,
     taskCleared: taskCleared, homeFurnished: homeFurnished, check: check, afterWin: afterWin, afterHome: afterHome,
+    chapters: chapters, chapterById: chapterById, chapterOfGem: chapterOfGem, chapterCleared: chapterCleared, chapterDone: chapterDone, chapterCompleted: chapterCompleted,
     count: count, complete: complete, view: view, restored: restored, restoreTree: restoreTree, treeStage: treeStage
   };
 });
