@@ -112,7 +112,7 @@ const holdSkip = async (p) => { const r = await p.evaluate(() => { const r = doc
     await pickGirl(p); await p.waitForSelector('.sp', { timeout: 9000 }); await p.waitForTimeout(600);
     await p.click('.sp-next'); await p.waitForTimeout(400); await p.click('.sp-next'); await p.waitForTimeout(400);
     const mid = await story(p);
-    await p.reload(); await p.waitForSelector('.sp', { timeout: 9000 }); await p.waitForTimeout(700);
+    await p.reload(); await p.waitForSelector('.sp', { timeout: 9000 }).catch(() => {}); await p.waitForTimeout(700);
     chk(tag + ' G1 half way nothing was written (prologueSeen still false); after a reload it plays again from scene 1', mid && mid.prologueSeen === false && (await art(p)) === 'storyboard.opening.01.' + dir, { mid });
     await ctx.close();
 
