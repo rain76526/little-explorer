@@ -145,3 +145,28 @@ test('jar plan: a tap on the strap tip where it crosses the next bottle goes to 
   const hit = p.cells.filter((c) => tipX >= c.hit.x && tipX < c.hit.x + c.hit.w && a.y + a.h / 2 >= c.hit.y && a.y + a.h / 2 < c.hit.y + c.hit.h)[0];
   assert.equal(hit.index, 1);
 });
+
+test('planJar fitHeight: the board is at most the height given (bigger layers than the width-only choice would allow it), never below the minimum layer', () => {
+  const free = LY.planJar({ count: 8, capacity: 4, width: 355, height: 380 });
+  const fit = LY.planJar({ count: 8, capacity: 4, width: 355, height: 380, fitHeight: true });
+  assert.ok(free.boardH > 380, 'without it the board is taller than that: ' + free.boardH);
+  assert.ok(fit.boardH <= 380 && fit.layerH >= LY.LIMITS.LAYER_MIN, JSON.stringify([fit.boardH, fit.layerH]));
+  assert.equal(fit.fits, true);
+  fit.cells.forEach((c) => assert.ok(c.hit.w >= LY.LIMITS.HIT_MIN && c.hit.h >= LY.LIMITS.HIT_MIN));
+});
+
+test('planJar fitHeight: when nothing fits above the minimum layer the layer is the minimum (never under), the board is as short as it can be and the middle scrolls', () => {
+  const o = { count: 16, capacity: 4, width: 375, height: 260 };
+  const a = LY.planJar(o), b = LY.planJar(Object.assign({ fitHeight: true }, o));
+  assert.ok(b.layerH >= LY.LIMITS.LAYER_MIN && b.layerH < 18.6, String(b.layerH));
+  assert.ok(b.boardH <= a.boardH);
+  assert.equal(b.scrolls, true);
+  b.cells.forEach((c) => assert.ok(c.hit.w >= LY.LIMITS.HIT_MIN));
+});
+
+test('planJar without fitHeight is unchanged (the old page)', () => {
+  [[5, 375], [11, 375], [16, 375], [11, 320]].forEach(([n, w]) => {
+    const a = LY.planJar({ count: n, capacity: 4, width: w, height: 500 }), b = LY.planJar({ count: n, capacity: 4, width: w, height: 500, fitHeight: false });
+    assert.deepEqual(a, b);
+  });
+});

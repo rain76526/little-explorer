@@ -76,7 +76,7 @@
     var count = opts.count, capacity = opts.capacity || 4, width = opts.width, height = opts.height;
     if (!Number.isInteger(count) || count < 2 || count > MAX_COUNT) throw new Error('bottle count out of range: ' + count);
     var maxPer = opts.maxPerRow || MAX_PER_ROW, prefer = opts.preferLayer === undefined ? LAYER_PREFERRED : opts.preferLayer;
-    var layerUnits = JAR.liquidH / capacity;
+    var layerUnits = JAR.liquidH / capacity, fit = !!opts.fitHeight;
     // The strap hangs out to the right of every bottle; on the last bottle of a row it must still be on screen, so that much
     // room is kept at the right edge (more than the 16 px margin needs). It is worked out from the size it would have.
     function geom(cols) {
@@ -84,11 +84,33 @@
       var reserve = Math.max(0, Math.ceil(JAR.strapOut * s0) - EDGE + 2);
       var slotW = Math.floor((width - 2 * EDGE - reserve - (cols - 1) * GAP) / cols);
       var s = Math.min(slotW / JAR.w, LAYER_MAX / layerUnits);
+      // fitHeight: the board must also be at most `height` tall (the middle of a scene, where the page cannot scroll the board)
+      if (fit) {   // as tall as the height allows, but never under the minimum layer (then the board is taller than the height and the middle scrolls)
+        var rws = Math.ceil(count / cols), sH = Math.max(0, (height - (rws + 1) * GAP) / rws) / JAR.h, sMin = (opts.minLayer || LAYER_MIN) / layerUnits;
+        s = Math.min(s, Math.max(sH, sMin));
+      }
       return { cols: cols, slotW: slotW, s: s, layerH: layerUnits * s, reserve: reserve };
     }
-    var g;
+    var g = null;
     if (opts.cols) g = geom(opts.cols);
-    else {
+    if (!g && fit) {
+      // fitHeight: the layout with the biggest layers that is at most 4 rows (ties: fewer rows); never below a 48 px touch width
+      // or the minimum layer (the design minimums stay: when nothing fits, the usual choice below is made and the middle scrolls)
+      var best = null;
+      for (var cc = 2; cc <= maxPer; cc++) {
+        if (Math.ceil(count / cc) > 4) continue;
+        var cand = geom(cc);
+        if (cand.slotW < HIT_MIN || cand.layerH < (opts.minLayer || LAYER_MIN) - 0.01) continue;
+        var rc = Math.ceil(count / cc);
+        cand.bh = rc * Math.ceil(JAR.h * cand.s) + (rc + 1) * GAP; cand.ok = cand.bh <= height + 0.5;
+        var better = !best || (cand.ok && !best.ok) ||
+          (cand.ok === best.ok && (cand.ok ? cand.layerH > best.layerH + 0.01 : cand.bh < best.bh - 0.5)) ||
+          (cand.ok === best.ok && (cand.ok ? Math.abs(cand.layerH - best.layerH) <= 0.01 : Math.abs(cand.bh - best.bh) <= 0.5) && cc > best.cols);
+        if (better) best = cand;
+      }
+      g = best; if (!g) fit = false;
+    }
+    if (!g) {
       // most columns (fewest rows) whose layer is still at least preferLayer; else most columns reaching the minimum layer; else 2
       var top = Math.min(maxPer, Math.max(2, Math.ceil(count / 2))), floor = opts.minLayer || LAYER_MIN, pick = null, c;
       for (c = top; c >= 2 && !pick; c--) { var t1 = geom(c); if (t1.layerH >= prefer) pick = t1; }
