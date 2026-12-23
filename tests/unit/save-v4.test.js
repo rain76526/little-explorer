@@ -12,8 +12,9 @@ const v4 = (o) => Object.assign(S.freshSaveV4(), o);
 const allThree = (taskId) => Object.fromEntries(T.levelIdsOf(taskId).map((l) => [l, { bestStars: 3, coinsEarned: 5 }]));
 const lrec = (levelId, n) => ({ area: T.getLevel(levelId).area, taskId: T.getLevel(levelId).taskId, levelId, instanceId: levelId + '@t-' + n + '-aaaaaa', attempts: 1, date: D });
 
-test('keys: current data lives in explorer-v6, older keys keep their names', () => {
-  assert.equal(S.SAVE_KEY, 'explorer-v6');
+test('keys: current data lives in explorer-v7, older keys keep their names', () => {
+  assert.equal(S.SAVE_KEY, 'explorer-v7');
+  assert.equal(S.SAVE_KEY_V6, 'explorer-v6');
   assert.equal(S.SAVE_KEY_V5, 'explorer-v5');
   assert.equal(S.SAVE_KEY_V4, 'explorer-v4');
   assert.equal(S.SAVE_KEY_V3, 'explorer-v3');

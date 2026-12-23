@@ -19,6 +19,7 @@ const deepFreeze = (o) => { Object.freeze(o); Object.values(o).forEach((v) => { 
 const lv = (taskId, stars, n) => T.levelIdsOf(taskId).slice(0, n === undefined ? 4 : n).reduce((o, id) => Object.assign(o, { [id]: { bestStars: stars, coinsEarned: S.COINS_BY_STARS[stars] } }), {});
 const rec = (taskId, n, date) => { const levelId = taskId + '.L' + n; return { area: T.getLevel(levelId).area, taskId, levelId, instanceId: levelId + '@t-' + n + '-aaaaaa', attempts: 1, date }; };
 const v6 = (o) => Object.assign(S.freshSaveV6(), o);
+const v7 = (o) => Object.assign(S.freshSaveV7(), o);
 const floor = () => { const furniture = [], placements = {}; G.FLOOR_SLOTS.forEach((slot) => { const p = H.CATALOG.find((c) => c.slot === slot); furniture.push(p.id); placements[slot] = p.id; }); return { furniture, placements }; };
 // a real-shaped v5 save: fruit won at 2 stars (all four levels), wash-hands only two levels, home half furnished
 const realV5 = () => Object.assign(S.freshSaveV5(), {
@@ -36,7 +37,7 @@ test('v6: a fresh save is a valid v6 with no gems and the tree not restored; not
   assert.equal(S.validateV6(f), true); assert.equal(S.classify(f), 'v6');
   f.gems.math = {}; f.tree.restoredOn = 'x';
   assert.deepEqual(S.freshSaveV6().gems, {}); assert.deepEqual(S.freshSaveV6().tree, { restoredOn: null });
-  assert.equal(S.SAVE_KEY_V6, 'explorer-v6'); assert.equal(S.SAVE_KEY, 'explorer-v6');
+  assert.equal(S.SAVE_KEY_V6, 'explorer-v6'); assert.equal(S.SAVE_KEY, 'explorer-v7');
 });
 test('v6: a gem needs a known id, a date, its own source, and (task gems) all four levels won; the home gem needs nothing else', () => {
   const ok = v6({ levels: lv(FRUIT, 1), gems: { math: { date: D, source: 'task:' + FRUIT } } });
@@ -138,7 +139,7 @@ test('migrate v4, v3, v2, v1 -> v6 in one go: valid v6, the fingerprint of the s
 // ---- gems through a win (settleLevelWin) ----
 const inst = (levelId, n) => ({ instanceId: levelId + '@t-' + (n || 1) + '-bbbbbb', levelId, taskId: T.getLevel(levelId).taskId, area: T.getLevel(levelId).area, params: {} });
 test('a win of the last unfinished level gives the gem in the same state change (with coins, stars, record); earlier wins give none', () => {
-  let s = v6({}), n = 0;
+  let s = v7({}), n = 0;
   const ids = T.levelIdsOf(FRUIT);
   ids.forEach((id, i) => {
     const r = R.settleLevelWin(deepFreeze(clone(s)), inst(id, ++n), 2, D);   // 2 wrong = 1 star: finishing is enough
@@ -152,10 +153,10 @@ test('a win of the last unfinished level gives the gem in the same state change 
       assert.equal(s.records.length, 4);
     }
   });
-  assert.equal(S.validateV6(s), true);
+  assert.equal(S.validateV7(s), true);
 });
 test('G07: replaying never gives the gem again, never changes its date; 3 stars on top gives the certificate but still no second gem', () => {
-  let s = v6({}), n = 0;
+  let s = v7({}), n = 0;
   T.levelIdsOf('logic.pattern.abab').forEach((id) => { s = R.settleLevelWin(s, inst(id, ++n), 2, D).state; });
   assert.equal(s.gems.cognition.date, D);
   let gems = 0;
@@ -165,7 +166,7 @@ test('G07: replaying never gives the gem again, never changes its date; 3 stars 
   assert.equal(R.settleLevelWin(s, { instanceId: s.records[0].instanceId, levelId: s.records[0].levelId, taskId: s.records[0].taskId, area: s.records[0].area, params: {} }, 0, D2).reason, 'duplicate');
 });
 test('a win never changes the other gems, the tree, or other fields; a failed round or a duplicate leaves the gems alone', () => {
-  const start = v6({ gems: { creative: { date: D, source: 'home' } }, tree: { restoredOn: null } });
+  const start = v7({ gems: { creative: { date: D, source: 'home' } }, tree: { restoredOn: null } });
   const r = R.settleLevelWin(deepFreeze(clone(start)), inst('math.count.fruit.L1', 1), 0, D2);
   assert.deepEqual(r.state.gems, start.gems); assert.deepEqual(r.state.tree, start.tree); assert.notEqual(r.state.gems, start.gems);
   const f = R.settleLevelWin(start, inst('math.count.fruit.L1', 2), 3, D2);
@@ -173,5 +174,5 @@ test('a win never changes the other gems, the tree, or other fields; a failed ro
 });
 test('a v5 state is no longer settled (bad-state); a v6 state with a broken gem is not settled either', () => {
   assert.equal(R.settleLevelWin(S.freshSaveV5(), inst('math.count.fruit.L1', 1), 0, D).reason, 'bad-state');
-  assert.equal(R.settleLevelWin(v6({ gems: { math: { date: D, source: 'home' } } }), inst('math.count.fruit.L1', 1), 0, D).reason, 'bad-state');
+  assert.equal(R.settleLevelWin(v7({ gems: { math: { date: D, source: 'home' } } }), inst('math.count.fruit.L1', 1), 0, D).reason, 'bad-state');
 });

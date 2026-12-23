@@ -7,7 +7,7 @@ const H = require('../../src/domain/home.js');
 const S = require('../../src/domain/save.js');
 const R = require('../../src/domain/rewards.js');
 
-const st = (o) => Object.assign({ schemaVersion: 6, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: null, outfits: [], worn: null }, gems: {}, tree: { restoredOn: null }, migration: { at: 'x', v1Fingerprint: null, v2Fingerprint: null, v3Fingerprint: 'a', v4Fingerprint: null, v5Fingerprint: null } }, o);
+const st = (o) => Object.assign({ schemaVersion: 7, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: null, outfits: [], worn: null }, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: false, chapters: {} }, migration: { at: 'x', v1Fingerprint: null, v2Fingerprint: null, v3Fingerprint: 'a', v4Fingerprint: null, v5Fingerprint: null, v6Fingerprint: null } }, o);
 const frozen = (o) => { Object.freeze(o); Object.values(o).forEach((v) => { if (v && typeof v === 'object') frozen(v); }); return o; };
 
 test('six positions, three styles each, 18 pieces, 96 coins', () => {
@@ -32,7 +32,7 @@ test('prices are the spec table, style by style', () => {
 test('buying pays the whole price at once and places the piece', () => {
   const r = H.tap(frozen(st({ coins: 10 })), 'rug.star');
   assert.deepEqual([r.ok, r.action, r.state.coins, r.state.furniture, r.state.placements], [true, 'bought', 4, ['rug.star'], { rug: 'rug.star' }]);
-  assert.equal(S.validateV6(r.state), true);
+  assert.equal(S.validateV7(r.state), true);
 });
 
 test('not enough coins: nothing changes, not even part of the price', () => {
@@ -132,7 +132,7 @@ test('the certificate wall has five fixed places in task order; a place fills wh
 });
 
 test('the save: known pieces must stand in their own position and be owned; unknown ones pass', () => {
-  const ok = (o) => S.validateV6(st(o));
+  const ok = (o) => S.validateV7(st(o));
   assert.equal(ok({ furniture: ['rug.star'], placements: { rug: 'rug.star' } }), true);
   assert.equal(ok({ furniture: ['rug.star'], placements: { table: 'rug.star' } }), false, 'wrong position');
   assert.equal(ok({ furniture: [], placements: { rug: 'rug.star' } }), false, 'not owned');
@@ -150,7 +150,7 @@ test('random taps: coins never negative, coins plus the price of everything owne
       s = H.tap(s, H.CATALOG[Math.floor(rnd() * 18)].id).state;
       const spent = s.furniture.reduce((n, id) => n + H.get(id).price, 0);
       assert.equal(s.coins + spent, start);
-      assert.equal(S.validateV6(s), true);
+      assert.equal(S.validateV7(s), true);
       assert.equal(new Set(s.furniture).size, s.furniture.length);
     }
   }

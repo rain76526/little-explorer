@@ -32,7 +32,7 @@
   }
 
   function reject(state, reason) {
-    return { state: state, settled: false, coinsGiven: 0, starsGained: 0, level: null, certificate: null, gem: null, reason: reason };
+    return { state: state, settled: false, coinsGiven: 0, starsGained: 0, level: null, certificate: null, gem: null, chapterDone: null, reason: reason };
   }
 
   // Never mutates its inputs and touches no storage; the caller decides whether the returned
@@ -44,7 +44,7 @@
   // `instance` must be a level instance: { instanceId, levelId, taskId, area, params }.
   function settleLevelWin(state, instance, wrongCount, nowIso) {
     if (!saveRules.isNonNegInt(wrongCount) || typeof nowIso !== 'string') return reject(state, 'bad-input');
-    if (!saveRules.validateV6(state)) return reject(state, 'bad-state');
+    if (!saveRules.validateV7(state)) return reject(state, 'bad-state');
     var lv = instance && typeof instance === 'object' ? tasks.getLevel(instance.levelId) : null;
     if (!lv || lv.taskId !== instance.taskId || lv.area !== instance.area || !tasks.isInstanceIdOf(instance.instanceId, lv.id)) {
       return reject(state, 'unknown-level');
@@ -85,7 +85,8 @@
         placements: Object.assign({}, state.placements),
         hero: { gender: state.hero.gender, outfits: state.hero.outfits.slice(), worn: state.hero.worn },
         gems: Object.assign({}, state.gems),
-        tree: { restoredOn: state.tree.restoredOn }
+        tree: { restoredOn: state.tree.restoredOn },
+        story: { prologueSeen: state.story.prologueSeen, chapters: Object.keys(state.story.chapters).reduce(function (o, k) { o[k] = Object.assign({}, state.story.chapters[k]); return o; }, {}) }
     });
     var award = gems.afterWin(next, lv.taskId, nowIso);
 
@@ -97,6 +98,7 @@
       level: { levelId: lv.id, bestStars: best, previousBest: prev.bestStars, improved: best > prev.bestStars, coinsEarned: prev.coinsEarned + coinsGiven },
       certificate: certificate,
       gem: award.gem,
+      chapterDone: gems.chapterCompleted(state, award.state, award.gem), // { chapterId, gemId } | null: this win finished a chapter and gave its gem
       reason: null
     };
   }

@@ -54,7 +54,7 @@ test('v5: a fresh save is a valid v5 with an empty hero; the hero is not shared 
   assert.equal(S.classify(f), 'v5');
   f.hero.outfits.push('x');
   assert.deepEqual(S.freshSaveV5().hero.outfits, []);
-  assert.deepEqual(S.freshSave(), S.freshSaveV6(), 'freshSave is the current version (v6)');
+  assert.deepEqual(S.freshSave(), S.freshSaveV7(), 'freshSave is the current version (v7)');
 });
 
 test('v5: the hero is judged by shape: gender, bought list, worn', () => {
@@ -222,8 +222,8 @@ test('chain: a v1 with unknown extras (V0.1 allowed them) still migrates', () =>
 });
 
 // ---- the game still works on a migrated save ----
-test('a migrated v4 can be played: a win pays coins, keeps the hero and the furniture, and stays a valid v6', () => {
-  const m = M.migrateV4toV6(realV4(), null, AT).state;
+test('a migrated v4 can be played: a win pays coins, keeps the hero and the furniture, and stays a valid v7', () => {
+  const m = M.migrateV4toV7(realV4(), null, AT).state;
   const inst = { instanceId: 'math.count.fruit.L2@t-9-cccccc', levelId: 'math.count.fruit.L2', taskId: FRUIT, area: 'math', params: {} };
   const hero = { gender: 'girl', outfits: ['princess-a'], worn: 'princess-a' };
   const before = deepFreeze(Object.assign(clone(m), { hero }));
@@ -234,7 +234,7 @@ test('a migrated v4 can be played: a win pays coins, keeps the hero and the furn
   assert.notEqual(r.state.hero.outfits, before.hero.outfits);
   assert.equal(r.state.coins, before.coins + 5);
   assert.deepEqual(r.state.furniture, before.furniture);
-  assert.equal(S.validateV6(r.state), true);
+  assert.equal(S.validateV7(r.state), true);
   assert.equal(R.settleLevelWin(realV4(), inst, 0, AT).reason, 'bad-state', 'a v4 state is not settled any more');
   assert.equal(T.getLevel(inst.levelId).taskId, FRUIT);
 });

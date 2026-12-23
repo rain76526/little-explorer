@@ -3,12 +3,12 @@
    Adapter interface: { get(key) -> string|null, set(key, value), remove(key), keys() -> string[] }.
    Any adapter method may throw (storage denied, quota full); the store handles it.
 
-   Keys (the key name is the version): data lives in `explorer-v6`. `explorer-v5`, `explorer-v4`, `explorer-v3`, `explorer-v2`
+   Keys (the key name is the version): data lives in `explorer-v7`. `explorer-v6`, `explorer-v5`, `explorer-v4`, `explorer-v3`, `explorer-v2`
    and `explorer-v1` are only ever READ (to migrate from them); this store never writes, removes or backs
-   them up, so each stays a complete copy of what an older build saved. Load order: v6, else the
-   newest older key (v5, then v4, then v3, then v2; migrated in memory, written to v6 only when something is really
-   saved), else v1 (migrated and written at once). A valid v6 always wins; an older key that changed
-   afterwards only raises a note (v1Changed / v2Changed / v3Changed / v4Changed / v5Changed), nothing is merged.
+   them up, so each stays a complete copy of what an older build saved. Load order: v7, else the
+   newest older key (v6, then v5, then v4, then v3, then v2; migrated in memory, written to v7 only when something is really
+   saved), else v1 (migrated and written at once). A valid v7 always wins; an older key that changed
+   afterwards only raises a note (v1Changed / v2Changed / v3Changed / v4Changed / v5Changed / v6Changed), nothing is merged.
 
    Modes (store.mode()):
      'rw'        normal: settle and save.
@@ -18,12 +18,12 @@
    Enforcement lives here (save/commitWin), not only in the UI. */
 (function (root, factory) {
   var deps = (typeof module === 'object' && module.exports)
-    ? { save: require('../domain/save.js'), migrate: require('../domain/migrate.js'), rewards: require('../domain/rewards.js') }
+    ? { save: require('../domain/save.js'), migrate: require('../domain/migrate.js'), rewards: require('../domain/rewards.js'), gems: require('../domain/gems.js') }
     : root.LE;
-  var api = factory(deps.save, deps.migrate, deps.rewards);
+  var api = factory(deps.save, deps.migrate, deps.rewards, deps.gems);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.LE = root.LE || {}; root.LE.saveStore = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (saveRules, migrator, rewards) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (saveRules, migrator, rewards, gems) {
   'use strict';
 
   // localStorage is read lazily inside each method so a denied/throwing
@@ -158,15 +158,16 @@
 
   function createSaveStore(adapter, opts) {
     opts = opts || {};
-    var HEAD = saveRules.SAVE_KEY_V6;
+    var HEAD = saveRules.SAVE_KEY_V7;
     // Older keys, newest first. `ver` is the kind classify() must return for the text under that key;
-    // `fp` names the fingerprint field in the v6 migration note; `immediate` = migrate and write at once.
+    // `fp` names the fingerprint field in the v7 migration note; `immediate` = migrate and write at once.
     var SOURCES = [
-      { key: saveRules.SAVE_KEY_V5, ver: 'v5', fp: 'v5Fingerprint', immediate: false, migrate: migrator.migrateV5toV6 },
-      { key: saveRules.SAVE_KEY_V4, ver: 'v4', fp: 'v4Fingerprint', immediate: false, migrate: migrator.migrateV4toV6 },
-      { key: saveRules.SAVE_KEY_V3, ver: 'v3', fp: 'v3Fingerprint', immediate: false, migrate: migrator.migrateV3toV6 },
-      { key: saveRules.SAVE_KEY_V2, ver: 'v2', fp: 'v2Fingerprint', immediate: false, migrate: migrator.migrateV2toV6 },
-      { key: saveRules.LEGACY_KEY, ver: 'v1', fp: 'v1Fingerprint', immediate: true, migrate: migrator.migrateV1toV6 }
+      { key: saveRules.SAVE_KEY_V6, ver: 'v6', fp: 'v6Fingerprint', immediate: false, migrate: migrator.migrateV6toV7 },
+      { key: saveRules.SAVE_KEY_V5, ver: 'v5', fp: 'v5Fingerprint', immediate: false, migrate: migrator.migrateV5toV7 },
+      { key: saveRules.SAVE_KEY_V4, ver: 'v4', fp: 'v4Fingerprint', immediate: false, migrate: migrator.migrateV4toV7 },
+      { key: saveRules.SAVE_KEY_V3, ver: 'v3', fp: 'v3Fingerprint', immediate: false, migrate: migrator.migrateV3toV7 },
+      { key: saveRules.SAVE_KEY_V2, ver: 'v2', fp: 'v2Fingerprint', immediate: false, migrate: migrator.migrateV2toV7 },
+      { key: saveRules.LEGACY_KEY, ver: 'v1', fp: 'v1Fingerprint', immediate: true, migrate: migrator.migrateV1toV7 }
     ];
     var maxDamaged = opts.keepDamaged >= 1 ? opts.keepDamaged : 3;
     var now = opts.now || Date.now;
@@ -175,7 +176,7 @@
     var mode = 'rw';
     var last = null; // last load() result, kept for action preconditions
     var lastFail = null; // reason of the last failed save(): write/quota/verify-failed/conflict/invalid-state, null after a good one
-    var pending = null; // { index, raw }: the in-memory state came from SOURCES[index] and explorer-v6 does not exist yet
+    var pending = null; // { index, raw }: the in-memory state came from SOURCES[index] and explorer-v7 does not exist yet
     var plan = null; // snapshot taken by rebuildPlan(), checked again by rebuild()
 
     function nowIso() { return new Date(now()).toISOString(); }
@@ -232,7 +233,7 @@
     function result(state, status, extra) {
       var r = Object.assign({
         state: state, status: status, mode: mode, reason: null,
-        v1Changed: false, v2Changed: false, v3Changed: false, v4Changed: false, v5Changed: false,
+        v1Changed: false, v2Changed: false, v3Changed: false, v4Changed: false, v5Changed: false, v6Changed: false,
         actions: { rebuild: false, startFresh: false, continueWithoutSaving: false }
       }, extra || {});
       r.mode = mode;
@@ -252,7 +253,7 @@
       return parsed === undefined ? { kind: 'damaged', parsed: undefined } : { kind: saveRules.classify(parsed), parsed: parsed };
     }
 
-    // Migrates the text under SOURCES[i] to a v6 state, or { ok:false }.
+    // Migrates the text under SOURCES[i] to a v7 state, or { ok:false }.
     function migrateSource(i, raw) {
       var k = kindOf(raw);
       if (k.kind !== SOURCES[i].ver) return { ok: false, kind: k.kind };
@@ -289,9 +290,9 @@
       lastFail = null;
       pending = null;
       plan = null;
-      var fresh = saveRules.freshSaveV6;
-      // The v6 key unreadable = storage is not usable (V0.1 behaviour). Older keys unreadable are
-      // separate cases: they must not hide a valid v6, and without v6 we cannot tell whether an
+      var fresh = saveRules.freshSaveV7;
+      // The v7 key unreadable = storage is not usable (V0.1 behaviour). Older keys unreadable are
+      // separate cases: they must not hide a valid v7, and without v7 we cannot tell whether an
       // older save exists.
       var r4 = readKey(HEAD);
       if (!r4.ok) {
@@ -303,14 +304,14 @@
 
       if (r4.value !== null) {
         var k4 = kindOf(r4.value);
-        if (k4.kind === 'v6') return result(k4.parsed, 'ok', changeFlags(k4.parsed.migration, rs));
+        if (k4.kind === 'v7') return result(k4.parsed, 'ok', changeFlags(k4.parsed.migration, rs));
         if (k4.kind === 'future') {
           mode = 'blocked';
           return result(fresh(), 'blocked', { reason: 'future' });
         }
         if (k4.kind === 'unsupported') return readonly(fresh(), 'unsupported');
-        // Anything else under the v6 key (broken, or an older shape) is unusable. It is kept as it is.
-        return readonly(fresh(), 'v6-damaged', { actions: { rebuild: candidateFrom(raws, 0).ok }, damaged: { index: -1 } });
+        // Anything else under the v7 key (broken, or an older shape) is unusable. It is kept as it is.
+        return readonly(fresh(), 'v7-damaged', { actions: { rebuild: candidateFrom(raws, 0).ok }, damaged: { index: -1 } });
       }
 
       for (var i = 0; i < SOURCES.length; i++) {
@@ -336,7 +337,7 @@
           pending = { index: i, raw: r.value }; // nothing is written until something is really saved
           return result(mig.state, 'migrated-pending', flags);
         }
-        // Write only if v6 is still absent, no newer key has appeared and the source is still the text this state was made from.
+        // Write only if v7 is still absent, no newer key has appeared and the source is still the text this state was made from.
         var again = [readKey(HEAD)].concat(SOURCES.map(function (s) { return readKey(s.key); }));
         if (again.some(function (a) { return !a.ok; })) return readonly(mig.state, 'verify-failed');
         if (again[0].value !== null || again.slice(1).some(function (a, j) { return j < i ? a.value !== null : (j === i && a.value !== r.value); })) {
@@ -352,16 +353,16 @@
     // 'saved' | 'skipped' (ephemeral: by design) | 'blocked' (readonly/blocked) | 'failed'
     // A write counts as saved only after reading it back. A failed write leaves the mode at 'rw'
     // (V0.1 behaviour: warn the parent and keep playing); the previous good text is put back.
-    // Only a valid v6 state is ever written, and only to the v6 key.
+    // Only a valid v7 state is ever written, and only to the v7 key.
     function save(state) {
       if (mode === 'blocked' || mode === 'readonly') return 'blocked';
       if (mode === 'ephemeral') return 'skipped';
-      if (!saveRules.validateV6(state)) { lastFail = 'invalid-state'; return 'failed'; }
+      if (!saveRules.validateV7(state)) { lastFail = 'invalid-state'; return 'failed'; }
       var prev = readKey(HEAD);
       // What the key holds now must be known before anything is written: without it a failed read-back
       // could not be undone, and an unreadable key may hold a good save. Touch nothing.
       if (!prev.ok) { lastFail = 'verify-failed'; return 'failed'; }
-      // The v6 key was absent when this state was made from an older save. If it exists now, another tab made it.
+      // The v7 key was absent when this state was made from an older save. If it exists now, another tab made it.
       if (pending) {
         if (prev.value !== null) { lastFail = 'conflict'; return 'failed'; }
         // The state was made from this older text. If a newer key has appeared since, or the source
@@ -385,12 +386,25 @@
     // mode nothing is settled, so the guarantee does not depend on the UI.
     function commitWin(state, instance, wrongCount, nowIsoStr) {
       if (!canSettle()) {
-        return { state: state, settled: false, coinsGiven: 0, starsGained: 0, level: null, certificate: null, gem: null, reason: mode, saved: null };
+        return { state: state, settled: false, coinsGiven: 0, starsGained: 0, level: null, certificate: null, gem: null, chapterDone: null, reason: mode, saved: null };
       }
       var r = rewards.settleLevelWin(state, instance, wrongCount, nowIsoStr);
       r.saved = r.settled ? save(r.state) : null;
       return r;
     }
+
+    // The two story flags. Each is one write of the whole state with only that flag changed (the pure change is gems.js);
+    // asking again for a flag that is already set writes nothing. Nothing is written in readonly/blocked mode.
+    // Returns { ok, state, saved }: saved is 'saved' | 'unchanged' | 'skipped' (ephemeral) or, when ok is false, the reason.
+    function setFlag(state, next) {
+      if (mode === 'blocked' || mode === 'readonly') return { ok: false, state: state, saved: mode };
+      if (next === state) return { ok: true, state: state, saved: 'unchanged' };
+      var res = save(next);
+      if (res === 'failed') return { ok: false, state: state, saved: lastFail || 'failed' };
+      return { ok: true, state: next, saved: res };
+    }
+    function markCeremonyDone(state, chapterId) { return setFlag(state, gems.markCeremonyDone(state, chapterId, nowIso())); }
+    function markPrologueSeen(state) { return setFlag(state, gems.markPrologueSeen(state)); }
 
     // Parent action: play on without writing anything. Not allowed for a newer-version save.
     function continueWithoutSaving() {
@@ -399,13 +413,13 @@
       return true;
     }
 
-    // Parent action for v1-damaged: start a fresh v6 save. v1 is untouched, so nothing on disk is lost.
+    // Parent action for v1-damaged: start a fresh v7 save. v1 is untouched, so nothing on disk is lost.
     function startFresh() {
       if (!last || !last.actions.startFresh) return { ok: false, reason: 'not-allowed' };
       var cur = readKey(HEAD);
       if (!cur.ok) return { ok: false, reason: 'unavailable' };
       if (cur.value !== null) return { ok: false, reason: 'changed' };
-      var fresh = saveRules.freshSaveV6();
+      var fresh = saveRules.freshSaveV7();
       var fail = writeVerified(HEAD, JSON.stringify(fresh), null);
       lastFail = fail;
       if (fail) return { ok: false, reason: fail };
@@ -433,10 +447,10 @@
       if (!last || !last.actions.rebuild || !last.damaged) return { ok: false, reason: 'not-allowed' };
       var snap = snapshot();
       if (!snap) return { ok: false, reason: 'unavailable' };
-      var di = last.damaged.index; // -1: the v6 key itself; else the index of the damaged older key
+      var di = last.damaged.index; // -1: the v7 key itself; else the index of the damaged older key
       var cand = candidateFrom(snap.raws, di + 1);
       if (!cand.ok) return { ok: false, reason: 'no-source' };
-      var overwrites = di === -1; // a damaged v6 would be replaced; a damaged older key is left alone
+      var overwrites = di === -1; // a damaged v7 would be replaced; a damaged older key is left alone
       var damagedRaw = overwrites ? snap.raw4 : snap.raws[di];
       if (damagedRaw === null) return { ok: false, reason: 'changed' };
       var cmp = compare(peek(damagedRaw), cand.state);
@@ -448,8 +462,8 @@
     }
 
     // Parent action for a damaged save when an older complete save exists. Order: re-read all keys
-    // and stop if anything changed since the plan; keep the damaged v6 text (required, verified);
-    // then write the rebuilt v6. Fails closed: any step failing leaves the damaged text where it was.
+    // and stop if anything changed since the plan; keep the damaged v7 text (required, verified);
+    // then write the rebuilt v7. Fails closed: any step failing leaves the damaged text where it was.
     // The older keys are never written.
     function rebuild() {
       if (!plan || !last || !last.actions.rebuild || !last.damaged) return { ok: false, reason: 'not-allowed' };
@@ -477,6 +491,7 @@
 
     return {
       load: load, save: save, commitWin: commitWin, canSettle: canSettle,
+      markCeremonyDone: markCeremonyDone, markPrologueSeen: markPrologueSeen,
       mode: function () { return mode; },
       lastFailure: function () { return lastFail; },
       continueWithoutSaving: continueWithoutSaving, startFresh: startFresh,
