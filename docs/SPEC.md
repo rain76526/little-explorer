@@ -69,6 +69,16 @@ public/assets/
 遊戲場景不得直接修改存檔；由 domain service 處理任務結算與購買。內容資料與呈現分離。所有隨機題目可注入 seed 供測試。
 
 ## 7. 資料規格
+### 7.000 v7 補充（故事流程的存檔：story；覆蓋下方 v6 敘述中與之衝突的部分）
+現況 key 為 explorer-v7（schemaVersion 7）。載入順序 explorer-v7 → v6 → v5 → v4 → v3 → v2 → v1，有合法 v7 就只用 v7，不回讀、不合併舊 key。舊 key（含 v6）永不被新版改寫、刪除或備份；沒有 v7 時於記憶體遷移，第一次真正存檔才寫入 v7（v1 僅有時立即遷移寫入）。
+- v7 只新增一欄 `story`：`{ prologueSeen: bool, chapters: { chNN: { ceremonyDone: ISO 時間 | null } } }`。v6 的其他欄位（coins、stars、records、furniture、levels、certificates、placements、hero、gems、tree）一個都不改。`migration` 多一個 `v6Fingerprint`（共六個來源指紋）。
+- 「目前該玩哪一關」「儀式待播」都不存：前者由 `levels` 推導；後者＝該章寶石已持有（`gems`）且 `ceremonyDone` 為空。寶石與解鎖在勝利的同一次存檔寫入，儀式只是演出；播放器唯一寫存檔的路徑是 `store.markCeremonyDone(state, chapterId)`（結束或略過時），所以略過、關頁、重整都不會漏發寶石。
+- 驗證只看形狀：`prologueSeen` 必須是布林；章節 id 必須符合 `ch` 加兩位數字；`ceremonyDone` 必須是可解析的時間字串或 null；多出的欄位（頂層、story、章節項）＝unsupported（唯讀、原檔保留）。**章節 id 是否「已知」不在存檔規則判斷**（規則層不依賴內容檔 stories.js）：沒人認得但格式正確的章節 id 照樣保留，不會讓存檔變 damaged。schemaVersion > 7 ＝ future（擋下、不讀不寫）。
+- 章節表是資料（`LE.stories.chapters`：`{ id, gemId, levelIds[] }`；沒有時由五個任務寶石派生 ch01～ch05）。`gems.chapterDone(before, after, chapter)` 只在這一次勝利首次完成該章時為真；`store.commitWin` 回傳的 `chapterDone` 是 `{ chapterId, gemId }`，只在「首次完成該章且寶石是這次新給的」才非 null（重玩、章節中間的關、已有寶石、存不了＝null）。
+- 遷移 v6 → v7（唯讀、記憶體內）：原 v6 位元組不動；v7 的 migration.v6Fingerprint ＝ v6 原文指紋。已持有某章寶石者，該章 `ceremonyDone` 填遷移時間（他們看過舊的閃現，不補播）；沒有寶石的章節不建項；`prologueSeen` 一律 false（老玩家也看一次開場，可略過）。v5 以前的存檔經 v6 一路遷到 v7，保證相同。重複遷移結果不變（v7 原樣回傳）。
+- 回退舊版：舊版讀 explorer-v6，看不到 v7，繼續玩自己的 v6，兩邊各玩各的；再升回新版時 v6 若被改過，家長頁提示、不合併。
+- 重建（v7 損壞時）可由完整的 v6 重建；重建預覽的比較列目前不含 story（儀式旗標與開場旗標遺失只會多看一次儀式／開場，不影響星星、金幣、寶石）。
+
 ### 7.00 v6 補充（智慧寶石與智慧之樹；覆蓋下方 v4／v3 敘述中與之衝突的部分）
 現況 key 為 explorer-v6（schemaVersion 6）。key 名稱就是版本；載入順序 explorer-v6 → v5 → v4 → v3 → v2 → v1，有合法 v6 就只用 v6，不回讀、不合併舊 key。舊 key（含 v5）永不被新版改寫、刪除或備份；只有 v6 本身損壞時才會產生備份。
 - v5 起有 `hero`（gender、outfits、worn）。v6 新增兩欄：`gems`（物件，鍵為寶石 id，值 `{date, source}`；source 為 `task:<taskId>` 或 `home`）與 `tree`（`{restoredOn}`，未復甦為 null）。`migration` 多一個 `v5Fingerprint`。

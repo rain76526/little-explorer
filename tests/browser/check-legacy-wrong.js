@@ -173,7 +173,7 @@ await p.click('[data-slot="second"] [data-item]');await p.click('[data-item="g2-
 chk('H right answer: data-feedback=correct, gold glow on the answer, no wrong marks left, happy face',(await p.getAttribute('#panel','data-feedback'))==='correct'&&(await p.$$('.feedback-correct')).length>=2&&(await marked(p)).length===0&&(await p.$$('#mascot svg')).length===1);
 const corr=await p.evaluate(()=>LE.voiceLines.textOf(lvl.voice.correct));
 chk('H the level\'s own right-answer line is spoken, then success sound',(await said(p)).slice(-2)[0]===corr&&(await said(p)).slice(-1)[0].startsWith('好棒！')&&(await sfxLog(p)).includes('sfx.feedback.success'),await said(p));
-chk('H the result is saved at once (before the buttons appear)',(await sets(p)).includes('explorer-v6')&&(await p.$$('text=再玩一次')).length===0);
+chk('H the result is saved at once (before the buttons appear)',(await sets(p)).includes('explorer-v7')&&(await p.$$('text=再玩一次')).length===0);
 chk('H the win text is there, with this round\'s stars',(await fb(p)).includes('本輪 2 顆星'),await fb(p));
 await p.waitForTimeout(1800);
 chk('H after 1.6 s the buttons appear',(await p.$$('text=再玩一次')).length===1&&(await p.$$('text=回村莊')).length===1);

@@ -16,7 +16,7 @@ const open=async(seed,opt)=>{opt=opt||{};const c=await b.newContext({viewport:op
   window.__sets=[];const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){window.__sets.push(k);return o.call(this,k,v)};
   window.__said=[];const fake={cancel(){},speak(u){window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),30)}};Object.defineProperty(window,'speechSynthesis',{value:fake,configurable:true});window.SpeechSynthesisUtterance=function(t){this.text=t}},{seed});
  await p.goto(URL);return p};
-const J=async(p,k)=>JSON.parse(await p.evaluate(k=>(k==='explorer-v4'?localStorage.getItem('explorer-v6'):null)??localStorage.getItem(k),k)); // the head key is explorer-v6 now; an unsaved seed is still read from its v4 key
+const J=async(p,k)=>JSON.parse(await p.evaluate(k=>(k==='explorer-v4'?localStorage.getItem('explorer-v7'):null)??localStorage.getItem(k),k)); // the head key is explorer-v7 now; an unsaved seed is still read from its v4 key
 const sets=p=>p.evaluate(()=>window.__sets.filter(k=>k!=='__seeded'));
 const said=p=>p.evaluate(()=>window.__said.slice());
 const fb=p=>p.textContent('#feedback');
@@ -79,14 +79,14 @@ await p.click('text=下一關');
 chk('D L3 is the 3-colour level, single gap: a tap places straight away',(await p.textContent('#prompt')).includes('紅、黃、藍，紅、黃，下一顆是什麼')&&(await p.$$('#visual .seq .slot')).length===1);
 const order0=await p.$$eval('#choices [data-item]',e=>e.map(x=>x.dataset.item));
 await p.evaluate(()=>{window.__sets.length=0});
-const before=await p.evaluate(()=>(localStorage.getItem('explorer-v6')??localStorage.getItem('explorer-v4')));
+const before=await p.evaluate(()=>(localStorage.getItem('explorer-v7')??localStorage.getItem('explorer-v4')));
 await p.click('[data-item="berry-red"]');await p.click('#done');
 chk('D wrong 1: first hint text',(await fb(p)).includes('從紅色重新開始數三種顏色'),await fb(p));
 await p.click('[data-item="berry-yellow"]');await p.click('#done');
 chk('D wrong 2: second hint',(await fb(p)).includes('紅、黃、藍，接下來還是藍'),await fb(p));
 await p.click('[data-item="berry-green"]');await p.click('#done');
 chk('D wrong 3: gentle fail, retry + back to list',(await fb(p))==='差一點點！再試一次，就能把三顆星帶回家。'&&(await settle(p)).includes('回關卡'));
-chk('D failed round wrote nothing',(await sets(p)).length===0&&await p.evaluate(()=>(localStorage.getItem('explorer-v6')??localStorage.getItem('explorer-v4')))===before);
+chk('D failed round wrote nothing',(await sets(p)).length===0&&await p.evaluate(()=>(localStorage.getItem('explorer-v7')??localStorage.getItem('explorer-v4')))===before);
 await p.click('button:text-is("再試一次")');
 chk('D retry: same tray order, empty gap, instruction spoken again',JSON.stringify(await p.$$eval('#choices [data-item]',e=>e.map(x=>x.dataset.item)))===JSON.stringify(order0)&&(await inSlot(p,'gap')).length===0&&(await said(p)).filter(x=>x.includes('紅、黃、藍，紅、黃，下一顆是什麼')).length===2);
 await p.click('[data-item="berry-blue"]');await p.click('#done');

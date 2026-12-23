@@ -16,7 +16,7 @@ const open=async(seed,opt)=>{opt=opt||{};const c=await b.newContext({viewport:op
   window.__sets=[];const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){window.__sets.push(k);return o.call(this,k,v)};
   window.__said=[];const fake={cancel(){},speak(u){window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),30)}};Object.defineProperty(window,'speechSynthesis',{value:fake,configurable:true});window.SpeechSynthesisUtterance=function(t){this.text=t}},{seed});
  await p.goto(URL);return p};
-const J=async(p,k)=>JSON.parse(await p.evaluate(k=>(k==='explorer-v4'?localStorage.getItem('explorer-v6'):null)??localStorage.getItem(k),k)); // the head key is explorer-v6 now; an unsaved seed is still read from its v4 key
+const J=async(p,k)=>JSON.parse(await p.evaluate(k=>(k==='explorer-v4'?localStorage.getItem('explorer-v7'):null)??localStorage.getItem(k),k)); // the head key is explorer-v7 now; an unsaved seed is still read from its v4 key
 const sets=p=>p.evaluate(()=>window.__sets.filter(k=>k!=='__seeded'));
 const said=p=>p.evaluate(()=>window.__said.slice());
 const fb=p=>p.textContent('#feedback');
@@ -41,7 +41,7 @@ await p.click(`[data-level="${W}.L1"]`);
 chk('B L1: four position slots numbered, four cards, done disabled with reason',(await p.$$('[data-slot]')).length===4&&(await tray(p)).length===4&&await p.isDisabled('#done')&&(await p.textContent('#why')).includes('還要放 4 張'),await p.textContent('#why'));
 chk('B L1 instruction spoken',(await said(p)).includes('小熊要吃點心。請排出洗手的四個步驟，排好了就按綠色的勾勾。'));
 await p.evaluate(()=>{window.__sets.length=0});
-const before=await p.evaluate(()=>(localStorage.getItem('explorer-v6')??localStorage.getItem('explorer-v4')));
+const before=await p.evaluate(()=>(localStorage.getItem('explorer-v7')??localStorage.getItem('explorer-v4')));
 await sortIt(p,['soap','water','rinse','dry']);
 await done(p);
 chk('B L1 wrong order: hint 1, cards stay put',(await fb(p)).includes('先找開始的動作')&&(await inSlot(p,'step-1')).join()==='soap',await fb(p));
@@ -54,7 +54,7 @@ await sortIt(p,['dry','soap','water','rinse']);await done(p);
 chk('B L1 second different wrong order: hint 2',(await fb(p)).includes('肥皂要在水後面，擦乾要最後'),await fb(p));
 for(const s of ['step-1','step-2','step-3','step-4'])await p.click(`[data-slot="${s}"] [data-item]`);
 await sortIt(p,['rinse','dry','soap','water']);await done(p);
-chk('B L1 third different wrong order fails gently and writes nothing',(await fb(p))==='差一點點！再試一次，就能把三顆星帶回家。'&&(await sets(p)).length===0&&await p.evaluate(()=>(localStorage.getItem('explorer-v6')??localStorage.getItem('explorer-v4')))===before,await fb(p));
+chk('B L1 third different wrong order fails gently and writes nothing',(await fb(p))==='差一點點！再試一次，就能把三顆星帶回家。'&&(await sets(p)).length===0&&await p.evaluate(()=>(localStorage.getItem('explorer-v7')??localStorage.getItem('explorer-v4')))===before,await fb(p));
 await p.click('button:text-is("再試一次")');
 await sortIt(p,['water','soap','rinse','dry']);await done(p);
 let t=await fb(p);
