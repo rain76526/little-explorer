@@ -54,7 +54,7 @@ test('v5: a fresh save is a valid v5 with an empty hero; the hero is not shared 
   assert.equal(S.classify(f), 'v5');
   f.hero.outfits.push('x');
   assert.deepEqual(S.freshSaveV5().hero.outfits, []);
-  assert.deepEqual(S.freshSave(), S.freshSaveV5(), 'freshSave is the current version');
+  assert.deepEqual(S.freshSave(), S.freshSaveV6(), 'freshSave is the current version (v6)');
 });
 
 test('v5: the hero is judged by shape: gender, bought list, worn', () => {
@@ -84,8 +84,9 @@ test('v5: classify: v5 / unknown field (hero or top level) is unsupported / newe
   assert.equal(S.classify(Object.assign(S.freshSaveV5(), { extra: 1 })), 'unsupported');
   assert.equal(S.classify(Object.assign(S.freshSaveV5(), { hero: { gender: null, outfits: [], worn: null, hat: 'x' } })), 'unsupported');
   assert.equal(S.classify(Object.assign(S.freshSaveV5(), { hero: { gender: 'x', outfits: [], worn: null, hat: 'x' } })), 'damaged', 'unknown + broken is damaged');
-  assert.equal(S.classify(Object.assign(S.freshSaveV5(), { schemaVersion: 6 })), 'future');
-  assert.equal(S.classify({ schemaVersion: 6, coins: 'x' }), 'future');
+  assert.equal(S.classify(Object.assign(S.freshSaveV5(), { schemaVersion: 6 })), 'damaged', 'a v5 shape claiming v6 has no gems: damaged');
+  assert.equal(S.classify(Object.assign(S.freshSaveV5(), { schemaVersion: 7 })), 'future');
+  assert.equal(S.classify({ schemaVersion: 7, coins: 'x' }), 'future');
   assert.equal(S.classify(Object.assign(S.freshSaveV4(), { schemaVersion: 5 })), 'damaged');
   assert.equal(S.classify(S.freshSaveV4()), 'v4', 'a v4 stays a v4 (it is read, never written)');
   assert.equal(S.validateV5(S.freshSaveV4()), false);
@@ -221,8 +222,8 @@ test('chain: a v1 with unknown extras (V0.1 allowed them) still migrates', () =>
 });
 
 // ---- the game still works on a migrated save ----
-test('a migrated v4 can be played: a win pays coins, keeps the hero and the furniture, and stays a valid v5', () => {
-  const m = M.migrateV4toV5(realV4(), null, AT).state;
+test('a migrated v4 can be played: a win pays coins, keeps the hero and the furniture, and stays a valid v6', () => {
+  const m = M.migrateV4toV6(realV4(), null, AT).state;
   const inst = { instanceId: 'math.count.fruit.L2@t-9-cccccc', levelId: 'math.count.fruit.L2', taskId: FRUIT, area: 'math', params: {} };
   const hero = { gender: 'girl', outfits: ['princess-a'], worn: 'princess-a' };
   const before = deepFreeze(Object.assign(clone(m), { hero }));
@@ -233,7 +234,7 @@ test('a migrated v4 can be played: a win pays coins, keeps the hero and the furn
   assert.notEqual(r.state.hero.outfits, before.hero.outfits);
   assert.equal(r.state.coins, before.coins + 5);
   assert.deepEqual(r.state.furniture, before.furniture);
-  assert.equal(S.validateV5(r.state), true);
+  assert.equal(S.validateV6(r.state), true);
   assert.equal(R.settleLevelWin(realV4(), inst, 0, AT).reason, 'bad-state', 'a v4 state is not settled any more');
   assert.equal(T.getLevel(inst.levelId).taskId, FRUIT);
 });

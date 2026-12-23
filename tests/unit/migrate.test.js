@@ -106,7 +106,7 @@ test('migration is deterministic', () => {
 
 // ---- exact numbers across migration + play ----
 test('a: v1 with math played once migrates to 5 coins / 1 star; first win of fruit L1 with 3 stars: 10 coins, 4 stars, level at 3 stars, no certificate', () => {
-  const m = M.migrateV1toV5(v1({ coins: 5, stars: 1, records: [row('math')] }), 'r', AT).state;
+  const m = M.migrateV1toV6(v1({ coins: 5, stars: 1, records: [row('math')] }), 'r', AT).state;
   assert.equal(m.coins, 5); assert.equal(m.stars, 1);
   const r = settleLevelWin(m, linst('math.count.fruit.L1', 1), 0, D);
   assert.equal(r.state.coins, 10);
@@ -117,7 +117,7 @@ test('a: v1 with math played once migrates to 5 coins / 1 star; first win of fru
 });
 
 test('b: old records give no level progress: every level starts at 0 and pays in full on its first win', () => {
-  const m = M.migrateV1toV5(v1({ coins: 40, stars: 20, records: [row('math'), row('logic'), row('story'), row('story')] }), 'r', AT).state;
+  const m = M.migrateV1toV6(v1({ coins: 40, stars: 20, records: [row('math'), row('logic'), row('story'), row('story')] }), 'r', AT).state;
   assert.deepEqual(m.levels, {});
   let s = m;
   let r = settleLevelWin(s, linst('story.sequence.wash-hands.L1', 1), 1, D); s = r.state;

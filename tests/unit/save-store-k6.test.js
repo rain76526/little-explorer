@@ -1,0 +1,145 @@
+'use strict';
+// The explorer-v6 key (gems and tree) and its load chain: v6, else v5, else v4, else v3, else v2, else v1.
+// Older keys are only read: never written, removed or backed up. A save with a gem is one write.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createSaveStore, peek } = require('../../src/storage/save-store.js');
+const { createMemoryAdapter } = require('../helpers/memory-adapter.js');
+const S = require('../../src/domain/save.js');
+const T = require('../../src/domain/tasks.js');
+const G = require('../../src/domain/gems.js');
+
+const K1 = 'explorer-v1', K4 = 'explorer-v4', K5 = 'explorer-v5', K6 = 'explorer-v6';
+const D = '2026-12-23T00:00:00.000Z';
+const FRUIT = 'math.count.fruit';
+const lv = (taskId, stars) => T.levelIdsOf(taskId).reduce((o, id) => Object.assign(o, { [id]: { bestStars: stars, coinsEarned: S.COINS_BY_STARS[stars] } }), {});
+const v5obj = (o) => Object.assign(S.freshSaveV5(), o);
+const v5raw = (o) => JSON.stringify(v5obj(o));
+const v6obj = (o) => Object.assign(S.freshSaveV6(), o);
+const v6raw = (o) => JSON.stringify(v6obj(o));
+const v4raw = (o) => JSON.stringify(Object.assign(S.freshSaveV4(), o));
+const v1raw = (o) => JSON.stringify(Object.assign({ coins: 0, stars: 0, records: [], furniture: [] }, o));
+const writesTo = (a, key) => a.log.filter((e) => (e[0] === 'set' || e[0] === 'remove') && e[1] === key).length;
+const anyWrites = (a) => a.log.filter((e) => e[0] === 'set' || e[0] === 'remove').length;
+const backups = (a) => Object.keys(a.data).filter((k) => k.startsWith(K6 + '-damaged-'));
+let clock = 11000000;
+const mk = (a, extra) => createSaveStore(a, Object.assign({ now: () => clock++ }, extra));
+const fruitDone = () => ({ levels: lv(FRUIT, 2), records: [1, 2, 3, 4].map((n) => ({ area: 'math', taskId: FRUIT, levelId: FRUIT + '.L' + n, instanceId: FRUIT + '.L' + n + '@t-' + n + '-aaaaaa', attempts: 1, date: D })) });
+const gemsOk = () => ({ gems: { math: { date: D, source: 'task:' + FRUIT } } });
+
+test('v6: nothing stored: a fresh v6, mode rw, nothing written; the first save writes only explorer-v6', () => {
+  const a = createMemoryAdapter(), s = mk(a), r = s.load();
+  assert.equal(r.status, 'new'); assert.deepEqual(r.state, S.freshSaveV6()); assert.equal(anyWrites(a), 0);
+  assert.equal(s.save(Object.assign(r.state, { coins: 3 })), 'saved');
+  assert.deepEqual(Object.keys(a.data), [K6]); assert.equal(S.classify(JSON.parse(a.data[K6])), 'v6');
+});
+test('v6 present: it wins; v5, v4 and v1 are only read; an older key that differs raises its note (v5Changed too), nothing is merged', () => {
+  const a = createMemoryAdapter({ [K6]: v6raw({ coins: 20 }), [K5]: v5raw({ coins: 98 }), [K4]: v4raw({ coins: 97 }), [K1]: v1raw({ coins: 96 }) });
+  const before = Object.assign({}, a.data);
+  const r = mk(a).load();
+  assert.equal(r.status, 'ok'); assert.equal(r.state.coins, 20);
+  assert.deepEqual([r.v1Changed, r.v4Changed, r.v5Changed, r.v2Changed, r.v3Changed], [true, true, true, false, false]);
+  assert.equal(anyWrites(a), 0); assert.deepEqual(a.data, before);
+});
+test('v5 only (a real one): migrated in memory with its gems, NOTHING is written on load, v5 bytes never change; the first save writes v6 only', () => {
+  const raw = v5raw(Object.assign({ coins: 12 }, fruitDone()));
+  const a = createMemoryAdapter({ [K5]: raw }), s = mk(a), r = s.load();
+  assert.equal(r.status, 'migrated-pending'); assert.equal(r.mode, 'rw');
+  assert.equal(r.state.schemaVersion, 6); assert.deepEqual(Object.keys(r.state.gems), ['math']);
+  assert.equal(r.state.migration.v5Fingerprint, S.fingerprint(raw));
+  assert.equal(anyWrites(a), 0); assert.equal(a.data[K5], raw); assert.equal(K6 in a.data, false);
+  assert.equal(r.v5Changed, false);
+  assert.equal(s.save(r.state), 'saved');
+  assert.equal(writesTo(a, K5), 0); assert.equal(a.data[K5], raw);
+  assert.equal(S.classify(JSON.parse(a.data[K6])), 'v6'); assert.deepEqual(JSON.parse(a.data[K6]).gems, r.state.gems);
+  const again = mk(a).load();
+  assert.equal(again.status, 'ok'); assert.equal(again.v5Changed, false);
+});
+test('v5 only: a failed first write leaves v5 intact, the state stays pending, a retry then works', () => {
+  const raw = v5raw({ coins: 4 });
+  const a = createMemoryAdapter({ [K5]: raw }), s = mk(a), r = s.load();
+  a.fail.setKeys = [K6];
+  assert.equal(s.save(r.state), 'failed'); assert.equal(a.data[K5], raw); assert.equal(K6 in a.data, false);
+  a.fail.setKeys = null;
+  assert.equal(s.save(r.state), 'saved'); assert.equal(S.classify(JSON.parse(a.data[K6])), 'v6');
+});
+test('v5 only: if v6 appears meanwhile (another tab), our first save is a conflict and writes nothing', () => {
+  const a = createMemoryAdapter({ [K5]: v5raw({ coins: 4 }) }), s = mk(a), r = s.load();
+  a.data[K6] = v6raw({ coins: 99 });
+  assert.equal(s.save(r.state), 'failed'); assert.equal(s.lastFailure(), 'conflict'); assert.equal(a.data[K6], v6raw({ coins: 99 }));
+});
+test('v5 changed after the v6 was made from it: a note only, never merged', () => {
+  const a = createMemoryAdapter({ [K5]: v5raw({ coins: 4 }) }), s = mk(a), r = s.load();
+  s.save(r.state);
+  a.data[K5] = v5raw({ coins: 77 });
+  const r2 = mk(a).load();
+  assert.equal(r2.state.coins, 4); assert.equal(r2.v5Changed, true);
+});
+test('v4 only: migrates in memory to v6 (the v4 chain goes through v5), nothing written until a real save; v1 only migrates at once and writes v6 only', () => {
+  const raw4 = v4raw({ coins: 5 });
+  const a = createMemoryAdapter({ [K4]: raw4 }), r = mk(a).load();
+  assert.equal(r.status, 'migrated-pending'); assert.equal(r.state.schemaVersion, 6); assert.equal(anyWrites(a), 0); assert.equal(a.data[K4], raw4);
+  const raw1 = v1raw({ coins: 5, stars: 1, records: [{ area: 'math', attempts: 1, date: D }] });
+  const b = createMemoryAdapter({ [K1]: raw1 }), r1 = mk(b).load();
+  assert.equal(r1.status, 'migrated'); assert.equal(S.classify(JSON.parse(b.data[K6])), 'v6');
+  assert.equal(r1.state.migration.v1Fingerprint, S.fingerprint(raw1)); assert.equal(r1.state.migration.v5Fingerprint, null);
+  assert.equal(writesTo(b, K1), 0); assert.equal(b.data[K1], raw1);
+});
+test('v6 key claims a newer version (7): blocked, nothing written; unknown field (anywhere): readonly "unsupported", kept; a v5 text under the v6 key is damaged', () => {
+  const a = createMemoryAdapter({ [K6]: JSON.stringify({ schemaVersion: 7, coins: 99 }) });
+  const r = mk(a).load(); assert.equal(r.status, 'blocked'); assert.equal(r.mode, 'blocked'); assert.equal(anyWrites(a), 0);
+  const s = mk(a); s.load(); assert.equal(s.save(S.freshSaveV6()), 'blocked');
+  for (const bad of [Object.assign(S.freshSaveV6(), { extra: 1 }), Object.assign(S.freshSaveV6(), { tree: { restoredOn: null, glow: 1 } }), Object.assign(S.freshSaveV6(), { gems: { creative: { date: D, source: 'home', note: 'x' } } })]) {
+    const raw = JSON.stringify(bad), b = createMemoryAdapter({ [K6]: raw }), rb = mk(b).load();
+    assert.equal(rb.status, 'readonly'); assert.equal(rb.reason, 'unsupported'); assert.equal(anyWrites(b), 0); assert.equal(b.data[K6], raw);
+  }
+  const c = createMemoryAdapter({ [K6]: v5raw({ coins: 5 }) }), rc = mk(c).load();
+  assert.equal(rc.status, 'readonly'); assert.equal(rc.reason, 'v6-damaged'); assert.equal(anyWrites(c), 0);
+});
+test('a gem with an unknown id, a wrong source, or without its levels makes the v6 damaged: readonly, kept as it is, a rebuild from v5 is offered', () => {
+  const bads = [{ gems: { ruby: { date: D, source: 'home' } } }, { gems: { math: { date: D, source: 'home' } }, levels: lv(FRUIT, 1) }, { gems: { math: { date: D, source: 'task:' + FRUIT } } }];
+  bads.forEach((o) => {
+    const raw = v6raw(o), a = createMemoryAdapter({ [K6]: raw, [K5]: v5raw({ coins: 3 }) }), s = mk(a), r = s.load();
+    assert.equal(r.status, 'readonly'); assert.equal(r.reason, 'v6-damaged'); assert.equal(r.actions.rebuild, true);
+    assert.equal(s.save(S.freshSaveV6()), 'blocked'); assert.equal(anyWrites(a), 0); assert.equal(a.data[K6], raw);
+  });
+});
+test('damaged v6 with a complete v5: the plan prefers v5 and has gems and tree rows; a readable damaged v6 with a gem the rebuilt one lacks is a LOSS row', () => {
+  const damaged = '{"schemaVersion":6,"coins":';
+  const a = createMemoryAdapter({ [K6]: damaged, [K5]: v5raw({ coins: 3 }) }), s = mk(a);
+  assert.equal(s.load().reason, 'v6-damaged');
+  const p = s.rebuildPlan();
+  assert.equal(p.ok, true); assert.equal(p.source, 'v5');
+  assert.deepEqual(p.rows.map((x) => x.field).slice(-3), ['hero', 'gems', 'tree']);
+  assert.equal(p.rows.find((x) => x.field === 'gems').status, 'unreadable');
+  const b = s.rebuild();
+  assert.equal(b.ok, true); assert.equal(S.classify(JSON.parse(a.data[K6])), 'v6'); assert.equal(writesTo(a, K5), 0);
+  assert.deepEqual(backups(a).map((k) => a.data[k]), [damaged]);
+  // readable but not valid (bestStars 4): its gem would be lost by a rebuild from a v5 that has no gems
+  const bad = JSON.stringify(v6obj({ gems: { creative: { date: D, source: 'home' } }, levels: { [FRUIT + '.L1']: { bestStars: 4, coinsEarned: 1 } } }));
+  const c = createMemoryAdapter({ [K6]: bad, [K5]: v5raw({}) }), sc = mk(c);
+  assert.equal(sc.load().reason, 'v6-damaged');
+  const pc = sc.rebuildPlan();
+  assert.equal(pc.rows.find((x) => x.field === 'gems').status, 'loss'); assert.equal(pc.risk, 'loss'); assert.equal(pc.defaultRebuild, false);
+});
+test('peek reads gems and tree: missing = empty (older shapes), broken = unreadable, sorted keys', () => {
+  assert.deepEqual(peek(v5raw({})).fields.gems, { ok: true, value: [] });
+  assert.deepEqual(peek(v5raw({})).fields.tree, { ok: true, value: [] });
+  const p = peek(v6raw({ gems: { creative: { date: D, source: 'home' }, math: { date: D, source: 'task:' + FRUIT } }, tree: { restoredOn: D } }));
+  assert.deepEqual(p.fields.gems.value, ['creative|' + D + '|home', 'math|' + D + '|task:' + FRUIT]);
+  assert.deepEqual(p.fields.tree.value, ['restored|' + D]);
+  assert.equal(peek(JSON.stringify({ gems: 5 })).fields.gems.ok, false);
+  assert.equal(peek(JSON.stringify({ tree: { restoredOn: 5 } })).fields.tree.ok, false);
+});
+test('a gem is one write: the win, its coins and the gem are in the same stored text, read back as a valid v6 (commitWin)', () => {
+  const a = createMemoryAdapter(), s = mk(a);
+  let state = s.load().state, st = null, n = 0;
+  T.levelIdsOf(FRUIT).forEach((id) => {
+    const r = s.commitWin(state, { instanceId: id + '@t-' + (++n) + '-cccccc', levelId: id, taskId: FRUIT, area: 'math', params: {} }, 2, D);
+    assert.equal(r.settled, true, r.reason); assert.equal(r.saved, 'saved'); state = r.state; st = r;
+  });
+  assert.deepEqual(st.gem, { id: 'math', change: 'new' });
+  const stored = JSON.parse(a.data[K6]);
+  assert.equal(S.classify(stored), 'v6'); assert.deepEqual(stored.gems.math, { date: stored.gems.math.date, source: 'task:' + FRUIT });
+  assert.equal(writesTo(a, K6), 4, 'one write per win, the gem rides along with the last');
+});

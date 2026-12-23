@@ -4,12 +4,12 @@
    played, so nothing is guessed there. Coins, stars and furniture are copied as they are. */
 (function (root, factory) {
   var deps = (typeof module === 'object' && module.exports)
-    ? { tasks: require('./tasks.js'), save: require('./save.js') }
+    ? { tasks: require('./tasks.js'), save: require('./save.js'), gems: require('./gems.js') }
     : root.LE;
-  var api = factory(deps.tasks, deps.save);
+  var api = factory(deps.tasks, deps.save, deps.gems);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.LE = root.LE || {}; root.LE.migrate = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (tasks, saveRules) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (tasks, saveRules, gems) {
   'use strict';
 
   function fail() { return { ok: false, state: null, reason: 'unmigratable' }; }
@@ -173,7 +173,69 @@
     return migrateV4toV5(a.state, null, nowIso);
   }
 
+  // ---- v5 -> v6 (wisdom gems) ----
+  // Same promises as before (pure, no shared objects, same input same output; a valid v6 passes through). Everything is
+  // carried over as it is. The gems the player has already earned are given now (gems.js rules: a task's four levels
+  // all won; the five floor places furnished), dated with the last record of that task (or `nowIso` when there is none, and for
+  // the home), so nobody has to replay anything. The tree starts not restored (it needs the finale). v5Raw is the exact
+  // stored text of the v5 save (fingerprinted); null when `v5` is only an in-memory step of an older chain.
+  function migrateV5toV6(v5, v5Raw, nowIso) {
+    if (v5 && typeof v5 === 'object' && v5.schemaVersion === 6) {
+      return saveRules.classify(v5) === 'v6' ? { ok: true, state: v5, reason: null } : fail();
+    }
+    if (saveRules.classify(v5) !== 'v5' || typeof nowIso !== 'string') return fail();
+    var m = v5.migration;
+    var f1 = m ? m.v1Fingerprint : null, f2 = m ? m.v2Fingerprint : null, f3 = m ? m.v3Fingerprint : null, f4 = m ? m.v4Fingerprint : null;
+    var f5 = typeof v5Raw === 'string' ? saveRules.fingerprint(v5Raw) : null;
+    var out = {
+      schemaVersion: 6,
+      coins: v5.coins,
+      stars: v5.stars,
+      records: v5.records.map(function (r) { return Object.assign({}, r); }),
+      furniture: v5.furniture.slice(),
+      levels: {},
+      certificates: v5.certificates.map(function (c) { return Object.assign({}, c); }),
+      placements: Object.assign({}, v5.placements),
+      hero: { gender: v5.hero.gender, outfits: v5.hero.outfits.slice(), worn: v5.hero.worn },
+      gems: {},
+      tree: { restoredOn: null },
+      migration: (f1 === null && f2 === null && f3 === null && f4 === null && f5 === null) ? null
+        : { v1Fingerprint: f1, v2Fingerprint: f2, v3Fingerprint: f3, v4Fingerprint: f4, v5Fingerprint: f5, at: nowIso }
+    };
+    Object.keys(v5.levels).forEach(function (k) { out.levels[k] = Object.assign({}, v5.levels[k]); });
+    Object.keys(gems.TASK_GEM).forEach(function (taskId) {
+      if (!gems.taskCleared(out, taskId)) return;
+      var dates = out.records.filter(function (r) { return r.taskId === taskId && typeof r.date === 'string' && r.date !== ''; }).map(function (r) { return r.date; }).sort();
+      out.gems[gems.TASK_GEM[taskId]] = { date: dates.length ? dates[dates.length - 1] : nowIso, source: 'task:' + taskId };
+    });
+    if (gems.homeFurnished(out)) out.gems.creative = { date: nowIso, source: gems.HOME_SOURCE };
+    return saveRules.validateV6(out) ? { ok: true, state: out, reason: null } : fail();
+  }
+
+  // v4, v3, v2 and v1 -> v6 in one go. The fingerprint of the stored text they start from is kept.
+  function migrateV4toV6(v4, v4Raw, nowIso) {
+    var a = migrateV4toV5(v4, v4Raw, nowIso);
+    if (!a.ok) return a;
+    return migrateV5toV6(a.state, null, nowIso);
+  }
+  function migrateV3toV6(v3, v3Raw, nowIso) {
+    var a = migrateV3toV5(v3, v3Raw, nowIso);
+    if (!a.ok) return a;
+    return migrateV5toV6(a.state, null, nowIso);
+  }
+  function migrateV2toV6(v2, v2Raw, nowIso) {
+    var a = migrateV2toV5(v2, v2Raw, nowIso);
+    if (!a.ok) return a;
+    return migrateV5toV6(a.state, null, nowIso);
+  }
+  function migrateV1toV6(v1, v1Raw, nowIso) {
+    var a = migrateV1toV5(v1, v1Raw, nowIso);
+    if (!a.ok) return a;
+    return migrateV5toV6(a.state, null, nowIso);
+  }
+
   return {
+    migrateV5toV6: migrateV5toV6, migrateV4toV6: migrateV4toV6, migrateV3toV6: migrateV3toV6, migrateV2toV6: migrateV2toV6, migrateV1toV6: migrateV1toV6,
     migrateV4toV5: migrateV4toV5, migrateV3toV5: migrateV3toV5, migrateV2toV5: migrateV2toV5, migrateV1toV5: migrateV1toV5,
     migrateV1toV2: migrateV1toV2, migrateV2toV3: migrateV2toV3, migrateV1toV3: migrateV1toV3,
     migrateV3toV4: migrateV3toV4, migrateV2toV4: migrateV2toV4, migrateV1toV4: migrateV1toV4

@@ -10,15 +10,16 @@
    - Every valid win adds its stars to the `stars` history total (never spent) and one record.
    - A task gets one certificate (no star count) the moment all four of its levels have 3 stars,
      once. Settling a level checks all four levels of its task in the same step.
+   - A task's gem (gems.js) is given in the same step, the moment all four of its levels have been won at least once; never twice.
    - The same instanceId never settles twice. */
 (function (root, factory) {
   var deps = (typeof module === 'object' && module.exports)
-    ? { tasks: require('./tasks.js'), save: require('./save.js') }
+    ? { tasks: require('./tasks.js'), save: require('./save.js'), gems: require('./gems.js') }
     : root.LE;
-  var api = factory(deps.tasks, deps.save);
+  var api = factory(deps.tasks, deps.save, deps.gems);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.LE = root.LE || {}; root.LE.rewards = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (tasks, saveRules) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (tasks, saveRules, gems) {
   'use strict';
 
   var MAX_WRONG = 3; // the third wrong answer fails the round
@@ -31,7 +32,7 @@
   }
 
   function reject(state, reason) {
-    return { state: state, settled: false, coinsGiven: 0, starsGained: 0, level: null, certificate: null, reason: reason };
+    return { state: state, settled: false, coinsGiven: 0, starsGained: 0, level: null, certificate: null, gem: null, reason: reason };
   }
 
   // Never mutates its inputs and touches no storage; the caller decides whether the returned
@@ -39,11 +40,11 @@
   // 'bad-input' | 'bad-state' | 'unknown-level' | 'failed' | 'duplicate'.
   // Success: { state, settled:true, coinsGiven, starsGained,
   //            level:{levelId, bestStars, previousBest, improved, coinsEarned},
-  //            certificate:{taskId, change:'new'} | null, reason:null }
+  //            certificate:{taskId, change:'new'} | null, gem:{id, change:'new'} | null, reason:null }
   // `instance` must be a level instance: { instanceId, levelId, taskId, area, params }.
   function settleLevelWin(state, instance, wrongCount, nowIso) {
     if (!saveRules.isNonNegInt(wrongCount) || typeof nowIso !== 'string') return reject(state, 'bad-input');
-    if (!saveRules.validateV5(state)) return reject(state, 'bad-state');
+    if (!saveRules.validateV6(state)) return reject(state, 'bad-state');
     var lv = instance && typeof instance === 'object' ? tasks.getLevel(instance.levelId) : null;
     if (!lv || lv.taskId !== instance.taskId || lv.area !== instance.area || !tasks.isInstanceIdOf(instance.instanceId, lv.id)) {
       return reject(state, 'unknown-level');
@@ -71,8 +72,7 @@
       certificate = { taskId: lv.taskId, change: 'new' };
     }
 
-    return {
-      state: Object.assign({}, state, {
+    var next = Object.assign({}, state, {
         coins: state.coins + coinsGiven,
         stars: state.stars + stars,
         records: state.records.concat([{
@@ -83,13 +83,20 @@
         certificates: certificates,
         furniture: state.furniture.slice(),
         placements: Object.assign({}, state.placements),
-        hero: { gender: state.hero.gender, outfits: state.hero.outfits.slice(), worn: state.hero.worn }
-      }),
+        hero: { gender: state.hero.gender, outfits: state.hero.outfits.slice(), worn: state.hero.worn },
+        gems: Object.assign({}, state.gems),
+        tree: { restoredOn: state.tree.restoredOn }
+    });
+    var award = gems.afterWin(next, lv.taskId, nowIso);
+
+    return {
+      state: award.state,
       settled: true,
       coinsGiven: coinsGiven,
       starsGained: stars,
       level: { levelId: lv.id, bestStars: best, previousBest: prev.bestStars, improved: best > prev.bestStars, coinsEarned: prev.coinsEarned + coinsGiven },
       certificate: certificate,
+      gem: award.gem,
       reason: null
     };
   }

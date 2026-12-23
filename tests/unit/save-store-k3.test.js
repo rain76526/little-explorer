@@ -7,13 +7,13 @@ const { createMemoryAdapter } = require('../helpers/memory-adapter.js');
 const S = require('../../src/domain/save.js');
 const T = require('../../src/domain/tasks.js');
 
-const K1 = 'explorer-v1', K2 = 'explorer-v2', K4 = 'explorer-v5', K3 = 'explorer-v3';
+const K1 = 'explorer-v1', K2 = 'explorer-v2', K4 = 'explorer-v6', K3 = 'explorer-v3';
 const D = '2026-12-19T00:00:00.000Z';
 const FRUIT = 'math.count.fruit';
 const v1raw = (o) => JSON.stringify(Object.assign({ coins: 0, stars: 0, records: [], furniture: [] }, o));
 const v2obj = (o) => Object.assign({ schemaVersion: 2, coins: 0, stars: 0, records: [], furniture: [], firstRewards: [], migration: null }, o);
 const v2raw = (o) => JSON.stringify(v2obj(o));
-const v4obj = (o) => Object.assign(S.freshSaveV5(), o);
+const v4obj = (o) => Object.assign(S.freshSaveV6(), o);
 const v4raw = (o) => JSON.stringify(v4obj(o));
 const rec = (n, attempts) => ({ area: 'math', taskId: FRUIT, instanceId: FRUIT + '@t-' + n + '-aaaaaa', attempts: attempts || 1, date: D });
 const writesTo = (a, key) => a.log.filter((e) => (e[0] === 'set' || e[0] === 'remove') && e[1] === key).length;
@@ -71,7 +71,7 @@ test('v2 only: migrated in memory, NOTHING is written until a real save; reading
   const r = mk(a).load();
   assert.equal(r.status, 'migrated-pending');
   assert.equal(r.mode, 'rw');
-  assert.equal(r.state.schemaVersion, 5);
+  assert.equal(r.state.schemaVersion, 6);
   assert.deepEqual(r.state.certificates, []);
   assert.deepEqual(r.state.levels, {});
   assert.equal(r.state.coins, 5);
@@ -92,7 +92,7 @@ test('v2 only: browsing twice, then the first real save writes v3 only (v2 set/r
   assert.equal(writesTo(a, K2), 0);
   assert.equal(writesTo(a, K1), 0);
   assert.equal(a.data[K2], raw2);
-  assert.equal(S.classify(JSON.parse(a.data[K4])), 'v5');
+  assert.equal(S.classify(JSON.parse(a.data[K4])), 'v6');
   assert.equal(mk(a).load().status, 'ok');
 });
 
@@ -108,7 +108,7 @@ test('v2 only: failed first write leaves v2 intact and the state pending, a retr
   assert.equal(K4 in a.data, false);
   a.fail.setKeys = null;
   assert.equal(s.save(st), 'saved');
-  assert.equal(S.classify(JSON.parse(a.data[K4])), 'v5');
+  assert.equal(S.classify(JSON.parse(a.data[K4])), 'v6');
 });
 
 test('v2 only: read-back mismatch on the first write removes the bad v3, v2 intact', () => {
@@ -155,7 +155,7 @@ test('v1 only: migrates straight to v3 (v1 and v2 never written), note has the v
   const a = createMemoryAdapter({ [K1]: raw1 });
   const r = mk(a).load();
   assert.equal(r.status, 'migrated');
-  assert.equal(r.state.schemaVersion, 5);
+  assert.equal(r.state.schemaVersion, 6);
   assert.deepEqual(r.state.levels, {});
   assert.equal(r.state.migration.v1Fingerprint, S.fingerprint(raw1));
   assert.equal(r.state.migration.v2Fingerprint, null);
@@ -179,11 +179,11 @@ test('v3 damaged: readonly v4-damaged, original untouched, rebuild offered only 
     const a = createMemoryAdapter(Object.assign({ [K4]: '{bad' }, extra));
     const s = mk(a);
     const r = s.load();
-    assert.equal(r.reason, 'v5-damaged');
+    assert.equal(r.reason, 'v6-damaged');
     assert.equal(r.mode, 'readonly');
     assert.equal(r.actions.rebuild, want, JSON.stringify(Object.keys(extra)));
     assert.equal(a.data[K4], '{bad');
-    assert.equal(s.save(S.freshSaveV5()), 'blocked');
+    assert.equal(s.save(S.freshSaveV6()), 'blocked');
     assert.equal(anyWrites(a), 0);
   }
 });
@@ -192,13 +192,13 @@ test('v3 key holding another shape (v2 text, v1 text, broken certificates) is da
   for (const raw of [v2raw(), v1raw(), v4raw({ certificates: [{ taskId: FRUIT, date: D }] })]) {
     const a = createMemoryAdapter({ [K4]: raw });
     const r = mk(a).load();
-    assert.equal(r.reason, 'v5-damaged');
+    assert.equal(r.reason, 'v6-damaged');
     assert.equal(a.data[K4], raw);
   }
 });
 
 test('v3 future / unsupported: blocked or readonly, kept, zero writes', () => {
-  const fut = JSON.stringify({ schemaVersion: 6, coins: 1 });
+  const fut = JSON.stringify({ schemaVersion: 7, coins: 1 });
   const a = createMemoryAdapter({ [K4]: fut, [K2]: v2raw() });
   const s = mk(a);
   assert.equal(s.load().status, 'blocked');
@@ -210,7 +210,7 @@ test('v3 future / unsupported: blocked or readonly, kept, zero writes', () => {
 });
 
 test('v3 absent, v2 future -> blocked; v2 unsupported -> readonly; nothing written', () => {
-  const a = createMemoryAdapter({ [K2]: JSON.stringify({ schemaVersion: 6 }), [K1]: v1raw() });
+  const a = createMemoryAdapter({ [K2]: JSON.stringify({ schemaVersion: 7 }), [K1]: v1raw() });
   assert.equal(mk(a).load().status, 'blocked');
   assert.equal(anyWrites(a), 0);
   const b = createMemoryAdapter({ [K2]: v2raw({ avatar: 'x' }), [K1]: v1raw() });
@@ -292,7 +292,7 @@ test('rebuildPlan: nothing is written; rows cover coins, stars, furniture, recor
   const a = createMemoryAdapter({ [K4]: damaged3({ coins: 5 }), [K1]: v1raw({ coins: 5 }) });
   const { p } = planOf(a);
   assert.equal(p.ok, true);
-  assert.deepEqual(p.rows.map((r) => r.field), ['coins', 'stars', 'furniture', 'records', 'levels', 'certificates', 'placements', 'hero']);
+  assert.deepEqual(p.rows.map((r) => r.field), ['coins', 'stars', 'furniture', 'records', 'levels', 'certificates', 'placements', 'hero', 'gems', 'tree']);
   assert.equal(anyWrites(a), 0);
   assert.equal(p.overwrites, true);
   assert.equal(p.source, 'v1');
@@ -514,7 +514,7 @@ test('rebuild result: levels and certificates start empty and rebuilt state is v
   s.load();
   s.rebuildPlan();
   const r = s.rebuild();
-  assert.equal(S.validateV5(r.state), true);
+  assert.equal(S.validateV6(r.state), true);
   assert.deepEqual(r.state.certificates, []);
   assert.deepEqual(r.state.levels, {});
   assert.equal(r.source, 'v2');
@@ -527,7 +527,7 @@ test('commitWin: first win saves coins, stars and the level together; the stored
   const w = s.commitWin(s.load().state, inst(FRUIT), 1, D);
   assert.equal(w.saved, 'saved');
   const stored = JSON.parse(a.data[K4]);
-  assert.equal(S.classify(stored), 'v5');
+  assert.equal(S.classify(stored), 'v6');
   assert.deepEqual([stored.coins, stored.stars], [3, 2]);
   assert.deepEqual(stored.levels, { [FRUIT + '.L1']: { bestStars: 2, coinsEarned: 3 } });
   assert.deepEqual(stored.certificates, []);
@@ -658,7 +658,7 @@ test('pending v2: v2 unchanged -> the write still goes through; after a failed c
   assert.equal(s.save(st), 'failed');
   a.data[K2] = raw2;
   assert.equal(s.save(st), 'saved');
-  assert.equal(S.classify(JSON.parse(a.data[K4])), 'v5');
+  assert.equal(S.classify(JSON.parse(a.data[K4])), 'v6');
   assert.equal(a.data[K2], raw2);
 });
 

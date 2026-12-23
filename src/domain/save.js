@@ -1,14 +1,14 @@
 /* Save-data rules: shape, validation. Pure, no browser APIs.
    Classic script: works via <script src> (window.LE.save) and require() in node. */
 (function (root, factory) {
-  var deps = (typeof module === 'object' && module.exports) ? { tasks: require('./tasks.js'), home: require('./home.js') } : root.LE;
-  var api = factory(deps.tasks, deps.home);
+  var deps = (typeof module === 'object' && module.exports) ? { tasks: require('./tasks.js'), home: require('./home.js'), gems: require('./gems.js') } : root.LE;
+  var api = factory(deps.tasks, deps.home, deps.gems);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.LE = root.LE || {}; root.LE.save = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (tasks, home) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (tasks, home, gems) {
   'use strict';
 
-  var SAVE_KEY = 'explorer-v5'; // current key; explorer-v4, explorer-v3, explorer-v2 and the v1 key (LEGACY_KEY) are read only, for migration
+  var SAVE_KEY = 'explorer-v6'; // current key; explorer-v5, explorer-v4, explorer-v3, explorer-v2 and the v1 key (LEGACY_KEY) are read only, for migration
 
   function isNonNegInt(n) {
     return Number.isInteger(n) && n >= 0;
@@ -66,6 +66,16 @@
   var HERO_FIELDS = ['gender', 'outfits', 'worn'];
   var GENDERS = Object.freeze(['girl', 'boy']);
 
+  // ---- schema v6 (wisdom gems) ----
+  // v6 adds `gems` (which of the six gems the player has, each with its date and where it came from) and `tree`
+  // (when the wisdom tree was restored, or null). What earns a gem lives in gems.js; here only the shape and the sense
+  // are judged: a gem id must be one of the six, its source must be its own (a task's levels all won, or the home), and
+  // a restored tree needs all six gems. Its key is explorer-v6. Older keys are only ever read.
+  var SAVE_KEY_V6 = 'explorer-v6';
+  var V6_FIELDS = V5_FIELDS.concat(['gems', 'tree']);
+  var GEM_ENTRY_FIELDS = ['date', 'source'];
+  var TREE_FIELDS = ['restoredOn'];
+
   function freshHero() { return { gender: null, outfits: [], worn: null }; }
 
   function freshSaveV5() {
@@ -73,6 +83,12 @@
       schemaVersion: 5, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {},
       hero: freshHero(), migration: null
     };
+  }
+
+  function freshSaveV6() {
+    var f = freshSaveV5();
+    f.schemaVersion = 6; f.gems = {}; f.tree = { restoredOn: null };
+    return f;
   }
 
   function freshSaveV4() {
@@ -210,6 +226,7 @@
       if (!isPlainObject(m) || typeof m.at !== 'string') return false;
       var fps = [m.v1Fingerprint, m.v2Fingerprint, m.v3Fingerprint];
       if (fpCount > 3) fps.push(m.v4Fingerprint);
+      if (fpCount > 4) fps.push(m.v5Fingerprint);
       if (!fps.every(function (f) { return f === null || nonEmptyString(f); })) return false;
       if (fps.every(function (f) { return f === null; })) return false;
     }
@@ -226,6 +243,29 @@
   // v5: the v4 rules (four migration fingerprints now) plus the hero.
   function validateV5(s) {
     return isPlainObject(s) && s.schemaVersion === 5 && validHero(s.hero) && validateV4Body(s, 4);
+  }
+
+  function validGems(s) {
+    if (!isPlainObject(s.gems)) return false;
+    return Object.keys(s.gems).every(function (id) {
+      var e = s.gems[id];
+      if (!gems.isGemId(id) || !isPlainObject(e) || !nonEmptyString(e.date) || e.source !== gems.sourceOfGem(id)) return false;
+      var t = gems.taskOfGem(id);
+      return t === null || gems.taskCleared(s, t); // a task gem exists only when all four levels of its task were won
+    });
+  }
+  function validTree(s) {
+    if (!isPlainObject(s.tree) || (s.tree.restoredOn !== null && !nonEmptyString(s.tree.restoredOn))) return false;
+    return s.tree.restoredOn === null || Object.keys(s.gems).length === gems.GEM_IDS.length;
+  }
+  // v6: the v5 rules (five migration fingerprints now) plus the gems and the tree.
+  function validateV6(s) {
+    return isPlainObject(s) && s.schemaVersion === 6 && validHero(s.hero) && validateV4Body(s, 5) && validGems(s) && validTree(s);
+  }
+  function hasUnknownFieldsV6(s) {
+    return hasUnknownFieldsV4(s, V6_FIELDS) || Object.keys(s.hero).some(function (k) { return HERO_FIELDS.indexOf(k) === -1; }) ||
+      Object.keys(s.gems).some(function (id) { return Object.keys(s.gems[id]).some(function (k) { return GEM_ENTRY_FIELDS.indexOf(k) === -1; }); }) ||
+      Object.keys(s.tree).some(function (k) { return TREE_FIELDS.indexOf(k) === -1; });
   }
 
   function hasUnknownFieldsV5(s) {
@@ -245,7 +285,7 @@
     return Object.keys(s).some(function (k) { return fields.indexOf(k) === -1; }) || recordsUnknown || certsUnknown;
   }
 
-  // 'v1' | 'v2' | 'v3' | 'v4' | 'v5' | 'future' | 'unsupported' | 'damaged'. Dispatch is by schemaVersion only:
+  // 'v1' | 'v2' | 'v3' | 'v4' | 'v5' | 'v6' | 'future' | 'unsupported' | 'damaged'. Dispatch is by schemaVersion only:
   // absent -> v1 rules; 2 -> v2 rules; 3 -> v3 rules; 4 -> v4 rules; integer > 4 -> future (never
   // judged further); anything else -> damaged. A v2/v3/v4 file with extra fields is 'unsupported',
   // not damaged: it may be newer data and must be kept as it is.
@@ -253,7 +293,13 @@
     if (!isPlainObject(parsed)) return 'damaged';
     if (!Object.prototype.hasOwnProperty.call(parsed, 'schemaVersion')) return validateV1(parsed) ? 'v1' : 'damaged';
     var v = parsed.schemaVersion;
-    if (Number.isInteger(v) && v > 5) return 'future';
+    if (Number.isInteger(v) && v > 6) return 'future';
+    if (v === 6) {
+      var known6 = {};
+      V6_FIELDS.forEach(function (k) { if (k in parsed) known6[k] = parsed[k]; });
+      if (!validateV6(known6)) return 'damaged';
+      return hasUnknownFieldsV6(parsed) ? 'unsupported' : 'v6';
+    }
     if (v === 5) {
       var known5 = {};
       V5_FIELDS.forEach(function (k) { if (k in parsed) known5[k] = parsed[k]; });
@@ -286,11 +332,11 @@
   }
 
   return {
-    SAVE_KEY: SAVE_KEY, LEGACY_KEY: LEGACY_KEY, SAVE_KEY_V2: SAVE_KEY_V2, SAVE_KEY_V3: SAVE_KEY_V3, SAVE_KEY_V4: SAVE_KEY_V4, SAVE_KEY_V5: SAVE_KEY_V5,
+    SAVE_KEY: SAVE_KEY, LEGACY_KEY: LEGACY_KEY, SAVE_KEY_V2: SAVE_KEY_V2, SAVE_KEY_V3: SAVE_KEY_V3, SAVE_KEY_V4: SAVE_KEY_V4, SAVE_KEY_V5: SAVE_KEY_V5, SAVE_KEY_V6: SAVE_KEY_V6,
     COINS_BY_STARS: COINS_BY_STARS,
-    freshSave: freshSaveV5, freshSaveV5: freshSaveV5, freshHero: freshHero, GENDERS: GENDERS, freshSaveV2: freshSaveV2, freshSaveV3: freshSaveV3, freshSaveV4: freshSaveV4,
+    freshSave: freshSaveV6, freshSaveV6: freshSaveV6, freshSaveV5: freshSaveV5, freshHero: freshHero, GENDERS: GENDERS, freshSaveV2: freshSaveV2, freshSaveV3: freshSaveV3, freshSaveV4: freshSaveV4,
     isNonNegInt: isNonNegInt,
-    isValidSave: validateV1, validateV1: validateV1, validateV2: validateV2, validateV3: validateV3, validateV4: validateV4, validateV5: validateV5,
+    isValidSave: validateV1, validateV1: validateV1, validateV2: validateV2, validateV3: validateV3, validateV4: validateV4, validateV5: validateV5, validateV6: validateV6,
     classify: classify, fingerprint: fingerprint
   };
 });

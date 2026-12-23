@@ -1,5 +1,5 @@
 'use strict';
-// The explorer-v5 key (the hero) and its load chain: v5, else v4, else v3, else v2, else v1.
+// The explorer-v6 key (the hero) and its load chain: v5, else v4, else v3, else v2, else v1.
 // Older keys are only read: never written, removed or backed up. A save with outfits is one write.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -8,12 +8,12 @@ const { createMemoryAdapter } = require('../helpers/memory-adapter.js');
 const S = require('../../src/domain/save.js');
 const T = require('../../src/domain/tasks.js');
 
-const K1 = 'explorer-v1', K2 = 'explorer-v2', K3 = 'explorer-v3', K4 = 'explorer-v4', K5 = 'explorer-v5';
+const K1 = 'explorer-v1', K2 = 'explorer-v2', K3 = 'explorer-v3', K4 = 'explorer-v4', K5 = 'explorer-v6';
 const D = '2026-12-22T00:00:00.000Z';
 const FRUIT = 'math.count.fruit', L1 = 'math.count.fruit.L1';
 const v4obj = (o) => Object.assign(S.freshSaveV4(), o);
 const v4raw = (o) => JSON.stringify(v4obj(o));
-const v5obj = (o) => Object.assign(S.freshSaveV5(), o);
+const v5obj = (o) => Object.assign(S.freshSaveV6(), o);
 const v5raw = (o) => JSON.stringify(v5obj(o));
 const v3raw = (o) => JSON.stringify(Object.assign(S.freshSaveV3(), o));
 const v1raw = (o) => JSON.stringify(Object.assign({ coins: 0, stars: 0, records: [], furniture: [] }, o));
@@ -29,12 +29,12 @@ const realV4 = () => v4obj({
   migration: { v1Fingerprint: null, v2Fingerprint: null, v3Fingerprint: 'abcdef12-55', at: D }
 });
 
-test('v5: nothing stored: a fresh v5, mode rw, nothing written; the first save writes only explorer-v5', () => {
+test('v5: nothing stored: a fresh v5, mode rw, nothing written; the first save writes only explorer-v6', () => {
   const a = createMemoryAdapter();
   const s = mk(a);
   const r = s.load();
   assert.equal(r.status, 'new');
-  assert.deepEqual(r.state, S.freshSaveV5());
+  assert.deepEqual(r.state, S.freshSaveV6());
   assert.equal(anyWrites(a), 0);
   const st = Object.assign(r.state, { coins: 3, hero: { gender: 'boy', outfits: [], worn: null } });
   assert.equal(s.save(st), 'saved');
@@ -48,7 +48,7 @@ test('v4 only (a real one): migrated in memory, NOTHING is written on load, v4 b
   const r = mk(a).load();
   assert.equal(r.status, 'migrated-pending');
   assert.equal(r.mode, 'rw');
-  assert.equal(S.classify(r.state), 'v5');
+  assert.equal(S.classify(r.state), 'v6');
   assert.deepEqual([r.state.coins, r.state.furniture, r.state.placements, r.state.levels], [12, ['rug.rainbow', 'lamp.sun'], { rug: 'rug.rainbow' }, { [L1]: { bestStars: 2, coinsEarned: 3 } }]);
   assert.deepEqual(r.state.hero, { gender: null, outfits: [], worn: null });
   assert.equal(r.state.migration.v4Fingerprint, S.fingerprint(raw));
@@ -87,7 +87,7 @@ test('v4 only: a failed first write leaves v4 intact, the state stays pending, a
   assert.equal(K5 in a.data, false);
   a.fail.setKeys = null; a.fail.setError = null;
   assert.equal(s.save(r.state), 'saved');
-  assert.equal(S.classify(JSON.parse(a.data[K5])), 'v5');
+  assert.equal(S.classify(JSON.parse(a.data[K5])), 'v6');
 });
 
 test('v4 changed by another tab between load and the first save: the write is refused (conflict), v4 kept as it is', () => {
@@ -112,12 +112,12 @@ test('v5 present: it wins; v4, v3 and v1 are only read, an older key that differ
   assert.deepEqual(a.data, before);
 });
 
-test('v4 key claims a newer version (schemaVersion 6): blocked; a v5-shaped text under the v4 key is damaged, not read', () => {
-  const a = createMemoryAdapter({ [K4]: JSON.stringify({ schemaVersion: 6, coins: 99 }) });
+test('v4 key claims a newer version (schemaVersion 7): blocked; a v5-shaped text under the v4 key is damaged, not read', () => {
+  const a = createMemoryAdapter({ [K4]: JSON.stringify({ schemaVersion: 7, coins: 99 }) });
   const r = mk(a).load();
   assert.equal(r.status, 'blocked');
   assert.equal(anyWrites(a), 0);
-  const b = createMemoryAdapter({ [K5]: JSON.stringify({ schemaVersion: 6, coins: 99 }) });
+  const b = createMemoryAdapter({ [K5]: JSON.stringify({ schemaVersion: 7, coins: 99 }) });
   assert.equal(mk(b).load().status, 'blocked');
   const c = createMemoryAdapter({ [K4]: v5raw({ coins: 5 }) });
   const rc = mk(c).load();
@@ -131,8 +131,8 @@ test('v1 only: migrates straight to v5 and writes at once; v1 never written', ()
   const a = createMemoryAdapter({ [K1]: raw });
   const r = mk(a).load();
   assert.equal(r.status, 'migrated');
-  assert.equal(S.classify(JSON.parse(a.data[K5])), 'v5');
-  assert.deepEqual(r.state.migration, { v1Fingerprint: S.fingerprint(raw), v2Fingerprint: null, v3Fingerprint: null, v4Fingerprint: null, at: r.state.migration.at });
+  assert.equal(S.classify(JSON.parse(a.data[K5])), 'v6');
+  assert.deepEqual(r.state.migration, { v1Fingerprint: S.fingerprint(raw), v2Fingerprint: null, v3Fingerprint: null, v4Fingerprint: null, v5Fingerprint: null, at: r.state.migration.at });
   assert.deepEqual(r.state.hero, { gender: null, outfits: [], worn: null });
   assert.equal(writesTo(a, K1), 0);
   assert.equal(a.data[K1], raw);
@@ -144,7 +144,7 @@ test('v3 only: migrates in memory to v5, nothing written until a real save', () 
   const a = createMemoryAdapter({ [K3]: raw });
   const r = mk(a).load();
   assert.equal(r.status, 'migrated-pending');
-  assert.equal(r.state.schemaVersion, 5);
+  assert.equal(r.state.schemaVersion, 6);
   assert.equal(anyWrites(a), 0);
 });
 
@@ -167,16 +167,16 @@ test('damaged v5 with a complete v4: plan prefers v4 and shows the hero row; reb
   const a = createMemoryAdapter({ [K5]: damaged, [K4]: raw4 });
   const s = mk(a);
   const r = s.load();
-  assert.equal(r.reason, 'v5-damaged');
+  assert.equal(r.reason, 'v6-damaged');
   assert.equal(r.actions.rebuild, true);
   const p = s.rebuildPlan();
   assert.equal(p.ok, true);
   assert.equal(p.source, 'v4');
-  assert.deepEqual(p.rows.map((x) => x.field), ['coins', 'stars', 'furniture', 'records', 'levels', 'certificates', 'placements', 'hero']);
+  assert.deepEqual(p.rows.map((x) => x.field), ['coins', 'stars', 'furniture', 'records', 'levels', 'certificates', 'placements', 'hero', 'gems', 'tree']);
   assert.equal(p.rows.find((x) => x.field === 'hero').status, 'unreadable', 'a cut-off text cannot be read, so the risk is "unknown"');
   const b = s.rebuild();
   assert.equal(b.ok, true);
-  assert.equal(S.classify(JSON.parse(a.data[K5])), 'v5');
+  assert.equal(S.classify(JSON.parse(a.data[K5])), 'v6');
   assert.equal(a.data[K4], raw4);
   assert.equal(writesTo(a, K4), 0);
   assert.deepEqual(backups(a).map((k) => a.data[k]), [damaged]);
@@ -187,7 +187,7 @@ test('rebuild compare: a damaged v5 that still reads and has a hero the rebuilt 
   const bad = JSON.stringify(v5obj({ hero, levels: { [L1]: { bestStars: 4, coinsEarned: 1 } } })); // still readable, but not valid
   const a = createMemoryAdapter({ [K5]: bad, [K4]: JSON.stringify(realV4()) });
   const s = mk(a);
-  assert.equal(s.load().reason, 'v5-damaged');
+  assert.equal(s.load().reason, 'v6-damaged');
   const p = s.rebuildPlan();
   assert.equal(p.rows.find((x) => x.field === 'hero').status, 'loss');
   assert.equal(p.risk, 'loss');
@@ -212,7 +212,7 @@ test('buying an outfit is one write: coins and the outfit are in the same stored
   assert.equal(s.save(bought), 'saved');
   assert.equal(writesTo(a, K5), 1);
   const back = JSON.parse(a.data[K5]);
-  assert.equal(S.classify(back), 'v5');
+  assert.equal(S.classify(back), 'v6');
   assert.deepEqual([back.coins, back.hero.outfits, back.hero.worn], [12, ['princess-a'], 'princess-a']);
 });
 
@@ -236,7 +236,7 @@ test('save refuses a v4-shaped or hero-less state, and a hero with a broken shap
   s.load();
   assert.equal(s.save(S.freshSaveV4()), 'failed');
   assert.equal(s.lastFailure(), 'invalid-state');
-  assert.equal(s.save(Object.assign(S.freshSaveV5(), { hero: { gender: 'x', outfits: [], worn: null } })), 'failed');
+  assert.equal(s.save(Object.assign(S.freshSaveV6(), { hero: { gender: 'x', outfits: [], worn: null } })), 'failed');
   assert.equal(anyWrites(a), 0);
 });
 
@@ -244,9 +244,9 @@ test('readonly / blocked / ephemeral modes never write the hero either', () => {
   const a = createMemoryAdapter({ [K5]: '{bad' });
   const s = mk(a);
   assert.equal(s.load().mode, 'readonly');
-  assert.equal(s.save(S.freshSaveV5()), 'blocked');
+  assert.equal(s.save(S.freshSaveV6()), 'blocked');
   assert.equal(s.continueWithoutSaving(), true);
-  assert.equal(s.save(S.freshSaveV5()), 'skipped');
+  assert.equal(s.save(S.freshSaveV6()), 'skipped');
   assert.equal(a.data[K5], '{bad');
   assert.equal(anyWrites(a), 0);
   assert.equal(T.AREAS.length > 0, true);

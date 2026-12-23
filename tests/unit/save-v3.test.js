@@ -61,7 +61,8 @@ test('classify: v3 shape under other versions is not accepted as v2 or v3', () =
   assert.equal(S.classify(Object.assign(v3(), { schemaVersion: 2 })), 'unsupported', 'v2 with certificates is unknown-field v2');
   assert.equal(S.classify(Object.assign(v3(), { schemaVersion: 4 })), 'damaged', 'a v3 shape claiming v4 has no levels: damaged, not future');
   assert.equal(S.classify(Object.assign(v3(), { schemaVersion: 5 })), 'damaged', 'a v3 shape claiming v5 has no hero: damaged, not future');
-  assert.equal(S.classify(Object.assign(v3(), { schemaVersion: 6 })), 'future');
+  assert.equal(S.classify(Object.assign(v3(), { schemaVersion: 6 })), 'damaged', 'a v3 shape claiming v6: damaged, not future');
+  assert.equal(S.classify(Object.assign(v3(), { schemaVersion: 7 })), 'future');
 });
 
 test('v2 with schemaVersion 3 is not valid v2 and vice versa', () => {
