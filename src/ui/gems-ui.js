@@ -5,6 +5,10 @@
    - the tree page: the tree with one more branch lit per gem; with all six gems a glowing button starts the finale (the six
      gems fly to their branches one by one, each says its name, then the tree is restored: once, saved);
    - celebrate(): the gem she has just earned appears large in the middle, is named aloud, and flies into its place in the row.
+     When the story flow has a ceremony of its own (LE.sceneHooks.ceremony === true) that show is not done here: celebrate
+     is then quiet (the row lights, a short pulse) and LE.sceneHooks.onChapterComplete({ chapterId, gemId, container }) draws
+     the last two beats instead: the gem goes into the tree, the row lights. It writes nothing: the gem is already saved by the
+     win, the ceremony flag is written by the player that runs the show (store.markCeremonyDone).
      LE.sceneHooks.onTaskComplete(ctx) is the entry for the scene screens (ctx.result is the settle result; ctx.container the
      reward box; ctx.narrated true when the scene already said the gem sentence) and returns a Promise.
    Pictures: assets/art/icons/icon.gem-<id>[-empty].webp and assets/art/tree/tree.stage-<0..6>.webp when they exist; the
@@ -17,7 +21,10 @@
   const gemMarkup = (id, owned) => LE.glyphs.html(['svg', 'gem-' + id + (owned ? '' : '-empty')].join(':'), gemArt(id, owned));
   const calm = () => !(typeof motion !== 'undefined' && motion.motionOn && motion.motionOn());
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const mine = () => G.view(state);
+  // a gem the ceremony is still showing is drawn as not found yet in the rows, until the ceremony lights it
+  let hold = null;
+  const mine = () => G.view(state).map((g) => (g.id === hold ? Object.assign({}, g, { owned: false }) : g));
+  const ceremonyOn = () => !!(LE.sceneHooks && LE.sceneHooks.ceremony === true);
 
   // ---- the row in the header ----
   function refresh() {
@@ -130,6 +137,7 @@
   // Returns a Promise that is resolved when she has flown into the row (never later than 4 s, so nothing waits on it for ever).
   function celebrate(id, opts) {
     opts = opts || {};
+    if (opts.quiet === undefined ? ceremonyOn() : opts.quiet) return quiet(id);
     refresh();
     const slot = visibleSlot(id);
     if (slot) slot.classList.add('arriving');
@@ -161,6 +169,62 @@
       setTimeout(fly, calm() ? 1000 : 1500);
     });
   }
+  // the row lights and the slot pulses; no big gem in the middle (the story's ceremony shows it)
+  function quiet(id) {
+    if (hold === id) hold = null;
+    refresh();
+    const slot = visibleSlot(id);
+    if (slot) { slot.classList.add('pulse'); setTimeout(() => slot.classList.remove('pulse'), 700); }
+    return sleep(calm() ? 100 : 400);
+  }
+
+  // ---- the last two beats of a chapter's ceremony: the gem goes into the tree, the row lights ----
+  const running = {};
+  function onChapterComplete(ctx) {
+    const id = ctx && ctx.gemId;
+    if (!G.isGemId(id)) return Promise.resolve();
+    if (running[id]) return running[id];
+    hold = id; refresh();
+    const others = G.GEM_IDS.filter((g) => g !== id && G.owned(state, g));
+    const stage = G.count(state);
+    let box = ctx.container, made = false;
+    if (!box) { box = document.createElement('div'); box.id = 'gem-ceremony'; box.className = 'gemceremony'; box.setAttribute('aria-live', 'polite'); document.body.append(box); made = true; }
+    box.hidden = false;
+    const wrap = document.createElement('div');
+    wrap.className = 'gemtree'; wrap.dataset.gem = id;
+    wrap.innerHTML = '<div class="treepic">' + treeMarkup(others, Math.max(0, stage - 1)) + '</div><div class="gembig ceremony" data-gem="' + id + '">' + gemMarkup(id, true) + '<span class="sr-only">' + G.NAMES[id] + '</span></div>';
+    box.append(wrap);
+    if (!ctx.narrated) say(['gem.name.' + id], false);
+    const big = wrap.querySelector('.gembig'), pic = wrap.querySelector('.treepic');
+    running[id] = new Promise((resolve) => {
+      let over = false;
+      const end = () => {
+        if (over) return; over = true;
+        wrap.remove(); if (made) box.remove();
+        if (hold === id) hold = null;
+        refresh();
+        const slot = visibleSlot(id);
+        if (slot) { slot.classList.add('pulse'); setTimeout(() => slot.classList.remove('pulse'), 700); }
+        delete running[id];
+        resolve();
+      };
+      const guard = setTimeout(end, 5000);
+      const put = () => {   // the gem is in the tree: the picture of one more gem, a short glow
+        pic.innerHTML = treeMarkup(G.GEM_IDS.filter((g) => G.owned(state, g)), stage);
+        wrap.classList.add('glow'); big.hidden = true;
+        setTimeout(() => { clearTimeout(guard); end(); }, calm() ? 600 : 900);
+      };
+      const fly = () => {
+        const to = pic.getBoundingClientRect(), from = big.getBoundingClientRect();
+        if (calm() || !to.width || !big.animate) { put(); return; }
+        const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height * 0.35 - (from.top + from.height / 2);
+        const a = big.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.55)', opacity: 1 }], { duration: 800, easing: 'ease-in', fill: 'forwards' });
+        a.onfinish = put; a.oncancel = put;
+      };
+      setTimeout(fly, calm() ? 500 : 900);
+    });
+    return running[id];
+  }
   // the page without the scene screens: called once after every settled win
   function afterWin(r) {
     if (r && r.gem && !(LE.sceneHooks && LE.sceneHooks.hooked)) celebrate(r.gem.id, {});
@@ -170,9 +234,15 @@
   LE.sceneHooks.onTaskComplete = function (ctx) {
     const r = ctx && ctx.result;
     if (!r || !r.gem) return Promise.resolve();
+    if (ceremonyOn() && r.chapterDone) {
+      const hid = r.gem.id; hold = hid; refresh();
+      setTimeout(() => { if (hold === hid && !running[hid]) { hold = null; refresh(); } }, 30000);   // the ceremony never came: do not keep her gem hidden
+      return Promise.resolve();
+    }   // the ceremony shows this one (onChapterComplete)
     return celebrate(r.gem.id, { container: ctx.container, narrated: !!ctx.narrated });
   };
-  LE.gemsUi = { refresh: refresh, showTree: showTree, celebrate: celebrate, afterWin: afterWin };
+  LE.sceneHooks.onChapterComplete = onChapterComplete;
+  LE.gemsUi = { refresh: refresh, showTree: showTree, celebrate: celebrate, afterWin: afterWin, onChapterComplete: onChapterComplete };
 
   // the header row follows every change of the balance line, and a tap on it opens the tree
   const row = document.getElementById('gemrow');
