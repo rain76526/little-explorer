@@ -7,8 +7,8 @@ const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const OUT = process.env.SHOTS || '';
-const KEY = 'explorer-v5';
-const SAVE = JSON.stringify({ schemaVersion: 5, coins: 12, stars: 5, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: 'girl', outfits: [], worn: null }, migration: null });
+const KEY = 'explorer-v6';
+const SAVE = JSON.stringify({ schemaVersion: 6, gems: {}, tree: { restoredOn: null }, coins: 12, stars: 5, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: 'girl', outfits: [], worn: null }, migration: null });
 
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
@@ -23,7 +23,7 @@ const SAVE = JSON.stringify({ schemaVersion: 5, coins: 12, stars: 5, records: []
       window.__said = []; window.__nospeech = nospeech;
       if (!window.__nospeech) Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); } }, configurable: true });
       window.SpeechSynthesisUtterance = function (t) { this.text = t; };
-      if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v5', seed); }
+      if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v6', seed); }
     }, { seed: o.seed || SAVE, nospeech: !!o.nospeech });
     await p.goto(base + (o.query || ''), { waitUntil: 'load' });
     await p.waitForTimeout(600);
@@ -152,7 +152,7 @@ const SAVE = JSON.stringify({ schemaVersion: 5, coins: 12, stars: 5, records: []
   }
   {   // a reward drawn into the scene before the buttons come (what explorer-b's gems will use)
     const p = await open();
-    await p.evaluate(() => { window.__hook = []; LE.sceneHooks.onTaskComplete((info) => { window.__hook.push([info.taskId, info.area, info.npcId, !!info.container && info.container.id, !!info.result && info.result.settled === true, info.narrated]); info.container.textContent = 'GEM'; return new Promise((res) => { window.__finish = res; }); }); });
+    await p.evaluate(() => { window.__hook = []; LE.sceneHooks.onTaskComplete = ((info) => { window.__hook.push([info.taskId, info.area, info.npcId, !!info.container && info.container.id, !!info.result && info.result.settled === true, info.narrated]); info.container.textContent = 'GEM'; return new Promise((res) => { window.__finish = res; }); }); });
     await enter(p, 'math'); await p.click('.node[data-level="math.count.fruit.L1"]'); await p.waitForTimeout(500);
     await applesIn(p); await p.evaluate(() => document.getElementById('done').click()); await p.waitForTimeout(2400);
     chk('X1 the reward hook is called once for a settled win (not only for a certificate), with the task, the place, the character, the container in the middle, the settled result and narrated=false', JSON.stringify(await p.evaluate(() => window.__hook)) === JSON.stringify([['math.count.fruit', 'math', 'rabbit', 'scene-reward', true, false]]), await p.evaluate(() => window.__hook));
@@ -161,7 +161,7 @@ const SAVE = JSON.stringify({ schemaVersion: 5, coins: 12, stars: 5, records: []
     chk('X3 when the reward ends the buttons come', (await p.evaluate(() => document.querySelectorAll('#scene-stage .iconbtn:not(.ib-map)').length)) === 3);
     await p.context().close();
     const q = await open();
-    await q.evaluate(() => { LE.sceneHooks.onTaskComplete(() => new Promise(() => {})); });
+    await q.evaluate(() => { LE.sceneHooks.onTaskComplete = () => new Promise(() => {}); });
     await enter(q, 'math'); await q.click('.node[data-level="math.count.fruit.L1"]'); await q.waitForTimeout(500);
     await applesIn(q); await q.evaluate(() => document.getElementById('done').click()); await q.waitForTimeout(2400);
     const early = await q.evaluate(() => document.querySelectorAll('#scene-stage .iconbtn:not(.ib-map)').length);
@@ -173,6 +173,17 @@ const SAVE = JSON.stringify({ schemaVersion: 5, coins: 12, stars: 5, records: []
     await applesIn(r); await r.evaluate(() => document.getElementById('done').click()); await r.waitForTimeout(2300);
     chk('X5 no hook registered: the buttons come at once, as before', (await r.evaluate(() => document.querySelectorAll('#scene-stage .iconbtn:not(.ib-map)').length)) === 3 && !(await r.evaluate(() => !!document.getElementById('scene-reward'))));
     await r.context().close();
+  }
+  {   // the real gem (gems-ui.js): the other three levels of the task done, then a win gives the gem; the scene shows it before the buttons
+    const L = {}; ['L2', 'L3', 'L4'].forEach((k) => { L['math.count.fruit.' + k] = { bestStars: 1, coinsEarned: 1 }; });
+    const p = await open({ seed: JSON.stringify(Object.assign(JSON.parse(SAVE), { levels: L })) });
+    await enter(p, 'math'); await p.click('.node[data-level="math.count.fruit.L1"]'); await p.waitForTimeout(500);
+    await applesIn(p); await p.evaluate(() => { window.__said.length = 0; document.getElementById('done').click(); }); await p.waitForTimeout(900);
+    const early = await p.evaluate(() => ({ gem: !!document.querySelector('#scene-reward .gembig'), btn: document.querySelectorAll('#scene-stage .iconbtn:not(.ib-map)').length, said: window.__said.slice() }));
+    chk('X6 a win that gives a gem: the gem shows in the middle first, the buttons wait, the gem sentence is said once', early.gem && early.btn === 0 && early.said.filter((t) => t === '你得到了數學寶石！').length === 1, early);
+    await p.waitForTimeout(2500);
+    chk('X7 then the gem is gone from the middle, the buttons come, and the gem was not shown twice', (await p.evaluate(() => document.querySelectorAll('#scene-stage .iconbtn:not(.ib-map)').length)) === 3 && (await said(p)).filter((t) => t === '你得到了數學寶石！').length === 1);
+    await p.context().close();
   }
   // ---- a picture that is there is used; one that cannot load leaves no hole
   {
