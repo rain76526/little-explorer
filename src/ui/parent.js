@@ -11,6 +11,7 @@ const keep=()=>button('先不要重建',welcome),go=()=>confirmButton(p.defaultR
 if(p.defaultRebuild){go();keep()}else{keep();go()}}
 function parentPage(){active='';clear('家長學習紀錄','以下為遊戲內完成紀錄，並非兒童發展評估。');for(const [a,n]of [['math','數學'],['logic','邏輯'],['story','語文與社交']]){const r=state.records.filter(x=>x.area===a);const p=document.createElement('p');p.textContent=n+'：完成 '+r.length+' 次；一次全對 '+r.filter(x=>x.attempts===1).length+' 次';$('visual').append(p)}
 const note=t=>{const p=document.createElement('p');p.textContent=t;p.style.fontSize='16px';$('visual').append(p)};
+{const gv=LE.gems.view(state),got=gv.filter(g=>g.owned);note('智慧寶石：'+got.length+' / 6'+(got.length?'（'+got.map(g=>g.name).join('、')+'）':'')+'；智慧之樹：'+(LE.gems.restored(state)?'已復甦':'還沒復甦'))}
 const cs=state.certificates||[];note('獲得的獎狀（四關全部三顆星才有）：'+(cs.length?'':'還沒有'));cs.forEach(c=>note(taskTitle(c.taskId)));
 const lk=Object.keys(state.levels||{});note('關卡進度：'+(lk.length?'':'還沒有'));lk.forEach(k=>{const l=LE.tasks.getLevel(k),e=state.levels[k];note(taskTitle(l.taskId)+' 第 '+l.order+' 關　最佳 '+starsText(e.bestStars)+'　金幣 '+e.coinsEarned+' / 5')});
 if(info.v1Changed||info.v2Changed||info.v3Changed||info.v4Changed||info.v5Changed)note('偵測到舊版存檔在升級後又被改過，兩邊的進度可能不同。目前顯示的是新版進度，尚未合併。');
