@@ -445,7 +445,9 @@ function win(c) {
     buttonTimer = setTimeout(() => { waited = true; go(); buttonTimer = setTimeout(() => { buttonTimer = null; asked = true; go(); }, 23400); }, 1600);   // a voice that never ends cannot hide the pictures (25 s)
     return;
   }
-  say(c.speak.concat([starLine, nextLevelId() ? 'ui.win.next' : 'ui.win.again']));
+  // 1-2 stars: the star line already says "play again"; on the last level do not say it a second time (ui.win.again)
+  const lastTry = !nextLevelId(), tail = lastTry && c.stars < 3 ? [] : [lastTry ? 'ui.win.again' : 'ui.win.next'];
+  say(c.speak.concat([starLine], tail));
   LE.coach.use(() => [nextLevelId() ? 'ui.win.next' : 'ui.win.again']);   // the praise, then what to press (the buttons come 1.6 s later)
   buttonTimer = setTimeout(() => { buttonTimer = null; afterReward(); }, 1600);
 }
