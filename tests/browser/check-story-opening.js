@@ -1,5 +1,5 @@
 'use strict';
-// Browser check: the opening story (14 scenes after the child has chosen who she or he is) and the story player.
+// Browser check: the opening story (16 scenes after the child has chosen who she or he is) and the story player.
 // 375x667 (portrait) and 1024x768 (landscape). Fake speech with a length of its own (and a "never ends" version); real clock.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir>] [NATURAL=1 also plays the 92 seconds without touching anything] node tests/browser/check-story-opening.js <port>
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
@@ -9,6 +9,7 @@ let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const KEY = 'explorer-v7';
 const two = (n) => String(n).padStart(2, '0');
+const ART = ['01', '02', '03', '04', '05', '06', '07', '08', '08', '08', '09', '10', '11', '12', '13', '14'];   // the picture of each of the 16 scenes (8a, 8b: the picture of 8 stands in)
 
 const fakeSpeech = (ms, never) => () => {
   window.__said = [];
@@ -66,24 +67,24 @@ const holdSkip = async (p) => { const r = await p.evaluate(() => { const r = doc
     chk(tag + ' A7 pressing and sliding off before 0.7 s does not skip either', await has(p));
     // stepping with the forward control: scenes 1..14 in order
     const seen = [await art(p)], caps = [];
-    for (let i = 2; i <= 14; i++) {
+    for (let i = 2; i <= 16; i++) {
       await p.click('.sp-next'); await p.waitForTimeout(450);
       seen.push(await art(p)); caps.push(await p.evaluate(() => document.querySelector('.sp-cap').textContent));
-      if (OUT && [7, 9, 14].includes(i)) { await p.waitForTimeout(500); await p.screenshot({ path: OUT + '/opening-' + tag + '-' + two(i) + '.png' }); }
+      if (OUT && [7, 9, 16].includes(i)) { await p.waitForTimeout(500); await p.screenshot({ path: OUT + '/opening-' + tag + '-' + two(i) + '.png' }); }
     }
-    chk(tag + ' B1 forward goes through scenes 1..14 in order, each with its own picture for this direction', seen.every((x, i) => x === 'storyboard.opening.' + two(i + 1) + '.' + dir), seen);
-    chk(tag + ' B2 the caption of scene 14 is its first sentence', caps[caps.length - 1] === '黃色屋頂的小屋，在小河邊。', caps[caps.length - 1]);
+    chk(tag + ' B1 forward goes through scenes 1..16 in order, each with its own picture for this direction', seen.every((x, i) => x === 'storyboard.opening.' + ART[i] + '.' + dir), seen);
+    chk(tag + ' B2 the caption of scene 16 is its first sentence', caps[caps.length - 1] === '你有看到那個黃色屋頂的小屋嗎，那是你的家。', caps[caps.length - 1]);
     await p.click('.sp-prev'); await p.waitForTimeout(400);
-    chk(tag + ' B3 back goes to scene 13', (await art(p)) === 'storyboard.opening.13.' + dir);
+    chk(tag + ' B3 back goes to scene 15 (picture 13)', (await art(p)) === 'storyboard.opening.13.' + dir);
     await p.click('.sp-say'); await p.waitForTimeout(300);
-    chk(tag + ' B4 "again" stays on the scene and says its first sentence again', (await art(p)) === 'storyboard.opening.13.' + dir && (await p.evaluate(() => window.__said.slice(-1)[0])) === '這條圍巾送給你！');
+    chk(tag + ' B4 "again" stays on the scene and says its first sentence again', (await art(p)) === 'storyboard.opening.13.' + dir && (await p.evaluate(() => window.__said.slice(-1)[0])) === '冒險家，我是實習冒險家奶油，這次就讓我協助你吧。');
     const before = await stored(p);
     await p.click('.sp-next'); await p.waitForTimeout(450); await p.click('.sp-next'); await p.waitForTimeout(700);
     chk(tag + ' C1 forward on the last scene ends the opening: the player is gone, the child is on the map', !(await has(p)) && (await p.evaluate(() => !!document.getElementById('map') && document.getElementById('title').textContent.includes('歡迎'))));
     const s1 = await story(p), after = JSON.parse(await stored(p));
     chk(tag + ' C2 the ending wrote prologueSeen = true and nothing else of the save changed', s1 && s1.prologueSeen === true && JSON.stringify(Object.assign({}, after, { story: null })) === JSON.stringify(Object.assign({}, JSON.parse(before), { story: null })), { s1 });
     const rq = reqs.filter((x) => x.startsWith('') && /\.(landscape|portrait)\.webp/.test(x));
-    chk(tag + ' D1 network: only this direction\'s pictures were asked for (' + dir + '), none of the ' + other + ' ones; ' + rq.length + ' requests, ' + new Set(rq).size + ' different, ' + rq.filter((x) => x.includes(other)).length + ' of the other direction', rq.length > 0 && rq.every((x) => x.includes('.' + dir + '.')) && new Set(rq).size >= 13, { n: rq.length, other: rq.filter((x) => x.includes(other)).length, uniq: new Set(rq).size });
+    chk(tag + ' D1 network: only this direction\'s pictures were asked for (' + dir + '), none of the ' + other + ' ones; ' + rq.length + ' requests, ' + new Set(rq).size + ' different, ' + rq.filter((x) => x.includes(other)).length + ' of the other direction', rq.length > 0 && rq.every((x) => x.includes('.' + dir + '.')) && new Set(rq).size >= 13 && new Set(rq).size <= 14, { n: rq.length, other: rq.filter((x) => x.includes(other)).length, uniq: new Set(rq).size });
     await p.reload(); await p.waitForTimeout(3500);
     chk(tag + ' C3 after a reload the opening does not come again', !(await has(p)));
     // the tree page: look again, writes nothing
@@ -141,6 +142,15 @@ const holdSkip = async (p) => { const r = await p.evaluate(() => { const r = doc
     await ctx.close();
   }
 
+  // ---------- L: the reminder of the screen behind ("點選地圖上的居民...", said after 8 s of quiet) must not speak into the story ----------
+  {
+    const { p, ctx } = await open(b, 375, 667);
+    await pickGirl(p); await p.waitForSelector('.sp', { timeout: 9000 }); await p.waitForTimeout(18000);
+    const said = await p.evaluate(() => window.__said);
+    chk('L1 18 s into the opening (twice the quiet time of the reminder) the reminder has said nothing: ' + said.length + ' sentences said, none of them the map prompt', said.length >= 4 && !said.includes('點選地圖上的居民，開始探險！'), said);
+    await ctx.close();
+  }
+
   // ---------- J: turning the screen loads the other direction's picture ----------
   {
     const { p, ctx, reqs } = await open(b, 1024, 768);
@@ -166,7 +176,7 @@ const holdSkip = async (p) => { const r = await p.evaluate(() => { const r = doc
     const t0 = Date.now();
     await p.waitForFunction(() => !document.querySelector('.sp'), null, { timeout: 130000 });
     const secs = (Date.now() - t0) / 1000, s = await story(p);
-    chk('N1 left alone the opening plays all 14 scenes and ends by itself in about 92 seconds (' + secs.toFixed(1) + ' s), writes prologueSeen, the child is on the map', secs > 88 && secs < 105 && s.prologueSeen === true && (await p.evaluate(() => document.getElementById('title').textContent.includes('歡迎'))), { secs, s });
+    chk('N1 left alone the opening plays all 16 scenes and ends by itself in about 111 seconds (' + secs.toFixed(1) + ' s), writes prologueSeen, the child is on the map', secs > 104 && secs < 125 && s.prologueSeen === true && (await p.evaluate(() => document.getElementById('title').textContent.includes('歡迎'))), { secs, s });
     chk('N2 no page errors', errs.length === 0, errs);
     await ctx.close();
   }
