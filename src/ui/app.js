@@ -9,7 +9,7 @@ const voice=LE.voice.createVoicePlayer({speech:window.speechSynthesis,Utterance:
 const gate=LE.voiceGateFactory.create({busy:()=>voice.busy(),setTimeout:window.setTimeout.bind(window),clearTimeout:window.clearTimeout.bind(window),now:()=>Date.now()});LE.gate=gate;
 let spoken=['common.welcome'];
 // the reminder: after a while of quiet, say again what to do (coach.js); every screen is armed in clear(), a screen may change what is said with LE.coach.use()
-LE.coach=LE.coachFactory.create({setTimeout:window.setTimeout.bind(window),clearTimeout:window.clearTimeout.bind(window),speak:ids=>say(ids,false),busy:()=>voice.busy(),hidden:()=>document.hidden});
+LE.coach=LE.coachFactory.create({setTimeout:window.setTimeout.bind(window),clearTimeout:window.clearTimeout.bind(window),speak:ids=>say(ids,false),busy:()=>voice.busy()||!!(window.LE&&LE.opening&&LE.opening.playing()),hidden:()=>document.hidden});   // the opening story is being told: the reminder waits (it would cut a sentence)
 ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>LE.coach.touch(),true));
 function say(ids,showMissing){const rest=()=>{if(window.LE&&LE.coach)LE.coach.rest()};if(window.LE&&LE.scene&&LE.scene.active()&&ids&&ids.length)return LE.scene.sayIds(ids,rest);const r=ids&&ids.length?voice.play(ids,{onDone:rest,onUnavailable:()=>{if(showMissing)$('feedback').textContent='此瀏覽器不支援語音朗讀。'}}):voice.speakText($('prompt').textContent,{onDone:rest,onUnavailable:()=>{if(showMissing)$('feedback').textContent='此瀏覽器不支援語音朗讀。'}});return r}
 function speak(){say(spoken,true)}$('speak').innerHTML=LE.glyphs.html('🔊',LE.artMap.icon('speaker-task'))+' 聽任務';$('speak').onclick=speak;
