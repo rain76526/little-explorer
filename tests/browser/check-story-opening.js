@@ -1,7 +1,7 @@
 'use strict';
 // Browser check: the opening story (16 scenes after the child has chosen who she or he is) and the story player.
 // 375x667 (portrait) and 1024x768 (landscape). Fake speech with a length of its own (and a "never ends" version); real clock.
-// PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir>] [NATURAL=1 also plays the 92 seconds without touching anything] node tests/browser/check-story-opening.js <port>
+// PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir>] [NATURAL=1 also plays the 150 seconds without touching anything] node tests/browser/check-story-opening.js <port>
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const OUT = process.env.SHOTS || '';
@@ -9,7 +9,7 @@ let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const KEY = 'explorer-v7';
 const two = (n) => String(n).padStart(2, '0');
-const ART = ['01', '02', '03', '04', '05', '06', '07', '08', '08', '08', '09', '10', '11', '12', '13', '14'];   // the picture of each of the 16 scenes (8a, 8b: the picture of 8 stands in)
+const ART = ['01', '02', '03', '04', '05', '06', '07', '08', '08a', '08b', '09', '10', '11', '12', '13', '14'];   // the picture of each of the 16 scenes (8a, 8b have their own)
 
 const fakeSpeech = (ms, never) => () => {
   window.__said = [];
@@ -52,7 +52,7 @@ const holdSkip = async (p) => { const r = await p.evaluate(() => { const r = doc
     chk(tag + ' A2 the opening starts after the choice is made', (await has(p)) && !(await p.$('#rolepick')));
     await p.waitForFunction(() => document.querySelector('.sp-img.in'), null, { timeout: 5000 });
     chk(tag + ' A3 scene 1: its picture for this way of holding the screen, its sentence as the caption',
-      (await art(p)) === 'storyboard.opening.01.' + dir && (await p.evaluate(() => document.querySelector('.sp-cap').textContent)) === '這裡是星光島。', await art(p));
+      (await art(p)) === 'storyboard.opening.01.' + dir && (await p.evaluate(() => document.querySelector('.sp-cap').textContent)) === '小冒險家，歡迎你。', await art(p));
     const ctl = await p.evaluate(() => [...document.querySelectorAll('.sp button')].map((x) => { const r = x.getBoundingClientRect(), v = getComputedStyle(x); return { cls: x.className, w: Math.round(r.width), h: Math.round(r.height), text: x.innerText.trim(), shown: v.display !== 'none' && r.width > 0, inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, label: x.getAttribute('aria-label') }; }));
     chk(tag + ' A4 four controls (back, again, forward, skip): each at least 48 x 48, in the screen, a picture and no word, each with a label for a screen reader',
       ctl.length === 4 && ctl.every((c) => c.w >= 48 && c.h >= 48 && c.shown && c.inView && c.text === '' && c.label), ctl);
@@ -73,18 +73,18 @@ const holdSkip = async (p) => { const r = await p.evaluate(() => { const r = doc
       if (OUT && [7, 9, 16].includes(i)) { await p.waitForTimeout(500); await p.screenshot({ path: OUT + '/opening-' + tag + '-' + two(i) + '.png' }); }
     }
     chk(tag + ' B1 forward goes through scenes 1..16 in order, each with its own picture for this direction', seen.every((x, i) => x === 'storyboard.opening.' + ART[i] + '.' + dir), seen);
-    chk(tag + ' B2 the caption of scene 16 is its first sentence', caps[caps.length - 1] === '你有看到那個黃色屋頂的小屋嗎，那是你的家。', caps[caps.length - 1]);
+    chk(tag + ' B2 the caption of scene 16 is its first sentence', caps[caps.length - 1] === '冒險家，你有看到那個黃色屋頂的小屋嗎，那是你的家。', caps[caps.length - 1]);
     await p.click('.sp-prev'); await p.waitForTimeout(400);
     chk(tag + ' B3 back goes to scene 15 (picture 13)', (await art(p)) === 'storyboard.opening.13.' + dir);
     await p.click('.sp-say'); await p.waitForTimeout(300);
-    chk(tag + ' B4 "again" stays on the scene and says its first sentence again', (await art(p)) === 'storyboard.opening.13.' + dir && (await p.evaluate(() => window.__said.slice(-1)[0])) === '冒險家，我是實習冒險家奶油，這次就讓我協助你吧。');
+    chk(tag + ' B4 "again" stays on the scene and says its first sentence again', (await art(p)) === 'storyboard.opening.13.' + dir && (await p.evaluate(() => window.__said.slice(-1)[0])) === '冒險家，我是奶油，我也是位冒險家。');
     const before = await stored(p);
     await p.click('.sp-next'); await p.waitForTimeout(450); await p.click('.sp-next'); await p.waitForTimeout(700);
     chk(tag + ' C1 forward on the last scene ends the opening: the player is gone, the child is on the map', !(await has(p)) && (await p.evaluate(() => !!document.getElementById('map') && document.getElementById('title').textContent.includes('歡迎'))));
     const s1 = await story(p), after = JSON.parse(await stored(p));
     chk(tag + ' C2 the ending wrote prologueSeen = true and nothing else of the save changed', s1 && s1.prologueSeen === true && JSON.stringify(Object.assign({}, after, { story: null })) === JSON.stringify(Object.assign({}, JSON.parse(before), { story: null })), { s1 });
     const rq = reqs.filter((x) => x.startsWith('') && /\.(landscape|portrait)\.webp/.test(x));
-    chk(tag + ' D1 network: only this direction\'s pictures were asked for (' + dir + '), none of the ' + other + ' ones; ' + rq.length + ' requests, ' + new Set(rq).size + ' different, ' + rq.filter((x) => x.includes(other)).length + ' of the other direction', rq.length > 0 && rq.every((x) => x.includes('.' + dir + '.')) && new Set(rq).size >= 13 && new Set(rq).size <= 14, { n: rq.length, other: rq.filter((x) => x.includes(other)).length, uniq: new Set(rq).size });
+    chk(tag + ' D1 network: only this direction\'s pictures were asked for (' + dir + '), none of the ' + other + ' ones; ' + rq.length + ' requests, ' + new Set(rq).size + ' different, ' + rq.filter((x) => x.includes(other)).length + ' of the other direction', rq.length > 0 && rq.every((x) => x.includes('.' + dir + '.')) && new Set(rq).size >= 15 && new Set(rq).size <= 16, { n: rq.length, other: rq.filter((x) => x.includes(other)).length, uniq: new Set(rq).size });
     await p.reload(); await p.waitForTimeout(3500);
     chk(tag + ' C3 after a reload the opening does not come again', !(await has(p)));
     // the tree page: look again, writes nothing
@@ -122,9 +122,9 @@ const holdSkip = async (p) => { const r = await p.evaluate(() => { const r = doc
     await p.route(/storyboard\.opening\.02\./, (r) => r.abort());
     await pickGirl(p); await p.waitForSelector('.sp', { timeout: 15000 });
     const t0 = Date.now();
-    await p.waitForFunction(() => (document.querySelector('.sp-img') || {}).getAttribute && document.querySelector('.sp-img').getAttribute('data-art') && document.querySelector('.sp-img').getAttribute('data-art').includes('.02.'), null, { timeout: 15000 });
+    await p.waitForFunction(() => (document.querySelector('.sp-img') || {}).getAttribute && document.querySelector('.sp-img').getAttribute('data-art') && document.querySelector('.sp-img').getAttribute('data-art').includes('.02.'), null, { timeout: 30000 });
     const ms = Date.now() - t0;
-    chk(tag + ' H1 a voice that never ends does not stall it: scene 2 came by itself after about the 6 s of scene 1 (' + ms + ' ms)', ms > 3000 && ms < 12000, ms);
+    chk(tag + ' H1 a voice that never ends does not stall it: scene 2 came by itself after about the 10 s of scene 1 (the voice of each sentence is cut a little after its words are due) (' + ms + ' ms)', ms > 8000 && ms < 24000, ms);
     await p.waitForTimeout(600);
     const brk = await p.evaluate(() => ({ broken: document.querySelector('.sp').classList.contains('broken'), cap: document.querySelector('.sp-cap').textContent }));
     chk(tag + ' H2 a picture that cannot be loaded: the scene still shows its sentence on a plain colour', brk.broken && brk.cap.length > 0, brk);
@@ -174,9 +174,9 @@ const holdSkip = async (p) => { const r = await p.evaluate(() => { const r = doc
     const { p, ctx, errs } = await open(b, 1024, 768, { speechMs: 1500 });
     await pickGirl(p); await p.waitForSelector('.sp', { timeout: 9000 });
     const t0 = Date.now();
-    await p.waitForFunction(() => !document.querySelector('.sp'), null, { timeout: 130000 });
+    await p.waitForFunction(() => !document.querySelector('.sp'), null, { timeout: 200000 });
     const secs = (Date.now() - t0) / 1000, s = await story(p);
-    chk('N1 left alone the opening plays all 16 scenes and ends by itself in about 111 seconds (' + secs.toFixed(1) + ' s), writes prologueSeen, the child is on the map', secs > 104 && secs < 125 && s.prologueSeen === true && (await p.evaluate(() => document.getElementById('title').textContent.includes('歡迎'))), { secs, s });
+    chk('N1 left alone the opening plays all 16 scenes and ends by itself in about 150 seconds (' + secs.toFixed(1) + ' s), writes prologueSeen, the child is on the map', secs > 145 && secs < 175 && s.prologueSeen === true && (await p.evaluate(() => document.getElementById('title').textContent.includes('歡迎'))), { secs, s });
     chk('N2 no page errors', errs.length === 0, errs);
     await ctx.close();
   }
