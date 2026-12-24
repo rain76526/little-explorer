@@ -163,3 +163,36 @@ body.in-scene{overflow:hidden}
 @keyframes storyglow{0%,100%{box-shadow:0 0 0 4px #ffe27a,0 0 10px 3px rgba(255,214,64,.5),0 3px 0 #8fbf7a}50%{box-shadow:0 0 0 4px #ffe27a,0 0 22px 8px rgba(255,214,64,.9),0 3px 0 #8fbf7a}}
 @media (prefers-reduced-motion:reduce){.scene .story-pic.ib-forward{animation:none;box-shadow:0 0 0 6px #ffcf33,0 3px 0 #8fbf7a}}
 @media (max-width:340px),(max-height:450px){.scene .story-pic{min-width:72px;min-height:72px;margin:0 4px}.scene .story-pic .ib,.scene .story-pic .ib img.art,.scene .story-pic .ib svg{width:56px;height:56px}}
+
+/* ---- my home: a scene without a character (scene-plain). The room is always whole and in sight; only the list of styles scrolls. ---- */
+.scene-home{background:linear-gradient(#fff1d6,#f3d9ae)}
+.scene-plain .dlg-name,.scene-plain .dlg-face{display:none}
+.scene-plain .scene-dialog,.scene-plain .scene-dialog.framed{padding-left:20px}
+.scene-plain .scene-stage{overflow:hidden;flex-direction:column;align-items:center;gap:6px;padding:2px 10px 6px}
+.scene-plain .scene-stage #visual{flex:0 0 auto;max-width:none;width:100%}
+.scene-plain .room{flex:none;display:block;width:var(--floorW,100%);margin:0 auto}
+html .scene-plain .room .wall{max-width:none;margin-left:0;margin-right:0;padding:4px;min-height:0}
+.scene-plain .certs{gap:4px;flex-wrap:nowrap;justify-content:center;padding:0}.scene-plain .certs .cert{flex:0 0 auto;margin:0;min-width:0;min-height:0}
+.scene-plain .floor{flex:none;width:100%;margin:0 auto}
+.scene-plain .certs .cert{width:clamp(48px,calc(var(--floorW,100%) * .14),88px);height:clamp(48px,calc(var(--floorW,100%) * .14),88px)}   /* the certificates follow the room's size (not the window's), never under a finger */
+.scene-plain .scene-stage #choices{flex:1 1 0;min-height:0;max-width:640px;overflow-y:auto;flex-wrap:nowrap;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;-webkit-overflow-scrolling:touch}
+.scene-plain .stylerow{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;padding:4px 8px;border-radius:14px;background:#fff9edf2}
+.scene-plain .stylerow>strong{flex:0 0 100%}
+.scene-plain .wardrobe-open{flex:0 0 auto}
+/* a wide window: the room on the left, the styles on the right (each as tall as the middle) */
+@media (min-aspect-ratio:5/4){
+  .scene-plain .scene-stage{flex-direction:row;align-items:stretch;justify-content:center;gap:12px;padding:2px 12px 6px}
+  .scene-plain .scene-stage #visual{flex:0 0 var(--floorW,50%);width:var(--floorW,50%);display:flex;align-items:flex-start;justify-content:center;min-width:0}
+  .scene-plain .room{margin:0}
+  .scene-plain .scene-stage #choices{flex:1 1 0;min-width:0;max-width:min(420px,calc(100% - var(--floorW,50%) - 12px))}
+}
+html body.in-home .scene-plain .scene-stage #choices,html body.in-home .scene-plain .scene-stage #visual{margin-left:0;margin-right:0}   /* the old page's side margins for the home do not apply inside the scene */
+/* the wardrobe inside that scene: the preview is whole, the list of clothes scrolls, the buttons under it stay */
+.scene-plain.scene-wardrobe .scene-stage{flex-direction:column;align-items:center;justify-content:flex-start;gap:6px}
+.scene-plain.scene-wardrobe .scene-stage #visual{flex:1 1 0;min-height:0;width:100%;max-width:640px;display:flex}
+.scene-plain.scene-wardrobe .wardrobe{flex:1;min-height:0;width:100%;gap:8px}
+.scene-plain.scene-wardrobe .wardrobe .wpreview{flex:0 0 auto;min-height:0;padding:4px 16px}
+.scene-plain.scene-wardrobe .wardrobe .wpic{height:clamp(80px,24vh,190px)}
+.scene-plain.scene-wardrobe .wardrobe .wlist{flex:1 1 0;min-height:0;overflow-y:auto;align-content:flex-start;width:100%}
+.scene-plain.scene-wardrobe .scene-stage #choices{flex:0 0 auto;overflow:visible;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;max-width:640px}
+@media (max-height:450px){.scene-plain.scene-wardrobe .wardrobe .wpic{height:60px}.scene-plain.scene-wardrobe .wardrobe .wpreview{padding:2px 12px;border-width:2px}}

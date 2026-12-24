@@ -157,6 +157,7 @@ function wardrobeRender() {
     list.append(b);
   });
   w.append(list);
+  if (typeof homeWardrobeMode === 'function') homeWardrobeMode(true);   // in the home scene: the preview stays whole, the list scrolls
   $('visual').replaceChildren(w);
   $('visual').className = '';
   $('choices').replaceChildren();
