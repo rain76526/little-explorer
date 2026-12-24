@@ -250,6 +250,14 @@
       }).map(function (s) { return s.id; });
     }
 
+    // the slots that take this kind of thing at all, full or not: how a level is played (pick it up first, or it goes by itself) must not change
+    // while it is played, so that is decided from this and not from which slot has room just now
+    function acceptingSlots(itemId) {
+      var it = byId[itemId];
+      if (!it || isFixed(itemId)) return [];
+      return level.slots.filter(function (s) { return acceptsGroup(s, it); }).map(function (s) { return s.id; });
+    }
+
     function view() {
       var p = placement();
       var inSlot = {};
@@ -342,7 +350,7 @@
       return { outcome: 'wrong', repeated: repeated, newWrong: !repeated, wrongCount: wrong, hint: h, hintId: hintId, speak: hintId ? [hintId] : [], feedbackTargets: feedbackTargets(level, placement(), hintId) };
     }
 
-    return { seed: seed, levelId: level.levelId, view: view, tap: tap, place: place, targetsFor: targetsFor, complete: complete };
+    return { seed: seed, levelId: level.levelId, view: view, tap: tap, place: place, targetsFor: targetsFor, acceptingSlots: acceptingSlots, complete: complete };
   }
 
   return { createRound: createRound, judge: judge, feedbackTargets: feedbackTargets, checkLevel: checkLevel, clausesOf: clausesOf, mulberry32: mulberry32 };

@@ -82,7 +82,7 @@ function trayOption(it) {
 }
 function slotElement(s, def) {
   const d = document.createElement('div');
-  d.className = 'slot' + (held ? ' target' : '');
+  d.className = 'slot' + (held && round.targetsFor(held).includes(s.id) ? ' target' : '');   // only the places with room glow
   d.dataset.slot = s.id;
   d.setAttribute('aria-label', def.label || def.caption || '答案');
   if (def.glyph) {
@@ -308,7 +308,7 @@ function onItem(id) {
   }
   if (held === id) { held = null; renderRound(); return; }
   const targets = round.targetsFor(id);
-  if (targets.length > 1) {
+  if (round.acceptingSlots(id).length > 1) {   // two or more places could take it (full or not): always pick it up first, so the level plays one way from start to finish
     held = id;
     const it = lvl.items.find(i => i.id === id);
     say((lvl.speakItems && it.voice ? [it.voice] : []).concat(['ui.round.held']));   // what to do with it (its name only on a level that asks for it)

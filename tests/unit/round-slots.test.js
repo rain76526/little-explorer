@@ -332,3 +332,13 @@ test('random tapping on a 4-card sort: the chance of an accidental win is the ex
   assert.equal(won3 / N < 0.1, true, 'three stars by luck: ' + won3 / N);
   assert.equal(won / N < 0.6, true, 'a win by luck: ' + won / N);
 });
+
+test('acceptingSlots: the slots that take an item at all, full or not, so the way a level is played does not change as slots fill (fruit shop level 2)', () => {
+  const L = require('../../src/content/levels.js');
+  const r = R.createRound(L.get('math.count.fruit.L2'), { seed: 1 });
+  assert.deepEqual(r.acceptingSlots('banana-1'), ['basket-apple', 'basket-banana']);
+  r.place('banana-1', 'basket-banana'); r.place('banana-2', 'basket-banana');
+  assert.deepEqual(r.targetsFor('apple-1'), ['basket-apple'], 'only one basket has room now');
+  assert.deepEqual(r.acceptingSlots('apple-1'), ['basket-apple', 'basket-banana'], 'but two baskets take an apple, full or not');
+  assert.deepEqual(r.acceptingSlots('nope'), []);
+});
