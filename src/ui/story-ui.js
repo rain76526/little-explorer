@@ -47,6 +47,24 @@
     return true;
   }
 
+  // what the character says when a placement has just made something true (the first apple is in; the shelf has four): a line of story.place, or null.
+  // before/after = round.view() around the move; a rule fires when all its conditions hold now and did not all hold before.
+  const countOf = (view, slot, kind) => { const sl = view.slots.filter((x) => x.id === slot)[0]; return sl ? sl.items.filter((i) => i.kind === kind).length : 0; };
+  const holds = (c, view) => (c.op === 'eq' ? countOf(view, c.slot, c.kind) === c.n : countOf(view, c.slot, c.kind) >= c.n);
+  function placeLines(story, before, after) {
+    const hit = story.place.filter((r) => r.when.every((c) => holds(c, after)) && !r.when.every((c) => holds(c, before)));
+    return hit.length ? lines(hit[hit.length - 1].beats) : null;   // two rules at once: the latest says it, nothing queues
+  }
+  // what is said for a wrong answer: the hint of the level, said by the story's helper (butter); the level's "which kind" hint is the story's own
+  // sentence; the level's own instruction is the story's pointer, said by the character; no hint for this mistake: the old short line
+  function hintLines(story, level, hintId) {
+    if (!hintId) return [{ ids: ['common.wrong'], pose: 'wonder' }];
+    const by = level.voice.hintsBy || {};
+    if (hintId === by.kind && story.hints.kind) return lines([story.hints.kind]);
+    if (hintId === level.voice.instruction) return [{ ids: instructionOf(story), pose: 'talk' }];
+    return [{ ids: [hintId], pose: 'wonder', speaker: LE.stories.chapter(story.chapterId).helper || undefined }];
+  }
+
   // what is said after a win: the answer, the thanks and the result, the stars of this round, and the question (said by the character, happy)
   function sayResult(story, stars, hasNext, done) {
     const mid = story.complete;   // the story's own words after a win; the level's own "correct" line is not said in a story
@@ -83,5 +101,5 @@
     f.focus();
   }
 
-  LE.storyUi = { enter, storyOf, tell, sayResult, finishLine, instructionOf, showChoices, told: () => [...told], forget: () => told.clear() };
+  LE.storyUi = { enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, told: () => [...told], forget: () => told.clear() };
 })();
