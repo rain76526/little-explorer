@@ -44,6 +44,7 @@
   function drawNpc(pose) {
     if (!root || !current) return;
     lastPose = pose || 'talk';
+    if (!current.npc) return;   // a place without a character
     const who = voiceOf || current;
     const id = LE.scenes.npcPicture(who, lastPose, has);
     const body = root.querySelector('.scene-npc'), face = root.querySelector('.dlg-face');
@@ -85,14 +86,15 @@
 
   function build() {
     const o = document.createElement('div');
-    o.id = 'scene'; o.className = 'scene scene-' + area + ' npc-' + current.npc.side;
-    o.setAttribute('role', 'region'); o.setAttribute('aria-label', current.npc.name + '的場景');
+    const who = current.npc ? current.npc.name : '', side = current.npc ? current.npc.side : 'none';
+    o.id = 'scene'; o.className = 'scene scene-' + area + ' npc-' + side + (current.npc ? '' : ' scene-plain');
+    o.setAttribute('role', 'region'); o.setAttribute('aria-label', current.npc ? who + '的場景' : current.label);
     o.innerHTML = '<div class="scene-bg" aria-hidden="true"></div>' +
       '<div class="scene-npc" aria-hidden="true"></div>' +
       '<div class="scene-top" id="scene-top"><span class="scene-hud" id="scene-hud"></span></div>' +
       '<div class="scene-stage" id="scene-stage"></div>' +
-      '<div class="scene-dialog" role="group" aria-label="' + current.npc.name + '說">' +
-        '<span class="dlg-name">' + current.npc.name + '</span><span class="dlg-face" aria-hidden="true"></span>' +
+      '<div class="scene-dialog" role="group" aria-label="' + (current.npc ? who + '說' : '說明') + '">' +
+        '<span class="dlg-name">' + who + '</span><span class="dlg-face" aria-hidden="true"></span>' +
         '<p class="dlg-text" aria-live="polite"></p>' +
         '<div class="dlg-ctl">' +
           '<button type="button" class="dlg-prev" aria-label="上一句"><span class="tri" aria-hidden="true"></span></button>' +
@@ -150,7 +152,7 @@
   function enter(a) {
     if (root) return true;
     if (/[?&]scene=off(&|$)/.test(location.search)) return false;   // for tests and for checking the old pages: the places open as before
-    const sc = LE.scenes.forArea(a);
+    const sc = LE.scenes.forArea(a) || LE.scenes.plainFor(a);   // a place with a character, or one without (my home)
     if (!sc) return false;
     try {
       current = sc; area = a;
@@ -224,7 +226,7 @@
     const lines = (list || []).map((l) => (typeof l === 'string' ? { ids: [l] } : l));
     mirroring = false;
     ensureDialogue().start(lines, {
-      onLine: (i, line) => { voiceOf = (line.speaker && line.speaker !== current.npc.id && LE.scenes.byNpc(line.speaker)) || null; drawNpc(line.pose || lastPose); showText([].concat(line.ids || line.id).map(text).join('')); mark(); },
+      onLine: (i, line) => { voiceOf = (current.npc && line.speaker && line.speaker !== current.npc.id && LE.scenes.byNpc(line.speaker)) || null; drawNpc(line.pose || lastPose); showText([].concat(line.ids || line.id).map(text).join('')); mark(); },
       onEnd: () => { if (keep) { mirroring = false; } else { mirroring = true; drawNpc(lastPose); mirror(); } mark(); if (onEnd) onEnd(); },
       onReplayEnd: () => { mirroring = false; drawNpc(lastPose); mark(); }   // a run again from the buttons: the last sentence stays, nothing else happens
     });
@@ -279,7 +281,7 @@
     let box = $('scene-reward');
     if (!box) { box = document.createElement('div'); box.id = 'scene-reward'; box.className = 'scene-reward'; box.setAttribute('aria-live', 'polite'); $('scene-stage').insertBefore(box, $('choices')); }
     let p;
-    try { p = Promise.resolve(hookFn({ taskId: info.taskId, area: info.area || area, npcId: current.npc.id, container: box, result: info.result, narrated: false })); } catch (e) { p = Promise.resolve(); }
+    try { p = Promise.resolve(hookFn({ taskId: info.taskId, area: info.area || area, npcId: current.npc ? current.npc.id : '', container: box, result: info.result, narrated: false })); } catch (e) { p = Promise.resolve(); }
     const mine = genCount;
     const capped = Promise.race([p.catch(() => {}), new Promise((res) => setTimeout(res, REWARD_MAX_MS))]);
     pending = capped;
