@@ -31,3 +31,12 @@ html.sp-open{overflow:hidden}
 
 /* the opening's picture button on the map: bottom-left corner */
 .openingbtn.onmap{position:absolute;left:8px;bottom:8px;width:72px;height:54px;z-index:3}
+
+/* a low landscape screen (a phone held sideways): the sentence is one line, as small as it needs to be for that, and the box fits the words;
+   it never sits over the face of whoever is speaking (the faces are in the upper two thirds) */
+@media (orientation:landscape) and (max-height:450px){
+  .sp-cap{font-size:clamp(14px,calc((96vw - 40px) / 28),22px);max-width:96vw;padding:6px 14px;border-radius:14px;bottom:calc(72px + env(safe-area-inset-bottom))}
+  .sp-btn{width:52px;height:52px}
+  .sp-btn img,.sp-btn svg,.sp-btn .glyph{width:30px;height:30px}
+  .sp-bar{bottom:calc(10px + env(safe-area-inset-bottom))}
+}

@@ -151,6 +151,25 @@ const holdSkip = async (p) => { const r = await p.evaluate(() => { const r = doc
     await ctx.close();
   }
 
+  // ---------- M: a low landscape screen: every sentence is ONE line (the box fits the words), inside the screen, above the buttons ----------
+  for (const [w, h] of [[667, 375], [568, 320], [812, 375]]) {
+    const { p, ctx } = await open(b, w, h);
+    await pickGirl(p); await p.waitForSelector('.sp-img.in', { timeout: 9000 });
+    const res = await p.evaluate(() => {
+      const cap = document.querySelector('.sp-cap'), bar = document.querySelector('.sp-bar'), bad = [];
+      let n = 0, widest = 0;
+      LE.storyOpening.ACTS.forEach((a) => a.lines.forEach((t) => {
+        cap.textContent = t; n++;
+        const r = cap.getBoundingClientRect(), lh = parseFloat(getComputedStyle(cap).lineHeight), pad = 12;
+        widest = Math.max(widest, r.width);
+        if (!(r.height <= lh + pad + 2 && r.left >= 0 && r.right <= innerWidth && r.bottom <= bar.getBoundingClientRect().top + 2)) bad.push([a.n, t.slice(0, 8), Math.round(r.height), Math.round(lh)]);
+      }));
+      return { n, bad, widest: Math.round(widest), fs: getComputedStyle(cap).fontSize };
+    });
+    chk('M1 ' + w + 'x' + h + ': all ' + res.n + ' sentences are one line inside the screen above the buttons (font ' + res.fs + ', widest box ' + res.widest + ' px)', res.n === 29 && res.bad.length === 0, res);
+    await ctx.close();
+  }
+
   // ---------- J: turning the screen loads the other direction's picture ----------
   {
     const { p, ctx, reqs } = await open(b, 1024, 768);
