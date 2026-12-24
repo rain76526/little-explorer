@@ -31,6 +31,8 @@ const INSTR = '兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。';
   await waitRound('math.count.fruit.L1'); await p.waitForTimeout(500);
 
   // ---- level 1
+  const box = await p.evaluate(() => (document.querySelector('.dlg-text') || {}).textContent || '');
+  chk('C0 once the story is told the box is not empty: it keeps the last sentence of what to do', box === FIN1, box);
   m = await mark();
   await p.evaluate(() => speak()); await p.waitForTimeout(2500);
   let s = await since(m);

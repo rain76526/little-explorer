@@ -506,7 +506,7 @@ function play(levelId, seed) {
   seedUsed = seed === undefined ? Math.floor(Math.random() * 4294967296) : seed;
   current = instances.make(L, { seed: seedUsed });
   const sty = LE.storyUi && LE.storyUi.storyOf(levelId);   // a level of a story: the story's own words say what to do (the level's instruction is not said)
-  clear(lvl.title, sty ? '' : lvl.prompt, sty ? LE.storyUi.instructionOf(sty) : [].concat(lvl.voice.instruction));
+  clear(lvl.title, sty ? LE.voiceLines.textOf(LE.storyUi.instructionOf(sty).slice(-1)[0]) : lvl.prompt, sty ? LE.storyUi.instructionOf(sty) : [].concat(lvl.voice.instruction));
   round = LE.round.createRound(lvl, { seed: seedUsed });
   // after the task: what to do with the pictures in the box (also what the listen button says again)
   if (!sty && round.view().tray.length) spoken = spoken.concat(['ui.round.tray']);
