@@ -4,12 +4,17 @@
      build(def) takes the raw chapter and returns { chapter, lines }: the voice lines (id -> words, with {name} filled from the
      story's own vars) and the chapter as the pages read it. register(chapter) adds it to the list.
    A raw chapter:
-     { id, area, npcId, gemId,
+     { id, area, npcId, gemId, helper?,      // helper: the character who says the hints (butter)
        stories: [{ id, levelId, vars?, thumb?,
-                   entry:    [{ id, text, pose?, role }],     // role 'problem' | 'request' | 'point'; said in this order, then the level starts
+                   entry:    [{ id, text, pose?, role }],     // role 'problem' | 'request' | 'point' | 'finish'; said in this order, then the level starts
+                                                              // ('finish' is the last sentence: what to do when it is placed; it is also what the reminder says)
                    replay:   [{ id, text, pose? }],           // the short version, for a story that has been told already
-                   complete: [{ id, text, pose?, role }] }],  // role 'thanks' | 'result' | 'finish'
+                   complete: [{ id, text, pose?, role }],     // said in this order after a win (role 'thanks' | 'result')
+                   hints?:   { idle?: line, kind?: line },    // the helper's own lines (speaker) for this story: idle = nothing placed for a while,
+                                                              // kind = something of the wrong kind is there (the level's own hint lines say the rest)
+                   place?:   [{ when: cond | [cond, ...], lines: [line] }] }],  // cond = { slot, kind, op: 'eq'|'gte', n }; said when a placement makes ALL of `when` become true
        transitions: { start|problem|reward|end: [{ id, text, speaker, pose?, image?, hold? }] } }   // the scenes between (a gem ceremony)
+   A line may carry `vars` of its own (a number that is only true for that line); it is filled before the story's own vars.
    A line that is said by a character other than the place's own carries `speaker` (rabbit, butter, mayor ...).
    poses: talk | happy | wonder (puzzled in a script is wonder here). hold = the least seconds a scene stays (after the voice, never less).
    Classic script: window.LE.stories and require() in node. */
@@ -41,10 +46,11 @@
   // The raw chapter -> { chapter, lines }. Nothing is registered or checked here (see check()).
   function build(def) {
     var lines = {};
-    function put(l, vars) { lines[l.id] = fill(l.text, vars); }
+    function put(l, vars) { lines[l.id] = fill(l.text, l.vars ? Object.assign({}, vars, l.vars) : vars); }
     var stories = def.stories.map(function (s, i) {
       var vars = s.vars || {};
-      [].concat(s.entry, s.replay, s.complete).forEach(function (l) { put(l, vars); });
+      var hl = s.hints || {}, placeLines = [].concat.apply([], (s.place || []).map(function (r) { return r.lines; }));
+      [].concat(s.entry, s.replay, s.complete, hl.idle ? [hl.idle] : [], hl.kind ? [hl.kind] : [], placeLines).forEach(function (l) { put(l, vars); });
       var result = s.complete.filter(function (l) { return l.role === 'result'; })[0];
       return Object.freeze({
         id: s.id, chapterId: def.id, levelId: s.levelId, order: i + 1,
@@ -52,6 +58,8 @@
         entry: Object.freeze(s.entry.map(function (l) { return beat(l, null, vars); })),
         replay: Object.freeze(s.replay.map(function (l) { return beat(l, null, vars); })),
         complete: Object.freeze(s.complete.map(function (l) { return beat(l, null, vars); })),
+        hints: Object.freeze({ idle: hl.idle ? beat(hl.idle, null, vars) : null, kind: hl.kind ? beat(hl.kind, null, vars) : null }),
+        place: Object.freeze((s.place || []).map(function (r) { return Object.freeze({ when: Object.freeze([].concat(r.when).map(function (c) { return Object.freeze(Object.assign({}, c)); })), beats: Object.freeze(r.lines.map(function (l) { return beat(l, null, vars); })) }); })),
         sceneResultId: result ? result.id : null,
         thumb: s.thumb || null
       });
@@ -63,7 +71,7 @@
       tr[p] = Object.freeze(list.map(function (l) { return beat(l, def.npcId, null); }));
     });
     var chapter = Object.freeze({
-      id: def.id, area: def.area, npcId: def.npcId, gemId: def.gemId,
+      id: def.id, area: def.area, npcId: def.npcId, gemId: def.gemId, helper: def.helper || null,
       levelIds: Object.freeze(stories.map(function (s) { return s.levelId; })),
       storyIds: Object.freeze(stories.map(function (s) { return s.id; })),
       stories: Object.freeze(stories), transitions: Object.freeze(tr)
@@ -75,10 +83,16 @@
     if (byChapter[chapter.id]) throw new Error('chapter registered twice: ' + chapter.id);
     chapterList.push(chapter);
     byChapter[chapter.id] = chapter;
-    chapter.stories.forEach(function (s) { byStory[s.id] = s; byLevel[s.levelId] = s; });
+    chapter.stories.forEach(function (s) {
+      byStory[s.id] = s; byLevel[s.levelId] = s;
+      [].concat(s.hints.idle || [], s.hints.kind || []).forEach(function (b) { if (b.speaker) speakerById[b.ids[0]] = b.speaker; });
+    });
     return chapter;
   }
 
+  // who says a story line of its own (the helper's hints): id -> speaker id, '' when the place's own character does
+  var speakerById = Object.create(null);
+  function speakerOf(id) { return speakerById[id] || ''; }
   function chapters() { return chapterList.slice(); }
   function chapter(id) { return Object.prototype.hasOwnProperty.call(byChapter, id) ? byChapter[id] : null; }
   function story(id) { return Object.prototype.hasOwnProperty.call(byStory, id) ? byStory[id] : null; }
@@ -88,7 +102,10 @@
   // every voice id a chapter says (for the voice list and the checks)
   function voiceIds(c) {
     var out = [];
-    c.stories.forEach(function (s) { [].concat(s.entry, s.replay, s.complete).forEach(function (b) { out = out.concat(b.ids); }); });
+    c.stories.forEach(function (s) {
+      var more = [].concat(s.hints.idle || [], s.hints.kind || [], [].concat.apply([], s.place.map(function (r) { return r.beats; })));
+      [].concat(s.entry, s.replay, s.complete, more).forEach(function (b) { out = out.concat(b.ids); });
+    });
     PARTS.forEach(function (p) { c.transitions[p].forEach(function (b) { out = out.concat(b.ids); }); });
     return out;
   }
@@ -101,5 +118,5 @@
   }
 
   return { build: build, register: register, fill: fill, chapters: chapters, chapter: chapter, story: story, storyOfLevel: storyOfLevel,
-    chaptersOfArea: chaptersOfArea, chapterOfStory: chapterOfStory, voiceIds: voiceIds, imageIds: imageIds, POSES: POSES, PARTS: PARTS };
+    chaptersOfArea: chaptersOfArea, chapterOfStory: chapterOfStory, voiceIds: voiceIds, imageIds: imageIds, speakerOf: speakerOf, POSES: POSES, PARTS: PARTS };
 });
