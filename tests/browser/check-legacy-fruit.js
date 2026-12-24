@@ -65,8 +65,9 @@ chk('L2 an item that could go into two baskets is picked up first',(await p.$$('
 await p.click('[data-slot="basket-apple"]');
 for(const id of ['apple-2','apple-3','apple-4']){await tap(p,id);await p.click('[data-slot="basket-apple"]')}
 await tap(p,'banana-1');
-chk('L2 apple basket full (4): a banana has only one place left to go, so it goes there by itself',(await inSlot(p,'basket-apple')).length===4&&(await inSlot(p,'basket-banana')).join()==='banana-1',[await inSlot(p,'basket-apple'),await inSlot(p,'basket-banana')]);
-await tap(p,'banana-2');
+chk('L2 apple basket full (4): a banana is still picked up first (the level plays one way to the end), only the basket with room glows',(await p.$$('.item.held')).length===1&&(await p.$$('.slot.target')).length===1&&(await inSlot(p,'basket-banana')).length===0,[await inSlot(p,'basket-apple'),await inSlot(p,'basket-banana')]);
+await p.click('[data-slot="basket-banana"]');
+await tap(p,'banana-2');await p.click('[data-slot="basket-banana"]');
 await p.click('#done');
 t=await fb(p);
 chk('L2 4 apples + 2 bananas win',t.includes('本輪 3 顆星'),t);
