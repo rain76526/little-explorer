@@ -66,6 +66,8 @@ function roomPiece(v) {
 }
 
 function renderHome() {
+  const keepScroll = $('choices').scrollTop;   // the list of styles stays where the child had scrolled it
+  homeWardrobeMode(false);
   const view = LE.home.view(state);
   const wall = view.find(v => v.id === 'wall');
   const room = document.createElement('div');
@@ -127,11 +129,73 @@ function renderHome() {
   // the wardrobe (outfit-ui.js): a button only when there is something to buy or wear
   const wardrobe = typeof outfitWardrobeButton === 'function' ? outfitWardrobeButton() : null;
   if (wardrobe) $('choices').append(wardrobe);
+  if (homePlain()) { homePeek(); $('choices').scrollTop = keepScroll; }
 }
 
 function showHome() {
   clear('我的家園', '使用探險獲得的金幣布置房間。', store.canSettle() ? ['common.home'] : ['common.home', 'ui.home.nosave-voice']);
+  // The home is a full-screen scene without a character: the room and the way back to the village are in sight at once. With
+  // ?scene=off (or a scene that cannot be built) it stays on the page, which then scrolls to the room so that it is seen.
+  const inScene = homeScene();
   say(spoken, false);
   renderHome();
+  if (!inScene) homeScrollIntoSight();
   if (!store.canSettle()) homeMessage(homeText('nosave'));
 }
+function homeScene() {
+  if (!(window.LE && LE.scene && LE.scenes && LE.scenes.plainFor)) return false;
+  if (LE.scene.active() && LE.scene.area() !== 'home') LE.scene.leave();
+  return LE.scene.enter('home');
+}
+function homeScrollIntoSight() {
+  try { $('panel').scrollIntoView({ block: 'start', behavior: window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } catch (e) { /* stays where it is */ }
+}
+// In the scene the list of styles scrolls by itself (the room does not move). It is given the height of a whole number of rows and a half,
+// so that the next row is seen cut at the edge: a child can tell there is more below.
+// The wardrobe uses the same scene: its preview stays whole and only the list of clothes scrolls (class scene-wardrobe, scene.css).
+function homeWardrobeMode(on) {
+  const sc = document.getElementById('scene');
+  if (!sc || !sc.classList.contains('scene-plain')) return;
+  sc.classList.toggle('scene-wardrobe', !!on);
+  const c = $('choices'); if (c) { c.style.flex = ''; c.style.height = ''; }
+  $('scene-stage').style.removeProperty('--floorW');
+}
+function homePlain() { return document.body.classList.contains('in-scene') && !!document.querySelector('#scene.scene-plain'); }
+// The room (the wall of certificates and the floor, 3:2) is sized so that all of it fits the middle: all of the height when the styles are
+// beside it (wide window), else what is left above a few rows of styles. Then the styles get the rest.
+function homeFitRoom() {
+  const st = $('scene-stage'), room = document.querySelector('#scene .room'), floor = room && room.querySelector('.floor'), wall = room && room.querySelector('.wall');
+  if (!st || !floor) return;
+  const wide = innerWidth / innerHeight >= 1.25, cs = getComputedStyle(st);
+  const availH = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const availW = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const maxW = wide ? Math.min(availW * 0.58, 760) : Math.min(availW, 640);
+  const row = document.querySelector('#choices .stylerow'), step = row ? row.offsetHeight + 6 : 150;
+  const rest = wide ? 0 : Math.min(step * 1.5 + 6, availH * 0.5);   // portrait: room under the room for a row and a half of styles
+  st.style.setProperty('--floorW', maxW + 'px');
+  // the smallest room: the five certificates in one line (264 px); on a tall window also wide enough that the pieces' 48 px touch boxes do not overlap (330 px)
+  const minW = wide ? 264 : Math.min(330, availW);
+  const target = availH - rest - 6;   // the whole room (wall and floor) is this tall at most
+  let w = maxW;
+  for (let i = 0; i < 8; i++) {   // the wall's height does not follow the width exactly: scale by what is measured until it fits
+    const h = room.getBoundingClientRect().height;
+    if (h <= target + 1 && (h >= target - 6 || w >= maxW - 1)) break;
+    w = Math.min(maxW, Math.max(minW, w * target / h));
+    st.style.setProperty('--floorW', Math.floor(w) + 'px');
+  }
+}
+function homePeek() {
+  const c = $('choices');
+  if (!c || !homePlain()) return;
+  homeFitRoom();
+  c.style.flex = ''; c.style.height = '';
+  const rows = [...c.children].filter((e) => e.classList.contains('stylerow'));
+  if (!rows.length) return;
+  const avail = c.clientHeight, need = c.scrollHeight;
+  if (need <= avail + 1) return;
+  const step = rows.length > 1 ? rows[1].offsetTop - rows[0].offsetTop : rows[0].offsetHeight;
+  if (avail < step * 1.5) return;   // no room for more than about one row: what is there is shown, cut at the edge
+  const whole = Math.floor(avail / step - 0.5);
+  c.style.flex = '0 0 auto'; c.style.height = Math.round((whole + 0.5) * step) + 'px';
+}
+window.addEventListener('resize', () => { if (homePlain()) homePeek(); });
