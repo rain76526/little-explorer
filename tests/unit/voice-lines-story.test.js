@@ -13,7 +13,7 @@ test('the star lines are Ryder\'s words, word for word', () => {
   assert.equal(VL.textOf('common.result.2'), '你這次拿到兩顆星，好棒唷！我們再加油，再玩一次。');
   assert.equal(VL.textOf('common.result.1'), '你這次拿到一顆星，好棒唷！我們再加油，再玩一次。');
   assert.equal(VL.textOf('common.fail'), '沒關係，我們再試一次。');
-  assert.equal(VL.textOf('story.choose'), '想再試一次，還是跟我往前走？');
+  assert.equal(VL.textOf('story.choose'), '想再玩一次，就碰圓箭頭；想繼續，就碰發光腳印，跟我往前走。');
 });
 
 test('starLine picks the line of the stars of the round', () => {

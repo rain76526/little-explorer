@@ -78,8 +78,9 @@ test('the hints (奶油) and the answers to a placement (跳跳) of the script, 
     assert.deepEqual([h.idle.text, h.kind.text], SCRIPT[id].hints.map(norm), id);
     assert.equal(h.idle.speaker, 'butter'); assert.equal(h.kind.speaker, 'butter');
     const said = r.place.map((p) => p.lines.map(text).join('')), want = SCRIPT[id].place.map(norm);
-    said.forEach((t) => assert.equal(t, id === 'math.market.restock' ? want[0].replace(/\s/g, '') : want[0], id));   // the shelf has one rule for every number: the line says {currentCount}
-    assert.equal(said.length, id === 'math.market.restock' ? 3 : 1, id);
+    if (id === 'math.market.sort') assert.equal(said.join(''), want[0], id);   // two rules, one per kind, in the order of the script
+    else said.forEach((t) => assert.equal(t, id === 'math.market.restock' ? want[0].replace(/\s/g, '') : want[0], id));   // the shelf has one rule for every number: the line says {currentCount}
+    assert.equal(said.length, id === 'math.market.restock' ? 3 : id === 'math.market.sort' ? 2 : 1, id);
   });
   assert.deepEqual(RAW['math.market.picnic'].hints, {}, 'the picnic level has no helper line in the script of this screen (the plates version has)');
 });
