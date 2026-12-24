@@ -77,7 +77,7 @@
   // the last sentence of the entry: what to do when it is placed (the reminder says it when the child can finish)
   const finishLine = (story) => { const f = story.entry.filter((b) => b.role === 'finish')[0]; return f ? f.ids : null; };
 
-  // The art of the two pictures is icon.story-again / icon.story-forward (assets/art, drawn later); until it exists the buttons wear the
+  // The art of the two pictures is icon.story-again / icon.story-forward (assets/art/icons); if one cannot load the buttons wear the
   // pictures of "try again" and "next".
   const artOf = (name, placeholder) => { const id = 'icon.' + name; return LE.glyphs.artFile && LE.glyphs.artFile(id) ? id : LE.artMap.icon(placeholder); };
   // a button that is only a picture: the word is its label for screen readers, not text on the screen
