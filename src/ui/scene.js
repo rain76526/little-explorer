@@ -164,7 +164,7 @@
     const st = $('scene-stage'), over = () => st.scrollHeight - st.clientHeight;
     if (over() <= 1) return;
     const smallest = () => {
-      const d = [...st.querySelectorAll('#choices .opt .item, #visual .slot button, #visual .seq button')].map((e) => { const r = e.getBoundingClientRect(); return Math.min(r.width, r.height); }).filter((x) => x > 0);
+      const d = [...st.querySelectorAll('.opt .item, #visual .slot button, #visual .seq button')].map((e) => { const r = e.getBoundingClientRect(); return Math.min(r.width, r.height); }).filter((x) => x > 0);
       return d.length ? Math.min.apply(null, d) : 0;
     };
     const base = smallest() / fit;                              // the smallest thing to touch at full size

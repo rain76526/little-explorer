@@ -24,11 +24,11 @@ body.in-scene{overflow:hidden}
 .scene-stage .slot .g img.art,.scene-stage .slot .g svg{width:34px;height:34px}
 .scene-stage .seq{gap:4px}.scene-stage .seq .cell{width:38px;height:38px}
 .scene-stage #choices .lead{display:none}   /* the box says it */
-.scene-stage #choices .opt{position:relative;width:78px;flex:0 0 78px;height:auto;margin:0;padding:0}
-.scene-stage #choices .opt .item{width:78px;height:80px;min-height:0;padding:3px;font-size:13px;line-height:1.15;background:#fffaf0;box-shadow:0 3px 0 #c9b98a}
-.scene-stage #choices .opt .item img.art,.scene-stage #choices .opt .item svg{width:46px;height:46px}
-.scene-stage #choices .opt .replay{position:absolute;right:-7px;top:-9px;width:34px;height:34px;min-width:0;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
-.scene-stage #choices .opt .replay img.art,.scene-stage #choices .opt .replay svg{width:20px;height:20px}
+.scene-stage .opt{position:relative;width:78px;flex:0 0 78px;height:auto;margin:0;padding:0}
+.scene-stage .opt .item{width:78px;height:80px;min-height:0;padding:3px;font-size:13px;line-height:1.15;background:#fffaf0;box-shadow:0 3px 0 #c9b98a}
+.scene-stage .opt .item img.art,.scene-stage .opt .item svg{width:46px;height:46px}
+.scene-stage .opt .replay{position:absolute;right:-7px;top:-9px;width:34px;height:34px;min-width:0;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.scene-stage .opt .replay img.art,.scene-stage .opt .replay svg{width:20px;height:20px}
 .scene-stage #done{position:fixed;z-index:5;bottom:108px;width:72px;height:84px;min-width:0;min-height:0;padding:2px}
 .npc-right #done{left:10px}.npc-left #done{right:10px}   /* on the side where the character does not stand */
 .scene-stage #done .ib,.scene-stage #done .ib img.art{width:44px;height:44px}
@@ -78,8 +78,8 @@ body.in-scene{overflow:hidden}
   .scene-stage .slot .empty{width:36px;height:36px}.scene-stage .slot .g img.art,.scene-stage .slot .g svg{width:30px;height:30px}
   .scene-stage .seq .cell{width:32px;height:32px}
   .scene-stage #choices{gap:6px}
-  .scene-stage #choices .opt{width:66px;flex-basis:66px}.scene-stage #choices .opt .item{width:66px;height:68px;font-size:12px}
-  .scene-stage #choices .opt .item img.art,.scene-stage #choices .opt .item svg{width:38px;height:38px}
+  .scene-stage .opt{width:66px;flex-basis:66px}.scene-stage .opt .item{width:66px;height:68px;font-size:12px}
+  .scene-stage .opt .item img.art,.scene-stage .opt .item svg{width:38px;height:38px}
   .scene-stage #done{width:64px;height:72px;bottom:96px}.scene-stage #done .ib,.scene-stage #done .ib img.art{width:36px;height:36px}
   .scene-npc{height:min(24vh,150px);bottom:62px}
   .scene-dialog.framed{min-height:74px;padding:20px 14px 12px 62px}.dlg-text{font-size:16px}
@@ -93,9 +93,9 @@ body.in-scene{overflow:hidden}
   .scene-stage .slot .empty{width:60px;height:60px}.scene-stage .slot .g img.art,.scene-stage .slot .g svg{width:50px;height:50px}
   .scene-stage .seq .cell{width:56px;height:56px}
   .scene-stage #choices{gap:12px}
-  .scene-stage #choices .opt{width:112px;flex-basis:112px}.scene-stage #choices .opt .item{width:112px;height:116px;font-size:17px}
-  .scene-stage #choices .opt .item img.art,.scene-stage #choices .opt .item svg{width:68px;height:68px}
-  .scene-stage #choices .opt .replay{width:44px;height:44px}.scene-stage #choices .opt .replay img.art{width:26px;height:26px}
+  .scene-stage .opt{width:112px;flex-basis:112px}.scene-stage .opt .item{width:112px;height:116px;font-size:17px}
+  .scene-stage .opt .item img.art,.scene-stage .opt .item svg{width:68px;height:68px}
+  .scene-stage .opt .replay{width:44px;height:44px}.scene-stage .opt .replay img.art{width:26px;height:26px}
   .scene-stage #done{width:92px;height:108px;bottom:130px}.scene-stage #done .ib,.scene-stage #done .ib img.art{width:56px;height:56px}
   .scene-stage #why{font-size:20px!important}
   .dlg-text{font-size:22px}
@@ -117,9 +117,9 @@ body.in-scene{overflow:hidden}
   .scene-stage .goal img.art,.scene-stage .goal svg{width:60px;height:60px}
   .scene-stage .slot .empty{width:84px;height:84px}.scene-stage .slot .g img.art,.scene-stage .slot .g svg{width:70px;height:70px}
   .scene-stage .seq .cell{width:76px;height:76px}
-  .scene-stage #choices .opt{width:150px;flex-basis:150px}.scene-stage #choices .opt .item{width:150px;height:156px;font-size:22px}
-  .scene-stage #choices .opt .item img.art,.scene-stage #choices .opt .item svg{width:92px;height:92px}
-  .scene-stage #choices .opt .replay{width:56px;height:56px}.scene-stage #choices .opt .replay img.art{width:32px;height:32px}
+  .scene-stage .opt{width:150px;flex-basis:150px}.scene-stage .opt .item{width:150px;height:156px;font-size:22px}
+  .scene-stage .opt .item img.art,.scene-stage .opt .item svg{width:92px;height:92px}
+  .scene-stage .opt .replay{width:56px;height:56px}.scene-stage .opt .replay img.art{width:32px;height:32px}
   .scene-stage .node{font-size:26px}
   .scene-stage #why{font-size:26px!important}
   .scene-npc{height:min(46vh,480px)}
@@ -203,3 +203,8 @@ html body.in-home .scene-plain .scene-stage #choices,html body.in-home .scene-pl
 @media (max-height:450px){.scene-top .wardrobe-open.in-bar{min-height:48px}.scene-top .wardrobe-open.in-bar .wopen{height:32px}}
 /* fit (scene.js): what the child works with shrinks by --fit when it does not fit the middle */
 .scene:not(.scene-plain):not(.scene-games) .scene-stage #visual,.scene:not(.scene-plain):not(.scene-games) .scene-stage #choices{zoom:var(--fit,1)}
+/* a two-step question (each step: its heading, its gap, its pictures) on a window wide enough: the two steps side by side, so that both are whole and the pictures keep a touch size */
+@media (min-width:600px){
+  .scene:not(.scene-plain):not(.scene-games) .scene-stage #visual:is(:has(> .part),:has(> .block)){flex-direction:row;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:8px 14px}
+  .scene:not(.scene-plain):not(.scene-games) .scene-stage #visual > :is(.part,.block){flex:1 1 280px;max-width:calc(50% - 8px);min-width:0}
+}
