@@ -284,8 +284,15 @@ function showFull() {
   clearTimeout(fullTimer);
   fullTimer = setTimeout(() => { if ($('feedback').textContent === text) $('feedback').textContent = ''; }, 800);
 }
+let viewBefore = null;   // the round as it was before the last move (a story answers the move that made something true)
 function afterMove(r) {
   if (r.speak.length) say(r.speak);
+  const sty = lvl && LE.storyUi && LE.storyUi.storyOf(lvl.levelId), now = round.view();
+  if (sty && viewBefore && ['placed', 'moved', 'replaced', 'swapped'].includes(r.action)) {
+    const said = LE.storyUi.placeLines(sty, viewBefore, now);   // quick taps: the newest answer cuts the one before, none waits in a queue
+    if (said) LE.scene.say(said, () => { if (LE.coach) LE.coach.rest(); }, true);
+  }
+  viewBefore = now;
   held = null;
   renderRound();
   $('feedback').textContent = '';
@@ -401,7 +408,9 @@ function onDone() {
     motion.dropStar(document.querySelectorAll('#roundstars .rs')[3 - c.wrongCount]);
   }
   lockInput(1500);
-  say(['common.wrong'].concat(c.speak));
+  const sty = LE.storyUi && LE.storyUi.storyOf(lvl.levelId);
+  if (sty) LE.scene.say(LE.storyUi.hintLines(sty, lvl, c.hintId), () => { if (LE.coach) LE.coach.rest(); }, true);   // the story's helper says the hint
+  else say(['common.wrong'].concat(c.speak));
   if (LE.scene) LE.scene.pose('wonder');
 }
 function nextLevelId() {
@@ -497,11 +506,12 @@ function play(levelId, seed) {
   seedUsed = seed === undefined ? Math.floor(Math.random() * 4294967296) : seed;
   current = instances.make(L, { seed: seedUsed });
   const sty = LE.storyUi && LE.storyUi.storyOf(levelId);   // a level of a story: the story's own words say what to do (the level's instruction is not said)
-  clear(lvl.title, lvl.prompt, sty ? LE.storyUi.instructionOf(sty) : [].concat(lvl.voice.instruction));
+  clear(lvl.title, sty ? '' : lvl.prompt, sty ? LE.storyUi.instructionOf(sty) : [].concat(lvl.voice.instruction));
   round = LE.round.createRound(lvl, { seed: seedUsed });
   // after the task: what to do with the pictures in the box (also what the listen button says again)
   if (!sty && round.view().tray.length) spoken = spoken.concat(['ui.round.tray']);
   LE.glyphs.preload(LE.artMap.forLevel(lvl));
+  viewBefore = round.view();
   renderRound();
   if (!sty) say(spoken, false);   // in a story the character has just said it (story-ui.js tell)
   LE.coach.use(levelIdle);
@@ -513,6 +523,7 @@ function levelIdle() {
   const v = round.view();
   const sty = LE.storyUi && LE.storyUi.storyOf(lvl.levelId);
   if (v.canComplete) return sty && LE.storyUi.finishLine(sty) || [].concat(lvl.voice.complete || 'common.complete-choice');
+  if (sty && v.wrongCount === 0 && LE.stories.story(sty.id).hints.idle) return LE.stories.story(sty.id).hints.idle.ids;   // too long before any mistake: the helper's first hint
   return v.tray.length && !sty ? ['ui.round.tray'] : spoken;
 }
 function start(area) {
