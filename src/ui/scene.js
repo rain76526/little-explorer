@@ -149,6 +149,33 @@
   }
   const queueFocus = () => { if (!focusRaf) focusRaf = requestAnimationFrame(focusCurrent); };
 
+  // Fit: when what the child works with is taller than the middle (a short window, or the basket growing as fruit goes in), it is made
+  // smaller (CSS zoom on #visual and #choices, the variable --fit on the stage) until it all fits, never under the size where the smallest
+  // thing to touch is 48 px; below that the middle scrolls as before. Inside one round it only gets smaller (nothing jumps back when the
+  // basket empties); a new screen or a resize starts again at full size. The variable is set on the stage, which is not watched, so
+  // this cannot trigger itself. Not for the mini-games (their own board rules) and not for the home (its own layout).
+  const TOUCH_MIN = 48;
+  let fit = 1, fitRaf = 0;
+  const fitOn = () => root && current && current.npc && area !== 'games';
+  function fitReset() { fit = 1; if (root) $('scene-stage').style.removeProperty('--fit'); }
+  function fitStage() {
+    fitRaf = 0;
+    if (!fitOn()) return;
+    const st = $('scene-stage'), over = () => st.scrollHeight - st.clientHeight;
+    if (over() <= 1) return;
+    const smallest = () => {
+      const d = [...st.querySelectorAll('#choices .opt .item, #visual .slot button, #visual .seq button')].map((e) => { const r = e.getBoundingClientRect(); return Math.min(r.width, r.height); }).filter((x) => x > 0);
+      return d.length ? Math.min.apply(null, d) : 0;
+    };
+    const base = smallest() / fit;                              // the smallest thing to touch at full size
+    const floor = base > 0 ? Math.min(1, TOUCH_MIN / base) : 1;   // the size under which it would be under 48 px
+    for (let i = 0; i < 8 && over() > 1 && fit > floor + 0.001; i++) {
+      fit = Math.max(floor, fit * Math.max(0.6, 1 - (over() / st.scrollHeight) * 1.1 - 0.01));
+      st.style.setProperty('--fit', fit.toFixed(3));
+    }
+  }
+  const queueFit = () => { if (!fitRaf) fitRaf = requestAnimationFrame(fitStage); };
+
   function enter(a) {
     if (root) return true;
     if (/[?&]scene=off(&|$)/.test(location.search)) return false;   // for tests and for checking the old pages: the places open as before
@@ -186,7 +213,9 @@
       vis.observe($('visual'), { childList: true, subtree: true }); obs.push(vis);
       const bal = new MutationObserver(hud);
       bal.observe($('balance'), { childList: true, characterData: true, subtree: true }); obs.push(bal);
-      onResize = () => { drawBackground(); fitText(); queueFocus(); }; window.addEventListener('resize', onResize);
+      const fo = new MutationObserver(queueFit);
+      fo.observe($('visual'), { childList: true, subtree: true }); fo.observe($('choices'), { childList: true, subtree: true }); obs.push(fo);
+      onResize = () => { drawBackground(); fitText(); fitReset(); queueFit(); queueFocus(); }; window.addEventListener('resize', onResize);
       mirror();
       return true;
     } catch (e) { leave(); return false; }   // a scene that cannot be built: the old page is there, nothing is lost
@@ -208,6 +237,8 @@
     if (dlg) dlg.stop();
     obs.forEach((m) => m.disconnect()); obs = [];
     if (focusRaf) { cancelAnimationFrame(focusRaf); focusRaf = 0; }
+    if (fitRaf) { cancelAnimationFrame(fitRaf); fitRaf = 0; }
+    fit = 1;
     if (onResize) { window.removeEventListener('resize', onResize); onResize = null; }
     MOVED.slice().reverse().forEach((id) => {
       const mark = homeOf[id], el = $(id);
@@ -263,6 +294,7 @@
   function screenChanged() {
     genCount += 1; pending = null; saidText = ''; saidAt = 0; fbAt = 0;
     if (!root) return;
+    fitReset();   // a new screen starts at full size
     if (dlg) dlg.stop();
     mirroring = true; voiceOf = null; drawNpc('talk'); mirror(); mark();
     const r = $('scene-reward'); if (r) r.remove();

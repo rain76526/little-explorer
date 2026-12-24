@@ -201,3 +201,5 @@ html body.in-home .scene-plain .scene-stage #choices,html body.in-home .scene-pl
 .scene-top .wardrobe-open.in-bar .wopen{height:40px}
 @media (max-width:520px){.scene-top .wardrobe-open.in-bar{padding:2px 6px;font-size:12px}.scene-top .wardrobe-open.in-bar .wopen{height:34px}}
 @media (max-height:450px){.scene-top .wardrobe-open.in-bar{min-height:48px}.scene-top .wardrobe-open.in-bar .wopen{height:32px}}
+/* fit (scene.js): what the child works with shrinks by --fit when it does not fit the middle */
+.scene:not(.scene-plain):not(.scene-games) .scene-stage #visual,.scene:not(.scene-plain):not(.scene-games) .scene-stage #choices{zoom:var(--fit,1)}
