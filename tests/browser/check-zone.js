@@ -68,12 +68,12 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
   await p.goForward();
   chk('D forward: game list again', (await hash()) === '#games/watersort');
   await p.goBack(); await p.goBack();
-  chk('D back out of the zone: the map welcome, no hash left, balance back', (await hash()) === '' && (await text('#title')) === '歡迎來到奇幻島' && (await bal()) !== 'none' && (await text('#balance')) === balBefore);
+  chk('D back out of the zone: the map welcome, no hash left, balance back', (await hash()) === '' && (await text('#title')) === '歡迎來到星光島' && (await bal()) !== 'none' && (await text('#balance')) === balBefore);
 
   // --- leaving the other ways restores the main screen completely
   await enterPlace(p, '[data-games-place]');
   await p.click('#gamesback');
-  chk('E "回地圖" button: welcome, hash cleared, balance back', (await text('#title')) === '歡迎來到奇幻島' && (await hash()) === '' && (await bal()) !== 'none');
+  chk('E "回地圖" button: welcome, hash cleared, balance back', (await text('#title')) === '歡迎來到星光島' && (await hash()) === '' && (await bal()) !== 'none');
   await enterPlace(p, '[data-games-place]');
   await enterPlace(p, '[data-place=home]');
   chk('E tapping another map place while in the zone: that place opens, hash cleared, balance back', (await text('#title')) === '我的家園' && (await hash()) === '' && (await bal()) !== 'none');

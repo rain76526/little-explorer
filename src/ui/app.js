@@ -29,4 +29,4 @@ function winParts(r,stars,esc){const t=['任務完成！本輪 '+stars(r.starsGa
  if(r.certificate)t.push('四關全部三顆星！得到「'+esc(taskTitle(r.certificate.taskId))+'」獎狀');
  return t.join('。')+'。'}
 function winHtml(r){return winParts(r,starsHtml,escHtml)}
-function welcome(){active='';if(window.LE&&LE.scene)LE.scene.leave();clear('歡迎來到奇幻島','點選地圖上的居民，開始探險！',['common.welcome'])}
+function welcome(){active='';if(window.LE&&LE.scene)LE.scene.leave();clear('歡迎來到星光島','點選地圖上的居民，開始探險！',['common.welcome'])}

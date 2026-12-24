@@ -80,7 +80,7 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
   await p.goBack();
   chk('E browser Back from a level: the list, no board left', (await p.textContent('#title')) === '色彩倒水' && (await p.$$('.wsbottle')).length === 0 && await p.evaluate(() => !document.body.classList.contains('ws-play')));
   for (let k = 0; k < 8 && (await p.evaluate(() => location.hash)) !== ''; k++) await p.goBack();
-  chk('E Back out of everything: the map welcome, hash empty, balance back', (await p.evaluate(() => location.hash)) === '' && (await p.textContent('#title')) === '歡迎來到奇幻島' && await p.$eval('#balance', (e) => getComputedStyle(e).display !== 'none'));
+  chk('E Back out of everything: the map welcome, hash empty, balance back', (await p.evaluate(() => location.hash)) === '' && (await p.textContent('#title')) === '歡迎來到星光島' && await p.$eval('#balance', (e) => getComputedStyle(e).display !== 'none'));
   const st = await p.evaluate(() => window.__st.filter((x) => x[1] && x[1].indexOf('explorer-v') === 0 && x[0] !== 'getItem'));
   chk('F whole flow: main save keys written/removed 0 times', st.length === 0, st);
   chk('F mini-game key never written while only playing (no completion yet)', (await p.evaluate(() => window.__st.filter((x) => x[1] === 'explorer-minigames-v1' && x[0] !== 'getItem').length)) === 0);

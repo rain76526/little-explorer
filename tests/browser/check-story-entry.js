@@ -135,7 +135,7 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   await p.click('#scene-top .ib-map');
   await p.waitForFunction(() => !document.body.classList.contains('in-scene'), null, { timeout: 6000 });
   await p.waitForTimeout(1500);
-  chk('S18 leaving during the story: back at the map, no level was started, the save is unchanged', (await title(p)) === '歡迎來到奇幻島' && !(await inLevel(p)) && (await p.evaluate(() => localStorage.getItem('explorer-v7'))) === saveBefore);
+  chk('S18 leaving during the story: back at the map, no level was started, the save is unchanged', (await title(p)) === '歡迎來到星光島' && !(await inLevel(p)) && (await p.evaluate(() => localStorage.getItem('explorer-v7'))) === saveBefore);
   await p.context().close();
 
   // ---- the last story: go on = back to the village (the ceremony comes later)
@@ -148,13 +148,13 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   const sl = await said(p);
   chk('S20 the last story asks the other question (no next story)', sl[sl.length - 1] === '想再試一次，還是我們去看看別的朋友？', sl.slice(-2));
   await p.click('.story-pic.ib-forward'); await p.waitForTimeout(600);
-  chk('S21 go on after the last story: back to the village', (await title(p)) === '歡迎來到奇幻島' || !(await p.evaluate(() => document.body.classList.contains('in-scene'))), await title(p));
+  chk('S21 go on after the last story: back to the village', (await title(p)) === '歡迎來到星光島' || !(await p.evaluate(() => document.body.classList.contains('in-scene'))), await title(p));
   await p.context().close();
 
   // ---- the places without a story and the switches keep their lists
   for (const [q, area, expectNodes, what] of [['', 'logic', 4, 'the forest keeps its list'], ['', 'story', 12, 'the story house keeps its list'], ['?scene=off', 'math', 4, '?scene=off: the old page'], ['?story=off', 'math', 4, '?story=off: the list in the scene']]) {
     p = await open(q);
-    await p.click(sel(area)); await p.waitForFunction(() => document.getElementById('title').textContent !== '歡迎來到奇幻島', null, { timeout: 15000 });
+    await p.click(sel(area)); await p.waitForFunction(() => document.getElementById('title').textContent !== '歡迎來到星光島', null, { timeout: 15000 });
     await p.waitForTimeout(500);
     const n = await p.$$eval('.node', (a) => a.length);
     chk('S22 ' + what + ' (' + n + ' level buttons)', n === expectNodes, n);

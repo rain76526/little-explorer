@@ -33,7 +33,7 @@ const sel = (id) => id === 'games' ? '[data-games-place]' : '[data-place=' + id 
   }
   const title = (p) => p.textContent('#title');
   const inScene = (p) => p.evaluate(() => document.body.classList.contains('in-scene'));
-  const WELCOME = '歡迎來到奇幻島';
+  const WELCOME = '歡迎來到星光島';
 
   // the walk takes a few seconds; the speech takes 4 s, so it is still being said when she arrives at the nearest places
   for (const id of ['math', 'logic', 'story', 'home', 'games']) {
