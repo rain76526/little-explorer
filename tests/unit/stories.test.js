@@ -36,28 +36,32 @@ test('every chapter: unique ids, a chain of next stories in order that ends, lev
   });
 });
 
-test('every story: problem lines, then the request, then a pointer; a short replay; thanks, result, finish', () => {
+test('every story: problem lines, then the request, then the pointer, then the last sentence (finish); a short replay; the result lines', () => {
   ALL.forEach((c) => c.stories.forEach((s) => {
-    assert.deepEqual(s.entry.map((b) => b.role), ['problem', 'problem', 'request', 'point'], s.id);
-    assert.equal(s.replay.length, 1, s.id);
-    assert.deepEqual(s.complete.map((b) => b.role), ['thanks', 'result', 'finish'], s.id);
-    assert.equal(s.sceneResultId, s.complete[1].ids[0], s.id);
+    const roles = s.entry.map((b) => b.role), order = ['problem', 'request', 'point', 'finish'];
+    assert.deepEqual(roles.slice().sort((x, y) => order.indexOf(x) - order.indexOf(y)), roles, s.id + ' roles come in order');
+    assert.ok(roles.includes('problem') && roles.includes('request'), s.id);
+    assert.equal(roles.filter((r) => r === 'finish').length, 1, s.id + ' one finish line, the last');
+    assert.equal(roles[roles.length - 1], 'finish', s.id);
+    assert.deepEqual(s.replay.map((b) => b.ids[0]), s.entry.filter((b) => b.role === 'request' || b.role === 'finish').map((b) => b.ids[0]), s.id + ' replay = the request and the finish line');
+    assert.ok(s.complete.length >= 1 && s.complete.every((b) => b.role === 'result'), s.id);
+    assert.equal(s.sceneResultId, s.complete[0].ids[0], s.id);
   }));
 });
 
-test('every chapter has the scenes of its ceremony: start, problem, the gem handed over (six scenes), end', () => {
+test('the end of the chapter: the thanks and the gem handed over, then the mayor (four scenes); the start / problem / end scenes of the old script are gone', () => {
   ALL.forEach((c) => {
-    assert.ok(c.transitions.start.length >= 1 && c.transitions.problem.length >= 1 && c.transitions.end.length >= 1, c.id);
-    assert.equal(c.transitions.reward.length, 6, c.id);
+    assert.equal(c.transitions.reward.length, 4, c.id);
+    assert.deepEqual([c.transitions.start.length, c.transitions.problem.length, c.transitions.end.length], [0, 0, 0], c.id);
     S.PARTS.forEach((p) => c.transitions[p].forEach((b) => { assert.ok(b.image, b.ids[0]); assert.ok(b.hold >= 3 && b.hold <= 10, b.ids[0] + ' hold'); }));
   });
 });
 
-test('every line a story says exists, is spoken-sized, has its numbers filled, and uses no engineering word', () => {
+test('every line a story says exists, has its numbers and names filled, and uses no engineering word (no limit on how long a sentence is)', () => {
   ALL.forEach((c) => S.voiceIds(c).forEach((id) => {
     assert.equal(VL.has(id), true, id);
     const t = VL.textOf(id);
-    assert.ok(t.length >= 3 && t.length <= 16, id + ' length ' + t.length + ': ' + t);
+    assert.ok(t.length >= 3, id + ': ' + t);
     assert.doesNotMatch(t, /[{}]/, id + ' has an unfilled name');
     assert.doesNotMatch(t, FORBIDDEN, id);
   }));
@@ -74,7 +78,7 @@ test('numbers in a line come from the story\'s own vars: one number changed in t
   const def = JSON.parse(JSON.stringify(require('../../src/content/story-ch01.js').DEF));
   def.stories[0].vars.appleCount = '五';
   const b = S.build(def);
-  assert.equal(b.lines['npc.rabbit.m01.entry.problem.02'], '我們需要五顆蘋果。');
+  assert.equal(b.lines['npc.rabbit.m01.entry.point.01'], '請幫我看桌上的水果，幫我把五顆紅蘋果送進前面的籃子。');
   assert.equal(S.fill('{a}{b}', { a: 1 }), '1{b}');
 });
 
