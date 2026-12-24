@@ -35,6 +35,14 @@
     games: scene('games', 'games-room', 'butter', '奶油', 'left', 'place.games-bulldog', 'npc.games.intro', 'minigame.zone.subtitle', true)
   });
 
+  // A place that is a full-screen scene but has no character (my home: the room itself is the point). Same shell (top bar with the way
+  // back, the middle, the box where the page's own sentences are shown and said), no body picture, no name, no face. Not in SCENES: the
+  // places with a character (areas(), byNpc(), the art list) stay as they were.
+  var PLAIN = Object.freeze({
+    home: Object.freeze({ area: 'home', enabled: true, bg: Object.freeze({ port: null, land: null }), npc: null, lines: Object.freeze({ intro: null, pick: null }), label: '我的家' })
+  });
+  function plainFor(area) { return Object.prototype.hasOwnProperty.call(PLAIN, area) && PLAIN[area].enabled ? PLAIN[area] : null; }
+
   // The shared pieces of the dialogue box (one picture each, same for every place).
   var UI_ART = Object.freeze({ frame: 'ui.dialog-frame', name: 'ui.name-plate', next: 'icon.ui-continue' });
 
@@ -70,5 +78,5 @@
     return out.filter(Boolean).concat([UI_ART.frame, UI_ART.name, UI_ART.next]);
   }
 
-  return { SCENES: SCENES, UI_ART: UI_ART, get: get, forArea: forArea, byNpc: byNpc, areas: areas, npcPicture: npcPicture, headPicture: headPicture, bgPicture: bgPicture, artNeeded: artNeeded };
+  return { SCENES: SCENES, PLAIN: PLAIN, plainFor: plainFor, UI_ART: UI_ART, get: get, forArea: forArea, byNpc: byNpc, areas: areas, npcPicture: npcPicture, headPicture: headPicture, bgPicture: bgPicture, artNeeded: artNeeded };
 });
