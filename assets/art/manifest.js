@@ -148,6 +148,8 @@
     "icon.slot-question": {"file":"assets/art/icons/icon.slot-question.webp","w":256,"h":256,"bytes":15098},
     "icon.star-empty": {"file":"assets/art/icons/icon.star-empty.webp","w":192,"h":192,"bytes":7880},
     "icon.star-full": {"file":"assets/art/icons/icon.star-full.webp","w":192,"h":192,"bytes":8136},
+    "icon.story-again": {"file":"assets/art/icons/icon.story-again.webp","w":192,"h":192,"bytes":11262},
+    "icon.story-forward": {"file":"assets/art/icons/icon.story-forward.webp","w":192,"h":192,"bytes":9568},
     "icon.tier-1": {"file":"assets/art/icons/icon.tier-1.webp","w":192,"h":192,"bytes":8810},
     "icon.tier-2": {"file":"assets/art/icons/icon.tier-2.webp","w":192,"h":192,"bytes":6942},
     "icon.tier-3": {"file":"assets/art/icons/icon.tier-3.webp","w":192,"h":192,"bytes":9640},
