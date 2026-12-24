@@ -10,8 +10,8 @@ const OUT = process.env.SHOTS || '';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const sel = (id) => '[data-place=' + id + ']';
-const NAME = '待定';   // the villager's name while Ryder has not chosen (tests/unit/story-ch01.test.js stays red until he has)
-const E1 = ['風把水果吹得到處都是，有客人在等著我的水果，我一時找不到它們，如果沒辦法拿水果給他們，他們可是會餓肚子的。', NAME + '需要三顆紅蘋果，可以請你幫我挑出三顆紅蘋果嗎？',
+const NAME1 = '松鼠果果', NAME2 = '刺蝟球球';   // the guests of story 1 and 2 (src/content/story-ch01.js VILLAGERS)
+const E1 = ['風把水果吹得到處都是，有客人在等著我的水果，我一時找不到它們，如果沒辦法拿水果給他們，他們可是會餓肚子的。', NAME1 + '需要三顆紅蘋果，可以請你幫我挑出三顆紅蘋果嗎？',
   '請幫我看桌上的水果，幫我把三顆紅蘋果送進前面的籃子。', '找到了，就跟我一起數一數。', '放好了，就碰一碰畫面上的綠色勾勾吧。'];
 const R1 = E1[1];   // the short line: the request, then the last sentence
 const INSTR1 = null;   // the level's own instruction is not said in a story
@@ -62,7 +62,7 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   const early = await picBtns(p);
   await p.waitForSelector('.story-pic', { timeout: 12000 });
   const s2 = await since(p, m1);
-  chk('S5 after the win: his answer, the thanks, the result, the three stars, the question', s2.includes('太棒了，謝謝你的幫忙。') && s2.includes('訂單籃裝好了，我可以把它交給' + NAME + '了。') && s2.includes('三顆星都拿到了，你好厲害！') && s2[s2.length - 1] === '想再玩一次，就碰圓箭頭；想繼續，就碰發光腳印，跟我往前走。', s2);
+  chk('S5 after the win: his answer, the thanks, the result, the three stars, the question', s2.includes('太棒了，謝謝你的幫忙。') && s2.includes('訂單籃裝好了，我可以把它交給' + NAME1 + '了。') && s2.includes('三顆星都拿到了，你好厲害！') && s2[s2.length - 1] === '想再玩一次，就碰圓箭頭；想繼續，就碰發光腳印，跟我往前走。', s2);
   chk('S6 the pictures come after the question, not before', early.length === 0, early);
   const pics = await picBtns(p);
   chk('S7 two pictures, no words on them: again (round arrow) and go on (footprints), labels for screen readers, big enough', pics.length === 2 && pics.every((x) => x.text === '' && x.w >= 72 && x.h >= 72) && pics[0].label === '再玩一次' && pics[1].label === '往前走', pics);
@@ -75,13 +75,13 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   await p.click('.story-pic.ib-forward');
   await p.waitForFunction(() => !!round && lvl.levelId === 'math.count.fruit.L2', null, { timeout: 15000 });
   const s3 = await since(p, m2);
-  chk('S10 go on: the second story is told in full (its problem and request), then its level', s3.includes('風把水果牌吹歪了，蘋果和香蕉混在一起，' + NAME + '找不到自己的水果。') && s3.includes('我有兩個籃子，可是每個籃子的水果圖案都看不清楚。') && s3.includes('可以請你先看籃子上的圖案，再陪我把水果送回自己的家嗎？'), s3);
+  chk('S10 go on: the second story is told in full (its problem and request), then its level', s3.includes('風把水果牌吹歪了，蘋果和香蕉混在一起，' + NAME2 + '找不到自己的水果。') && s3.includes('我有兩個籃子，可是每個籃子的水果圖案都看不清楚。') && s3.includes('可以請你先看籃子上的圖案，再陪我把水果送回自己的家嗎？'), s3);
   await p.evaluate(() => welcome()); await p.waitForTimeout(300);
   const m3 = await mark(p);
   await enter(p, 'math');
   await p.waitForFunction(() => !!round, null, { timeout: 15000 });
   const s4 = (await since(p, m3)).filter((t) => t !== '我們去' && t !== '水果商店');
-  chk('S11 the same story again in this visit: only the short line, then the level', s4[0] === '我有兩個籃子，可是每個籃子的水果圖案都看不清楚。' && s4[s4.length - 1] === '分好了，就碰一碰畫面上的綠色勾勾吧。' && !s4.includes('風把水果牌吹歪了，蘋果和香蕉混在一起，' + NAME + '找不到自己的水果。'), s4);
+  chk('S11 the same story again in this visit: only the short line, then the level', s4[0] === '我有兩個籃子，可是每個籃子的水果圖案都看不清楚。' && s4[s4.length - 1] === '分好了，就碰一碰畫面上的綠色勾勾吧。' && !s4.includes('風把水果牌吹歪了，蘋果和香蕉混在一起，' + NAME2 + '找不到自己的水果。'), s4);
   chk('S12 the place now opens at the second story (the first is done), not the first', await p.evaluate(() => lvl.levelId) === 'math.count.fruit.L2');
   await p.context().close();
 
@@ -122,7 +122,7 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   await p.waitForTimeout(200);
   const sf = await said(p);
   const names = await p.evaluate(() => window.__names);
-  chk('S15 third wrong answer: "沒關係，我們再試一次。" is said, by Butter (his name in the box)', sf.includes('沒關係，我們再試一次。') && names.includes('奶油') && names[names.length - 1] === '兔子商人', { names, last: sf.slice(-3) });
+  chk('S15 third wrong answer: "沒關係，我們再試一次。" is said, by Butter (his name in the box)', sf.includes('沒關係，我們再試一次。') && names.includes('奶油') && names[names.length - 1] === '兔子跳跳', { names, last: sf.slice(-3) });
   await p.waitForTimeout(2200);
   const failBtns = await p.$$eval('#choices button', (a) => a.map((e) => e.textContent.trim()));
   chk('S16 only the way to try again (and the way home): no "back to levels"', failBtns.some((t) => t.includes('再試一次')) && !failBtns.some((t) => t.includes('回關卡')), failBtns);

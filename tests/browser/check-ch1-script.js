@@ -66,7 +66,7 @@ const INSTR = '兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。';
   m = await mark(); for (const i of [1, 2, 3]) await tap('apple-' + i); await p.click('#done'); await p.waitForSelector('.story-pic', { timeout: 15000 });
   s = await since(m);
   chk('C8 the win: the story\'s thanks (two sentences + the result), the stars, the new question; the level\'s own "correct" line is not said',
-    s.includes('水果準備好了，待定可以來拿了。') && s.includes('太棒了，謝謝你的幫忙。') && s[s.length - 1] === '想再玩一次，就碰圓箭頭；想繼續，就碰發光腳印，跟我往前走。' && !s.includes('做得好，蘋果送到了。'), s);
+    s.includes('水果準備好了，松鼠果果可以來拿了。') && s.includes('太棒了，謝謝你的幫忙。') && s[s.length - 1] === '想再玩一次，就碰圓箭頭；想繼續，就碰發光腳印，跟我往前走。' && !s.includes('做得好，蘋果送到了。'), s);
 
   // ---- level 2: one line per kind
   await p.click('.story-pic.ib-forward'); await waitRound('math.count.fruit.L2'); await p.waitForTimeout(500);

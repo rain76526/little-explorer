@@ -131,3 +131,13 @@ test('villager names: every story whose script says {villagerName} has one in th
     assert.equal(uses, Object.prototype.hasOwnProperty.call(CH.VILLAGERS, s.id), s.id);
   });
 });
+
+test('the guests are named in full, animal and name: story 1 松鼠果果, story 2 刺蝟球球; no sentence of the chapter says 待定', () => {
+  assert.deepEqual(CH.VILLAGERS, { 'math.market.order': '松鼠果果', 'math.market.sort': '刺蝟球球' });
+  assert.equal(VL.textOf('npc.rabbit.m01.entry.request.01'), '松鼠果果需要三顆紅蘋果，可以請你幫我挑出三顆紅蘋果嗎？');
+  assert.equal(VL.textOf('npc.rabbit.m01.complete.01'), '水果準備好了，松鼠果果可以來拿了。');
+  assert.equal(VL.textOf('npc.rabbit.m01.complete.02'), '訂單籃裝好了，我可以把它交給松鼠果果了。');
+  assert.equal(VL.textOf('npc.rabbit.m02.entry.problem.01'), '風把水果牌吹歪了，蘋果和香蕉混在一起，刺蝟球球找不到自己的水果。');
+  S.voiceIds(CH.chapter).forEach((id) => assert.doesNotMatch(VL.textOf(id), /待定/, id));
+  assert.ok(!JSON.stringify(CH.LINES).includes('待定'));
+});

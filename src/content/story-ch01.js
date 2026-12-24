@@ -16,12 +16,12 @@
   'use strict';
 
   var P = 'math.count.fruit.';
-  // The villager who is helped in a story ({villagerName}). Ryder has not chosen the names yet: this is the ONE place to put them. A name that
-  // still says 待定 makes tests/unit/story-ch01.test.js fail, so a placeholder cannot go live by accident.
+  // The villager who is helped in a story ({villagerName}), always the animal and the name together. This is the ONE place for the names. A name that
+  // says 待定 (PENDING) makes tests/unit/story-ch01.test.js fail, so a placeholder cannot go live by accident.
   var PENDING = '待定';
   var VILLAGERS = {
-    'math.market.order': PENDING,
-    'math.market.sort': PENDING
+    'math.market.order': '松鼠果果',
+    'math.market.sort': '刺蝟球球'
   };
 
   // lines of one part: ids are npc.rabbit.m0<n>.<part>.<01..>
