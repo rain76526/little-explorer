@@ -34,7 +34,8 @@ const SIZES = [[1280, 632], [1024, 768], [375, 667], [667, 375]];
     const tap = q('.opt .item, #visual .slot button, #visual .seq button').map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
     const goal = document.querySelector('#visual .goal'), done = document.getElementById('done'), dn = done && done.getBoundingClientRect();
     const bottomMost = Math.max(...q('#visual *, #choices *').map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0).map((r) => r.bottom));
-    return { scrolls: s.scrollHeight > s.clientHeight + 1, sh: s.scrollHeight, ch: s.clientHeight, fit: +(s.style.getPropertyValue('--fit') || 1), allInside: tap.every(inside), n: tap.length, goalOk: !goal || inside(goal.getBoundingClientRect()), minTap: tap.length ? Math.min(...tap.map((r) => Math.min(r.width, r.height))) : 99, belowBox: bottomMost <= d.top + 2, done: dn && dn.right > 0 && dn.left < innerWidth && dn.top >= 0 && dn.bottom <= innerHeight, doneMin: dn ? Math.min(dn.width, dn.height) : 99 };
+    return { scrolls: s.scrollHeight > s.clientHeight + 1, sh: s.scrollHeight, ch: s.clientHeight, fit: +(s.style.getPropertyValue('--fit') || 1), allInside: tap.every(inside), n: tap.length, goalOk: !goal || inside(goal.getBoundingClientRect()), minTap: tap.length ? Math.min(...tap.map((r) => Math.min(r.width, r.height))) : 99, belowBox: bottomMost <= d.top + 2, done: dn && dn.right > 0 && dn.left < innerWidth && dn.top >= 0 && dn.bottom <= d.top + 2,   // on the screen and above the dialogue box, as before the fit
+ doneMin: dn ? Math.min(dn.width, dn.height) : 99 };
   });
   const shot = async (p, n) => { if (OUT) await p.screenshot({ path: OUT + '/' + n + '.png' }); };
   const place = async (p, ids) => { for (const id of ids) await p.click('#choices [data-item="' + id + '"]'); await p.waitForTimeout(400); };
