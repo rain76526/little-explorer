@@ -93,6 +93,7 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
   const hs = await p.evaluate(() => ({ owned: LE.gems.owned(state, 'creative'), stored: !!JSON.parse(localStorage.getItem('explorer-v7')).gems.creative, row: !!document.querySelector('#gemrow [data-gem=creative].got') }));
   chk('D0 placing the fifth floor piece on the real home screen gives the creative gem, saved, shown in the row', h.n === 0 && hs.owned && hs.stored && hs.row, hs);
   await p.evaluate(() => { state = Object.assign({}, state, { gems: {} }); });
+  await p.evaluate(() => welcome()); await p.waitForTimeout(300);   // the home is a scene now: the child goes back to the village, where the row of gems is
   await p.click('#gemrow');
   await p.waitForTimeout(300);
   let t = await p.evaluate(() => ({ title: document.getElementById('title').textContent, box: !!document.getElementById('treebox'), go: !!document.getElementById('treego'), gems: document.querySelectorAll('.treegem').length, map: [...document.querySelectorAll('#choices button')].length }));

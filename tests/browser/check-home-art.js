@@ -21,7 +21,7 @@ const save = (extra) => JSON.stringify(Object.assign({ schemaVersion: 4, coins: 
     p.on('pageerror', (e) => errs.push(e.message));
     p.on('console', (m) => { if (m.type() === 'error' && !(opts && opts.block)) errs.push(m.text()); });
     if (opts && opts.block) await p.route(opts.block, (r) => r.abort());
-    await p.goto(url);
+    await p.goto(url + (url.includes('?') ? '&' : '?') + 'scene=off');   // these checks are about the old page's room (edge to edge); check-home-scene covers the scene
     await p.evaluate(() => { state.coins = 99; });
     await p.evaluate(() => document.querySelector('[data-place=home]').click());
     await p.waitForTimeout(250);
