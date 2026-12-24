@@ -20,13 +20,19 @@
   }
   const lines = (beats) => beats.map((b) => ({ ids: b.ids, pose: b.pose, speaker: b.speaker }));
 
+  // what to do in this level, as the child hears it again: the pointer sentences, then the last one (finish); a story with no pointer: the request
+  function instructionOf(story) {
+    const pick = (role) => [].concat(...story.entry.filter((b) => b.role === role).map((b) => b.ids));
+    const point = pick('point');
+    return (point.length ? point : pick('request')).concat(pick('finish'));
+  }
   // tell a story: its full entry the first time in this visit, else the short line; then the level
   function tell(storyId) {
     const s = LE.stories.story(storyId), c = LE.stories.chapter(s.chapterId);
     const beats = told.has(s.id) ? s.replay : s.entry;
     told.add(s.id);
     clear(TITLE[c.area] || c.area, '', []);
-    spoken = [beats[beats.length - 1].ids[0]];
+    spoken = instructionOf(s);   // "listen again" and the reminder say what to do, whole (not the story's trouble)
     LE.scene.say(lines(beats), () => play(s.levelId));
   }
 
@@ -42,15 +48,16 @@
   }
 
   // what is said after a win: the answer, the thanks and the result, the stars of this round, and the question (said by the character, happy)
-  function sayResult(story, correct, stars, hasNext, done) {
-    const mid = story.complete.filter((b) => b.role === 'thanks' || b.role === 'result');
+  function sayResult(story, stars, hasNext, done) {
+    const mid = story.complete;   // the story's own words after a win; the level's own "correct" line is not said in a story
     const ask = hasNext ? 'story.choose' : 'story.choose.end';
-    const list = (correct && correct.length ? [{ ids: correct, pose: 'happy' }] : []).concat(lines(mid),
+    const list = lines(mid).concat(
       [{ ids: [LE.voiceLinesStory.starLine(stars)], pose: 'happy' }, { ids: [ask], pose: 'talk' }]);
     spoken = [ask];
     LE.scene.say(list, done, true);
   }
-  const finishLine = (story) => { const f = story.complete.filter((b) => b.role === 'finish')[0]; return f ? f.ids : null; };
+  // the last sentence of the entry: what to do when it is placed (the reminder says it when the child can finish)
+  const finishLine = (story) => { const f = story.entry.filter((b) => b.role === 'finish')[0]; return f ? f.ids : null; };
 
   // The art of the two pictures is icon.story-again / icon.story-forward (assets/art, drawn later); until it exists the buttons wear the
   // pictures of "try again" and "next".
@@ -76,5 +83,5 @@
     f.focus();
   }
 
-  LE.storyUi = { enter, storyOf, tell, sayResult, finishLine, showChoices, told: () => [...told], forget: () => told.clear() };
+  LE.storyUi = { enter, storyOf, tell, sayResult, finishLine, instructionOf, showChoices, told: () => [...told], forget: () => told.clear() };
 })();

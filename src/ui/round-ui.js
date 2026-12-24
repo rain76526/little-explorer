@@ -367,6 +367,11 @@ function endDrag(e) {
 }
 function cancelDrag() { finishDrag(); drag = null; }
 
+// not ready yet: in a story the character says again what to do (the story's pointer), else the page's own "put some in first"
+function needMoreIds() {
+  const sty = lvl && LE.storyUi && LE.storyUi.storyOf(lvl.levelId);
+  return sty ? LE.storyUi.instructionOf(sty) : ['ui.round.need-more'];
+}
 // "done" before it can be pressed is a disabled button (guide.css lets the tap fall through to the box it sits in): tell what is missing
 $('choices').addEventListener('click', e => {
   const d = document.getElementById('done');
@@ -374,13 +379,13 @@ $('choices').addEventListener('click', e => {
   const r = d.getBoundingClientRect();
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
   $('feedback').textContent = needText(round.view());
-  say(['ui.round.need-more'], false);
+  say(needMoreIds(), false);
 });
 function onDone() {
   if (!round) return;
   const c = round.complete();
   if (c.outcome === 'ignored') return;
-  if (c.outcome === 'not-ready') { $('feedback').textContent = needText(round.view()); say(['ui.round.need-more'], false); return; }
+  if (c.outcome === 'not-ready') { $('feedback').textContent = needText(round.view()); say(needMoreIds(), false); return; }
   if (c.outcome === 'correct') return win(c);
   if (c.outcome === 'failed') return fail();
   fb = { mood: 'confused', targets: c.feedbackTargets || [], newWrong: c.newWrong };
@@ -440,7 +445,7 @@ function win(c) {
     const info = LE.storyFlow.afterWin(before, r.settled ? r.state : before, sty.id), ask = info.nextStoryId ? 'story.choose' : 'story.choose.end';
     let waited = false, asked = false, shown = false;
     const go = () => { if (shown || !waited || !asked) return; shown = true; afterReward(); };
-    LE.storyUi.sayResult(sty, c.speak, c.stars, !!info.nextStoryId, () => { asked = true; go(); });
+    LE.storyUi.sayResult(sty, c.stars, !!info.nextStoryId, () => { asked = true; go(); });
     LE.coach.use(() => [ask]);
     buttonTimer = setTimeout(() => { waited = true; go(); buttonTimer = setTimeout(() => { buttonTimer = null; asked = true; go(); }, 23400); }, 1600);   // a voice that never ends cannot hide the pictures (25 s)
     return;
@@ -478,7 +483,7 @@ function fail() {
   else say(['common.fail', 'ui.fail.again']);
   LE.coach.use(() => ['ui.fail.again']);
   const sty = LE.storyUi && LE.storyUi.storyOf(id);   // a story has no list of levels to go back to
-  const bs = [iconButton('再試一次', 'retry', 'svg:restart', () => play(id, sd), 'ib-retry')].concat(sty ? [] : [iconButton('回關卡', 'levels', 'svg:arrow-back', () => showArea(area), 'ib-levels')], [iconButton('回村莊', 'map', 'svg:arrow-back', welcome, 'ib-map')]);
+  const bs = [iconButton('再試一次', 'retry', 'svg:restart', () => (sty ? LE.storyUi.tell(sty.id) : play(id, sd)), 'ib-retry')].concat(sty ? [] : [iconButton('回關卡', 'levels', 'svg:arrow-back', () => showArea(area), 'ib-levels')], [iconButton('回村莊', 'map', 'svg:arrow-back', welcome, 'ib-map')]);
   bs.forEach(x => { x.disabled = true; });
   clearTimeout(buttonTimer);
   buttonTimer = setTimeout(() => { buttonTimer = null; bs.forEach(x => { x.disabled = false; }); bs[0].focus(); }, 1800);
@@ -491,13 +496,14 @@ function play(levelId, seed) {
   held = null;
   seedUsed = seed === undefined ? Math.floor(Math.random() * 4294967296) : seed;
   current = instances.make(L, { seed: seedUsed });
-  clear(lvl.title, lvl.prompt, [].concat(lvl.voice.instruction));
+  const sty = LE.storyUi && LE.storyUi.storyOf(levelId);   // a level of a story: the story's own words say what to do (the level's instruction is not said)
+  clear(lvl.title, lvl.prompt, sty ? LE.storyUi.instructionOf(sty) : [].concat(lvl.voice.instruction));
   round = LE.round.createRound(lvl, { seed: seedUsed });
   // after the task: what to do with the pictures in the box (also what the listen button says again)
-  if (round.view().tray.length) spoken = spoken.concat(['ui.round.tray']);
+  if (!sty && round.view().tray.length) spoken = spoken.concat(['ui.round.tray']);
   LE.glyphs.preload(LE.artMap.forLevel(lvl));
   renderRound();
-  say(spoken, false);
+  if (!sty) say(spoken, false);   // in a story the character has just said it (story-ui.js tell)
   LE.coach.use(levelIdle);
 }
 // what to say again when the child has been quiet in a level: the picture in the hand, the box, or that it can be finished
@@ -507,7 +513,7 @@ function levelIdle() {
   const v = round.view();
   const sty = LE.storyUi && LE.storyUi.storyOf(lvl.levelId);
   if (v.canComplete) return sty && LE.storyUi.finishLine(sty) || [].concat(lvl.voice.complete || 'common.complete-choice');
-  return v.tray.length ? ['ui.round.tray'] : spoken;
+  return v.tray.length && !sty ? ['ui.round.tray'] : spoken;
 }
 function start(area) {
   active = area;

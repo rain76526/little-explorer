@@ -81,8 +81,8 @@
         point: ['請看這些籃子的水果圖，水果要回到相同圖案旁。', '蘋果請放到蘋果的圖案旁邊，香蕉請放到香蕉的圖案旁邊。'],
         finish: '分好了，就碰一碰畫面上的綠色勾勾吧。',
         hints: ['我們一起看看籃子上的水果圖，好嗎？', '再看看籃子的圖案，慢慢想，跟著圖片。'],
-        place: [{ when: [{ slot: 'basket-apple', kind: 'apple', op: 'gte', n: 1 }, { slot: 'basket-banana', kind: 'banana', op: 'gte', n: 1 }],
-          lines: [{ id: 'npc.rabbit.m02.place.apple', text: '蘋果放進籃子了！', pose: 'happy' }, { id: 'npc.rabbit.m02.place.banana', text: '香蕉也放進籃子了！', pose: 'happy' }] }],
+        place: [{ when: { slot: 'basket-apple', kind: 'apple', op: 'gte', n: 1 }, lines: [{ id: 'npc.rabbit.m02.place.apple', text: '蘋果放進籃子了！', pose: 'happy' }] },
+          { when: { slot: 'basket-banana', kind: 'banana', op: 'gte', n: 1 }, lines: [{ id: 'npc.rabbit.m02.place.banana', text: '香蕉也放進籃子了！', pose: 'happy' }] }],
         complete: ['客人的水果都分好了，現在一眼就能找到。', '真是太感謝你了。']
       }),
       story(3, P + 'L3', 'math.market.restock', {
