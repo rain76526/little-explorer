@@ -17,7 +17,7 @@
     'common.result.1': '你這次拿到一顆星，好棒唷！我們再加油，再玩一次。',
     // after the result: stay (the round arrow) or go on (the glowing footprints); the second when there is no next story
     'story.choose': '想再玩一次，就碰圓箭頭；想繼續，就碰發光腳印，跟我往前走。',
-    'story.choose.end': '想再試一次，還是我們去看看別的朋友？'
+    'story.choose.end': '想再玩一次，就碰圓箭頭；想繼續，就碰發光腳印，跟我往前走。'
   });
   var PENDING = Object.freeze(Object.keys(LINES));
 

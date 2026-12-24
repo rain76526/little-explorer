@@ -148,7 +148,7 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   for (const id of ['apple-1', 'apple-2', 'apple-3', 'banana-1', 'banana-2']) await p.click('#choices [data-item="' + id + '"]');
   await p.click('#done'); await p.waitForSelector('.story-pic', { timeout: 15000 });
   const sl = await said(p);
-  chk('S20 the last story asks the other question (no next story)', sl[sl.length - 1] === '想再試一次，還是我們去看看別的朋友？', sl.slice(-2));
+  chk('S20 the last story asks the same final question as the others (circle arrow / footprints)', sl[sl.length - 1] === '想再玩一次，就碰圓箭頭；想繼續，就碰發光腳印，跟我往前走。', sl.slice(-2));
   await p.click('.story-pic.ib-forward'); await p.waitForTimeout(600);
   chk('S21 go on after the last story: back to the village', (await title(p)) === '歡迎來到星光島' || !(await p.evaluate(() => document.body.classList.contains('in-scene'))), await title(p));
   await p.context().close();
