@@ -12,11 +12,11 @@
   'use strict';
 
   var LINES = Object.freeze({
-    'npc.math.intro': '歡迎光臨！我是兔子商人。',
+    'npc.math.intro': '歡迎光臨！我是兔子跳跳。',
     'npc.math.pick': '想做哪一關？點一個。',
-    'npc.logic.intro': '歡迎來到智慧森林！我是狐狸。',
+    'npc.logic.intro': '歡迎來到智慧森林！我是狐狸橘尾。',
     'npc.logic.pick': '想做哪一關？點一個。',
-    'npc.story.intro': '歡迎來到故事屋！我是小熊老師。',
+    'npc.story.intro': '歡迎來到故事屋！我是熊熊棕棕。',
     'npc.story.pick': '今天聽哪個故事？點一個。',
     'npc.games.intro': '歡迎來到遊樂室！我是奶油。',
     // the three buttons of the dialogue box: said when a child holds one down, and once when the first scene of the visit opens

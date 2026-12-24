@@ -44,12 +44,12 @@ const SAVE = JSON.stringify({ schemaVersion: 7, gems: {}, tree: { restoredOn: nu
   {
     const p = await open();
     await enter(p, 'math');
-    chk('S1 a scene opens over the page: rabbit shopkeeper, name tag, dialogue box, on the right', await p.evaluate(() => { const s = document.getElementById('scene'); return !!s && s.classList.contains('npc-right') && s.querySelector('.dlg-name').textContent === '兔子商人' && !!s.querySelector('.dlg-text') && document.body.classList.contains('in-scene'); }));
+    chk('S1 a scene opens over the page: rabbit shopkeeper, name tag, dialogue box, on the right', await p.evaluate(() => { const s = document.getElementById('scene'); return !!s && s.classList.contains('npc-right') && s.querySelector('.dlg-name').textContent === '兔子跳跳' && !!s.querySelector('.dlg-text') && document.body.classList.contains('in-scene'); }));
     chk('S2 the page\'s own places moved into the scene (same ids), the header and the map behind are inert', await p.evaluate(() => ['visual', 'choices', 'feedback', 'roundhud'].every((i) => document.getElementById(i).closest('#scene')) && document.querySelector('header').inert && document.querySelector('main').inert));
     chk('S3 the scene picture of the place (upright one on a phone) is the background, no broken image', await p.evaluate(() => { const bg = document.querySelector('.scene-bg'); return bg.dataset.art === 'scene.fruit-shop.port' && bg.style.backgroundImage.includes('scene.fruit-shop.port') && !document.querySelector('#scene img[src=""]'); }));
     await p.waitForTimeout(1500);
     const s1 = await said(p);
-    chk('S4 he greets, asks which level, and (the first scene of the visit) says what the three buttons are; one sentence after the other, no tap', s1.slice(-3).join('|') === '歡迎光臨！我是兔子商人。|想做哪一關？點一個。|橘色左箭頭，是上一句。綠色喇叭，是從頭再聽。藍色下箭頭，是下一句。', s1);
+    chk('S4 he greets, asks which level, and (the first scene of the visit) says what the three buttons are; one sentence after the other, no tap', s1.slice(-3).join('|') === '歡迎光臨！我是兔子跳跳。|想做哪一關？點一個。|橘色左箭頭，是上一句。綠色喇叭，是從頭再聽。藍色下箭頭，是下一句。', s1);
     chk('S5 the box shows the last thing said; the four level buttons are in the middle', (await boxText(p)) === '想做哪一關？點一個。' && (await p.evaluate(() => document.querySelectorAll('#scene-stage .node').length)) === 4);
     await shot(p, 'scene-list-375');
     // the level starts: he says the question; the box shows it; nothing had to be tapped in the dialogue
@@ -88,20 +88,20 @@ const SAVE = JSON.stringify({ schemaVersion: 7, gems: {}, tree: { restoredOn: nu
     const sk = await said(p);
     chk('T1 the mark skips to the next sentence now', sk[sk.length - 1] === '想做哪一關？點一個。' && (await boxText(p)) === '想做哪一關？點一個。', sk);
     await p.click('.dlg-replay'); await p.waitForTimeout(700);
-    chk('T2 the speaker button says all of it again from the first sentence (not only the one on screen)', (await said(p)).slice(-2).join('|') === '歡迎光臨！我是兔子商人。|想做哪一關？點一個。' && (await boxText(p)) === '想做哪一關？點一個。', await said(p));
+    chk('T2 the speaker button says all of it again from the first sentence (not only the one on screen)', (await said(p)).slice(-2).join('|') === '歡迎光臨！我是兔子跳跳。|想做哪一關？點一個。' && (await boxText(p)) === '想做哪一關？點一個。', await said(p));
     await p.click('.dlg-prev'); await p.waitForTimeout(100);
-    chk('T2b the left arrow goes back one sentence (box and voice)', (await boxText(p)) === '歡迎光臨！我是兔子商人。' && (await said(p)).slice(-1)[0] === '歡迎光臨！我是兔子商人。', { t: await boxText(p), s: await said(p) });
+    chk('T2b the left arrow goes back one sentence (box and voice)', (await boxText(p)) === '歡迎光臨！我是兔子跳跳。' && (await said(p)).slice(-1)[0] === '歡迎光臨！我是兔子跳跳。', { t: await boxText(p), s: await said(p) });
     await p.waitForTimeout(900);
     await p.click('.dlg-prev'); await p.click('.dlg-prev'); await p.waitForTimeout(100);
-    chk('T2c on the first sentence the left arrow says it again, it does not go anywhere else', (await boxText(p)) === '歡迎光臨！我是兔子商人。');
+    chk('T2c on the first sentence the left arrow says it again, it does not go anywhere else', (await boxText(p)) === '歡迎光臨！我是兔子跳跳。');
     await p.waitForTimeout(1200);
     await p.evaluate(() => { window.__ends = 0; LE.scene.say(['npc.math.intro', 'npc.math.pick'], () => { window.__ends++; }, true); });
     await p.waitForTimeout(1500);
     chk('T2d he finishes: the page hears it once and the box keeps the last sentence', (await p.evaluate(() => window.__ends)) === 1 && (await boxText(p)) === '想做哪一關？點一個。');
     await p.click('.dlg-prev'); await p.waitForTimeout(1200);
-    chk('T2e after the end the left arrow runs the sentences again, but the page is not told "finished" a second time', (await p.evaluate(() => window.__ends)) === 1 && (await boxText(p)) === '想做哪一關？點一個。' && (await said(p)).slice(-2).join('|') === '歡迎光臨！我是兔子商人。|想做哪一關？點一個。', await said(p));
+    chk('T2e after the end the left arrow runs the sentences again, but the page is not told "finished" a second time', (await p.evaluate(() => window.__ends)) === 1 && (await boxText(p)) === '想做哪一關？點一個。' && (await said(p)).slice(-2).join('|') === '歡迎光臨！我是兔子跳跳。|想做哪一關？點一個。', await said(p));
     await p.click('.dlg-replay'); await p.waitForTimeout(100);
-    chk('T2f the speaker from the very first sentence, even after the end', (await boxText(p)) === '歡迎光臨！我是兔子商人。');
+    chk('T2f the speaker from the very first sentence, even after the end', (await boxText(p)) === '歡迎光臨！我是兔子跳跳。');
     await p.waitForTimeout(1200);
     // pick without waiting for him to finish: the page must not need the dialogue
     await p.evaluate(() => LE.scene.say(['npc.math.intro', 'npc.math.pick']));
@@ -135,7 +135,7 @@ const SAVE = JSON.stringify({ schemaVersion: 7, gems: {}, tree: { restoredOn: nu
     chk('U2 the three buttons (left arrow, speaker, next) are at least 48 x 48', sizes.length === 3 && sizes.every(([w, h]) => w >= 48 && h >= 48), sizes);
     await p.evaluate(() => welcome()); await p.waitForTimeout(300);
     await enter(p, 'logic'); await p.waitForTimeout(1500);
-    chk('U3 the forest: the fox stands on the left and says his own welcome', await p.evaluate(() => document.getElementById('scene').classList.contains('npc-left') && document.querySelector('.dlg-name').textContent === '狐狸') && (await said(p)).slice(-2).join('|') === '歡迎來到智慧森林！我是狐狸。|想做哪一關？點一個。', await said(p));
+    chk('U3 the forest: the fox stands on the left and says his own welcome', await p.evaluate(() => document.getElementById('scene').classList.contains('npc-left') && document.querySelector('.dlg-name').textContent === '狐狸') && (await said(p)).slice(-2).join('|') === '歡迎來到智慧森林！我是狐狸橘尾。|想做哪一關？點一個。', await said(p));
     await p.evaluate(() => welcome()); await p.waitForTimeout(300);
     await enter(p, 'story'); await p.waitForTimeout(1500);
     chk('U4 the story house: the bear asks "今天聽哪個故事？" and the three stories are in the middle', (await boxText(p)) === '今天聽哪個故事？點一個。' && (await p.evaluate(() => document.querySelectorAll('#scene-stage .taskrow').length)) === 3, await boxText(p));
