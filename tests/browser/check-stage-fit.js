@@ -31,7 +31,7 @@ const SIZES = [[1280, 632], [1024, 768], [375, 667], [667, 375]];
     const s = document.getElementById('scene-stage'), sr = s.getBoundingClientRect(), d = document.querySelector('.scene-dialog').getBoundingClientRect();
     const q = (sel) => [...document.querySelectorAll(sel)];
     const inside = (r) => r.top >= sr.top - 1 && r.bottom <= sr.bottom + 1 && r.left >= -1 && r.right <= innerWidth + 1;
-    const tap = q('#choices .opt .item, #visual .slot button, #visual .seq button').map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+    const tap = q('.opt .item, #visual .slot button, #visual .seq button').map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
     const goal = document.querySelector('#visual .goal'), done = document.getElementById('done'), dn = done && done.getBoundingClientRect();
     const bottomMost = Math.max(...q('#visual *, #choices *').map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0).map((r) => r.bottom));
     return { scrolls: s.scrollHeight > s.clientHeight + 1, sh: s.scrollHeight, ch: s.clientHeight, fit: +(s.style.getPropertyValue('--fit') || 1), allInside: tap.every(inside), n: tap.length, goalOk: !goal || inside(goal.getBoundingClientRect()), minTap: tap.length ? Math.min(...tap.map((r) => Math.min(r.width, r.height))) : 99, belowBox: bottomMost <= d.top + 2, done: dn && dn.right > 0 && dn.left < innerWidth && dn.top >= 0 && dn.bottom <= innerHeight, doneMin: dn ? Math.min(dn.width, dn.height) : 99 };
