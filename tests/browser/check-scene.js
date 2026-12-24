@@ -135,7 +135,7 @@ const SAVE = JSON.stringify({ schemaVersion: 7, gems: {}, tree: { restoredOn: nu
     chk('U2 the three buttons (left arrow, speaker, next) are at least 48 x 48', sizes.length === 3 && sizes.every(([w, h]) => w >= 48 && h >= 48), sizes);
     await p.evaluate(() => welcome()); await p.waitForTimeout(300);
     await enter(p, 'logic'); await p.waitForTimeout(1500);
-    chk('U3 the forest: the fox stands on the left and says his own welcome', await p.evaluate(() => document.getElementById('scene').classList.contains('npc-left') && document.querySelector('.dlg-name').textContent === '狐狸') && (await said(p)).slice(-2).join('|') === '歡迎來到智慧森林！我是狐狸橘尾。|想做哪一關？點一個。', await said(p));
+    chk('U3 the forest: the fox stands on the left and says his own welcome', await p.evaluate(() => document.getElementById('scene').classList.contains('npc-left') && document.querySelector('.dlg-name').textContent === '狐狸橘尾') && (await said(p)).slice(-2).join('|') === '歡迎來到智慧森林！我是狐狸橘尾。|想做哪一關？點一個。', await said(p));
     await p.evaluate(() => welcome()); await p.waitForTimeout(300);
     await enter(p, 'story'); await p.waitForTimeout(1500);
     chk('U4 the story house: the bear asks "今天聽哪個故事？" and the three stories are in the middle', (await boxText(p)) === '今天聽哪個故事？點一個。' && (await p.evaluate(() => document.querySelectorAll('#scene-stage .taskrow').length)) === 3, await boxText(p));
