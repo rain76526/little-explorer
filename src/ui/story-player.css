@@ -28,3 +28,6 @@ html.sp-open{overflow:hidden}
 @keyframes sp-fill{to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){.sp-img{transition:none}}
 @media (min-width:700px) and (min-height:600px){.sp-btn{width:72px;height:72px}.sp-cap{bottom:calc(110px + env(safe-area-inset-bottom))}}
+
+/* the opening's picture button on the map: bottom-left corner */
+.openingbtn.onmap{position:absolute;left:8px;bottom:8px;width:72px;height:54px;z-index:3}

@@ -33,6 +33,26 @@
     });
   }
 
+  // The picture button on the map (bottom-left corner, clear of the places and the hero): watch the opening again. Nothing is written.
+  function mapButton() {
+    const map = document.getElementById('map');
+    if (!map || document.getElementById('mapopening') || !LE.storyOpening) return;
+    const first = LE.storyOpening.beats()[0], files = (LE.art && LE.art.files) || {};
+    const b = document.createElement('button');
+    b.id = 'mapopening'; b.className = 'openingbtn onmap';
+    b.setAttribute('aria-label', '看開場');
+    b.innerHTML = '<img alt="" draggable="false"><span class="playmark" aria-hidden="true"></span>';
+    const img = b.firstChild;
+    const pick = () => {
+      const f = files[first.image[window.innerHeight >= window.innerWidth ? 'portrait' : 'landscape']];
+      if (f && img.getAttribute('src') !== f.file) img.src = f.file;
+    };
+    pick(); window.addEventListener('resize', pick);
+    b.onclick = () => { LE.opening.replay(); };
+    map.appendChild(b);
+  }
+  mapButton();
+
   LE.opening = {
     owed,
     maybePlay() { return owed() ? run(true) : Promise.resolve(null); },
