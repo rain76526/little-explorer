@@ -129,6 +129,13 @@
     return pairs.every(function (pr) { var g = placement[pr.slot] || []; return g.length === 1 && g[0].kind === pr.kind; });
   }
 
+  // The one kind of mistake that decides the hint line: 'kind' (something of the wrong kind is there), else 'extra' (too many), else 'short'.
+  function mistakeKind(targets) {
+    if (targets.some(function (t) { return t.type === 'wrong-item'; })) return 'kind';
+    if (targets.some(function (t) { return t.type === 'extra'; })) return 'extra';
+    return 'short';
+  }
+
   // Where a wrong answer went wrong, for the screen to mark. Looks only at the clauses that do not hold and only
   // reports what the child put there (wrongKind is the kind the child placed, never the kind that was wanted), so
   // the marks cannot give the answer away. Slots and items of clauses that hold are never mentioned.
@@ -152,11 +159,13 @@
         var mine = movable(got);
         var right = c.kind === undefined ? mine : mine.filter(function (it) { return it.kind === c.kind; });
         if (c.kind !== undefined) mine.filter(function (it) { return it.kind !== c.kind; }).forEach(function (it) { add('wrong-item', c.slot, it); });
-        if (right.length > c.equals) surplus(c.slot, right, c.equals);
-        else if (right.length < c.equals) add('short', c.slot);
+        var room = c.equals - (c.kind === undefined ? got.length - mine.length : got.filter(function (it) { return it.fixedIn !== undefined && it.kind === c.kind; }).length);   // the number already fixed in the slot counts too
+        if (right.length > room) surplus(c.slot, right, Math.max(0, room));
+        else if (right.length < room) add('short', c.slot);
       } else if (c.type === 'kind-count') {
         var same = movable(got).filter(function (it) { return it.kind === c.kind; });
-        if (same.length > c.equals) surplus(c.slot, same, c.equals);
+        var roomK = c.equals - got.filter(function (it) { return it.fixedIn !== undefined && it.kind === c.kind; }).length;
+        if (same.length > roomK) surplus(c.slot, same, Math.max(0, roomK));
         else add('short', c.slot);
       } else if (c.type === 'min-kind') {
         add('short', c.slot);
@@ -325,6 +334,11 @@
       }
       var h = seen[sig];
       var hintId = h >= 0 && hints[h] ? hints[h] : null;
+      var by = level.voice && level.voice.hintsBy;
+      if (by) {   // the line depends on WHERE it went wrong (not on how many wrong answers came before); a kind with no line says nothing
+        var cat = mistakeKind(feedbackTargets(level, placement()));
+        hintId = by[cat] || null;
+      }
       return { outcome: 'wrong', repeated: repeated, newWrong: !repeated, wrongCount: wrong, hint: h, hintId: hintId, speak: hintId ? [hintId] : [], feedbackTargets: feedbackTargets(level, placement(), hintId) };
     }
 

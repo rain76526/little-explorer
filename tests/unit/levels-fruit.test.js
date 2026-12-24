@@ -33,7 +33,7 @@ test('the four fruit levels exist and are playable descriptions with known voice
   IDS.forEach((id) => {
     const l = L.get(id);
     assert.equal(R.checkLevel(l), true, id);
-    [l.voice.instruction, l.voice.complete, l.voice.correct].concat(l.voice.hints, l.items.map((i) => i.voice)).forEach((v) => assert.equal(VL.has(v), true, id + ' ' + v));
+    [l.voice.instruction, l.voice.complete, l.voice.correct].concat(l.voice.hints, Object.values(l.voice.hintsBy), l.items.map((i) => i.voice)).forEach((v) => assert.equal(VL.has(v), true, id + ' ' + v));
   });
 });
 
@@ -168,12 +168,13 @@ test('the same wrong composition (by kind) counts once, whichever apple was take
   assert.deepEqual([c.wrongCount, c.repeated], [1, true]);
 });
 
-test('three different wrong submits end every level; hints are the two table sentences in order', () => {
+test('three different wrong submits end every level; the hints follow where the answer went wrong (voice.hintsBy)', () => {
+  // submit 1 = {apple} (right kind, not enough), submit 2 = {apple, banana} (a banana is there)
   const hints = {
-    1: ['先找長得一樣的蘋果。', '籃子裡要剛好三顆蘋果，其他東西不要放進去。'],
-    2: ['先看看籃子上的圖案。', '蘋果進蘋果籃，香蕉進香蕉籃。'],
-    3: ['先數架上原本的兩顆。', '還要四顆紅蘋果，香蕉不能放上架。'],
-    4: ['先數五個位置。', '五個裡面要剛好三顆蘋果和兩根香蕉。']
+    1: ['籃子裡要剛好三顆蘋果，其他東西不要放進去。', '先找長得一樣的蘋果。'],
+    2: ['蘋果放蘋果籃，香蕉放香蕉籃。蘋果四顆，香蕉兩根，放好了就按綠色的勾勾。', '蘋果進蘋果籃，香蕉進香蕉籃。'],
+    3: ['還要四顆紅蘋果，香蕉不能放上架。', '還要四顆紅蘋果，香蕉不能放上架。'],
+    4: ['五個裡面要剛好三顆蘋果和兩根香蕉。', '五個裡面要剛好三顆蘋果和兩根香蕉。']
   };
   IDS.forEach((id, i) => {
     const l = L.get(id), r = R.createRound(l, { seed: 11 });

@@ -28,8 +28,18 @@
     for (var i = 1; i <= n; i++) out.push(Object.assign({ id: idPrefix + i, kind: 'apple', glyph: KIND.apple.glyph, label: '紅蘋果', voice: 'item.apple' }, extra || {}));
     return out;
   }
+  // hintsBy: the hint line for each kind of mistake (round.js picks by where the answer went wrong): kind = something of the wrong kind
+  // is there, extra = too many, short = not enough. Only the lines that exist; "the instruction again" where no hint fits.
+  var BY = {
+    1: { kind: 'hint.1', short: 'hint.2', extra: 'hint.2' },
+    2: { kind: 'hint.2', short: 'instruction', extra: 'instruction' },
+    3: { kind: 'hint.2', short: 'hint.2', extra: 'instruction' },
+    4: { kind: 'hint.2', short: 'hint.2', extra: 'hint.2' }
+  };
   function voice(n) {
-    return { instruction: P + 'L' + n + '.instruction', complete: n === 1 ? P + 'L1.complete' : 'common.complete-choice', correct: P + 'L' + n + '.correct', hints: [P + 'L' + n + '.hint.1', P + 'L' + n + '.hint.2'] };
+    var by = {};
+    Object.keys(BY[n]).forEach(function (k) { by[k] = P + 'L' + n + '.' + BY[n][k]; });
+    return { instruction: P + 'L' + n + '.instruction', complete: n === 1 ? P + 'L1.complete' : 'common.complete-choice', correct: P + 'L' + n + '.correct', hints: [P + 'L' + n + '.hint.1', P + 'L' + n + '.hint.2'], hintsBy: by };
   }
 
   var LEVELS = [
