@@ -37,6 +37,8 @@ const SIZES = [[1280, 632], [1024, 768], [375, 667], [667, 375]];
     chk(T + 'H2 the whole room picture is on the screen', inView(room, vp), { room, vp });
     const back = await box(p, '#scene-top .ib-map');
     chk(T + 'H3 the way back to the village is on the screen, at least 48 px', inView(back, vp) && back.w >= 48 && back.h >= 48, back);
+    const wb = await box(p, '[data-wardrobe-open]');
+    chk(T + 'H12 the wardrobe button is in sight at once (no scrolling), at least 48 px, and does not cover the room', inView(wb, vp) && wb.w >= 48 && wb.h >= 48 && (wb.r <= room.l || wb.l >= room.r || wb.b <= room.t || wb.t >= room.b), { wb, room });
     const dlg = await box(p, '.scene-dialog');
     chk(T + 'H4 nothing of the room or the styles is hidden behind the box', room.b <= dlg.t + 1, { room, dlg });
     const ch = await p.evaluate(() => { const c = document.getElementById('choices'); const rows = [...c.querySelectorAll('.style')].map((e) => e.getBoundingClientRect()); const cr = c.getBoundingClientRect(); return { sh: c.scrollHeight, ch: c.clientHeight, top: cr.top, bottom: cr.bottom, oy: getComputedStyle(c).overflowY, n: rows.length, peek: rows.some((r) => r.top < cr.bottom - 4 && r.bottom > cr.bottom + 4) }; });

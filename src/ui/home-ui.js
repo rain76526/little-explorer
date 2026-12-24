@@ -128,7 +128,9 @@ function renderHome() {
   });
   // the wardrobe (outfit-ui.js): a button only when there is something to buy or wear
   const wardrobe = typeof outfitWardrobeButton === 'function' ? outfitWardrobeButton() : null;
-  if (wardrobe) $('choices').append(wardrobe);
+  document.querySelectorAll('#scene-top [data-wardrobe-open]').forEach((e) => e.remove());
+  if (wardrobe && homePlain()) { wardrobe.classList.add('in-bar'); $('scene-top').insertBefore(wardrobe, $('scene-hud')); }   // in the scene it sits in the top bar, in sight (not at the end of the long list)
+  else if (wardrobe) $('choices').append(wardrobe);
   if (homePlain()) { homePeek(); $('choices').scrollTop = keepScroll; }
 }
 
