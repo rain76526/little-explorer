@@ -11,6 +11,8 @@
   const ICON_HEADING = -45;   // the way that picture points, in degrees (0 = right, clockwise, y down)
   let trail = null, target = null;
 
+  // ?story=off and ?scene=off are the old page: the places are not led and none is hidden
+  const old = () => /[?&](story|scene)=off(&|$)/.test(location.search);
   const mapEl = () => document.getElementById('map');
   const buttonOf = (id) => document.querySelector('[data-place="' + id + '"]');
 
@@ -59,7 +61,7 @@
 
   // what a tap on a place does first: true when the guide took it (the place is not its turn), false when the place may be entered
   function tap(id) {
-    if (!(LE.storyFlow && LE.storyFlow.placeGate)) return false;
+    if (old() || !(LE.storyFlow && LE.storyFlow.placeGate)) return false;
     const g = LE.storyFlow.placeGate(state, id);
     if (g.allowed || !g.redirectPlaceId) return false;
     lead(g.redirectPlaceId);
@@ -71,6 +73,7 @@
   // hide the places that are not there yet; show the ones that are
   function sync() {
     if (!(LE.storyFlow && LE.storyFlow.placeGate)) return;
+    if (old()) { document.querySelectorAll('[data-place]').forEach((b) => { b.hidden = false; }); return; }
     document.querySelectorAll('[data-place]').forEach((b) => { b.hidden = !LE.storyFlow.placeGate(state, b.dataset.place).visible; });
   }
 
