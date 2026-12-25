@@ -142,3 +142,8 @@ body.card-big .scene-stage .seq[data-cells="6"] .cell,body.card-big .scene-stage
   body.card-big .npc-left .scene-stage #choices{justify-content:flex-end}
   body.card-big .npc-right .scene-stage #choices{justify-content:flex-start}
 }
+
+/* a wide, not tall window (1280x632): six cards in one row beside the baskets, the height is short */
+@media (min-aspect-ratio:3/2) and (min-width:640px) and (min-height:451px){
+  html body.card-big .scene-stage #choices[data-cards="6"]{--card:var(--card-many);max-width:min(100%,900px)}
+}
