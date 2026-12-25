@@ -280,7 +280,8 @@ function renderRound(keepFeedback) {
   $('choices').append(why);
   renderHud();
   if (fb) applyMarks();
-  if (lvl.memoryPreview && LE.ch02Lights) LE.ch02Lights.sync(lvl, round);   // a level that shows something first (the lights of chapter 2) shows it once per round
+  if (lvl.memoryPreview && LE.ch02Lights) LE.ch02Lights.sync(lvl, round);
+  if (lvl.replay && lvl.replay.auto && LE.storyUi) LE.storyUi.autoReplay(lvl, round);   // replay.auto: the replay runs by itself once, as the round begins   // a level that shows something first (the lights of chapter 2) shows it once per round
 }
 function showFull() {
   const text = LE.voiceLines.textOf('common.full');
@@ -413,7 +414,8 @@ function onDone() {
   }
   lockInput(1500);
   const sty = LE.storyUi && LE.storyUi.storyOf(lvl.levelId);
-  if (sty) LE.scene.say(LE.storyUi.hintLines(sty, lvl, c.hintId), () => { if (LE.coach) LE.coach.rest(); }, true);   // the story's helper says the hint
+  const askedRound = round;
+  if (sty) LE.scene.say(LE.storyUi.hintLines(sty, lvl, c.hintId), () => { if (LE.coach) LE.coach.rest(); LE.storyUi.afterWrong(lvl, askedRound); }, true);   // the story's helper says the hint; then the level's replay if it asks (replay.afterWrong)
   else say(['common.wrong'].concat(c.speak));
   if (LE.scene) LE.scene.pose('wonder');
 }

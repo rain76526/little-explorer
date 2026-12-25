@@ -109,6 +109,31 @@
   // call at the door, the beat of the drum ...). It adds nothing to the round: no mistake, no star.
   const replays = Object.create(null);
   function registerReplay(key, fn) { replays[key] = fn; }
+  let replayBusy = false;   // one replay at a time: the button, the automatic one and the one after a wrong answer never overlap
+  const autoSeen = new WeakSet();   // the rounds that had their automatic replay already
+  // run what the chapter registered for the level's replay key, by itself (not from the button). `ok` is asked just before: the child may
+  // have begun or left, then nothing runs. Returns true when it started.
+  function runReplay(level, rnd, ok) {
+    const story = storyOf(level.levelId), f = story && replays[level.replay.key];
+    if (!f || replayBusy || typeof round === 'undefined' || round !== rnd || !ok(rnd)) return false;
+    replayBusy = true;
+    let ended = false;
+    const end = () => { if (!ended) { ended = true; replayBusy = false; } };
+    f({ story, level, done: end, auto: true });
+    return true;
+  }
+  const untouched = (rnd) => rnd.view().slots.every((s) => s.items.every((i, k) => s.fixed && s.fixed[k]));   // nothing of the child's is on the table yet
+  // replay.auto: as the round begins (the story has been told by now), once per round, only if the child has not touched anything
+  function autoReplay(level, rnd) {
+    if (!level || !level.replay || !level.replay.auto || autoSeen.has(rnd)) return false;
+    autoSeen.add(rnd);
+    return runReplay(level, rnd, untouched);
+  }
+  // replay.afterWrong: when the hint of a wrong answer has been said (the same round still on the screen)
+  function afterWrong(level, rnd) {
+    if (!level || !level.replay || !level.replay.afterWrong) return false;
+    return runReplay(level, rnd, () => true);
+  }
   function addReplay(level) {
     const story = level && level.replay ? storyOf(level.levelId) : null;
     if (!story) return null;
@@ -118,17 +143,17 @@
     b.dataset.replay = level.replay.key;
     b.setAttribute('aria-label', label);
     b.innerHTML = '<span class="ib" aria-hidden="true">' + LE.glyphs.html('🔈', LE.artMap.icon('speaker')) + '</span>';
-    let busy = false;
     b.onclick = (e) => {
       e.stopPropagation();
-      if (busy) return;
-      busy = true; b.classList.add('on');
-      const end = () => { busy = false; b.classList.remove('on'); };
+      if (replayBusy) return;
+      replayBusy = true; b.classList.add('on');
+      let ended = false;
+      const end = () => { if (!ended) { ended = true; replayBusy = false; b.classList.remove('on'); } };
       LE.scene.say([{ ids: instructionOf(story), pose: 'talk' }], () => { const f = replays[level.replay.key]; if (f) f({ story, level, done: end }); else end(); }, true);
     };
     $('visual').prepend(b);
     return b;
   }
 
-  LE.storyUi = { registerReplay, addReplay, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, told: () => [...told], forget: () => told.clear() };
+  LE.storyUi = { registerReplay, addReplay, autoReplay, afterWrong, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, told: () => [...told], forget: () => told.clear() };
 })();

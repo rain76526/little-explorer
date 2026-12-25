@@ -1,0 +1,78 @@
+'use strict';
+// story-ui.js, the replay of a level: replay.auto (once as the round begins, only if the child has not touched anything) and replay.afterWrong
+// (after the hint of a wrong answer); never two at once, never for another round than the one on the screen; a level without the flags is untouched.
+// story-ui.js is a page script: it runs here in a small made-up page.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+function page(story) {
+  const ctx = { location: { search: '' }, document: {}, console };
+  ctx.LE = { scene: { active: () => true }, stories: { storyOfLevel: () => story } };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/ui/story-ui.js'), 'utf8') + '\n;globalThis.__ui = LE.storyUi;', ctx);
+  return ctx;
+}
+const view = (placed) => ({ view: () => ({ slots: [{ id: 's', items: placed ? ['a'] : [], fixed: placed ? [false] : [] }] }) });
+const level = (replay) => ({ levelId: 'x.L1', replay });
+
+test('replay.auto: runs the registered action once for a round, with auto: true, when nothing is on the table', () => {
+  const c = page({ id: 's1' }), ui = c.__ui, calls = [];
+  c.round = view(false);
+  ui.registerReplay('k', (x) => { calls.push(x.auto); x.done(); });
+  assert.equal(ui.autoReplay(level({ key: 'k', kind: 'look', auto: true }), c.round), true);
+  assert.deepEqual(calls, [true]);
+  assert.equal(ui.autoReplay(level({ key: 'k', kind: 'look', auto: true }), c.round), false, 'a second call for the same round does nothing');
+  assert.equal(calls.length, 1);
+});
+
+test('replay.auto: not when the child has already put something, not for another round, not when the flag is missing, not without a story', () => {
+  const c = page({ id: 's1' }), ui = c.__ui; let n = 0;
+  ui.registerReplay('k', (x) => { n++; x.done(); });
+  c.round = view(true);
+  assert.equal(ui.autoReplay(level({ key: 'k', auto: true }), c.round), false);
+  c.round = view(false); const other = view(false);
+  assert.equal(ui.autoReplay(level({ key: 'k', auto: true }), other), false, 'the round on the screen is another one');
+  assert.equal(ui.autoReplay(level({ key: 'k', kind: 'look' }), c.round), false, 'no flag');
+  assert.equal(ui.autoReplay({ levelId: 'x.L1' }, c.round), false, 'no replay at all');
+  const bare = page(null); bare.round = view(false); bare.__ui.registerReplay('k', () => { n++; });
+  assert.equal(bare.__ui.autoReplay(level({ key: 'k', auto: true }), bare.round), false, 'no story: the old way, nothing runs');
+  assert.equal(n, 0);
+});
+
+test('replay.afterWrong: runs after a wrong answer, every time; not when the flag is missing', () => {
+  const c = page({ id: 's1' }), ui = c.__ui; let n = 0;
+  c.round = view(true);
+  ui.registerReplay('k', (x) => { n++; x.done(); });
+  assert.equal(ui.afterWrong(level({ key: 'k', afterWrong: true }), c.round), true);
+  assert.equal(ui.afterWrong(level({ key: 'k', afterWrong: true }), c.round), true);
+  assert.equal(n, 2);
+  assert.equal(ui.afterWrong(level({ key: 'k', auto: true }), c.round), false);
+  assert.equal(ui.afterWrong(level({ key: 'k', afterWrong: true }), view(true)), false, 'another round');
+  assert.equal(n, 2);
+});
+
+test('never two replays at once: while one runs the others wait for their turn (they are skipped, not queued); done frees it, once', () => {
+  const c = page({ id: 's1' }), ui = c.__ui; let n = 0, release = null;
+  c.round = view(false);
+  ui.registerReplay('k', (x) => { n++; release = x.done; });
+  assert.equal(ui.autoReplay(level({ key: 'k', auto: true, afterWrong: true }), c.round), true);
+  assert.equal(ui.afterWrong(level({ key: 'k', auto: true, afterWrong: true }), c.round), false, 'busy');
+  const first = release; first();
+  assert.equal(ui.afterWrong(level({ key: 'k', afterWrong: true }), c.round), true, 'free again');
+  assert.equal(n, 2);
+  first();   // the old run says it is done a second time: it must not free the new one
+  assert.equal(ui.afterWrong(level({ key: 'k', afterWrong: true }), c.round), false, 'the new run still holds it');
+  assert.equal(n, 2);
+});
+
+test('a key nobody registered runs nothing and holds nothing', () => {
+  const c = page({ id: 's1' }), ui = c.__ui;
+  c.round = view(false);
+  assert.equal(ui.afterWrong(level({ key: 'none', afterWrong: true }), c.round), false);
+  ui.registerReplay('k', (x) => x.done());
+  assert.equal(ui.afterWrong(level({ key: 'k', afterWrong: true }), c.round), true);
+});
