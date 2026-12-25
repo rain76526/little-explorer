@@ -53,8 +53,9 @@ const save = (extra) => JSON.stringify(Object.assign({ schemaVersion: 4, coins: 
     const p = await open(base, 375, 667);
     await p.click('[data-furniture="wall.' + st + '"]');
     await p.waitForTimeout(250);
+    const madeN = await p.evaluate(() => ['story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends', 'story.farm.care-life', 'home.make-together', 'cloudhouse.restore-star'].filter((t) => [1, 2, 3, 4].every((k) => LE.levels.has(t + '.L' + k))).length);   // one place on the wall for every chapter that is made
     const g = await p.evaluate(() => { const w = document.querySelector('.wall').getBoundingClientRect(); const cs = [...document.querySelectorAll('.cert')].map((e) => e.getBoundingClientRect()); return { w: w.width, h: w.height, bg: getComputedStyle(document.querySelector('.wall')).backgroundImage, inside: cs.every((r) => r.left >= w.left - 0.5 && r.right <= w.right + 0.5 && r.top >= w.top - 0.5 && r.bottom <= w.bottom + 0.5), n: cs.length, wall: document.querySelector('.wall').dataset.wall }; });
-    chk('wall ' + st + ': frame picture, 3:1, five certificate places inside it', new RegExp('wall\\.' + st + '\\.webp').test(g.bg) && Math.abs(g.w / g.h - 3) < 0.1 && g.inside && g.n === 5 && g.wall === 'wall.' + st, g);
+    chk('wall ' + st + ': frame picture, 3:1, the certificate places (five old ones and one per chapter made) inside it', new RegExp('wall\\.' + st + '\\.webp').test(g.bg) && Math.abs(g.w / g.h - 3) < 0.1 && g.inside && g.n === 5 + madeN && g.wall === 'wall.' + st, g);
     await p.locator('.room').screenshot({ path: 'C:/temp/ws/wall-' + st + '.png' });
     await p.context().close();
   }

@@ -21,11 +21,14 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
     const p = await open(w, h), tag = w + ' ';
     await p.evaluate(() => document.querySelector('[data-place=home]').click()); await p.waitForTimeout(400);
     const certs = await p.evaluate(() => [...document.querySelectorAll('.certs .cert')].map((c) => c.dataset.cert));
-    chk(tag + 'A1 the home wall has the five old places only', certs.length === 5 && certs[0] === 'math.count.fruit' && certs[4] === 'story.cause-effect.grow-plant', certs);
+    const made = await p.evaluate(() => ['story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends', 'story.farm.care-life', 'home.make-together', 'cloudhouse.restore-star'].filter((t) => [1, 2, 3, 4].every((k) => LE.levels.has(t + '.L' + k))));
+    chk(tag + 'A1 the home wall has the five old places and only the new places whose chapter is made', certs.length === 5 + made.length && certs[0] === 'math.count.fruit' && certs[4] === 'story.cause-effect.grow-plant' && certs.slice(5).join() === made.join(), { certs, made });
     chk(tag + 'A2 no sideways scroll at home', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await p.evaluate(() => document.getElementById('parent').click()); await p.waitForTimeout(300);
     const txt = await p.evaluate(() => document.getElementById('visual').innerText);
-    chk(tag + 'B1 the parent page lists math, logic and story, and none of the new places', /數學：/.test(txt) && /邏輯：/.test(txt) && /語文與社交：/.test(txt) && !/(森林|故事屋|花園|農場|我的家|雲屋)：/.test(txt), txt.slice(0, 160));
+    const NAME = { 'story.forest.return-home': '森林', 'story.storyhouse.complete-stories': '故事屋', 'story.garden.help-friends': '花園', 'story.farm.care-life': '農場', 'home.make-together': '我的家', 'cloudhouse.restore-star': '雲屋' };
+    const shown = made.map((t) => NAME[t]), hidden = Object.keys(NAME).filter((t) => !made.includes(t)).map((t) => NAME[t]);
+    chk(tag + 'B1 the parent page lists math, logic and story, the places of the chapters that are made, and none of the others', /數學：/.test(txt) && /邏輯：/.test(txt) && /語文與社交：/.test(txt) && shown.every((n) => txt.includes(n + '：')) && hidden.every((n) => !txt.includes(n + '：')), txt.slice(0, 200));
     await p.context().close();
   }
   // a child who already holds a later certificate / record keeps seeing it
@@ -39,7 +42,8 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
   });
   await p.evaluate(() => document.querySelector('[data-place=home]').click()); await p.waitForTimeout(400);
   const c2 = await p.evaluate(() => [...document.querySelectorAll('.certs .cert')].map((c) => c.dataset.cert + (c.classList.contains('filled') ? '*' : '')));
-  chk('C1 a held certificate of a later chapter shows its place, filled, after the five', c2.length === 6 && c2[5] === 'story.garden.help-friends*', c2);
+  const made2 = await p.evaluate(() => ['story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends', 'story.farm.care-life', 'home.make-together', 'cloudhouse.restore-star'].filter((t) => [1, 2, 3, 4].every((k) => LE.levels.has(t + '.L' + k))));
+  chk('C1 a held certificate of a later chapter shows its place, filled, after the five (one place for each chapter made, and one for this held certificate if its chapter is not made)', c2.length === 5 + new Set(made2.concat(['story.garden.help-friends'])).size && c2.filter((t) => t.endsWith('*')).join() === 'story.garden.help-friends*' && c2.slice(5).includes('story.garden.help-friends*'), c2);
   await p.evaluate(() => document.getElementById('parent').click()); await p.waitForTimeout(300);
   const txt2 = await p.evaluate(() => document.getElementById('visual').innerText);
   chk('C2 a record in the garden area makes the parent page list it', /花園：完成 1 次/.test(txt2), txt2.slice(0, 200));

@@ -26,6 +26,9 @@ function seed(n) {   // n = how many of the six new places the child holds a cer
       await p.addInitScript((raw) => { if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', raw); } }, seed(n));
       await p.goto(base); await p.waitForTimeout(400);
       await p.evaluate(() => document.querySelector('[data-place=home]').click()); await p.waitForTimeout(600);
+      // the wall shows the five old places and every new place that has content (a chapter that is made) or a certificate the child holds
+      const content = await p.evaluate((all) => all.filter((t) => [1, 2, 3, 4].every((k) => LE.levels.has(t + '.L' + k))), NEW);
+      const exp = 5 + new Set(NEW.slice(0, n).concat(content)).size;
       const g = await p.evaluate(() => {
         const cells = [...document.querySelectorAll('.certs .cert')].map((c) => { const r = c.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
         const rows = new Set(cells.map((c) => Math.round(c.y / 4)));
@@ -33,11 +36,11 @@ function seed(n) {   // n = how many of the six new places the child holds a cer
         const reach = [...document.querySelectorAll('.certs .cert')].map((c) => { const r = c.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && !!e.closest('.cert'); });
         return { reach, n: cells.length, cells, rows: rows.size, noScroll: document.documentElement.scrollWidth <= innerWidth, W: innerWidth, H: innerHeight };
       });
-      if (process.env.SHOTS && (n === 6 || n === 1)) { require('fs').mkdirSync(process.env.SHOTS, { recursive: true }); await p.screenshot({ path: process.env.SHOTS + '/wall-' + (5 + n) + '-cells-' + w + 'x' + h + '.png' }); }
+      if (process.env.SHOTS && (n === 6 || n === 1)) { require('fs').mkdirSync(process.env.SHOTS, { recursive: true }); await p.screenshot({ path: process.env.SHOTS + '/wall-' + exp + '-cells-' + w + 'x' + h + '.png' }); }
       const tag = w + 'x' + h + ' +' + n + ' ';
-      chk(tag + 'A ' + (5 + n) + ' cells, each at least 44 x 44, all inside the screen, no sideways scroll', g.n === 5 + n && g.cells.every((c) => c.w >= 43.5 && c.h >= 43.5 && c.x >= -0.5 && c.x + c.w <= g.W + 0.5 && c.y >= -0.5 && c.y + c.h <= g.H + 0.5) && g.noScroll, g);
+      chk(tag + 'A ' + exp + ' cells, each at least 44 x 44, all inside the screen, no sideways scroll', g.n === exp && g.cells.every((c) => c.w >= 43.5 && c.h >= 43.5 && c.x >= -0.5 && c.x + c.w <= g.W + 0.5 && c.y >= -0.5 && c.y + c.h <= g.H + 0.5) && g.noScroll, g);
       chk(tag + 'C every cell can be seen and touched at the top of the middle (nothing hides under the top bar)', g.reach.every(Boolean), g.reach);
-      chk(tag + 'B rows: one row for five, at most two for eleven', n === 0 ? g.rows === 1 : g.rows <= 2, g.rows);
+      chk(tag + 'B rows: one row for five, at most two for eleven', exp <= 6 ? g.rows === 1 : g.rows <= 2, g.rows);
       await ctx.close();
     }
   }

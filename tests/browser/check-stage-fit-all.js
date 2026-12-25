@@ -28,6 +28,8 @@ const SIZES = [[1280, 632], [1024, 768], [375, 667], [667, 375]];
       for (const lv of levels.filter((l) => l.area === area && (!ONLY || l.id.includes(ONLY)))) {
         await p.evaluate((id) => { LE.levels.ids().forEach((x) => { state.levels[x] = { bestStars: 1, coinsEarned: 0 }; }); play(id); }, lv.id);
         await p.waitForFunction((id) => !!round && lvl && lvl.levelId === id, lv.id, { timeout: 8000 }); await p.waitForTimeout(450);
+        // a level of a chapter first tells its story (the done button comes when the telling is over); measure once it is there, if it comes at all
+        await p.waitForFunction(() => { const d = document.getElementById('done'); return !!d && d.getBoundingClientRect().width > 0; }, null, { timeout: 8000 }).catch(() => {});
         const m = await p.evaluate(() => {
           const s = document.getElementById('scene-stage'), sr = s.getBoundingClientRect(), d = document.querySelector('.scene-dialog').getBoundingClientRect();
           const q = (sel) => [...document.querySelectorAll(sel)];
@@ -38,7 +40,7 @@ const SIZES = [[1280, 632], [1024, 768], [375, 667], [667, 375]];
           const dn = document.getElementById('done') && document.getElementById('done').getBoundingClientRect();
           const label = q('.opt .item').filter((e) => e.getBoundingClientRect().width > 0).filter((e) => { const ir = e.getBoundingClientRect(); return [...e.querySelectorAll('small')].some((sm) => sm.getBoundingClientRect().bottom > ir.bottom + 1) || e.scrollHeight > e.clientHeight + 1; }).length;   // a label that runs out of its card
           const heads = q('#visual .parthead, #visual .block > strong').filter((e) => e.getBoundingClientRect().width > 0), bare = heads.filter((e) => /rgba?\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(e).backgroundColor)).length;   // a heading straight on the background
-          return { label, bare, scrolls: s.scrollHeight > s.clientHeight + 1, over: s.scrollHeight - s.clientHeight, fit: +(s.style.getPropertyValue('--fit') || 1), cut, belowBox: Math.max(...all.map((x) => x.r.bottom)) <= d.top + 2, minTap: tap.length ? Math.min(...tap.map((r) => Math.min(r.width, r.height))) : 99, done: !dn || (dn.right > 0 && dn.left < innerWidth && dn.top >= 0 && dn.bottom <= d.top + 2) };   // on the screen and above the dialogue box
+          return { doneRect: dn ? [dn.left, dn.top, dn.right, dn.bottom].map(Math.round) : null, boxTop: Math.round(d.top), boxText: document.querySelector('.scene-dialog').innerText.replace(/\n+/g, ' / ').slice(0, 90), label, bare, scrolls: s.scrollHeight > s.clientHeight + 1, over: s.scrollHeight - s.clientHeight, fit: +(s.style.getPropertyValue('--fit') || 1), cut, belowBox: Math.max(...all.map((x) => x.r.bottom)) <= d.top + 2, minTap: tap.length ? Math.min(...tap.map((r) => Math.min(r.width, r.height))) : 99, done: !dn || (dn.right > 0 && dn.left < innerWidth && dn.top >= 0 && dn.bottom <= d.top + 2) };   // on the screen and above the dialogue box
         });
         const ok = !m.scrolls && m.label === 0 && m.bare === 0 && m.cut === 0 && m.belowBox && m.done && m.minTap >= 47.5;
         const reasons = [m.label && m.label + ' labels out of their card', m.bare && m.bare + ' headings on the bare background', m.scrolls && 'scrolls +' + m.over + 'px', m.cut && m.cut + ' parts cut', !m.belowBox && 'under the box', !m.done && 'done button off', m.minTap < 47.5 && 'touch ' + Math.round(m.minTap) + 'px'].filter(Boolean).join(', ');

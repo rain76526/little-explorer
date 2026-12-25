@@ -25,6 +25,7 @@ const LONG = { math: ['math.count.fruit.L2.instruction', 'common.fail'], logic: 
       window.SpeechSynthesisUtterance = function (t) { this.text = t; };
       if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('explorer-v8', s); }
     }, SAVE);
+    await require('../helpers/seed-ch12.js').install(p);   // a child who finished chapters 1 and 2: every place opens as it did before the main story
     await p.goto(base, { waitUntil: 'load' });
     await p.waitForTimeout(400);
     return p;

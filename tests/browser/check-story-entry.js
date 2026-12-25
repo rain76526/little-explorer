@@ -20,12 +20,13 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
   const errs = [];
-  async function open(q, vp, ms) {
+  async function open(q, vp, ms, seeded) {
     const ctx = await b.newContext({ viewport: vp || { width: 375, height: 667 } });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errs.push(e.message));
     p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
     await p.addInitScript((speechMs) => { window.__said = []; Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), speechMs); } }, configurable: true }); window.SpeechSynthesisUtterance = function (t) { this.text = t; }; }, ms || 40);
+    if (seeded) await require('../helpers/seed-ch12.js').install(p);   // a child who has finished chapters 1 and 2
     await p.goto(base + (q || '')); await p.waitForTimeout(900);
     return p;
   }
@@ -154,8 +155,8 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   await p.context().close();
 
   // ---- the places without a story and the switches keep their lists
-  for (const [q, area, expectNodes, what] of [['', 'logic', 4, 'the forest keeps its list'], ['', 'story', 12, 'the story house keeps its list'], ['?scene=off', 'math', 4, '?scene=off: the old page'], ['?story=off', 'math', 4, '?story=off: the list in the scene']]) {
-    p = await open(q);
+  for (const [q, area, expectNodes, what, seeded] of [['', 'logic', 4, 'the forest keeps its list after chapter 2', true], ['', 'story', 12, 'the story house keeps its list'], ['?scene=off', 'math', 4, '?scene=off: the old page'], ['?story=off', 'math', 4, '?story=off: the list in the scene']]) {
+    p = await open(q, undefined, undefined, seeded);
     await p.click(sel(area)); await p.waitForFunction(() => document.getElementById('title').textContent !== '歡迎來到星光島', null, { timeout: 15000 });
     await p.waitForTimeout(500);
     const n = await p.$$eval('.node', (a) => a.length);

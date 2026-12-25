@@ -23,6 +23,7 @@ const sel = (id) => id === 'games' ? '[data-games-place]' : '[data-place=' + id 
     p.on('console', (m) => { if (m.type() === 'error' && !opts.block) errs.push(m.text()); });
     await p.addInitScript(() => { window.__said = []; const fake = { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); } }; Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true }); window.SpeechSynthesisUtterance = function (t) { this.text = t; }; });
     if (opts.block) await p.route(opts.block, (r) => r.abort());
+    await require('../helpers/seed-ch12.js').install(p);   // a child who finished chapters 1 and 2: every place opens as it did before the main story
     await p.goto(base);
     return p;
   }

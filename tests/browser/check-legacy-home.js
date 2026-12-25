@@ -29,7 +29,8 @@ const certs=(...ids)=>({levels:Object.fromEntries(ids.flatMap(t=>[1,2,3,4].map(n
 // A: empty home
 let p=await open({'explorer-v4':v4({})});
 await enterPlace(p, '[data-place=home]');
-chk('A six positions in the room, 18 styles, five empty certificate places',(await p.$$('[data-room]')).length===5&&(await p.$$('.stylerow')).length===6&&(await p.$$('[data-furniture]')).length===18&&(await p.$$('.cert')).length===5&&(await p.$$('.cert.filled')).length===0);
+const madeN=await p.evaluate(()=>['story.forest.return-home','story.storyhouse.complete-stories','story.garden.help-friends','story.farm.care-life','home.make-together','cloudhouse.restore-star'].filter(t=>[1,2,3,4].every(k=>LE.levels.has(t+'.L'+k))).length);   // the wall has a place for each chapter that is made, after the five older ones
+chk('A six positions in the room, 18 styles, five older empty certificate places and one for each chapter made',(await p.$$('[data-room]')).length===5&&(await p.$$('.stylerow')).length===6&&(await p.$$('[data-furniture]')).length===18&&(await p.$$('.cert')).length===5+madeN&&(await p.$$('.cert.filled')).length===0);
 chk('A default wall stands, every style shows its price',(await p.getAttribute('.wall','data-wall'))==='wall.default'&&(await p.textContent('[data-furniture="rug.cloud"]')).includes('9')&&(await p.textContent('[data-furniture="wall.star"]')).includes('8'));
 chk('A nothing written just by looking',(await sets(p)).length===0);
 chk('A one tap walks home (the name is said on the way) and the home line is said once on arrival',(await said(p)).length===3&&(await said(p))[1]==='我的家'&&(await said(p))[2]==='點一個家具，放進房間。',await said(p));
@@ -86,10 +87,10 @@ chk('E recalled wall goes back to the free default, no refund',(await p.getAttri
 p=await open({'explorer-v4':v4(certs('story.sequence.wash-hands','math.count.fruit'))});
 await enterPlace(p, '[data-place=home]');
 const filled=await p.$$eval('.cert',e=>e.map(x=>x.classList.contains('filled')));
-chk('F two certificates fill their own places, in task order',JSON.stringify(filled)==='[true,false,true,false,false]',filled);
+chk('F two certificates fill their own places, in task order',JSON.stringify(filled)===JSON.stringify([true,false,true,false,false].concat(Array(madeN).fill(false))),filled);
 await p.click('[data-cert="story.sequence.wash-hands"]');
 chk('F tapping a hung certificate says its task',(await said(p)).some(x=>x.includes('洗手順序')&&x.includes('獎狀')),await said(p));
-chk('F empty places cannot be pressed',(await p.$$('.cert:disabled')).length===3);
+chk('F empty places cannot be pressed',(await p.$$('.cert:disabled')).length===3+madeN);
 
 // G: unknown pieces kept
 p=await open({'explorer-v4':v4({coins:10,furniture:['🪴','future.sofa'],placements:{plant:'🪴',sofa:'future.sofa'}})});
