@@ -82,11 +82,13 @@ const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另
       const nav = [...document.querySelectorAll('.dlg-ctl button')].map(R).filter(vis);
       const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
       const st = document.getElementById('scene-stage'), npc = document.querySelector('.scene-npc'), npcR = npc && R(npc);
+      const speakerOnNav = [...document.querySelectorAll('#choices .opt .replay')].map(R).filter(vis).filter((s) => nav.some((n) => hit(s, n))).length;
+      const cells6 = [...document.querySelectorAll('#visual .seq[data-cells="6"] > *')], cellTops = [], cellBox = cells6.map((e) => { const q = e.matches('.slot') ? (e.classList.contains('filled') ? e.querySelector('.item img.art, .item svg') : e) : e.querySelector('img.art, svg'); const r = q && R(q); if (r) cellTops.push(Math.round(r.top + r.height / 2)); return r ? [Math.round(r.width), Math.round(r.height), !e.matches('.slot') || e.classList.contains('filled')] : null; });
       const goal = [...document.querySelectorAll('#visual .goal img.art')].map(R).filter(vis);
       const why = document.getElementById('why');
       return {
         big: document.body.classList.contains('card-big'), n: cards.length, minCard: cards.length ? Math.round(Math.min(...cards.map((c) => c.width))) : 0,
-        overSpeaker, minBox: boxes.length ? Math.round(Math.min(...boxes.map((c) => Math.min(c.width, c.height)))) : 0,
+        overSpeaker, speakerOnNav, cellTops, cellBox, minBox: boxes.length ? Math.round(Math.min(...boxes.map((c) => Math.min(c.width, c.height)))) : 0,
         doneOnNav: doneR ? nav.filter((n) => hit(doneR, n)).length : 0, doneOnCard: doneR ? cards.filter((c) => hit(doneR, c)).length : 0,
         scroll: st.scrollHeight - st.clientHeight, cardsOnNpc: npcR && innerWidth >= 640 ? cards.filter((c) => hit(c, npcR)).length : 0, goalW: goal.length ? Math.round(Math.max(...goal.map((g) => g.width))) : 0,
         whyShown: !!why && R(why).width > 2 && why.textContent.length > 0, doneIn: doneR ? doneR.left >= -1 && doneR.right <= innerWidth + 1 && doneR.top >= 0 && doneR.bottom <= innerHeight + 1 : true
@@ -96,6 +98,8 @@ const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另
     const need = m.n >= 4 || H < 450 ? 60 : W >= 1000 ? 150 : W >= 390 ? 96 : 72;   // three cards: 72 (320), 96 (390), 150 (1024); four to six, or a short screen: 60
     chk(tag + 'big cards: every card picture at least ' + need + ' px wide as drawn (the smallest is ' + m.minCard + ')', m.big && m.minCard >= need - 0.5, m);
     chk(tag + 'big cards: the small speakers are under the pictures, none over a picture', m.overSpeaker === 0, m);
+    chk(tag + 'big cards: no card speaker is under the three round buttons of the box', m.speakerOnNav === 0, m);
+    if (m.cellTops.length) chk(tag + 'the six cells of the bridge are one row (same middle line), places at least 44 px, pictures at least 36 px', m.cellTops.length === 6 && Math.max(...m.cellTops) - Math.min(...m.cellTops) <= 3 && m.cellBox.every((b) => b && Math.min(b[0], b[1]) >= (b[2] ? 36 : 44) - 0.5), m);
     const minPlace = / L3 $/.test(' ' + tag.slice(tag.indexOf(' ') + 1)) ? 44 : 56;   // the baskets of level 3 hold two small copies side by side (44 px at least)
     chk(tag + 'big cards: places for a card are at least ' + minPlace + ' px, each place one box (the ? is the place)', m.minBox === 0 || m.minBox >= minPlace, m);
     chk(tag + 'big cards: the done button is whole on the screen and not on the three round buttons or a card', m.doneIn && m.doneOnNav === 0 && m.doneOnCard === 0, m);
