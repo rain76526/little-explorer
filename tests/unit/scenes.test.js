@@ -9,7 +9,7 @@ const tasks = require('../../src/domain/tasks.js');
 const artMap = require('../../src/content/art-map.js');
 
 test('every place a child can enter has a scene, switched on', () => {
-  assert.deepEqual(S.areas().filter((a) => a !== 'games').sort(), tasks.AREAS.slice().sort());
+  assert.deepEqual(S.areas().filter((a) => a !== 'games').sort(), tasks.LEGACY_AREAS.slice().sort());
   assert.ok(S.areas().includes('games'), 'and the mini-game house');
   S.areas().forEach((a) => { assert.equal(S.get(a).area, a); assert.equal(S.forArea(a), S.get(a)); });
   assert.equal(S.get('nowhere'), null); assert.equal(S.forArea('constructor'), null);
@@ -71,4 +71,20 @@ test('headPicture: the head in that mood, else the talking one, else the map por
   assert.equal(S.headPicture(sc, 'wonder', (id) => id === 'npc.fox.head.talk'), 'npc.fox.head.talk');
   assert.equal(S.headPicture(sc, 'wonder', (id) => id === sc.npc.portrait), sc.npc.portrait);
   assert.equal(S.headPicture(sc, 'wonder', () => false), null);
+});
+
+test('register: a place of the main story is added by its chapter, found like the others, and cannot be added twice', () => {
+  const before = S.areas().slice(), art = S.artNeeded().length;
+  assert.throws(() => S.register({}), /not a scene/);
+  assert.throws(() => S.register(S.get('math')), /twice/);
+  assert.throws(() => S.register(Object.assign({}, S.get('math'), { area: 'home' })), /twice/);
+  const sc = S.register(S.make('zz-test', 'zz-test', 'owl', '貓頭鷹咕咕', 'left', 'place.zz', 'npc.zz.intro', 'npc.zz.pick'));
+  try {
+    assert.equal(S.get('zz-test'), sc); assert.equal(S.forArea('zz-test'), sc); assert.ok(S.areas().includes('zz-test'));
+    assert.equal(S.byNpc('owl'), sc);
+    assert.ok(S.artNeeded().includes('scene.zz-test.port') && S.artNeeded().length > art);
+    assert.throws(() => S.register(sc), /twice/);
+  } finally { /* the registry is process-wide: this test file is its own process */ }
+  assert.deepEqual(before.every((a) => S.areas().includes(a)), true);
+  assert.deepEqual(Object.keys(S.SCENES), ['math', 'logic', 'story', 'games']);
 });

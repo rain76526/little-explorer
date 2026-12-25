@@ -46,12 +46,23 @@
   // The shared pieces of the dialogue box (one picture each, same for every place).
   var UI_ART = Object.freeze({ frame: 'ui.dialog-frame', name: 'ui.name-plate', next: 'icon.ui-continue' });
 
-  function get(area) { return Object.prototype.hasOwnProperty.call(SCENES, area) ? SCENES[area] : null; }
+  // The places added by the chapters of the main story (the garden, the farm, the cloud house ...) are registered by their chapter's own
+  // file, so this file does not change when a chapter does. A registered scene is built with make() (same shape as the four above) and
+  // is found by get / forArea / areas / byNpc / artNeeded like them. A place can be registered once.
+  var registry = Object.assign({}, SCENES);
+  function register(sc) {
+    if (!sc || typeof sc.area !== 'string' || !sc.npc || !sc.bg || !sc.lines) throw new Error('not a scene');
+    if (Object.prototype.hasOwnProperty.call(registry, sc.area) || Object.prototype.hasOwnProperty.call(PLAIN, sc.area)) throw new Error('scene registered twice: ' + sc.area);
+    registry[sc.area] = sc;
+    return sc;
+  }
+
+  function get(area) { return Object.prototype.hasOwnProperty.call(registry, area) ? registry[area] : null; }
   // The scene to use for a place, or null when it has none or is switched off (the old page is used then).
   function forArea(area) { var s = get(area); return s && s.enabled ? s : null; }
-  function areas() { return Object.keys(SCENES); }
+  function areas() { return Object.keys(registry); }
   // The scene whose character is npcId (a line said by another character than the place's own borrows his pictures and name), or null.
-  function byNpc(npcId) { var a = areas().filter(function (k) { return SCENES[k].npc.id === npcId; })[0]; return a ? SCENES[a] : null; }
+  function byNpc(npcId) { var a = areas().filter(function (k) { return registry[k].npc.id === npcId; })[0]; return a ? registry[a] : null; }
 
   // The picture of the character in a pose: that pose, else the talking one, else the small portrait; has(id) says what exists.
   function npcPicture(sc, pose, has) {
@@ -74,9 +85,9 @@
   // Every picture id the scenes ask for that is not a map portrait (what the artist still has to draw).
   function artNeeded() {
     var out = [];
-    areas().forEach(function (a) { var s = SCENES[a]; out.push(s.bg.port, s.bg.land, s.npc.poses.talk, s.npc.poses.happy, s.npc.poses.wonder, s.npc.poses.offer, s.npc.heads.talk, s.npc.heads.happy, s.npc.heads.wonder); });
+    areas().forEach(function (a) { var s = registry[a]; out.push(s.bg.port, s.bg.land, s.npc.poses.talk, s.npc.poses.happy, s.npc.poses.wonder, s.npc.poses.offer, s.npc.heads.talk, s.npc.heads.happy, s.npc.heads.wonder); });
     return out.filter(Boolean).concat([UI_ART.frame, UI_ART.name, UI_ART.next]);
   }
 
-  return { SCENES: SCENES, PLAIN: PLAIN, plainFor: plainFor, UI_ART: UI_ART, get: get, forArea: forArea, byNpc: byNpc, areas: areas, npcPicture: npcPicture, headPicture: headPicture, bgPicture: bgPicture, artNeeded: artNeeded };
+  return { SCENES: SCENES, make: scene, register: register, PLAIN: PLAIN, plainFor: plainFor, UI_ART: UI_ART, get: get, forArea: forArea, byNpc: byNpc, areas: areas, npcPicture: npcPicture, headPicture: headPicture, bgPicture: bgPicture, artNeeded: artNeeded };
 });
