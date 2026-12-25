@@ -104,5 +104,31 @@
     f.focus();
   }
 
-  LE.storyUi = { enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, told: () => [...told], forget: () => told.clear() };
+  // "look again" / "listen again": a level may carry `replay: { key, kind: 'look' | 'listen' }`. The round shows a speaker button (48 px or more)
+  // that says the level's operation sentences again, then runs what the chapter registered for `key` (the lights of the fireflies, the
+  // call at the door, the beat of the drum ...). It adds nothing to the round: no mistake, no star.
+  const replays = Object.create(null);
+  function registerReplay(key, fn) { replays[key] = fn; }
+  function addReplay(level) {
+    const story = level && level.replay ? storyOf(level.levelId) : null;
+    if (!story) return null;
+    const label = level.replay.kind === 'listen' ? '再聽一次' : '再看一次';
+    const b = document.createElement('button');
+    b.className = 'iconbtn story-replay';
+    b.dataset.replay = level.replay.key;
+    b.setAttribute('aria-label', label);
+    b.innerHTML = '<span class="ib" aria-hidden="true">' + LE.glyphs.html('🔈', LE.artMap.icon('speaker')) + '</span>';
+    let busy = false;
+    b.onclick = (e) => {
+      e.stopPropagation();
+      if (busy) return;
+      busy = true; b.classList.add('on');
+      const end = () => { busy = false; b.classList.remove('on'); };
+      LE.scene.say([{ ids: instructionOf(story), pose: 'talk' }], () => { const f = replays[level.replay.key]; if (f) f({ story, level, done: end }); else end(); }, true);
+    };
+    $('visual').prepend(b);
+    return b;
+  }
+
+  LE.storyUi = { registerReplay, addReplay, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, told: () => [...told], forget: () => told.clear() };
 })();

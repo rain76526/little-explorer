@@ -211,3 +211,7 @@ html body.in-home .scene-plain .scene-stage #choices,html body.in-home .scene-pl
 }
 /* the done button is fixed to the screen: it lives in #choices, so it is given back the size and the place the zoom took (else it slides down onto the box) */
 .scene:not(.scene-plain):not(.scene-games) .scene-stage #done{zoom:calc(1 / var(--fit,1))}
+/* the "look again / listen again" button of a story level (story-ui.js addReplay): a round speaker, 48 px, above the pictures */
+.scene-stage .story-replay{align-self:center;width:48px;height:48px;min-width:48px;min-height:48px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.scene-stage .story-replay .ib img.art,.scene-stage .story-replay .ib svg{width:28px;height:28px}
+.scene-stage .story-replay.on{box-shadow:0 0 0 4px #ffd84a}
