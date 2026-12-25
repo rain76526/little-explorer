@@ -2,6 +2,20 @@
 (function (root) {
   root.LE = root.LE || {};
   root.LE.art = { files: {
+    "card.ch02.animal-rabbit": {"file":"assets/art/cards/card.ch02.animal-rabbit.webp","w":512,"h":512,"bytes":37862},
+    "card.ch02.animal-squirrel": {"file":"assets/art/cards/card.ch02.animal-squirrel.webp","w":512,"h":512,"bytes":50914},
+    "card.ch02.arrow-down": {"file":"assets/art/cards/card.ch02.arrow-down.webp","w":512,"h":512,"bytes":32872},
+    "card.ch02.arrow-left": {"file":"assets/art/cards/card.ch02.arrow-left.webp","w":512,"h":512,"bytes":32430},
+    "card.ch02.arrow-right": {"file":"assets/art/cards/card.ch02.arrow-right.webp","w":512,"h":512,"bytes":32040},
+    "card.ch02.arrow-up": {"file":"assets/art/cards/card.ch02.arrow-up.webp","w":512,"h":512,"bytes":32914},
+    "card.ch02.basket-animal": {"file":"assets/art/cards/card.ch02.basket-animal.webp","w":512,"h":512,"bytes":49900},
+    "card.ch02.basket-food": {"file":"assets/art/cards/card.ch02.basket-food.webp","w":512,"h":512,"bytes":41646},
+    "card.ch02.basket-tool": {"file":"assets/art/cards/card.ch02.basket-tool.webp","w":512,"h":512,"bytes":41506},
+    "card.ch02.bridge": {"file":"assets/art/cards/card.ch02.bridge.webp","w":512,"h":512,"bytes":33200},
+    "card.ch02.firefly": {"file":"assets/art/cards/card.ch02.firefly.webp","w":512,"h":512,"bytes":42894},
+    "card.ch02.tool-hammer": {"file":"assets/art/cards/card.ch02.tool-hammer.webp","w":512,"h":512,"bytes":30678},
+    "card.ch02.tool-shovel": {"file":"assets/art/cards/card.ch02.tool-shovel.webp","w":512,"h":512,"bytes":25068},
+    "card.ch02.train": {"file":"assets/art/cards/card.ch02.train.webp","w":512,"h":512,"bytes":36698},
     "card.fruit.apple": {"file":"assets/art/cards/card.fruit.apple.webp","w":512,"h":512,"bytes":28460},
     "card.fruit.banana": {"file":"assets/art/cards/card.fruit.banana.webp","w":512,"h":512,"bytes":20846},
     "card.fruit.basket": {"file":"assets/art/cards/card.fruit.basket.webp","w":512,"h":512,"bytes":26214},

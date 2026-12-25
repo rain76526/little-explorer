@@ -37,6 +37,24 @@
   var FRUIT_GLYPH = { '🍎': 'apple', '🍌': 'banana', '🍃': 'leaf', 'svg:basket': 'basket', '🗄️': 'shelf' };
   var GEM = { 'svg:dot-red': 'gem-red', 'svg:dot-blue': 'gem-blue', 'svg:dot-yellow': 'gem-yellow', 'svg:dot-green': 'gem-green' };
 
+  // chapter 2 (the forest, story.forest.return-home): the cards of the levels by item id, the baskets and fireflies by slot id, and the pictures
+  // that stand for a word on screen (the train and the bridge above the pattern)
+  var FOREST = 'story.forest.return-home.';
+  var FOREST_ITEMS = { 'animal-1': 'card.ch02.animal-rabbit', 'animal-2': 'card.ch02.animal-squirrel', 'food-1': 'card.fruit.apple', 'food-2': 'card.fruit.banana',
+    'tool-1': 'card.ch02.tool-hammer', 'tool-2': 'card.ch02.tool-shovel', 'arrow-up': 'card.ch02.arrow-up', 'arrow-right': 'card.ch02.arrow-right',
+    'arrow-left': 'card.ch02.arrow-left', 'arrow-down': 'card.ch02.arrow-down' };
+  var FOREST_SLOTS = { 'basket-animal': 'card.ch02.basket-animal', 'basket-food': 'card.ch02.basket-food', 'basket-tool': 'card.ch02.basket-tool' };
+  var FOREST_GLYPHS = { '🚂': 'card.ch02.train', '橋': 'card.ch02.bridge' };
+  function forest(id, role, o) {
+    if (role === 'item' && has(FOREST_ITEMS, o.id)) return FOREST_ITEMS[o.id];
+    if (role === 'slot' && has(FOREST_SLOTS, o.id)) return FOREST_SLOTS[o.id];
+    if (role === 'slot' && id === FOREST + 'L4') return 'card.ch02.firefly';   // each gap of the light path is a firefly waiting for its way
+    if (role === 'slot' && o.glyph === '❓') return 'icon.slot-question';
+    if ((role === 'glyph' || role === 'item') && has(GEM, o.glyph)) return C + 'logic.' + GEM[o.glyph];
+    if (role === 'glyph' && has(FOREST_GLYPHS, o.glyph)) return FOREST_GLYPHS[o.glyph];
+    return null;
+  }
+
   // ---- interface pictures (assets/art/icons, certs) ----
   // A drawn token (svg:check) that has a real picture is drawn as that picture everywhere glyphs.html is used.
   var TOKENS = { 'svg:check': 'icon.ui-check', 'svg:lock': 'icon.level-lock', 'svg:star-full': 'icon.star-full', 'svg:star-grey': 'icon.star-empty', 'svg:restart': 'icon.ui-retry',
@@ -70,6 +88,7 @@
 
   function artFor(levelId, role, thing) {
     var id = String(levelId || ''), t = task(id), o = typeof thing === 'string' ? { glyph: thing } : (thing || {});
+    if (id.indexOf(FOREST) === 0) return forest(id, role, o);
     if (t) {
       if (role === 'item' && has(CROSS[t], o.id)) return CROSS[t][o.id];
       if (role === 'item' && has(ITEMS[t], o.id)) return C + t + '.' + ITEMS[t][o.id];
@@ -107,6 +126,10 @@
     Object.keys(GEM).forEach(function (k) { s[C + 'logic.' + GEM[k]] = 1; });
     Object.keys(TOKENS).forEach(function (k) { s[TOKENS[k]] = 1; });
     s['icon.slot-question'] = 1;
+    Object.keys(FOREST_ITEMS).forEach(function (k) { s[FOREST_ITEMS[k]] = 1; });
+    Object.keys(FOREST_SLOTS).forEach(function (k) { s[FOREST_SLOTS[k]] = 1; });
+    Object.keys(FOREST_GLYPHS).forEach(function (k) { s[FOREST_GLYPHS[k]] = 1; });
+    s['card.ch02.firefly'] = 1;
     Object.keys(ICONS).forEach(function (k) { s[ICONS[k]] = 1; });
     Object.keys(CERTS).forEach(function (k) { s[CERTS[k]] = 1; });
     s['cert-empty'] = 1;
