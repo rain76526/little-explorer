@@ -11,7 +11,11 @@ body.card-big .scene-stage{padding-top:0;padding-bottom:34px;gap:3px}   /* the t
 body.card-big .scene-stage #choices{padding-bottom:0}
 body.card-big .scene-stage #visual{gap:3px}
 body.card-big .scene-stage #visual,body.card-big .scene-stage #choices{max-width:min(100%,900px)}
+@media (min-width:640px) and (min-height:451px){
+  html body.card-big .scene-stage #choices[data-cards="6"]{--card:clamp(60px,min(var(--card-many),10vh),112px)}
+}
 @media (min-width:640px){
+  body.card-big .scene-stage #choices[data-cards="6"]{max-width:calc(3 * (var(--card) + 12px) + 24px)}   /* six cards: three and three, not five and one */
   body.card-big .npc-left .scene-stage{padding-left:27vw}
   body.card-big .npc-right .scene-stage{padding-right:27vw}
 }
@@ -50,7 +54,7 @@ body.card-big .scene-stage .seq .cell img.art,body.card-big .scene-stage .seq .c
 body.card-big .scene-stage .seq[data-cells="5"] .cell,body.card-big .scene-stage .seq[data-cells="6"] .cell,body.card-big .scene-stage .seq[data-cells="5"] .cell img.art,body.card-big .scene-stage .seq[data-cells="6"] .cell img.art,body.card-big .scene-stage .seq[data-cells="5"] .cell svg,body.card-big .scene-stage .seq[data-cells="6"] .cell svg{width:max(44px,calc(var(--card) * .72));height:max(44px,calc(var(--card) * .72))}
 /* five or six places: five in one row where they fit (375 and wider), else three and two; six: three and three */
 body.card-big .scene-stage .seq[data-cells="5"]{--card:clamp(60px,min(calc(20vw - 15px),14vh),100px)}
-body.card-big .scene-stage .seq[data-cells="6"]{--card:clamp(60px,min(20vw,12vh),90px);flex-wrap:wrap;align-self:center}
+body.card-big .scene-stage .seq[data-cells="6"]{--card:clamp(60px,min(18vw,12vh),90px);flex-wrap:wrap;align-self:center}
 @media (max-width:359px){body.card-big .scene-stage .seq[data-cells="6"]{max-width:calc(3 * (var(--card) + 14px))}}
 body.card-big .scene-stage .seq[data-cells="6"] .slot{flex-wrap:wrap;padding:4px}
 body.card-big .scene-stage .seq[data-cells="6"] .slot .empty{width:var(--card);height:var(--card)}
@@ -80,6 +84,7 @@ body.card-big .scene-stage #choices{align-items:flex-start}
 /* ---- a short screen (landscape phone, about 320-375 high): everything in as few rows as it can be ---- */
 @media (max-height:450px){
   body.card-big .scene-stage{padding-bottom:4px;gap:1px}
+  body.card-big .scene-stage #choices{justify-content:flex-start}   /* the cards start at the character's side, so the last card's speaker stays left of the three round buttons of the box (they stand 30 px up into the middle at the right) */
   body.card-big .npc-left .scene-stage{padding-left:19vw;padding-right:6px}
   body.card-big .npc-right .scene-stage{padding-right:19vw;padding-left:6px}
   body.card-big .scene-stage #choices[data-cards="6"]{gap:0}
@@ -125,3 +130,15 @@ body.card-big .scene-stage .slot.silhouette > .g img.art,body.card-big .scene-st
 
 /* the speaker that shows the lights again sits beside the row of places when there is room, not above it (a short screen has no height to spare) */
 @media (max-height:450px){body.card-big .scene-stage #visual:has(> .story-replay){flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center}}
+
+/* the row of six (the bridge): always ONE row, so that red, blue, gap, gap, red, blue reads as a pattern on every screen; the places are at least 44 px, the pictures that are already there at least 36 px */
+body.card-big .scene-stage .seq[data-cells="6"]{--s:clamp(44px,calc((100vw - 72px) / 5.2),80px);display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:4px;max-width:none;padding:1px 6px}
+body.card-big .scene-stage .seq[data-cells="6"] .slot{--card:var(--s);flex:0 0 auto}
+body.card-big .scene-stage .seq[data-cells="6"] .cell,body.card-big .scene-stage .seq[data-cells="6"] .cell img.art,body.card-big .scene-stage .seq[data-cells="6"] .cell svg{width:max(36px,calc(var(--s) * .8));height:max(36px,calc(var(--s) * .8))}
+@media (max-height:450px){body.card-big .scene-stage .seq[data-cells="6"]{--s:56px}}
+
+/* a narrow upright screen: the last, short row of cards goes to the side away from the character (she stands low at one side, her ears reach up into it) */
+@media (max-width:639px) and (min-height:451px){
+  body.card-big .npc-left .scene-stage #choices{justify-content:flex-end}
+  body.card-big .npc-right .scene-stage #choices{justify-content:flex-start}
+}
