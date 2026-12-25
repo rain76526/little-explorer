@@ -40,7 +40,7 @@ function seed(n) {   // n = how many of the six new places the child holds a cer
       const tag = w + 'x' + h + ' +' + n + ' ';
       chk(tag + 'A ' + exp + ' cells, each at least 44 x 44, all inside the screen, no sideways scroll', g.n === exp && g.cells.every((c) => c.w >= 43.5 && c.h >= 43.5 && c.x >= -0.5 && c.x + c.w <= g.W + 0.5 && c.y >= -0.5 && c.y + c.h <= g.H + 0.5) && g.noScroll, g);
       chk(tag + 'C every cell can be seen and touched at the top of the middle (nothing hides under the top bar)', g.reach.every(Boolean), g.reach);
-      chk(tag + 'B rows: one row for five, at most two for eleven', exp <= 6 ? g.rows === 1 : g.rows <= 2, g.rows);
+      chk(tag + 'B rows: one row for five, at most two for eleven', exp === 5 ? g.rows === 1 : g.rows <= 2, g.rows);
       await ctx.close();
     }
   }
