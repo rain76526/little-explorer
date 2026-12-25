@@ -44,7 +44,7 @@
   // `instance` must be a level instance: { instanceId, levelId, taskId, area, params }.
   function settleLevelWin(state, instance, wrongCount, nowIso) {
     if (!saveRules.isNonNegInt(wrongCount) || typeof nowIso !== 'string') return reject(state, 'bad-input');
-    if (!saveRules.validateV7(state)) return reject(state, 'bad-state');
+    if (!saveRules.validateV8(state)) return reject(state, 'bad-state');
     var lv = instance && typeof instance === 'object' ? tasks.getLevel(instance.levelId) : null;
     if (!lv || lv.taskId !== instance.taskId || lv.area !== instance.area || !tasks.isInstanceIdOf(instance.instanceId, lv.id)) {
       return reject(state, 'unknown-level');
@@ -88,7 +88,7 @@
         tree: { restoredOn: state.tree.restoredOn },
         story: { prologueSeen: state.story.prologueSeen, chapters: Object.keys(state.story.chapters).reduce(function (o, k) { o[k] = Object.assign({}, state.story.chapters[k]); return o; }, {}) }
     });
-    var award = gems.afterWin(next, lv.taskId, nowIso);
+    var award = gems.afterLevelWin(next, lv.id, nowIso);
 
     return {
       state: award.state,
@@ -98,7 +98,7 @@
       level: { levelId: lv.id, bestStars: best, previousBest: prev.bestStars, improved: best > prev.bestStars, coinsEarned: prev.coinsEarned + coinsGiven },
       certificate: certificate,
       gem: award.gem,
-      chapterDone: gems.chapterCompleted(state, award.state, award.gem), // { chapterId, gemId } | null: this win finished a chapter and gave its gem
+      chapterDone: gems.chapterFinishedBy(state, award.state, lv.id), // { chapterId, gemId, gemNew } | null: this win finished a chapter (its gem is given now, or the child already held it)
       reason: null
     };
   }

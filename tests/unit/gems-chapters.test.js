@@ -93,7 +93,7 @@ test('ceremonyPending: the gem is held and the chapter has no ceremonyDone; noth
 test('markCeremonyDone: sets only that chapter flag; same state back when already done / unknown chapter / gem not held; input untouched', () => {
   const s = deepFreeze(withGem({ coins: 7, stars: 9 }));
   const n = G.markCeremonyDone(s, 'ch01', D, FRUIT_CH);
-  assert.deepEqual(n.story, { prologueSeen: false, chapters: { ch01: { ceremonyDone: D } } });
+  assert.deepEqual(n.story, { prologueSeen: false, chapters: { ch01: { ceremonyDone: D, mainlineCeremonyDone: null } } });
   Object.keys(s).filter((k) => k !== 'story').forEach((k) => assert.equal(n[k], s[k], k + ' is carried by reference, not touched'));
   assert.equal(G.markCeremonyDone(n, 'ch01', '2027-01-01T00:00:00.000Z', FRUIT_CH), n, 'once done, never moved');
   assert.equal(G.markCeremonyDone(s, 'ch09', D, FRUIT_CH), s, 'unknown chapter');
