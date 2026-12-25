@@ -75,11 +75,11 @@ const GUIDE = '我們先跟著發光腳印，去水果店。';
     chk(tag + 'the story house (no chapter of its own yet) opens as always', true);
     await p.evaluate(() => welcome()); await p.waitForTimeout(300);
     // a place that is not there yet is hidden until its chapter is released
-    await p.evaluate(() => { const g = document.createElement('button'); g.className = 'place'; g.dataset.place = 'garden'; g.style.cssText = 'left:27%;top:45%'; g.textContent = '花園'; document.getElementById('map').append(g); welcome(); });
-    chk(tag + 'a garden button is hidden while chapter 4 is not released', await p.evaluate(() => document.querySelector('[data-place=garden]').hidden === true));
-    await release(p, 'ch04', 'garden', 'story.social.help-friend');
+    await p.evaluate(() => { const g = document.createElement('button'); g.className = 'place'; g.dataset.place = 'farm'; g.style.cssText = 'left:82%;top:20%'; g.textContent = '農場'; document.getElementById('map').append(g); welcome(); });
+    chk(tag + 'a farm button is hidden while chapter 5 is not released (the garden button is there: chapter 4 is)', await p.evaluate(() => document.querySelector('[data-place=farm]').hidden === true && document.querySelector('[data-place=garden]').hidden === false));
+    await release(p, 'ch05', 'farm', 'story.cause-effect.grow-plant');
     await p.evaluate(() => welcome());
-    chk(tag + 'and shown when it is', await p.evaluate(() => document.querySelector('[data-place=garden]').hidden === false));
+    chk(tag + 'and shown when it is', await p.evaluate(() => document.querySelector('[data-place=farm]').hidden === false));
     chk(tag + 'the games house and my home are never hidden', await p.evaluate(() => ['home'].every((id) => !document.querySelector('[data-place=' + id + ']').hidden)));
     await p.context().close();
   }
