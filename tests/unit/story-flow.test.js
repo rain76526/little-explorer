@@ -59,9 +59,9 @@ test('afterWin: first time, next story, and chapterDone only for the win that fi
   assert.deepEqual(F.afterWin(fresh(), fresh(), 'nope'), { firstTime: false, nextStoryId: null, chapterDone: false });
 });
 
-test('pendingCeremony: only a v7 save (it has story), only when the gem is owned and the ceremony is not marked', () => {
+test('pendingCeremony: asks gems.ceremonyPending - chapter 1 by its ceremonyDone, only when the gem is owned and the show is not marked', () => {
   const owned = { levels: {}, gems: { math: { date: 'x', source: 'task:math.count.fruit' } } };
-  assert.equal(F.pendingCeremony(owned), null);   // v6: no story field, the old flash was the ceremony
+  assert.equal(F.pendingCeremony(owned), 'ch01');   // no story field at all: nothing is marked, so the show is owed
   assert.equal(F.pendingCeremony(Object.assign({}, owned, { story: { prologueSeen: true, chapters: {} } })), 'ch01');
   assert.equal(F.pendingCeremony(Object.assign({}, owned, { story: { prologueSeen: true, chapters: { ch01: { ceremonyDone: '2026-01-01' } } } })), null);
   assert.equal(F.pendingCeremony({ levels: {}, gems: {}, story: { prologueSeen: false, chapters: {} } }), null);   // no gem yet: nothing to show
