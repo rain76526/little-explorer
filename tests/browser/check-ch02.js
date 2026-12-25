@@ -143,6 +143,8 @@ const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另
     await put(p, 'arrow-left', 'gap2'); await put(p, 'arrow-right', 'gap3');
     await p.evaluate(() => { window.__said.length = 0; }); await done(p);
     chk(tag + 'L4 wrong order (up, left, right): 奶油\'s line', (await said(p)).includes(WRONG[4]), await said(p));
+    await p.waitForFunction(() => document.body.classList.contains('previewing'), null, { timeout: 8000 }).then(() => chk(tag + 'L4 after the hint the lights play again by themselves (replay.afterWrong)', true), () => chk(tag + 'L4 after the hint the lights play again by themselves (replay.afterWrong)', false));
+    await lightsDone(p); await p.waitForTimeout(200);
     await take(p, 'gap2', 'arrow-left'); await take(p, 'gap3', 'arrow-right');
     await put(p, 'arrow-right', 'gap2'); await put(p, 'arrow-left', 'gap3'); await done(p);
     await p.waitForSelector('.story-pic', { timeout: 15000 });

@@ -161,7 +161,7 @@ test('level 4: the three lights shown are the answer (up, right, left), the four
   assert.deepEqual(l.memoryPreview.steps.map((s) => s.kind), l.answer[0].expect);
   assert.deepEqual(l.memoryPreview.steps.map((s) => s.slot), l.answer[0].slots);
   assert.deepEqual(l.items.map((i) => i.kind).sort(), ['down', 'left', 'right', 'up']);
-  assert.deepEqual(l.replay, { key: 'ch02.lights', kind: 'look' });
+  assert.deepEqual(l.replay, { key: 'ch02.lights', kind: 'look', auto: true, afterWrong: true });
   l.items.forEach((i) => assert.equal(VL.has(i.voice), true, i.id));
 });
 

@@ -52,6 +52,14 @@
     if (running) { if (panel()) panel().classList.add('previewing'); return; }
     if (seen.has(rnd)) return;
     seen.add(rnd);
+    // a level that asks for replay.auto is played by story-ui (the same code as the button); the cards wait hidden until it has. Without a story
+    // (the old way of opening a level) nobody would start it, so it plays here.
+    const byStory = level.replay && level.replay.auto && LE.storyUi && LE.storyUi.storyOf(level.levelId);
+    if (byStory) {
+      if (panel()) panel().classList.add('previewing');
+      setTimeout(() => { if (!running && round === rnd && panel()) panel().classList.remove('previewing'); }, 1500);   // the automatic run did not start (the child was quicker): never leave the cards hidden
+      return;
+    }
     play(level, null);
   }
 

@@ -101,7 +101,7 @@
       answer: [{ type: 'sequence', slots: ['gap1', 'gap2', 'gap3'], expect: ['up', 'right', 'left'] }],
       // the three lights, shown in turn before the direction cards appear (src/ui/ch02-lights.js); the speaker button shows them again
       memoryPreview: { steps: [{ slot: 'gap1', kind: 'up' }, { slot: 'gap2', kind: 'right' }, { slot: 'gap3', kind: 'left' }] },
-      replay: { key: 'ch02.lights', kind: 'look' },
+      replay: { key: 'ch02.lights', kind: 'look', auto: true, afterWrong: true },
       voice: voice(4, 1)
     }
   ];
