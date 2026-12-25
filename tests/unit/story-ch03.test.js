@@ -48,7 +48,7 @@ test('the end of the chapter: thanks and gem from 棕棕, then the two lines of 
 });
 
 test('the chapter is ch03 of the main story: storyhouse, bear, language gem, helper butter, four stories on the four levels', () => {
-  assert.equal(CH.chapter.id, 'ch03'); assert.equal(CH.chapter.area, 'storyhouse'); assert.equal(CH.chapter.gemId, 'language');
+  assert.equal(CH.chapter.id, 'ch03'); assert.equal(CH.chapter.area, 'story'); assert.equal(CH.chapter.gemId, 'language');
   assert.equal(CH.DEF.helper, 'butter'); assert.equal(CH.DEF.npcId, 'bear');
   assert.deepEqual(CH.chapter.stories.map((s) => s.levelId), [1, 2, 3, 4].map((n) => TASK + '.L' + n));
   assert.equal(S.mainlineEntry('ch03').taskId, TASK);

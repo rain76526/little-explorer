@@ -43,7 +43,7 @@
   }
 
   var DEF = {
-    id: 'ch03', area: 'storyhouse', npcId: 'bear', gemId: 'language', helper: 'butter',
+    id: 'ch03', area: 'story', npcId: 'bear', gemId: 'language', helper: 'butter',
     stories: [
       story(1, 'storyhouse.wash', {
         problem: ['我是熊熊棕棕。', '我準備了香香的點心，可是我的手還沾著泥土，不能直接拿點心來吃。'],
@@ -98,8 +98,7 @@
   // registered when this file is loaded (like chapter 1); index.html loads it only when the chapter goes live, after chapter 2
   var chapter = stories.register(built.chapter);
 
-  // the place of the chapter: the story house of the first version (same pictures, same bear), under the area name of the main story
-  if (!scenes.get('storyhouse')) scenes.register(scenes.make('storyhouse', 'story-house', 'bear', '熊熊棕棕', 'right', 'place.story-bear', 'npc.story.intro', 'npc.story.pick'));
+  // the chapter is played at the map place `story` (the bear's story house): the scene of the first version, same pictures and same bear (like chapter 2 at `logic`)
 
   return { DEF: DEF, LINES: built.lines, chapter: chapter, VILLAGERS: VILLAGERS };
 });

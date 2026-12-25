@@ -29,7 +29,7 @@
 
   var LEVELS = [
     {
-      levelId: P + 'L1',
+      levelId: P + 'L1', cardLook: 'big',
       title: '洗手再吃點心',
       unit: '張',
       prompt: '請看洗手台旁的圖卡，先找水龍頭那一張，再把搓泡泡和沖乾淨接在後面。排好了，就碰一碰畫面上的綠色勾勾吧。',
@@ -39,7 +39,7 @@
       voice: voice(1)
     },
     {
-      levelId: P + 'L2',
+      levelId: P + 'L2', cardLook: 'big',
       title: '聽聲音找朋友',
       unit: '張',
       prompt: '請聽門外的聲音，再把聲音放到相同的動物圖旁邊。找到後，就碰一碰畫面上的綠色勾勾吧。',
@@ -54,7 +54,7 @@
       voice: voice(2)
     },
     {
-      levelId: P + 'L3',
+      levelId: P + 'L3', cardLook: 'big',
       title: '接回雨天故事',
       unit: '張',
       prompt: '請看雨天圖卡，先找天空變黑的那一張，再看看下一張發生什麼事。排好了，就碰一碰畫面上的綠色勾勾吧。',
@@ -64,7 +64,7 @@
       voice: voice(3)
     },
     {
-      levelId: P + 'L4',
+      levelId: P + 'L4', cardLook: 'big',
       title: '說完整的小火車故事',
       unit: '張',
       prompt: '請看桌上的小火車圖，先找火車出發，再接上火車到站的畫面。接好了，就碰一碰畫面上的綠色勾勾吧。',
