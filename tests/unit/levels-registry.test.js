@@ -6,11 +6,12 @@ const assert = require('node:assert/strict');
 const L = require('../../src/content/levels.js');
 const T = require('../../src/domain/tasks.js');
 
-test('the registry holds the 20 levels of the five first-version tasks and chapter 2; nothing of the chapters not made yet', () => {
+test('the registry holds the 20 levels of the five first-version tasks and chapters 2 and 4; nothing of the chapters not made yet', () => {
   const legacy = T.LEGACY_DEFINITIONS.flatMap((d) => T.levelIdsOf(d.id));
-  const made = T.levelIdsOf('story.forest.return-home');
+  const MADE = ['story.forest.return-home', 'story.garden.help-friends'];
+  const made = MADE.flatMap((id) => T.levelIdsOf(id));
   assert.deepEqual(L.ids().slice().sort(), legacy.concat(made).sort());
-  T.MAINLINE_DEFINITIONS.filter((d) => d.id !== 'story.forest.return-home').flatMap((d) => T.levelIdsOf(d.id)).forEach((id) => assert.equal(L.has(id), false, id));
+  T.MAINLINE_DEFINITIONS.filter((d) => !MADE.includes(d.id)).flatMap((d) => T.levelIdsOf(d.id)).forEach((id) => assert.equal(L.has(id), false, id));
 });
 
 test('a chapter file placed next to the others is picked up (and a missing one is simply not there)', () => {
