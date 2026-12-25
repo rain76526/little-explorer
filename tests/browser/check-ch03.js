@@ -52,9 +52,33 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
       if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', raw); }
     }, SAVE);
     await p.goto(base); await p.waitForTimeout(1200);
+
+    // what a child sees when the level opens, before any scroll: all of it fully on the screen and above the dialog; nothing hidden in a scroll; the places in one row
+    async function strict(label) {
+      const r = await p.evaluate(() => {
+        const q = (e) => { const x = e.getBoundingClientRect(); return { l: x.left, t: x.top, r: x.right, b: x.bottom, w: x.width, h: x.height, c: x.top + x.height / 2 }; };
+        const dts = ['.scene-dialog', '.dlg-name'].map((x) => document.querySelector(x)).filter(Boolean).map((e) => e.getBoundingClientRect().top), dt = dts.length ? Math.min(...dts) : innerHeight;   // the top of the dialog box and its name tag (the three round buttons are checked on their own)
+        const st = document.getElementById('scene-stage');
+        const sel = '#visual [data-slot], #choices [data-item], #choices .replay, #visual .story-replay, .story-replay, #done';
+        const els = [...document.querySelectorAll(sel)].filter((e) => e.getBoundingClientRect().width > 0);
+        const bad = els.filter((e) => { const x = e.getBoundingClientRect(); return x.left < -1 || x.right > innerWidth + 1 || x.top < -1 || x.bottom > dt + 1; }).map((e) => (e.dataset.slot || e.dataset.item || e.id || e.className) + ' ' + JSON.stringify(q(e)));
+        const slots = [...document.querySelectorAll('#visual [data-slot]')].map(q);
+        const npc = document.querySelector('.scene-npc'), nb = npc ? npc.getBoundingClientRect() : null;
+        const knobs = [...document.querySelectorAll('.scene-dialog .iconbtn, .scene-dialog button')].map((e) => e.getBoundingClientRect()).filter((x) => x.width > 0);
+        const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        const cardEls = [...document.querySelectorAll('#choices [data-item], #visual [data-slot], #done')];
+        const onKnob = cardEls.filter((e) => knobs.some((k) => hit(e.getBoundingClientRect(), k))).map((e) => e.dataset.slot || e.dataset.item || e.id);
+        return { dt, scroll: st ? st.scrollHeight - st.clientHeight : 0, bad, mid: slots.length ? Math.max(...slots.map((x) => x.c)) - Math.min(...slots.map((x) => x.c)) : 0, nslots: slots.length, onKnob, ih: innerHeight };
+      });
+      chk(tag + label + ': everything (places, cards, speakers, done) is fully on the screen, above the dialog, before any scroll', r.bad.length === 0, { dt: r.dt, bad: r.bad.slice(0, 2) });
+      chk(tag + label + ': the middle needs no scrolling (scrollHeight - clientHeight <= 1)', r.scroll <= 1, r.scroll);
+      chk(tag + label + ': the places are on one line (centres within 3 px)', r.mid <= 3, r.mid);
+      chk(tag + label + ': nothing sits on the three round buttons', r.onKnob.length === 0, r.onKnob);
+      return r;
+    }
     const said = () => p.evaluate(() => window.__said.slice());
     const clear = () => p.evaluate(() => { window.__said.length = 0; LE.sfx.log.length = 0; });
-    const shot = async (n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + '/ch03-L' + n + '-' + w + 'x' + h + '.png' }); } };
+    const shot = async (n, sfx) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + '/ch03-L' + n + (sfx ? '-' + sfx : '') + '-' + w + 'x' + h + '.png' }); } };
     const startedLevel = (n) => p.waitForFunction((id) => typeof lvl !== 'undefined' && lvl && lvl.levelId === id && !!document.querySelector('#choices [data-item]'), TASK + '.L' + n, { timeout: 30000 });
     async function fill(order) {   // put the pictures in the slots in this order (a single slot: the picture goes in at once)
       for (let k = 0; k < order.length; k++) {
@@ -82,7 +106,8 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
       const geo = await p.evaluate(() => { const r = (e) => { const x = e.getBoundingClientRect(); return { l: x.left, t: x.top, r: x.right, b: x.bottom, w: x.width, h: x.height }; };
         return { iw: innerWidth, ih: innerHeight, items: [...document.querySelectorAll('#choices [data-item]')].map(r), slots: [...document.querySelectorAll('#visual [data-slot]')].map(r), done: r(document.getElementById('done')) }; });
       const inside = (g) => g.l >= -1 && g.r <= geo.iw + 1;   // the page may scroll down (the big cards); never sideways
-      chk(tag + 'L' + n + ': every picture, slot and the done button is on the screen, 44 px or more', geo.items.concat(geo.slots, [geo.done]).every((g) => inside(g) && g.w >= 44 && g.h >= 44), geo);
+      chk(tag + 'L' + n + ': every picture, slot and the done button is 44 px or more, none sideways out', geo.items.concat(geo.slots, [geo.done]).every((g) => inside(g) && g.w >= 44 && g.h >= 44), geo);
+      await strict('L' + n + ' before');
       const need = w >= 1000 ? 150 : (h < 400 ? 60 : (w >= 380 ? 96 : 72));
       const wid = await p.evaluate(() => [...document.querySelectorAll('#choices [data-item] img.art')].map((i) => Math.round(i.getBoundingClientRect().width)));
       chk(tag + 'L' + n + ': the card pictures are big (at least ' + need + ' px wide here)', wid.length === 3 && wid.every((x) => x >= need), wid);
@@ -139,7 +164,7 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
       // the right answer
       const lvNow = await p.evaluate(() => lvl.levelId);
       chk(tag + 'L' + n + ': still on the same level after the mistakes', lvNow === TASK + '.L' + n, lvNow);
-      await clear(); await fill(RIGHT[n]); await p.click('#done'); await p.waitForTimeout(1200);
+      await clear(); await fill(RIGHT[n]); await p.waitForTimeout(500); await shot(n, 'full'); await strict('L' + n + ' full'); await p.click('#done'); await p.waitForTimeout(1200);
       const sr = await said();
       const st = await p.evaluate((t) => ({ lv: state.levels[t] || null, stars: state.stars }), TASK + '.L' + n);
       chk(tag + 'L' + n + ': the right answer is recorded and the story says its ending', !!st.lv && sr.length > 0, { st, sr });
