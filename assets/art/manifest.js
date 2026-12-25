@@ -165,6 +165,8 @@
     "icon.ui-home-extra": {"file":"assets/art/icons/icon.ui-home-extra.webp","w":192,"h":192,"bytes":7216},
     "icon.ui-levels": {"file":"assets/art/icons/icon.ui-levels.webp","w":192,"h":192,"bytes":15182},
     "icon.ui-map": {"file":"assets/art/icons/icon.ui-map.webp","w":192,"h":192,"bytes":9570},
+    "icon.ui-music": {"file":"assets/art/icons/icon.ui-music.webp","w":192,"h":192,"bytes":10090},
+    "icon.ui-music-off": {"file":"assets/art/icons/icon.ui-music-off.webp","w":192,"h":192,"bytes":10462},
     "icon.ui-next": {"file":"assets/art/icons/icon.ui-next.webp","w":192,"h":192,"bytes":8308},
     "icon.ui-retry": {"file":"assets/art/icons/icon.ui-retry.webp","w":192,"h":192,"bytes":8484},
     "icon.ui-speaker": {"file":"assets/art/icons/icon.ui-speaker.webp","w":192,"h":192,"bytes":8590},
