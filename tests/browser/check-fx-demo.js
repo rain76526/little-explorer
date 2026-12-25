@@ -27,6 +27,7 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
     const live = [];
     await p.waitForTimeout(250); live.push(await p.evaluate(() => window.__demo.live()));
     for (let k = 0; k < 3; k++) { await p.waitForTimeout(k === 0 ? 750 : 1000); live.push(await p.evaluate(() => window.__demo.live())); if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await (await p.$('#stage')).screenshot({ path: SHOTS + '/' + n + '-' + (k + 1) + '.png' }); } }
+    if (SHOTS && n === 'butterfly') for (let k = 0; k < 6; k++) { await (await p.$('#stage')).screenshot({ path: SHOTS + '/butterfly-flap-' + (k + 1) + '.png' }); await p.waitForTimeout(60); }
     const fps = await p.evaluate(() => window.__demo.fps());
     rows.push({ n, fps, live: Math.max(...live) });
     chk(n + ': plays something (' + Math.max(...live) + ' alive), at most 30 at once', Math.max(...live) >= 1 && Math.max(...live) <= 30, live);
