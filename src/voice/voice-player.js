@@ -92,8 +92,10 @@
       if (files.every(function (f) { return typeof f === 'string' && f !== ''; }) && getAudio()) {
         var idx = 0, timer = null;
         var a = audio;
+        var fell = false;   // a file that cannot be read says so twice (the element's error event and the rejected play()): only the first one turns to speech
         var fallback = function () {
-          if (myGen !== gen) return;
+          if (myGen !== gen || fell) return;
+          fell = true;
           clearTimer();
           stopAudio();
           viaSpeech();

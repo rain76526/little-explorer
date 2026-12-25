@@ -106,6 +106,22 @@ test('audio error event (404, undecodable): falls back to speech', () => {
   assert.deepEqual(sp.spoken.map((u) => u.text), [VL.textOf('common.fail')]);
 });
 
+test('a file that cannot be read reports twice (error event and rejected play, then the timer): the line is spoken once, not twice', async () => {
+  const tm = fakeTimers();
+  const sp = fakeSpeech(), au = fakeAudio({ play: () => Promise.reject(new Error('NotSupportedError')) });
+  let speaks = 0; const speak = sp.speak; sp.speak = (u) => { speaks += 1; speak(u); };
+  const p = createVoicePlayer({ lines: lines(FULL), speech: sp, Utterance: Utt, createAudio: au.create, setTimeout: tm.setTimeout, clearTimeout: tm.clearTimeout });
+  let done = 0;
+  p.play('common.fail', { onDone: () => { done += 1; } });
+  au.made[0].onerror && au.made[0].onerror();
+  await new Promise((r) => setImmediate(r));
+  tm.fire();
+  assert.equal(speaks, 1, 'speech started once (a second start would cut the first one short and end the scene early)');
+  assert.deepEqual(sp.spoken.map((u) => u.text), [VL.textOf('common.fail')]);
+  sp.spoken[0].onend();
+  assert.equal(done, 1);
+});
+
 test('audio that never starts within the time limit falls back to speech; one that started does not', () => {
   const tm = fakeTimers();
   let sp = fakeSpeech(), au = fakeAudio();
