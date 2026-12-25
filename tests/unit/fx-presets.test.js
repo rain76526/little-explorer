@@ -63,9 +63,9 @@ test('a butterfly is one wing drawn and shown twice (the second mirrored), the p
     assert.equal(s[i].origin, '82% 50%'); assert.equal(s[i + 1].origin, '82% 50%'); assert.ok(Math.abs(hinge - mid) < 0.5);
     const left = [hinge - 0.64 * s[i].rect.w, hinge], flipped = (x) => 2 * hinge - x, right = [flipped(left[1]), flipped(left[0])];
     assert.ok(left[1] <= mid + 0.5 && right[0] >= mid - 0.5, 'one wing each side of the body');
-    // the whole butterfly stays inside the area (wings reach 0.64 of the size to each side), at every point of its path
+    // the whole butterfly stays inside the area (the picture boxes of the wings reach 0.82 of the size past the body, to one side or the other), at every point of its path
     const area = { x: 0, y: 0, w: 390, h: 400 }, sp = s[i];
-    sp.path.forEach((st) => { const cx = mid + (st.dx || 0); assert.ok(cx - 0.64 * sp.rect.w >= area.x - 0.5 && cx + 0.64 * sp.rect.w <= area.x + area.w + 0.5, 'inside at dx ' + st.dx); });
+    sp.path.forEach((st) => { const cx = mid + (st.dx || 0); assert.ok(cx - 0.82 * sp.rect.w >= area.x - 0.5 && cx + 0.82 * sp.rect.w <= area.x + area.w + 0.5, 'inside at dx ' + st.dx); });
   }
 });
 test('sizes a child can see on a 390 px phone (the drawing fills 88% of its square): leaves, petals, paper 24 px; a raindrop 18 px high; butterflies and fireflies 44 px', () => {
