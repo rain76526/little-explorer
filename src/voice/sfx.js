@@ -66,6 +66,18 @@
     return b;
   }
 
+  // the music (LE.bgm) is held down while a sound of the game plays, so a call, a train or a beat is heard alone; every hold has its own tag and ends by itself
+  var holdN = 0;
+  function holdBgm(ms) {
+    var B = root.LE && root.LE.bgm;
+    if (!B || !B.hold || !root.setTimeout) return function () {};
+    var tag = 'sfx' + (++holdN), done = false;
+    function release() { if (done) return; done = true; try { B.release(tag); } catch (e) { /* none */ } }
+    try { B.hold(tag); } catch (e) { return function () {}; }
+    if (ms > 0) root.setTimeout(release, ms);
+    return release;
+  }
+
   function play(id) {
     log.push(id);
     try {
@@ -74,6 +86,7 @@
       if (!c) return false;
       if (c.state === 'suspended' && c.resume) c.resume();
       var now = c.currentTime;
+      holdBgm(Math.ceil(notes.reduce(function (m, n) { return Math.max(m, n.t + n.d); }, 0) * 1000) + 250);
       notes.forEach(function (n) {
         var g = c.createGain(), peak = n.g || 0.06, src;
         g.gain.setValueAtTime(0.0001, now + n.t);
@@ -136,7 +149,8 @@
     var setT = root.setTimeout ? root.setTimeout.bind(root) : setTimeout, clearT = root.clearTimeout ? root.clearTimeout.bind(root) : clearTimeout;
     var i = 0, timer = null, over = false, played = 0, finish, waited = 0;
     var done = new Promise(function (res) { finish = res; });
-    function end(stopped) { if (over) return; over = true; if (timer !== null) { clearT(timer); timer = null; } finish({ played: played, stopped: !!stopped }); }
+    var releaseBgm = holdBgm(0);   // the whole row is one hold (between two beats the music does not come back)
+    function end(stopped) { if (over) return; over = true; root.setTimeout(releaseBgm, 300); if (timer !== null) { clearT(timer); timer = null; } finish({ played: played, stopped: !!stopped }); }
     function tick() {
       timer = null;
       if (over) return;

@@ -553,6 +553,7 @@ function play(levelId, seed) {
   current = instances.make(L, { seed: seedUsed });
   const sty = LE.storyUi && LE.storyUi.storyOf(levelId);   // a level of a story: the story's own words say what to do (the level's instruction is not said)
   clear(lvl.title, sty ? LE.voiceLines.textOf(LE.storyUi.instructionOf(sty).slice(-1)[0]) : lvl.prompt, sty ? LE.storyUi.instructionOf(sty) : [].concat(lvl.voice.instruction));
+  if (LE.bgmWire) LE.bgmWire.level(lvl);   // a level that must be listened to plays without the music
   round = LE.round.createRound(lvl, { seed: seedUsed });
   // after the task: what to do with the pictures in the box (also what the listen button says again)
   if (!sty && round.view().tray.length) spoken = spoken.concat(['ui.round.tray']);
