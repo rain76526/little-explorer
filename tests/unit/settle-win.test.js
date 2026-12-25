@@ -11,7 +11,7 @@ const FRUIT = 'math.count.fruit';
 const lv = (levelId) => T.getLevel(levelId);
 let n = 0;
 const inst = (levelId) => { n += 1; const l = lv(levelId); return { instanceId: levelId + '@t-' + n + '-cccccc', levelId, taskId: l.taskId, area: l.area, params: {} }; };
-const fresh = () => S.freshSaveV7();
+const fresh = () => S.freshSaveV8();
 const win = (state, levelId, wrong) => R.settleLevelWin(state, inst(levelId), wrong, D);
 const deepFreeze = (o) => { Object.freeze(o); Object.values(o).forEach((v) => { if (v && typeof v === 'object' && !Object.isFrozen(v)) deepFreeze(v); }); return o; };
 
@@ -30,7 +30,7 @@ test('first win with 0/1/2 wrong pays 5/3/1 coins and sets the level best', () =
     assert.equal(r.state.coins, coins);
     assert.equal(r.state.stars, stars);
     assert.deepEqual(r.state.levels[FRUIT + '.L1'], { bestStars: stars, coinsEarned: coins });
-    assert.equal(S.validateV7(r.state), true);
+    assert.equal(S.validateV8(r.state), true);
     assert.deepEqual(r.level, { levelId: FRUIT + '.L1', bestStars: stars, previousBest: 0, improved: true, coinsEarned: coins });
   }
 });
@@ -125,7 +125,7 @@ test('a certificate appears with the fourth 3-star level of a task, once, and no
   const r4 = win(s, ids[3], 0); s = r4.state;
   assert.deepEqual(r4.certificate, { taskId: FRUIT, change: 'new' });
   assert.deepEqual(s.certificates, [{ taskId: FRUIT, date: D }]);
-  assert.equal(S.validateV7(s), true);
+  assert.equal(S.validateV8(s), true);
   assert.equal(s.coins, 20, '4 levels x 5 coins; the certificate pays nothing');
   const again = win(s, ids[3], 0);
   assert.equal(again.certificate, null, 'never a second certificate');
@@ -151,7 +151,7 @@ test('a certificate belongs to its task only: other tasks are not affected', () 
   const r = win(s, 'logic.pattern.abab.L1', 0);
   assert.equal(r.certificate, null);
   assert.deepEqual(r.state.certificates.map((c) => c.taskId), [FRUIT]);
-  assert.equal(S.validateV7(r.state), true);
+  assert.equal(S.validateV8(r.state), true);
 });
 
 test('coins can never exceed 5 per level: 20 levels pay 100 in total at most', () => {
@@ -159,7 +159,7 @@ test('coins can never exceed 5 per level: 20 levels pay 100 in total at most', (
   for (const d of T.DEFINITIONS) for (const id of T.levelIdsOf(d.id)) { s = win(s, id, 2).state; s = win(s, id, 1).state; s = win(s, id, 0).state; s = win(s, id, 0).state; }
   assert.equal(s.coins, 100);
   assert.equal(s.certificates.length, 5);
-  assert.equal(S.validateV7(s), true);
+  assert.equal(S.validateV8(s), true);
   assert.equal(Object.keys(s.levels).length, 20);
 });
 

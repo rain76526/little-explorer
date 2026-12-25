@@ -8,7 +8,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (tasks, home, gems) {
   'use strict';
 
-  var SAVE_KEY = 'explorer-v7'; // current key; explorer-v6, explorer-v5, explorer-v4, explorer-v3, explorer-v2 and the v1 key (LEGACY_KEY) are read only, for migration
+  var SAVE_KEY = 'explorer-v8'; // current key; explorer-v7, explorer-v6, explorer-v5, explorer-v4, explorer-v3, explorer-v2 and the v1 key (LEGACY_KEY) are read only, for migration
 
   function isNonNegInt(n) {
     return Number.isInteger(n) && n >= 0;
@@ -408,7 +408,7 @@
   return {
     SAVE_KEY: SAVE_KEY, LEGACY_KEY: LEGACY_KEY, SAVE_KEY_V2: SAVE_KEY_V2, SAVE_KEY_V3: SAVE_KEY_V3, SAVE_KEY_V4: SAVE_KEY_V4, SAVE_KEY_V5: SAVE_KEY_V5, SAVE_KEY_V6: SAVE_KEY_V6, SAVE_KEY_V7: SAVE_KEY_V7, SAVE_KEY_V8: SAVE_KEY_V8,
     COINS_BY_STARS: COINS_BY_STARS,
-    freshSave: freshSaveV7, freshSaveV6: freshSaveV6, freshSaveV7: freshSaveV7, freshSaveV8: freshSaveV8, freshSaveV5: freshSaveV5, freshHero: freshHero, GENDERS: GENDERS, freshSaveV2: freshSaveV2, freshSaveV3: freshSaveV3, freshSaveV4: freshSaveV4,
+    freshSave: freshSaveV8, freshSaveV6: freshSaveV6, freshSaveV7: freshSaveV7, freshSaveV8: freshSaveV8, freshSaveV5: freshSaveV5, freshHero: freshHero, GENDERS: GENDERS, freshSaveV2: freshSaveV2, freshSaveV3: freshSaveV3, freshSaveV4: freshSaveV4,
     isNonNegInt: isNonNegInt,
     isValidSave: validateV1, validateV1: validateV1, validateV2: validateV2, validateV3: validateV3, validateV4: validateV4, validateV5: validateV5, validateV6: validateV6, validateV7: validateV7, validateV8: validateV8,
     classify: classify, fingerprint: fingerprint

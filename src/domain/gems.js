@@ -90,6 +90,15 @@
     var g = gemOfTask(taskId);
     return g ? check(state, g, nowIso) : { state: state, gem: null };
   }
+  // after a win of `levelId`: the chapter that owns this level decides (chapterAward); a level no chapter owns falls back to its task's own gem
+  // (the old rule). Returns { state, gem, chapterDone } - chapterDone: the chapter the level belongs to is finished in the returned state.
+  function afterLevelWin(state, levelId, nowIso, list) {
+    var all = chapters(list), ch = null;
+    for (var i = 0; i < all.length && !ch; i++) if (all[i].levelIds.indexOf(levelId) !== -1) ch = all[i];
+    if (ch) return chapterAward(state, ch.id, nowIso, list);
+    var lv = tasks.getLevel(levelId), r = lv ? afterWin(state, lv.taskId, nowIso) : { state: state, gem: null };
+    return { state: r.state, gem: r.gem, chapterDone: false };
+  }
   // after anything that changed the home
   function afterHome(state, nowIso) { return check(state, 'creative', nowIso); }
 
@@ -135,22 +144,62 @@
     return ch && chapterDone(before, after, ch) ? { chapterId: ch.id, gemId: ch.gemId } : null;
   }
 
+  // The chapter's gem, once the four levels of the chapter are won: given when the child does not hold it yet, never given twice and
+  // never replaced (any allowed source counts as holding it). Where it says it came from: the gem's own old source when this chapter's
+  // task is the one that always made it (chapter 1), else 'chapter:<task>'. Returns { state, gem, chapterDone }: gem = { id, change: 'new' }
+  // or null; chapterDone = the chapter is finished (also when the gem was already there). The same state object comes back when nothing changed.
+  function taskIdOfLevel(levelId) { return typeof levelId === 'string' ? levelId.replace(/\.L\d+$/, '') : ''; }
+  function chapterAward(state, chapterId, nowIso, list) {
+    var ch = chapterById(chapterId, list);
+    if (!ch || !state || typeof nowIso !== 'string' || !chapterCleared(state, ch)) return { state: state, gem: null, chapterDone: false };
+    if (owned(state, ch.gemId)) return { state: state, gem: null, chapterDone: true };
+    var task = taskIdOfLevel(ch.levelIds[0]);
+    var source = taskOfGem(ch.gemId) === task || (ch.gemId === 'creative' && task === '') ? sourceOfGem(ch.gemId) : 'chapter:' + task;
+    if (!sourceAllowed(ch.gemId, source)) return { state: state, gem: null, chapterDone: true };
+    return { state: give(state, ch.gemId, source, nowIso), gem: { id: ch.gemId, change: 'new' }, chapterDone: true };
+  }
+  // The ceremony trigger of a win (new): the chapter that owns `levelId` was finished by this win (not before, yes now) - with a gem given now
+  // or not (a child who already holds the gem of an older task still sees the new chapter's ceremony). { chapterId, gemId, gemNew } | null.
+  function chapterFinishedBy(before, after, levelId, list) {
+    var all = chapters(list);
+    for (var i = 0; i < all.length; i++) {
+      var ch = all[i];
+      if (ch.levelIds.indexOf(levelId) !== -1) {
+        return chapterDone(before, after, ch) ? { chapterId: ch.id, gemId: ch.gemId, gemNew: owned(after, ch.gemId) && !owned(before, ch.gemId) } : null;
+      }
+    }
+    return null;
+  }
+
   // ---- the story flags (state.story) ----
   // The ceremony is only a show: the gem is already in `gems`. `ceremonyDone` says the show was seen (or skipped), so a
   // chapter whose gem is held and whose flag is empty is owed one ceremony (the child left in the middle of it).
+  // Two flags per chapter. Chapter 1 looks at `ceremonyDone` alone (a child who has the gem and never saw the show is owed it, as it always was).
+  // Every later chapter looks at `mainlineCeremonyDone` alone and is owed its show only once its own four levels are won: a ceremonyDone an
+  // old migration wrote for an older gem never counts, and a gem held from an older task never makes a later chapter pending by itself.
+  var FIRST_CHAPTER = 'ch01';
+  function ceremonyFlagOf(chapterId) { return chapterId === FIRST_CHAPTER ? 'ceremonyDone' : 'mainlineCeremonyDone'; }
   function storyOf(state) { return state && state.story && state.story.chapters ? state.story : { prologueSeen: false, chapters: {} }; }
+  function ceremonySeen(state, chapterId) {
+    var chs = storyOf(state).chapters, f = ceremonyFlagOf(chapterId);
+    return has(chs, chapterId) && !!chs[chapterId][f];
+  }
+  function ceremonyOwed(state, ch) {
+    if (!owned(state, ch.gemId) || ceremonySeen(state, ch.id)) return false;
+    return ch.id === FIRST_CHAPTER ? true : chapterCleared(state, ch);
+  }
   function ceremonyPending(state, list) {
-    var chs = storyOf(state).chapters;
-    return chapters(list).filter(function (ch) { return owned(state, ch.gemId) && !(has(chs, ch.id) && chs[ch.id].ceremonyDone); }).map(function (ch) { return ch.id; });
+    return chapters(list).filter(function (ch) { return ceremonyOwed(state, ch); }).map(function (ch) { return ch.id; });
   }
   // Only the one flag changes; every other field is carried over as it is. The same state object comes back when there is
-  // nothing to do (already done, unknown chapter, gem not held, no clock).
+  // nothing to do (already done, unknown chapter, ceremony not owed, no clock).
   function markCeremonyDone(state, chapterId, nowIso, list) {
     var ch = chapterById(chapterId, list);
-    if (!ch || typeof nowIso !== 'string' || nowIso === '' || !owned(state, ch.gemId)) return state;
-    var st = storyOf(state);
-    if (has(st.chapters, ch.id) && st.chapters[ch.id].ceremonyDone) return state;
-    var chs = Object.assign({}, st.chapters); chs[ch.id] = { ceremonyDone: nowIso };
+    if (!ch || typeof nowIso !== 'string' || nowIso === '' || !ceremonyOwed(state, ch)) return state;
+    var st = storyOf(state), old = has(st.chapters, ch.id) ? st.chapters[ch.id] : {};
+    var entry = { ceremonyDone: old.ceremonyDone || null, mainlineCeremonyDone: old.mainlineCeremonyDone || null };
+    entry[ceremonyFlagOf(ch.id)] = nowIso;
+    var chs = Object.assign({}, st.chapters); chs[ch.id] = entry;
     return Object.assign({}, state, { story: { prologueSeen: st.prologueSeen, chapters: chs } });
   }
   function markPrologueSeen(state) {
@@ -181,6 +230,7 @@
     GEM_SOURCES: GEM_SOURCES, sourcesOfGem: sourcesOfGem, sourceAllowed: sourceAllowed, taskOfSource: taskOfSource,
     isGemId: isGemId, gemOfTask: gemOfTask, taskOfGem: taskOfGem, sourceOfGem: sourceOfGem, owned: owned,
     taskCleared: taskCleared, homeFurnished: homeFurnished, check: check, afterWin: afterWin, afterHome: afterHome,
+    afterLevelWin: afterLevelWin, chapterAward: chapterAward, chapterFinishedBy: chapterFinishedBy, ceremonyFlagOf: ceremonyFlagOf, ceremonySeen: ceremonySeen,
     chapters: chapters, chapterById: chapterById, chapterOfGem: chapterOfGem, chapterCleared: chapterCleared, chapterDone: chapterDone, chapterCompleted: chapterCompleted, ceremonyPending: ceremonyPending, markCeremonyDone: markCeremonyDone, markPrologueSeen: markPrologueSeen,
     count: count, complete: complete, view: view, restored: restored, restoreTree: restoreTree, treeStage: treeStage
   };
