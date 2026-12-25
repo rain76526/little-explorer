@@ -6,10 +6,12 @@ const assert = require('node:assert/strict');
 const L = require('../../src/content/levels.js');
 const T = require('../../src/domain/tasks.js');
 
-test('the registry holds the 20 levels of the five first-version tasks and nothing of the main story yet', () => {
+test('the registry holds the 20 levels of the five first-version tasks, and of the main story only whole chapters (all four levels of a task, or none)', () => {
   const legacy = T.LEGACY_DEFINITIONS.flatMap((d) => T.levelIdsOf(d.id));
-  assert.deepEqual(L.ids().slice().sort(), legacy.slice().sort());
-  T.MAINLINE_DEFINITIONS.flatMap((d) => T.levelIdsOf(d.id)).forEach((id) => assert.equal(L.has(id), false, id));
+  legacy.forEach((id) => assert.equal(L.has(id), true, id));
+  const main = T.MAINLINE_DEFINITIONS.flatMap((d) => T.levelIdsOf(d.id));
+  assert.deepEqual(L.ids().slice().sort(), legacy.concat(main.filter((id) => L.has(id))).sort());
+  T.MAINLINE_DEFINITIONS.forEach((d) => { const n = T.levelIdsOf(d.id).filter((id) => L.has(id)).length; assert.ok(n === 0 || n === 4, d.id + ' has ' + n + ' levels'); });
 });
 
 test('a chapter file placed next to the others is picked up (and a missing one is simply not there)', () => {

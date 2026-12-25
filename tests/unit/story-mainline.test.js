@@ -6,8 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const levelsPath = require.resolve('../../src/content/levels.js');
 const real = require('../../src/content/levels.js');
+const MAIN = /^(story\.(forest|storyhouse|garden|farm)|home|cloudhouse)\./;
 let made = new Set();
-require.cache[levelsPath] = { id: levelsPath, filename: levelsPath, loaded: true, exports: { get: real.get, ids: real.ids, has: (id) => real.has(id) || made.has(id) } };
+require.cache[levelsPath] = { id: levelsPath, filename: levelsPath, loaded: true, exports: { get: real.get, ids: real.ids, has: (id) => (real.has(id) && !MAIN.test(id)) || made.has(id) } };   // a chapter file in src/content does not count here: the test makes the levels it needs
 const F = require('../../src/domain/story-flow.js');
 const S = require('../../src/content/stories.js');
 const T = require('../../src/domain/tasks.js');
@@ -70,7 +71,7 @@ test('a chapter whose levels are not all made is not released, however it is reg
   const raw = { id: 'ch03', area: e.area, npcId: 'x', gemId: 'language', stories: part.map((id, i) => ({ id: 'ch03.s' + (i + 1), levelId: id, entry: [], replay: [], complete: [] })), transitions: {} };
   S.register(S.build(raw).chapter);
   assert.equal(F.released(e), false);
-  assert.equal(F.placeGate(won([]), 'story').allowed, true);
+  assert.equal(F.placeGate(won([]), 'math').allowed, true);
   made.add(part[3]);
   assert.equal(F.released(e), true);
 });
