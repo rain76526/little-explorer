@@ -61,7 +61,7 @@ small{opacity:.7}
   function play(n) {
     var m = LE.fxPresets.meta(n), upper = { x: 0, y: 0, w: W, h: H - 140 };
     var avoid = document.getElementById('avoid').checked ? [cards] : [];
-    var o = { area: avoid.length ? upper : { x: 0, y: 0, w: W, h: H }, point: { x: W / 2, y: 330 }, points: [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return { x: 40 + i * 44, y: 60 + (i % 3) * 50 }; }), have: function (id) { return !!art(id); }, avoid: avoid, seed: (Date.now() % 97) + 1, duration: m.group === 'celebrate' || n === 'wind-gray' ? 0 : 0, during: document.getElementById('answer').checked ? 'answer' : undefined };
+    var o = { area: avoid.length ? upper : { x: 0, y: 0, w: W, h: H }, point: { x: W / 2, y: 285 }, points: [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return { x: 40 + i * 44, y: 60 + (i % 3) * 50 }; }), have: function (id) { return !!art(id); }, avoid: avoid, seed: (Date.now() % 97) + 1, duration: m.group === 'celebrate' || n === 'wind-gray' ? 0 : 0, during: document.getElementById('answer').checked ? 'answer' : undefined };
     handles.push(LE.fxPresets.play(layer, n, o));
     if (!handles[handles.length - 1].planned) window.__lastEmpty = n;
   }

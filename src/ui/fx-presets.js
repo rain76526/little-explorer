@@ -65,12 +65,13 @@
     for (var i = 0; i < n; i++) { var id = pick(ART.star, r, c.have), s = between(r, 26, 42); out.push({ id: id, layer: 'front', rect: { x: c.area.x + r() * (c.area.w - s), y: c.area.y + r() * (c.area.h - s), w: s, h: s }, from: { scale: 0.4, opacity: 0.1, rot: -10 }, to: { scale: 1.1, opacity: 1, rot: 10 }, loop: 'alternate', duration: between(r, 700, 1500), delay: r() * 1200, ambient: true }); }
     return out; } });
   define('light-halo', { group: 'light', art: [[ART.halo]], build: function (c) {
-    var p = c.point, s = c.size || 120; return [{ id: ART.halo, layer: 'back', rect: { x: p.x - s / 2, y: p.y - s / 2, w: s, h: s }, from: { scale: 0.88, opacity: 0.5 }, to: { scale: 1.12, opacity: 0.95 }, loop: 'alternate', duration: 1600, still: { scale: 1, opacity: 0.8 } }]; } });
+    // the halo's drawing is 58% of its picture and soft: it reads on trees, grass and dark things, but looks grey alone on blue sky
+    var p = c.point, s = c.size || 220; return [{ id: ART.halo, layer: 'back', rect: { x: p.x - s / 2, y: p.y - s / 2, w: s, h: s }, from: { scale: 0.88, opacity: 0.5 }, to: { scale: 1.12, opacity: 0.95 }, loop: 'alternate', duration: 1600, still: { scale: 1, opacity: 0.8 } }]; } });
   define('light-ring', { group: 'light', art: [[ART.ring]], build: function (c) {
-    var p = c.point, s = c.size || 80; return [0, 1].map(function (i) { return { id: ART.ring, layer: 'front', rect: { x: p.x - s / 2, y: p.y - s / 2, w: s, h: s }, from: { scale: 0.3, opacity: 0.9 }, to: { scale: 1.8, opacity: 0 }, duration: 1100, delay: i * 450, vanish: true, ease: 'ease-out' }; }); } });
+    var p = c.point, s = c.size || 100; return [0, 1].map(function (i) { return { id: ART.ring, layer: 'front', rect: { x: p.x - s / 2, y: p.y - s / 2, w: s, h: s }, path: [{ scale: 0.4, opacity: 0.9 }, { scale: 1.35, opacity: 0.85 }, { scale: 1.6, opacity: 0 }], times: [0, 0.6, 1], duration: 1300, delay: i * 450, vanish: true, ease: 'ease-out' }; }); } });
   define('light-motes', { group: 'light', art: [[ART.dot]], build: function (c) {
     var r = c.r, n = Math.min(c.count || 8, 16), out = [];
-    for (var i = 0; i < n; i++) { var s = between(r, 22, 36), x = c.area.x + r() * (c.area.w - s), y = c.area.y + r() * (c.area.h - s);
+    for (var i = 0; i < n; i++) { var s = between(r, 36, 58), x = c.area.x + r() * (c.area.w - s), y = c.area.y + r() * (c.area.h - s);
       out.push({ id: ART.dot, layer: 'front', rect: { x: x, y: y, w: s, h: s }, from: { dx: -8, dy: 6, opacity: 0.15 }, to: { dx: 10, dy: -8, opacity: 0.95 }, loop: 'alternate', duration: between(r, 1800, 3200), delay: r() * 2000, ambient: true }); }
     return out; } });
 
@@ -101,8 +102,9 @@
     for (var i = 0; i < n; i++) { var s = between(r, MIN.drop, MIN.drop + 6); out.push({ id: ART.drop, layer: 'front', rect: { x: a.x + r() * (a.w - s), y: a.y, w: s, h: s }, path: [{ dy: 0, opacity: 0 }, { dy: a.h * 0.1, opacity: 0.8 }, { dy: a.h - s, opacity: 0.6 }], duration: between(r, 800, 1300), delay: r() * 1300, loop: 'repeat', ambient: true, ease: 'linear' }); }
     return out; } });
   define('sunbeam', { group: 'sky', art: [[ART.beam]], build: function (c) {
-    var a = c.area, out = []; [0.12, 0.38, 0.64].forEach(function (u, i) { var w = a.w * (0.5 - i * 0.05);
-      out.push({ id: ART.beam, layer: 'back', rect: { x: a.x + a.w * u - w * 0.1, y: a.y - w * 0.12, w: w, h: w }, from: { opacity: 0.35, rot: -3 }, to: { opacity: 0.8, rot: 3 }, origin: '10% 12%', loop: 'alternate', duration: 3600 + i * 700, delay: i * 500, still: { opacity: 0.6 } }); });
+    // the beam is narrow at the top and wide at the bottom; its light source is the middle of the top edge, so it swings about that point
+    var a = c.area, out = []; [0.2, 0.5, 0.8].forEach(function (u, i) { var w = a.w * 0.42;
+      out.push({ id: ART.beam, layer: 'back', rect: { x: a.x + a.w * u - w / 2, y: a.y, w: w, h: w }, from: { opacity: 0.4, rot: -4 }, to: { opacity: 0.85, rot: 4 }, origin: '50% 0%', loop: 'alternate', duration: 3600 + i * 700, delay: i * 500, still: { opacity: 0.6 } }); });
     return out; } });
   define('rainbow-small', { group: 'sky', art: [[ART.miniRainbow]], build: function (c) {
     var p = c.point, w = c.size || 160; return [{ id: ART.miniRainbow, layer: 'front', rect: { x: p.x - w / 2, y: p.y - w / 2, w: w, h: w }, from: { scale: 0.6, opacity: 0 }, to: { scale: 1, opacity: 1 }, origin: '50% 75%', duration: 1400, ease: 'cubic-bezier(.3,1.4,.5,1)' }]; } });
@@ -124,7 +126,7 @@
     var r = c.r, n = Math.min(c.count || 6, 8), a = c.area, out = [], S = MIN.creature;
     for (var i = 0; i < n; i++) { var s = between(r, S, S + 8), x = a.x + r() * (a.w - s), y = a.y + r() * (a.h - s), p1 = { dx: between(r, -30, 30), dy: between(r, -30, 10) }, p2 = { dx: between(r, -30, 30), dy: between(r, -40, 0) }, dur = between(r, 3500, 6000), delay = r() * 3000;
       var path = function (o0, o1, o2) { return [{ dx: 0, dy: 0, opacity: o0, scale: 0.95 }, { dx: p1.dx, dy: p1.dy, opacity: o1, scale: 1.05 }, { dx: p2.dx, dy: p2.dy, opacity: o2, scale: 1 }]; };
-      out.push({ id: ART.dot, layer: 'back', rect: { x: x + s * 0.1, y: y + s * 0.35, w: s * 0.8, h: s * 0.8 }, path: path(0.1, 0.7, 0.15), duration: dur, delay: delay, loop: 'alternate', ambient: true });   // the glow of its lantern
+      out.push({ id: ART.dot, layer: 'back', rect: { x: x - s * 0.1, y: y + s * 0.2, w: s * 1.2, h: s * 1.2 }, path: path(0.1, 0.7, 0.15), duration: dur, delay: delay, loop: 'alternate', ambient: true });   // the glow of its lantern
       out.push({ id: ART.firefly, layer: 'front', rect: { x: x, y: y, w: s, h: s }, path: path(0.85, 1, 0.9), duration: dur, delay: delay, loop: 'alternate', ambient: true }); }
     return out; } });
 
@@ -134,12 +136,15 @@
     for (var i = 0; i < n; i++) { var id = pick(ART.confetti, r, c.have), s = between(r, MIN.piece, 40), x = a.x + r() * (a.w - s);
       out.push({ id: id, layer: 'front', rect: { x: x, y: a.y - s, w: s, h: s }, path: [{ dy: 0, dx: 0, rot: 0, opacity: 1 }, { dy: a.h * 0.5, dx: between(r, -30, 30), rot: between(r, 120, 260), opacity: 1 }, { dy: a.h - s, dx: between(r, -40, 40), rot: between(r, 300, 540), opacity: 0.2 }], duration: between(r, 2200, 3600), delay: r() * 900, vanish: true, ambient: true, ease: 'ease-in' }); }
     return out; } });
-  function popUp(ids, c, size) {
-    var r = c.r, n = Math.min(c.count || 6, 10), p = c.point, out = [];
-    for (var i = 0; i < n; i++) { var id = typeof ids === 'string' ? ids : pick(ids, r, c.have), s = between(r, size[0], size[1]), ang = between(r, -0.9, 0.9);
-      out.push({ id: id, layer: 'front', rect: { x: p.x - s / 2, y: p.y - s / 2, w: s, h: s }, path: [{ dx: 0, dy: 0, scale: 0.3, opacity: 0, rot: 0 }, { dx: Math.sin(ang) * 50, dy: -(c.rise || 70) * 0.6, scale: 1, opacity: 1, rot: between(r, -20, 20) }, { dx: Math.sin(ang) * 80, dy: -(c.rise || 70), scale: 0.9, opacity: 0, rot: between(r, -30, 30) }], duration: between(r, 1300, 1900), delay: i * 160, vanish: true, ambient: true, ease: 'ease-out' }); }
+  function popUp(ids, c, size, o) {
+    o = o || {};
+    var r = c.r, n = Math.min(c.count || o.n || 6, 10), p = c.point, out = [];
+    for (var i = 0; i < n; i++) { var id = typeof ids === 'string' ? ids : (o.alternate ? ids[i % ids.length] : pick(ids, r, c.have)), s = between(r, size[0], size[1]), ang = between(r, -0.9, 0.9);
+      // o.apart: each one starts to the left or right of the last by more than a picture's width, and they come one after another
+      var sx = o.apart ? (i % 2 ? 1 : -1) * (s * 1.3 + Math.floor(i / 2) * s * 0.6) : 0;
+      out.push({ id: id, layer: 'front', rect: { x: p.x - s / 2 + sx, y: p.y - s / 2, w: s, h: s }, path: [{ dx: 0, dy: 0, scale: 0.3, opacity: 0, rot: 0 }, { dx: Math.sin(ang) * 50, dy: -(c.rise || 70) * 0.6, scale: 1, opacity: 1, rot: between(r, -20, 20) }, { dx: Math.sin(ang) * 80, dy: -(c.rise || 70), scale: 0.9, opacity: 0, rot: between(r, -30, 30) }], duration: between(r, 1300, 1900), delay: i * (o.apart ? 420 : 160), vanish: true, ambient: true, ease: 'ease-out' }); }
     return out; }
-  define('notes', { group: 'celebrate', art: [ART.note], build: function (c) { return popUp(ART.note.filter(c.have), c, [30, 44]); } });
+  define('notes', { group: 'celebrate', art: [ART.note], build: function (c) { return popUp(ART.note.filter(c.have), c, [34, 46], { apart: true, alternate: true, n: 4 }); } });
   define('hearts', { group: 'celebrate', art: [[ART.heart]], build: function (c) { return popUp(ART.heart, c, [30, 44]); } });
   define('bubbles', { group: 'celebrate', art: [[ART.bubble]], build: function (c) {
     var r = c.r, n = Math.min(c.count || 10, 14), a = c.area, out = [];
@@ -149,9 +154,12 @@
   // ---- movement ----
   define('dust', { group: 'move', art: [[ART.dust]], build: function (c) {
     var p = c.point, s = c.size || 64; return [0, 1, 2].map(function (i) { return { id: ART.dust, layer: 'front', rect: { x: p.x - s / 2 + (i - 1) * s * 0.5, y: p.y - s / 2, w: s, h: s }, from: { scale: 0.5, opacity: 0.9, dy: 0 }, to: { scale: 1.5, opacity: 0, dy: -s * 0.4 }, duration: 800, delay: i * 140, vanish: true, ambient: true, ease: 'ease-out' }; }); } });
-  define('splash', { group: 'move', art: [[ART.splash]], build: function (c) {
-    var p = c.point, s = c.size || 54, out = [], angs = [-2.4, -1.9, -1.45, -1.0, -0.6, -0.3];
-    angs.forEach(function (a, i) { var dx = Math.cos(a) * 60, dy = Math.sin(a) * 60; out.push({ id: ART.splash, layer: 'front', rect: { x: p.x - s / 2, y: p.y - s / 2, w: s, h: s }, path: [{ dx: 0, dy: 0, opacity: 1, scale: 0.6 }, { dx: dx * 0.6, dy: dy * 0.9, opacity: 1, scale: 1 }, { dx: dx, dy: dy + 36, opacity: 0, scale: 0.8 }], duration: 700, delay: 0, vanish: true, ambient: true, ease: 'ease-out' }); });
+  // one big splash that swells and settles, with a few drops thrown out to the sides
+  define('splash', { group: 'move', art: [[ART.splash], [ART.drop]], build: function (c) {
+    var p = c.point, s = Math.max(c.size || 88, 82), out = [], d = 28;
+    out.push({ id: ART.splash, layer: 'front', rect: { x: p.x - s / 2, y: p.y - s / 2, w: s, h: s }, path: [{ scale: 0.4, opacity: 0, dy: 8 }, { scale: 1.05, opacity: 1, dy: 0 }, { scale: 1, opacity: 1, dy: 0 }, { scale: 1, opacity: 0, dy: 4 }], times: [0, 0.2, 0.7, 1], duration: 1300, vanish: true, ambient: true, ease: 'ease-out' });
+    [[-1.1, 0.9], [1.1, 1.1], [0.6, 1.3]].forEach(function (k, i) { var dx = k[0] * s * 0.75, up = -s * 0.5 * k[1];
+      out.push({ id: ART.drop, layer: 'front', rect: { x: p.x - d / 2, y: p.y - d / 2 - s * 0.1, w: d, h: d }, path: [{ dx: 0, dy: 0, scale: 0.6, opacity: 1 }, { dx: dx * 0.6, dy: up, scale: 1, opacity: 1 }, { dx: dx, dy: up * 0.2 + s * 0.2, scale: 0.9, opacity: 0 }], duration: 900, delay: 60 + i * 50, vanish: true, ambient: true, ease: 'ease-out' }); });
     return out; } });
 
   function names() { return Object.keys(PRESETS); }

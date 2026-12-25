@@ -37,6 +37,12 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
         fs.mkdirSync(SHOTS, { recursive: true }); await (await p.$('#stage')).screenshot({ path: SHOTS + '/' + n + '-' + (k + 1) + '.png' });
       }
     }
+    if (SHOTS && ['light-ring', 'splash', 'notes'].includes(n)) {
+      // the ones that grow or travel: also a frame at fixed times after the start (the clearest-moment rule above catches them early)
+      await p.evaluate(() => window.__demo.stop()); await p.evaluate((x) => window.__demo.play(x), n);
+      let t0 = Date.now();
+      for (const at of [350, 700, 1000, 1500]) { await p.waitForTimeout(Math.max(0, at - (Date.now() - t0))); await (await p.$('#stage')).screenshot({ path: SHOTS + '/' + n + '-t' + at + '.png' }); }
+    }
     if (n === 'butterfly') {
       // both wings are there: with the wings fully open the visible width on the left of the body and on the right differ by at most 15 %; the whole butterfly is inside the stage
       const worst = { diff: 0, out: 0, seen: 0 };
