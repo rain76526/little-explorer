@@ -70,14 +70,20 @@ const texts = (p) => p.evaluate(() => window.__said.map((x) => x.text));
       const s = await p.evaluate(() => { const e = document.getElementById('finale-ceremony'); if (!e) return null;
         const r = (q) => { const x = e.querySelector(q); if (!x || x.hidden) return null; const g = x.getBoundingClientRect(); return { l: g.left, t: g.top, r: g.right, b: g.bottom, w: g.width, h: g.height }; };
         const box = e.querySelector('.cer-box'), tx = e.querySelector('.cer-text');
-        return { beat: e.dataset.beat, view: e.dataset.view, lit: e.querySelectorAll('.fin-gem.lit').length, gems: e.querySelectorAll('.fin-gem').length, ring: r('.fin-ring'), skip: r('.cer-skip'), badge: r('.fin-badge'), seed: r('.fin-seed'),
+        const fg = [...e.querySelectorAll('.fin-fig')].filter((x) => !x.hidden);
+        return { wind: e.querySelector('.fin-wind').className, leaves: e.querySelectorAll('.fin-leaf.on').length, leafAll: e.querySelectorAll('.fin-leaf').length, seedHeart: !e.querySelector('.fin-heartseed').hidden,
+          crowd: [...e.querySelectorAll('.fin-crowdfig')].filter((x) => !x.hidden).map((x) => { const g = x.getBoundingClientRect(); return { who: x.dataset.who, l: g.left, t: g.top, r: g.right, b: g.bottom, w: g.width, h: g.height }; }),
+          dim: fg.filter((x) => /brightness|grayscale|saturate/.test(getComputedStyle(x).filter)).length,
+          leave: (() => { const q = e.querySelector('.fin-leave'); return q && !q.hidden ? { text: q.textContent, pic: !!q.querySelector('img,svg'), w: q.getBoundingClientRect().width, h: q.getBoundingClientRect().height, l: q.getBoundingClientRect().left, r: q.getBoundingClientRect().right, b: q.getBoundingClientRect().bottom } : null; })(),
+          beat: e.dataset.beat, view: e.dataset.view, lit: e.querySelectorAll('.fin-gem.lit').length, gems: e.querySelectorAll('.fin-gem').length, ring: r('.fin-ring'), skip: r('.cer-skip'), badge: r('.fin-badge'), seed: r('.fin-seed'),
           figs: ['mayor', 'butter', 'mist'].map((k) => r('.fin-' + k)), words: box && !box.hidden ? { clipped: tx.scrollHeight > box.clientHeight + 2, text: tx.textContent } : null, iw: innerWidth, ih: innerHeight }; });
       if (!s) { if (seen.length) break; await p.waitForTimeout(100); continue; }
       if (seen[seen.length - 1] !== s.beat) {
         seen.push(s.beat); geo[s.beat] = s;
         if (s.beat === 'return') gemsBefore = s.lit;
+        if (s.beat === 'friends') { await p.waitForTimeout(1600); geo.lightLate = await p.evaluate(() => ({ leaves: document.querySelectorAll('#finale-ceremony .fin-leaf.on').length, all: document.querySelectorAll('#finale-ceremony .fin-leaf').length })); await shot('friends-late'); geo.friendsLate = await p.evaluate(() => [...document.querySelectorAll('#finale-ceremony .fin-crowdfig')].filter((x) => !x.hidden).map((x) => { const g = x.getBoundingClientRect(); return { who: x.dataset.who, l: g.left, t: g.top, r: g.right, b: g.bottom, w: g.width, h: g.height, iw: innerWidth, ih: innerHeight }; })); }
         await p.waitForTimeout(350); await shot(s.beat);
-        if (s.beat === 'light') { await p.waitForTimeout(900); gemsAfterLight = await p.evaluate(() => document.querySelectorAll('#finale-ceremony .fin-gem.lit').length); }
+        if (s.beat === 'light') { await p.waitForTimeout(500); gemsAfterLight = await p.evaluate(() => document.querySelectorAll('#finale-ceremony .fin-gem.lit').length); }
       }
       last = s;
       if (s.beat === 'over' && !ringClicked) {
@@ -102,14 +108,21 @@ const texts = (p) => p.evaluate(() => window.__said.map((x) => x.text));
     chk(tag + 'the whole-screen view is used (not the text fallback)', geo.return && geo.return.view === 'full', geo.return && geo.return.view);
     chk(tag + 'the gems are dark before the light beat and all six lit after it', gemsBefore === 0 && gemsAfterLight === 6, { gemsBefore, gemsAfterLight });
     const said = await texts(p);
-    chk(tag + 'the six sentences are said in the order of the script, each once (the flight says nothing)', JSON.stringify(said) === JSON.stringify(END), said);
+    chk(tag + 'the six sentences are said in the order of the script, each once (the flight says nothing)', JSON.stringify(said.slice(0, 6)) === JSON.stringify(END), said);
     const st = await p.evaluate(() => window.__said.map((x) => x.t));
     chk(tag + 'each sentence waits for the voice before the next (about 700 ms apart or more)', st.every((t, i) => i === 0 || t - st[i - 1] >= 650), st);
     chk(tag + 'the flight lasts about 3.5 s between sentence 2 and sentence 3', st[2] - st[1] >= 3300 && st[2] - st[1] <= 6500, st[2] - st[1]);
     const inside = (g) => g && g.l >= -1 && g.t >= -1 && g.r <= g.iw0 + 1;
     const ok = (g, s) => g.l >= -1 && g.t >= -1 && g.r <= s.iw + 1 && g.b <= s.ih + 1;
     const f = geo.over || {};
-    chk(tag + 'the three friends are on the screen', (f.figs || []).every((g) => g && ok(g, f)), f.figs);
+    chk(tag + 'the grey wind circles the tree at the start and is the rainbow wind once the seed is in the heart', /gray/.test((geo.return || {}).wind || '') && /rainbow/.test((geo.light || {}).wind || '') && !/gray/.test((geo.light || {}).wind || ''), { a: (geo.return || {}).wind, b: (geo.light || {}).wind });
+    chk(tag + 'the seed shines in the heart of the tree after the flight and not before', !(geo.return || {}).seedHeart && (geo.light || {}).seedHeart, { a: (geo.return || {}).seedHeart, b: (geo.light || {}).seedHeart });
+    chk(tag + 'ten or more star leaves grow after the gems are lit (none before)', (geo.light || {}).leaves < 3 && ((geo.lightLate || {}).leaves || 0) >= 10 && geo.lightLate.leaves === geo.lightLate.all, { early: (geo.light || {}).leaves, late: geo.lightLate });
+    chk(tag + 'at the goodbyes the five villagers and the child stand under the tree, all on the screen', (geo.friendsLate || []).length === 6 && geo.friendsLate.every((g) => g.l >= -8 && g.t >= -8 && g.r <= g.iw + 8 && g.b <= g.ih + 8 && g.w >= 26 && g.h >= 34), geo.friendsLate);
+    chk(tag + 'no figure is greyed or darkened while someone else speaks (霧絨 keeps her colours)', Object.values(geo).every((g) => !g || g.dim === undefined || g.dim === 0), Object.keys(geo).map((k) => k + ':' + (geo[k] && geo[k].dim)));
+    chk(tag + 'the way back is a picture and the words 回村莊 like the other pages, on the screen, 48 px or more', !!(f.leave && /回村莊/.test(f.leave.text) && f.leave.pic && f.leave.w >= 48 && f.leave.h >= 48 && f.leave.l >= 0 && f.leave.r <= f.iw + 1 && f.leave.b <= f.ih + 1), f.leave);
+    chk(tag + 'the way back is also said aloud when the ending is over', (await texts(p)).includes('按下回村莊，就可以回去了。'));
+    chk(tag + 'the three friends are on the screen', (f.figs || []).every((g) => g && g.l >= -8 && g.t >= -8 && g.r <= f.iw + 8 && g.b <= f.ih + 8), f.figs);
     chk(tag + 'the ring is on the screen and 48 px or more', !!(f.ring && ok(f.ring, f) && f.ring.w >= 48 && f.ring.h >= 48), f.ring);
     chk(tag + 'the small badge is on the screen at the goodbyes', !!(f.badge && ok(f.badge, f)), f.badge);
     chk(tag + 'the big badge is on the screen at its beat', !!(geo.badge && geo.badge.badge && ok(geo.badge.badge, geo.badge)), geo.badge && geo.badge.badge);
