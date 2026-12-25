@@ -4,14 +4,14 @@
    Words here must not take anything away from the child (no 少、扣、失去、沒拿到、失敗): a round only ever gives.
    Classic script: window.LE.voiceLinesStory and require() in node. */
 (function (root, factory) {
-  var deps = (typeof module === 'object' && module.exports) ? { voiceLines: require('./voice-lines.js') } : root.LE;
-  var api = factory(deps.voiceLines);
+  var deps = (typeof module === 'object' && module.exports) ? { voiceLines: require('./voice-lines.js'), stories: require('./stories.js') } : root.LE;
+  var api = factory(deps.voiceLines, deps.stories);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.LE = root.LE || {}; root.LE.voiceLinesStory = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (voiceLines) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (voiceLines, stories) {
   'use strict';
 
-  var LINES = Object.freeze({
+  var LINES = ({
     'common.result.3': '三顆星都拿到了，你好厲害！',
     'common.result.2': '你這次拿到兩顆星，好棒唷！我們再加油，再玩一次。',
     'common.result.1': '你這次拿到一顆星，好棒唷！我們再加油，再玩一次。',
@@ -19,8 +19,14 @@
     'story.choose': '想再玩一次，就碰圓箭頭；想繼續，就碰發光腳印，跟我往前走。',
     'story.choose.end': '想再玩一次，就碰圓箭頭；想繼續，就碰發光腳印，跟我往前走。'
   });
+  // the guide's sentence when a child taps a place that is not its turn: the same words, the name of the place that is next
+  // (the places of stories.MAINLINE; the names are the plan's: 森林 故事屋 花園 農場 我的家 雲屋, and 水果店 for chapter 1)
+  var GUIDE = {};
+  stories.MAINLINE.forEach(function (e) { GUIDE['guide.follow.' + e.placeId] = '我們先跟著發光腳印，去' + e.placeName + '。'; });
+  Object.keys(GUIDE).forEach(function (k) { LINES[k] = GUIDE[k]; });
   var PENDING = Object.freeze(Object.keys(LINES));
 
+  Object.freeze(LINES);
   voiceLines.register(LINES);
 
   // the line for a round that gave n stars (1..3)
