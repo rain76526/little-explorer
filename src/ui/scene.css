@@ -30,7 +30,7 @@ body.in-scene{overflow:hidden}
 .scene-stage .parthead,.scene-stage .block > strong{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 14px;border-radius:999px;background:rgba(255,250,240,.94);color:#5a3b1a;box-shadow:0 2px 0 rgba(120,80,30,.35)}   /* the heading of a step / block sits on a light pill, not straight on the bookshelf */
 .scene-stage .opt .replay{position:absolute;right:-7px;top:-9px;width:34px;height:34px;min-width:0;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
 .scene-stage .opt .replay img.art,.scene-stage .opt .replay svg{width:20px;height:20px}
-.scene-stage #done{position:fixed;z-index:5;bottom:108px;width:72px;height:84px;min-width:0;min-height:0;padding:2px}
+.scene-stage #done{position:fixed;z-index:5;bottom:116px;width:72px;height:84px;min-width:0;min-height:0;padding:2px}
 .npc-right #done{left:10px}.npc-left #done{right:10px}   /* on the side where the character does not stand */
 .scene-stage #done .ib,.scene-stage #done .ib img.art{width:44px;height:44px}
 .scene-stage #why{background:#fff9edf0;border-radius:12px;padding:2px 12px;box-shadow:0 2px 0 #c9b98a80}.scene-stage #why:empty{display:none}
