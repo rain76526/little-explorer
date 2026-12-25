@@ -198,7 +198,35 @@
     'story.cause-effect.grow-plant.L4.hint.2': '澆水後先看到泥土變濕，接著才會發芽、長葉開花。'
   });
 
-  var AUDIO = Object.freeze({});
+  // The mayor's sentences of the opening (assets/audio/zh-TW/story-opening/). A call plays recordings only when every id of the call has one.
+  var AUDIO = Object.freeze({
+    'story.prologue.01.mayor.welcome.1': 'story-opening/mayor-01-1.mp3',
+    'story.prologue.01.mayor.welcome.2': 'story-opening/mayor-01-2.mp3',
+    'story.prologue.12.mayor.town.1': 'story-opening/mayor-02-1.mp3',
+    'story.prologue.12.mayor.town.2': 'story-opening/mayor-02-2.mp3',
+    'story.prologue.13.mayor.fruit.1': 'story-opening/mayor-03-1.mp3',
+    'story.prologue.13.mayor.fruit.2': 'story-opening/mayor-03-2.mp3',
+    'story.prologue.14.mayor.forest-story.1': 'story-opening/mayor-04-1.mp3',
+    'story.prologue.14.mayor.forest-story.2': 'story-opening/mayor-04-2.mp3',
+    'story.prologue.15.mayor.garden-farm.1': 'story-opening/mayor-05-1.mp3',
+    'story.prologue.15.mayor.garden-farm.2': 'story-opening/mayor-05-2.mp3',
+    'story.prologue.08.mayor.paths': 'story-opening/mayor-06-1.mp3',
+    'story.prologue.01.mayor.tree.1': 'story-opening/mayor-07-1.mp3',
+    'story.prologue.01.mayor.tree.2': 'story-opening/mayor-07-2.mp3',
+    'story.prologue.16.mayor.gems.1': 'story-opening/mayor-08-1.mp3',
+    'story.prologue.16.mayor.gems.2': 'story-opening/mayor-08-2.mp3',
+    'story.prologue.08a.mayor.wind.1': 'story-opening/mayor-08a-1.mp3',
+    'story.prologue.08a.mayor.wind.2': 'story-opening/mayor-08a-2.mp3',
+    'story.prologue.08b.mayor.forget-wind': 'story-opening/mayor-08b-1.mp3',
+    'story.prologue.02.mayor.problem.1': 'story-opening/mayor-09-1.mp3',
+    'story.prologue.02.mayor.problem.2': 'story-opening/mayor-09-2.mp3',
+    'story.prologue.17.mayor.mist.1': 'story-opening/mayor-10-1.mp3',
+    'story.prologue.17.mayor.mist.2': 'story-opening/mayor-10-2.mp3',
+    'story.prologue.06.mayor.ask': 'story-opening/mayor-11-1.mp3',
+    'story.prologue.08.mayor.route': 'story-opening/mayor-12-1.mp3',
+    'story.prologue.07.mayor.home.1': 'story-opening/mayor-14-1.mp3',
+    'story.prologue.07.mayor.home.2': 'story-opening/mayor-14-2.mp3'
+  });
 
   // Lines added by other files (the mini-games). They never replace a line above and never replace each other.
   var EXTRA = {};
