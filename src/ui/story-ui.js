@@ -130,7 +130,19 @@
     return runReplay(level, rnd, untouched);
   }
   // replay.afterWrong: when the hint of a wrong answer has been said (the same round still on the screen)
-  function afterWrong(level, rnd) {
+  // level.wrongCue { key, kinds? }: a small picture cue after the hint of a wrong answer (the empty seat next to the bird glows when the face chosen was
+  // the one alone). `placed` = the kinds of the cards that were on the places; the cue runs only if one of them is in `kinds` (or `kinds` is not given).
+  const wrongCues = {};
+  const registerWrongCue = (key, fn) => { wrongCues[key] = fn; };
+  function runWrongCue(level, rnd, placed) {
+    const c = level && level.wrongCue, f = c && wrongCues[c.key];
+    if (!f || (typeof round !== 'undefined' && round !== rnd)) return false;
+    if (c.kinds && !(placed || []).some((k) => c.kinds.indexOf(k) !== -1)) return false;
+    try { f(level); } catch (e) { return false; }
+    return true;
+  }
+  function afterWrong(level, rnd, placed) {
+    runWrongCue(level, rnd, placed);
     if (!level || !level.replay || !level.replay.afterWrong) return false;
     return runReplay(level, rnd, () => true);
   }
@@ -170,5 +182,5 @@
     return true;
   }
 
-  LE.storyUi = { registerReplay, registerAfterWin, runAfterWin, addReplay, autoReplay, afterWrong, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, told: () => [...told], forget: () => told.clear() };
+  LE.storyUi = { registerReplay, registerWrongCue, registerAfterWin, runAfterWin, addReplay, autoReplay, afterWrong, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, told: () => [...told], forget: () => told.clear() };
 })();

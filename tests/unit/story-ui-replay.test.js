@@ -109,3 +109,28 @@ test('afterWin: an action that throws, or never ends, lets the buttons come; als
   assert.equal(t.ms, 6000); t.f();
   assert.equal(n, 2, 'after 6 s the buttons come anyway');
 });
+
+// ---- level.wrongCue: a small picture cue after the hint, only for the kinds named ----
+test('wrongCue: runs the registered cue after a wrong answer of a named kind, not for the others, not for an unknown key', () => {
+  const c = page({ id: 's1' }), ui = c.__ui; let n = 0;
+  ui.registerWrongCue('k', () => { n++; });
+  const lv = { levelId: 'x.L3', wrongCue: { key: 'k', kinds: ['alone'] } };
+  ui.afterWrong(lv, null, ['alone']); assert.equal(n, 1);
+  ui.afterWrong(lv, null, ['happy']); assert.equal(n, 1, 'another kind: no cue');
+  ui.afterWrong(lv, null, []); assert.equal(n, 1);
+  ui.afterWrong({ levelId: 'x.L3', wrongCue: { key: 'nobody' } }, null, ['alone']); assert.equal(n, 1);
+  ui.afterWrong({ levelId: 'x.L3', wrongCue: { key: 'k' } }, null, ['whatever']); assert.equal(n, 2, 'no kinds named: any wrong answer');
+  ui.afterWrong({ levelId: 'x.L1' }, null, ['alone']); assert.equal(n, 2, 'a level without a cue is untouched');
+});
+
+test('wrongCue: a cue that throws does not stop the replay of a level that asks for it; a cue for another round on the screen does not run', () => {
+  const c = page({ id: 's1' }), ui = c.__ui; let ran = 0;
+  c.round = view(false);
+  ui.registerWrongCue('bad', () => { throw new Error('x'); });
+  ui.registerReplay('r', (x) => { ran++; x.done(); });
+  assert.equal(ui.afterWrong({ levelId: 'x.L1', wrongCue: { key: 'bad' }, replay: { key: 'r', kind: 'look', afterWrong: true } }, c.round, ['a']), true);
+  assert.equal(ran, 1);
+  let n = 0; ui.registerWrongCue('k', () => { n++; });
+  ui.afterWrong({ levelId: 'x.L1', wrongCue: { key: 'k' } }, view(false), ['a']);
+  assert.equal(n, 0, 'the round on the screen is another one');
+});

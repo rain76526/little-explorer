@@ -63,6 +63,7 @@
     },
     {
       levelId: P + 'L3', cardLook: 'big', itemSpeakers: false,
+      wrongCue: { key: 'ch04.company', kinds: ['sad-alone'] },   // after the hint for the face alone, the empty seat beside the bird glows (src/ui/ch04-ui.js)
       title: '陪小羽說出心情',
       prompt: '看小羽的臉和翅膀，找一張能說出她心情、也能陪陪她的圖。',
       items: [
