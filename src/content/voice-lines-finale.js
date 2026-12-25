@@ -34,7 +34,7 @@
   var MOODS = { happy: '開心', lonely: '孤單', 'run-away': '跑開', play: '一起玩' };
   var BEATS = { drum: '鼓', bell: '鈴鐺', clap: '拍手' };
 
-  var LINES = { 'npc.cloud.intro': '這裡是雲屋。我是霧絨。', 'npc.cloud.pick': '點一下，開始。', 'npc.tree.intro': '我是栗栗。', 'final.leave': '按下回村莊，就可以回去了。', 'ui.tree.cloud': '六顆寶石都找到了。我們去雲屋看看。', 'npc.tree.pick': '點一下，開始。' };   // the two places' own first words (the story does not say them)
+  var LINES = { 'npc.cloud.intro': '這裡是雲屋。我是霧絨。', 'npc.cloud.pick': '點一下，開始。', 'npc.tree.intro': '我是栗栗。', 'ui.tree.cloud': '六顆寶石都找到了。我們去雲屋看看。', 'npc.tree.pick': '點一下，開始。' };   // the two places' own first words (the story does not say them)
   [1, 2, 3, 4].forEach(function (n) {
     LINES[P + 'L' + n + '.instruction'] = INSTRUCTION[n];
     LINES[P + 'L' + n + '.correct'] = CORRECT[n];

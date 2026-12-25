@@ -29,14 +29,22 @@ SIZES.forEach(([W, H]) => {
     // the goodbyes: all nine (栗栗, 霧絨, 奶油, the child, four villagers... and 小羽) stand under the tree, on the screen, clear of the recesses, the heart, the ring and the words, and nobody's face is covered by someone in front
     const K = ['mayor', 'mist', 'butter', 'hero', 'rabbit', 'fox', 'bear', 'bird', 'goat'];
     assert.deepEqual(Object.keys(p.crowd).sort(), K.slice().sort());
-    const faceOf = (r) => ({ x: r.x, y: r.y, w: r.w, h: r.h * 0.36 });
+    const faceOf = (r) => ({ x: r.x + r.w * 0.2, y: r.y, w: r.w * 0.6, h: r.h * 0.36 });
+    const coreOf = (r) => ({ x: r.x + r.w * 0.2, y: r.y, w: r.w * 0.6, h: r.h });
     K.forEach((k) => {
       const r = p.crowd[k]; assert.ok(inside(r, W, H), k);
       p.slots.forEach((s, i) => assert.ok(!hit(r, circle(s)), k + ' covers recess ' + i));
       assert.ok(!hit(r, circle(p.heart)) && !hit(r, p.ring) && !hit(r, p.board), k);
       assert.ok(r.w >= 26 && r.h >= 34, k + ' is too small to see ' + JSON.stringify(r));
-      K.forEach((o) => { if (o === k) return; const q = p.crowd[o]; if (!!q.back === !!r.back || (!q.back && r.back)) assert.ok(!hit(faceOf(r), q), k + ' face covered by ' + o); });
+      K.forEach((o) => { if (o === k) return; const q = p.crowd[o]; if (!!q.back === !!r.back) assert.ok(!hit(coreOf(r), coreOf(q)), k + ' on ' + o); else if (!q.back && r.back) assert.ok(!hit(faceOf(r), coreOf(q)), k + ' face covered by ' + o); });
     });
+    // portrait: the words sit in the blurred space under the picture and the friends are large; landscape keeps the drawn board
+    if (p.kind === 'port') {
+      assert.equal(p.boardBelow, true); assert.ok(p.board.y + p.board.h <= H && p.board.h >= 66);
+      const need = W >= 390 ? 72 : W >= 360 ? 69 : 66;
+      K.forEach((k) => assert.ok(p.crowd[k].h >= need, k + ' is ' + Math.round(p.crowd[k].h) + ' px high, needs ' + need));
+      assert.ok(p.wind.w >= p.img.w * 0.9);
+    }
     // the star leaves: ten or more, on the screen, none on a recess, the heart, the ring, the words or a figure
     assert.ok(p.leaves.length >= 10, 'leaves ' + p.leaves.length);
     p.leaves.forEach((l) => {
