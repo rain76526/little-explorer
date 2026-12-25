@@ -96,7 +96,7 @@ test('every wrong submission of every level: targets exist, point at what the ch
         assert.equal(again.newWrong, false);
       }
     }
-    assert.ok(wrongHere > 0, id + ' produced no wrong answer to check');
+    assert.ok(wrongHere > 0 || level.noWrong, id + ' produced no wrong answer to check');   // noWrong: no wrong answer exists (chapter 6 level 1)
   }
   assert.ok(wrongSeen > 100);
 });
