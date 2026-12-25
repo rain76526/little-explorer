@@ -73,12 +73,19 @@
   // hide the places that are not there yet; show the ones that are
   function sync() {
     if (!(LE.storyFlow && LE.storyFlow.placeGate)) return;
-    if (old()) { document.querySelectorAll('[data-place]').forEach((b) => { b.hidden = false; }); return; }
-    document.querySelectorAll('[data-place]').forEach((b) => { b.hidden = !LE.storyFlow.placeGate(state, b.dataset.place).visible; });
+    if (LE.mapPaths && LE.mapPaths.setActive) LE.mapPaths.setActive(old() ? [] : LE.storyFlow.mapPieces(state));
+    // the old page shows its own places only; a place that exists for the main story alone (the garden) is not there
+    if (old()) { document.querySelectorAll('[data-place]').forEach((b) => { b.hidden = b.hasAttribute('data-new-place'); }); return; }
+    document.querySelectorAll('[data-place]').forEach((b) => {
+      b.hidden = !LE.storyFlow.placeGate(state, b.dataset.place).visible;
+      if (!b.hidden && typeof placeArt === 'function') placeArt(b, b.dataset.place);   // a place's picture is fetched when it first shows
+    });
   }
 
   // a tap that is not on the glowing place lets the footprints go
   document.addEventListener('click', (e) => { if (trail && !(e.target.closest && e.target.closest('.place-lead'))) clear(); }, true);
 
   LE.mapLead = { lead, tap, clear, sync, steps, active: () => !!trail };
+  // the map is on the screen from the start: show or hide its places once everything is loaded (a place that came with a chapter, the garden)
+  window.addEventListener('load', () => { try { sync(); } catch (e) { /* the map stays as the page wrote it */ } });
 })();

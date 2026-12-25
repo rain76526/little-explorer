@@ -123,6 +123,14 @@
     return { mode: 'free', chapterId: null, placeId: null, storyId: null, levelId: null, fresh: false };
   }
 
+  // The pieces of the map (map-paths.js) that the released chapters add: the road to the garden when chapter 4 is released, and so on.
+  var PIECES = { ch03: ['storyMoved'], ch04: ['garden'], ch05: ['farm'], final: ['cloudhouse'] };
+  function mapPieces(state) {
+    var out = [];
+    stories.mainline().forEach(function (e) { if (has(PIECES, e.chapterId) && takesPart(state, e)) PIECES[e.chapterId].forEach(function (p) { if (out.indexOf(p) === -1) out.push(p); }); });
+    return out;
+  }
+
   function placeGate(state, placeId) {
     var here = stories.mainlineAt(placeId);
     var out = { allowed: true, redirectPlaceId: null, spokenPlaceName: null, visible: true };
@@ -139,6 +147,6 @@
     return out;
   }
 
-  return { currentMainline: currentMainline, placeGate: placeGate, released: released, finaleReady: finaleReady, isDone: isDone, isOpen: isOpen, chapterDone: chapterDone, current: current, storyToTell: storyToTell, afterWin: afterWin,
+  return { currentMainline: currentMainline, mapPieces: mapPieces, placeGate: placeGate, released: released, finaleReady: finaleReady, isDone: isDone, isOpen: isOpen, chapterDone: chapterDone, current: current, storyToTell: storyToTell, afterWin: afterWin,
     pendingCeremony: pendingCeremony, storybook: storybook };
 });
