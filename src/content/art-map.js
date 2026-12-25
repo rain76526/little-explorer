@@ -68,7 +68,7 @@
     'svg:tier-1': 'icon.tier-1', 'svg:tier-2': 'icon.tier-2', 'svg:tier-3': 'icon.tier-3', 'svg:tier-4': 'icon.tier-4',
     'svg:game-water': 'icon.game-water', 'svg:game-puzzle': 'icon.game-puzzle', 'svg:game-tangram': 'icon.game-tangram' };
   // named interface pictures for places that draw an emoji or a letter now (the emoji stays as the fallback there)
-  var ICONS = { speaker: 'icon.ui-speaker', 'speaker-task': 'icon.ui-speaker-task', coin: 'icon.ui-coin', star: 'icon.star-full', 'star-empty': 'icon.star-empty',
+  var ICONS = { speaker: 'icon.ui-speaker', music: 'icon.ui-music', 'music-off': 'icon.ui-music-off', 'speaker-task': 'icon.ui-speaker-task', coin: 'icon.ui-coin', star: 'icon.star-full', 'star-empty': 'icon.star-empty',
     lock: 'icon.level-lock', check: 'icon.ui-check', retry: 'icon.ui-retry', next: 'icon.ui-next', levels: 'icon.ui-levels', map: 'icon.ui-map', done: 'icon.ui-done', hint: 'icon.ui-hint-down', warn: 'icon.ui-warn',
     'area-home': 'icon.area-home', 'area-logic': 'icon.area-logic', 'area-math': 'icon.area-math', 'area-story': 'icon.area-story' };
   // one certificate picture per task (the task ids of tasks.js); a place without a certificate yet shows cert-empty
