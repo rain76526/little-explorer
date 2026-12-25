@@ -100,3 +100,32 @@ test('chapters 3-6 released: the places wait in order; the new places appear whe
   assert.deepEqual(F.currentMainline(st(6, six)), { mode: 'story', chapterId: 'final', placeId: 'cloudhouse', storyId: 'final.s1', levelId: 'cloudhouse.restore-star.L1', fresh: true });
   assert.equal(F.currentMainline(won(upTo(7), six)).mode, 'free');
 });
+
+test('pendingCeremony is whatever gems.ceremonyPending says, first one; the finale is done when the tree is restored (it has no gem)', () => {
+  const G = require('../../src/domain/gems.js');
+  const owed = { levels: Object.fromEntries(all4('math.count.fruit').map((id) => [id, { bestStars: 1, coinsEarned: 0 }])), gems: { math: { date: 'x', source: 'task:math.count.fruit' } }, story: { prologueSeen: true, chapters: {} } };
+  assert.deepEqual(G.ceremonyPending(owed), ['ch01']);
+  assert.equal(F.pendingCeremony(owed), 'ch01');
+  assert.equal(F.pendingCeremony({ levels: {}, gems: {} }), null);
+  assert.equal(F.pendingCeremony(null), null);
+  // the finale: everything done, six gems, the tree not restored = the finale is current; restored = free
+  const GEMS = Object.fromEntries(['math', 'cognition', 'language', 'social', 'nature', 'creative'].map((g) => [g, { date: 'x', source: 'x' }]));
+  const lvls = Object.fromEntries(E.flatMap((e) => all4(e.taskId)).map((id) => [id, { bestStars: 1, coinsEarned: 0 }]));
+  const nofin = Object.fromEntries(Object.entries(lvls).filter(([id]) => !id.startsWith('cloudhouse')));
+  assert.equal(F.currentMainline({ levels: nofin, gems: GEMS, tree: { restoredOn: null } }).chapterId, 'final');
+  assert.equal(F.currentMainline({ levels: lvls, gems: GEMS, tree: { restoredOn: '2026-12-25T00:00:00.000Z' } }).mode, 'free');
+  assert.equal(F.currentMainline({ levels: nofin, gems: GEMS, tree: { restoredOn: '2026-12-25T00:00:00.000Z' } }).mode, 'free', 'restored: the finale is not offered again');
+});
+
+test('two chapters owed their show: the earlier one first', () => {
+  globalThis.LE = { stories: S };   // gems.chapters() reads the registered chapters from here, as in the page
+  try {
+    const G = require('../../src/domain/gems.js');
+    const lv2 = all4('math.count.fruit').concat(all4('story.forest.return-home'));
+    const st = { levels: Object.fromEntries(lv2.map((id) => [id, { bestStars: 1, coinsEarned: 0 }])), gems: { math: { date: 'x', source: 'task:math.count.fruit' }, cognition: { date: 'x', source: 'chapter:story.forest.return-home' } }, story: { prologueSeen: true, chapters: {} } };
+    assert.deepEqual(G.ceremonyPending(st), ['ch01', 'ch02']);
+    assert.equal(F.pendingCeremony(st), 'ch01');
+    st.story.chapters.ch01 = { ceremonyDone: '2026-01-01T00:00:00.000Z', mainlineCeremonyDone: null };
+    assert.equal(F.pendingCeremony(st), 'ch02');
+  } finally { delete globalThis.LE; }
+});

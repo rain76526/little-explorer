@@ -7,7 +7,8 @@
      yet), { mode: 'free' } when everything that exists is done (the picture book), { mode: 'none' } when the place has no chapter.
    - afterWin(before, after, storyId): { firstTime, nextStoryId, chapterDone } from the two saves around a win; chapterDone is true only
      for the win that finished the chapter for the first time.
-   - pendingCeremony(state): the chapter whose gem is owned but whose ceremony was not seen (a v7 save only), or null.
+   - pendingCeremony(state): the first chapter that is owed its ceremony (gems.ceremonyPending decides: chapter 1 by ceremonyDone, later chapters by
+     mainlineCeremonyDone once their four levels are won), or null.
    - storybook(state, chapterId): the stories already done, in order (for the pictures to replay).
    The main story across places (the order is stories.MAINLINE; a chapter takes part once it is released = registered with all its levels
    made, so a chapter that is not made yet changes nothing):
@@ -19,11 +20,11 @@
      cloud house), not shown at all.
    Classic script: window.LE.storyFlow and require() in node. */
 (function (root, factory) {
-  var deps = (typeof module === 'object' && module.exports) ? { stories: require('../content/stories.js'), levels: require('../content/levels.js') } : root.LE;
-  var api = factory(deps.stories, deps.levels);
+  var deps = (typeof module === 'object' && module.exports) ? { stories: require('../content/stories.js'), levels: require('../content/levels.js'), gems: require('./gems.js') } : root.LE;
+  var api = factory(deps.stories, deps.levels, deps.gems);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.LE = root.LE || {}; root.LE.storyFlow = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (stories, levels) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (stories, levels, gems) {
   'use strict';
 
   function has(o, k) { return o !== null && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k); }
@@ -83,14 +84,9 @@
   }
 
   function pendingCeremony(state) {
-    if (!state || !state.story || typeof state.story !== 'object') return null;
-    var list = stories.chapters();
-    for (var i = 0; i < list.length; i++) {
-      var c = list[i], rec = has(state.story.chapters, c.id) ? state.story.chapters[c.id] : null;
-      var owned = !!state.gems && has(state.gems, c.gemId);
-      if (owned && !(rec && rec.ceremonyDone)) return c.id;
-    }
-    return null;
+    if (!state || typeof state !== 'object') return null;
+    var list = gems.ceremonyPending(state);
+    return list.length ? list[0] : null;
   }
 
   function storybook(state, chapterId) {
@@ -110,6 +106,8 @@
   function finaleReady(state) {
     return stories.mainline().filter(function (e) { return !e.needsAll; }).every(function (e) { return released(e) && chapterDone(state, e.chapterId) && ownedGem(state, e.gemId); });
   }
+  // the finale has no gem: it is done when the tree has been restored (state.tree.restoredOn)
+  function treeRestored(state) { return !!state && !!state.tree && state.tree.restoredOn !== null && state.tree.restoredOn !== undefined; }
   function takesPart(state, e) { return released(e) && (!e.needsAll || finaleReady(state)); }
 
   function currentMainline(state) {
@@ -117,6 +115,7 @@
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       if (!takesPart(state, e)) continue;
+      if (e.needsAll && treeRestored(state)) continue;
       var c = stories.chapter(e.chapterId), s = firstUndone(state, c);
       if (s === null) continue;
       return { mode: 'story', chapterId: e.chapterId, placeId: e.placeId, storyId: s.id, levelId: s.levelId, fresh: s.order === 1 };
