@@ -67,10 +67,22 @@ function itemButton(it, inSlot, fixed) {
   return b;
 }
 // A candidate in the box: the card plus a small speaker that only says its name (no select, no mistake).
-function trayOption(it) {
+function trayOption(it, stack) {
   const w = document.createElement('div');
   w.className = 'opt';
-  w.append(itemButton(it, false, false));
+  const btn = itemButton(it, false, false);
+  w.append(btn);
+  if (stack) {   // level.stackSame: one pile for each kind, a tap takes one card; the dots tell how many are left, an empty pile fades
+    w.classList.add('stack');
+    const dots = document.createElement('span');
+    dots.className = 'stackdots';
+    dots.setAttribute('aria-hidden', 'true');
+    dots.textContent = '●'.repeat(stack.left);
+    w.append(dots);
+    btn.setAttribute('aria-label', it.label + '（還有 ' + stack.left + ' 張）');
+    if (!stack.left) { w.classList.add('spent'); btn.disabled = true; }
+  }
+  if (lvl && lvl.itemSpeakers === false) return w;   // a level that would give the answer away by a card's name (the listening level): no small speaker on its cards
   const r = document.createElement('button');
   r.className = 'replay';
   r.dataset.replay = it.id;
@@ -84,12 +96,24 @@ function slotElement(s, def) {
   const d = document.createElement('div');
   d.className = 'slot' + (held && round.targetsFor(held).includes(s.id) ? ' target' : '');   // only the places with room glow
   d.dataset.slot = s.id;
+  d.dataset.cap = s.capacity;
+  if (s.items.length) d.classList.add('filled');
   d.setAttribute('aria-label', def.label || def.caption || '答案');
   if (def.glyph) {
+    d.classList.add('has-g');
+    if (def.glyph === '❓' || def.silhouette) d.classList.add('ask');   // the picture is the question mark: it is the place itself (cards-big.css)
     const g = document.createElement('span');
     g.className = 'g';
     g.innerHTML = LE.glyphs.html(def.glyph, art('slot', def));
     d.append(g);
+  }
+  const stepNo = def.dots || (/第\s*(\d)\s*步/.exec(def.caption || '') || [])[1];   // 'step 2' is shown as two dots on the big cards (the word stays as the label for the reader)
+  if (stepNo && lvl.cardLook === 'big') {
+    const sd = document.createElement('span');
+    sd.className = 'stepdots';
+    sd.setAttribute('aria-hidden', 'true');
+    sd.textContent = '●'.repeat(+stepNo);
+    d.append(sd);
   }
   if (def.caption) {
     const cap = document.createElement('small');
@@ -97,6 +121,7 @@ function slotElement(s, def) {
     cap.textContent = def.caption;
     d.append(cap);
   }
+  if (def.silhouette) d.classList.add('silhouette');   // the place shows the card that belongs in it as a pale shadow (cards-big.css)
   s.items.forEach((it, i) => d.append(itemButton(it, true, s.fixed[i])));
   for (let i = s.items.length; i < s.capacity; i++) {
     const e = document.createElement('span');
@@ -175,6 +200,9 @@ function unlockInput() {
 function renderRound(keepFeedback) {
   if (!keepFeedback) { fb = null; $('panel').removeAttribute('data-feedback'); }
   const v = round.view();
+  document.body.classList.toggle('card-big', lvl.cardLook === 'big');   // the big picture cards of the chapters of the main story (cards-big.css)
+  document.body.classList.toggle('card-stack', !!lvl.stackSame);
+  $('choices').dataset.cards = String(v.tray.length);   // how many cards in the box: four to six are laid out in two rows
   $('visual').replaceChildren();
   $('choices').replaceChildren();
   if (lvl.replay && LE.storyUi) LE.storyUi.addReplay(lvl);   // 'look again' / 'listen again' of a level that has one (story-ui.js)
@@ -238,6 +266,7 @@ function renderRound(keepFeedback) {
   } else if (v.slots.length > 1) {
     const row = document.createElement('div');
     row.className = 'seq';
+    row.dataset.cells = v.slots.length;
     if (lvl.slotLook) row.dataset.look = lvl.slotLook;   // how the places are drawn (art.css): 'baskets' = a big picture over the places of each
     v.slots.forEach(s => row.append(slotElement(s, defOf(s.id))));
     $('visual').append(row);
@@ -263,7 +292,15 @@ function renderRound(keepFeedback) {
     lead.className = 'lead';
     lead.innerHTML = LE.glyphs.html('👇', LE.artMap.icon('hint')) + ' 選好，放進上面的空格';
     $('choices').append(lead);
-    v.tray.forEach(it => $('choices').append(trayOption(it)));
+    if (lvl.stackSame) {
+      const kinds = [];
+      lvl.items.forEach(i => { if (!kinds.includes(i.kind)) kinds.push(i.kind); });
+      kinds.forEach(k => {
+        const left = v.tray.filter(i => i.kind === k);
+        $('choices').append(trayOption(left[0] || lvl.items.find(i => i.kind === k && !i.fixed) || lvl.items.find(i => i.kind === k), { left: left.length }));
+      });
+      $('choices').dataset.cards = String(kinds.length);
+    } else v.tray.forEach(it => $('choices').append(trayOption(it)));
   }
   const done = document.createElement('button');
   done.id = 'done';
@@ -292,14 +329,17 @@ function showFull() {
 let viewBefore = null;   // the round as it was before the last move (a story answers the move that made something true)
 function afterMove(r) {
   if (r.speak.length) say(r.speak);
-  const sty = lvl && LE.storyUi && LE.storyUi.storyOf(lvl.levelId), now = round.view();
+  const sty = lvl && LE.storyUi && LE.storyUi.storyOf(lvl.levelId), now = round.view(), wasHeld = held;
+  let spokeStory = false;
   if (sty && viewBefore && ['placed', 'moved', 'replaced', 'swapped'].includes(r.action)) {
     const said = LE.storyUi.placeLines(sty, viewBefore, now);   // quick taps: the newest answer cuts the one before, none waits in a queue
-    if (said) LE.scene.say(said, () => { if (LE.coach) LE.coach.rest(); }, true);
+    if (said) { spokeStory = true; LE.scene.say(said, () => { if (LE.coach) LE.coach.rest(); }, true); }
   }
   viewBefore = now;
   held = null;
   renderRound();
+  // 'tap a place to put it down' was the last thing said while a card was in the hand: once it is down and all is placed, the box says what to do next
+  if (wasHeld && !spokeStory && now.canComplete && LE.scene && LE.scene.active()) say(levelIdle());
   $('feedback').textContent = '';
   if (r.action === 'full') showFull();
 }
@@ -460,7 +500,7 @@ function win(c) {
     const info = LE.storyFlow.afterWin(before, r.settled ? r.state : before, sty.id), ask = info.nextStoryId ? 'story.choose' : 'story.choose.end';
     let waited = false, asked = false, shown = false;
     const go = () => { if (shown || !waited || !asked) return; shown = true; afterReward(); };
-    LE.storyUi.sayResult(sty, c.stars, !!info.nextStoryId, () => { asked = true; go(); });
+    LE.storyUi.sayResult(sty, c.stars, !!info.nextStoryId, () => { if (LE.scene && LE.scene.gen() !== seq) return; LE.storyUi.runAfterWin(lvl, $('visual'), () => { asked = true; go(); }); });   // level.afterWin: an action of the level (a picture, footprints) before the buttons
     LE.coach.use(() => [ask]);
     buttonTimer = setTimeout(() => { waited = true; go(); buttonTimer = setTimeout(() => { buttonTimer = null; asked = true; go(); }, 23400); }, 1600);   // a voice that never ends cannot hide the pictures (25 s)
     return;

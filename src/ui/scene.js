@@ -162,6 +162,7 @@
   function fitStage() {
     fitRaf = 0;
     if (!fitOn()) return;
+    if (document.body.classList.contains('card-big')) return;   // the big cards keep their size (cards-big.css is made to fit); never shrunk under what a child can tell apart
     const st = $('scene-stage'), over = () => st.scrollHeight - st.clientHeight;
     if (over() <= 1) return;
     const smallest = () => {

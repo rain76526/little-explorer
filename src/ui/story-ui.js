@@ -155,5 +155,20 @@
     return b;
   }
 
-  LE.storyUi = { registerReplay, addReplay, autoReplay, afterWrong, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, told: () => [...told], forget: () => told.clear() };
+  // level.afterWin = 'key': after a win, once the story has said its completion lines, the registered action runs (fn(container, done)); the
+  // buttons ('play again', 'go on') come when it calls done. An action that throws or never ends lets the buttons come after 6 s.
+  const afterWins = {};
+  const registerAfterWin = (key, fn) => { afterWins[key] = fn; };
+  function runAfterWin(level, container, done) {
+    const key = level && level.afterWin && (level.afterWin.key || level.afterWin);
+    const f = key && afterWins[key];
+    if (!f) { done(); return false; }
+    let over = false, timer = null;
+    const end = () => { if (over) return; over = true; clearTimeout(timer); done(); };
+    timer = setTimeout(end, 6000);
+    try { f(container, end); } catch (e) { end(); }
+    return true;
+  }
+
+  LE.storyUi = { registerReplay, registerAfterWin, runAfterWin, addReplay, autoReplay, afterWrong, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, told: () => [...told], forget: () => told.clear() };
 })();

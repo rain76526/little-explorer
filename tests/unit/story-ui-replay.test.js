@@ -9,7 +9,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 function page(story) {
-  const ctx = { location: { search: '' }, document: {}, console };
+  const timers = [];
+  const ctx = { location: { search: '' }, document: {}, console, timers, setTimeout: (f, ms) => { timers.push({ f, ms, live: true }); return timers.length; }, clearTimeout: (i) => { if (timers[i - 1]) timers[i - 1].live = false; } };
   ctx.LE = { scene: { active: () => true }, stories: { storyOfLevel: () => story } };
   ctx.window = ctx;
   vm.createContext(ctx);
@@ -75,4 +76,36 @@ test('a key nobody registered runs nothing and holds nothing', () => {
   assert.equal(ui.afterWrong(level({ key: 'none', afterWrong: true }), c.round), false);
   ui.registerReplay('k', (x) => x.done());
   assert.equal(ui.afterWrong(level({ key: 'k', afterWrong: true }), c.round), true);
+});
+
+// ---- level.afterWin: the registered action runs after the win lines; the buttons come when it is done (or after 6 s, or when it throws) ----
+test('afterWin: no key, or a key nobody registered: done at once', () => {
+  const c = page({ id: 's1' }), ui = c.__ui; let n = 0;
+  assert.equal(ui.runAfterWin({ levelId: 'x' }, {}, () => n++), false);
+  assert.equal(ui.runAfterWin({ levelId: 'x', afterWin: 'nobody' }, {}, () => n++), false);
+  assert.equal(n, 2);
+});
+
+test('afterWin: the action gets the container and a done; done once only, the 6 s timer is let go', () => {
+  const c = page({ id: 's1' }), ui = c.__ui; let n = 0, got = null, fin = null;
+  ui.registerAfterWin('k', (box, done) => { got = box; fin = done; });
+  assert.equal(ui.runAfterWin({ levelId: 'x', afterWin: 'k' }, 'BOX', () => n++), true);
+  assert.equal(got, 'BOX'); assert.equal(n, 0, 'the buttons wait for the action');
+  fin(); fin();
+  assert.equal(n, 1);
+  assert.equal(c.timers[0].live, false, 'the timer of 6 s is cleared');
+  assert.equal(c.timers[0].ms, 6000);
+});
+
+test('afterWin: an action that throws, or never ends, lets the buttons come; also accepts { key }', () => {
+  const c = page({ id: 's1' }), ui = c.__ui; let n = 0;
+  ui.registerAfterWin('bad', () => { throw new Error('x'); });
+  ui.runAfterWin({ levelId: 'x', afterWin: 'bad' }, {}, () => n++);
+  assert.equal(n, 1, 'thrown: the buttons come');
+  ui.registerAfterWin('hang', () => {});
+  ui.runAfterWin({ levelId: 'x', afterWin: { key: 'hang' } }, {}, () => n++);
+  assert.equal(n, 1);
+  const t = c.timers.filter((x) => x.live)[0];
+  assert.equal(t.ms, 6000); t.f();
+  assert.equal(n, 2, 'after 6 s the buttons come anyway');
 });

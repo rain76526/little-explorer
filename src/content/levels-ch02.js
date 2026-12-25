@@ -34,7 +34,7 @@
 
   var LEVELS = [
     {
-      levelId: P + 'L1',
+      levelId: P + 'L1', cardLook: 'big',
       title: '接回小火車的路',
       prompt: '軌道上的圖紋缺了一塊。紅、藍、紅、藍，下一張是什麼？',
       goal: { glyphs: ['🚂'], label: '小火車' },
@@ -45,7 +45,7 @@
       voice: voice(1, 2)
     },
     {
-      levelId: P + 'L2',
+      levelId: P + 'L2', cardLook: 'big',
       title: '補好寶石橋',
       prompt: '橋上有兩個洞。請照紅、藍、紅、藍的樣子，把洞補起來。',
       goal: { glyphs: ['橋'], label: '寶石橋' },
@@ -57,7 +57,7 @@
       voice: voice(2, 1)
     },
     {
-      levelId: P + 'L3',
+      levelId: P + 'L3', cardLook: 'big',
       title: '整理森林入口',
       prompt: '動物、食物和工具混在一起。把每一張圖送回有相同圖案的籃子。',
       // six cards, three baskets that each take two; a card of one kind is as good as the other of its kind
@@ -84,7 +84,7 @@
       voice: voice(3, 1)
     },
     {
-      levelId: P + 'L4',
+      levelId: P + 'L4', cardLook: 'big',
       title: '帶螢火蟲回家',
       prompt: '三道光依序亮起。記住光走的方向，再把螢火蟲送到那條路。',
       items: [

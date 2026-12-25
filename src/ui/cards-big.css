@@ -1,0 +1,127 @@
+/* The big picture cards (level.cardLook === 'big': the levels of the chapters of the main story, chapter 2 on; chapter 1 does not use it).
+   A child who cannot read tells the cards apart by the picture alone, so the picture is the card. Three cards in a row are --card wide (at least
+   72 px on a 320 phone, 96 px on a 390, 60 px on the smallest landscape, 150 px on a tablet); four to six are a little smaller (never under 60 px) in
+   one or two rows. The small speaker sits under the picture, never over it; a place for a card is as big as the card; the pictures of the question
+   (a goal, the '?') are as big as the cards. round-ui.js sets body.card-big, #choices[data-cards] and .seq[data-cells]; scene.js does not shrink it. */
+body.card-big{--card:clamp(60px,min(25vw,22vh),150px);--card-many:clamp(60px,min(calc(24vw - 16px),15vh),112px);--gapx:4px;--goal:clamp(56px,min(30vw,20vh),170px)}
+@media (max-height:450px){body.card-big{--card:clamp(60px,min(25vw,19vh),150px);--card-many:60px}}
+
+/* more room than the usual 640 px; on a wide screen beside the character (on the side where she does not stand), never over her face */
+body.card-big .scene-stage{padding-top:0;padding-bottom:34px;gap:3px}   /* the three round buttons of the box stand 30 px up into the middle: the cards keep above them */
+body.card-big .scene-stage #choices{padding-bottom:0}
+body.card-big .scene-stage #visual{gap:3px}
+body.card-big .scene-stage #visual,body.card-big .scene-stage #choices{max-width:min(100%,900px)}
+@media (min-width:640px){
+  body.card-big .npc-left .scene-stage{padding-left:27vw}
+  body.card-big .npc-right .scene-stage{padding-right:27vw}
+}
+body.card-big .scene-stage #why{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;padding:0}   /* the words ("place 3 more") are for a reader; the screen shows pictures and dots */
+
+/* ---- the cards of the box ---- */
+body.card-big .scene-stage #choices{gap:var(--gapx);justify-content:center;align-items:flex-start}
+body.card-big .scene-stage #choices[data-cards="4"],body.card-big .scene-stage #choices[data-cards="5"],body.card-big .scene-stage #choices[data-cards="6"]{--card:var(--card-many);gap:4px}
+body.card-big .scene-stage .opt{width:calc(var(--card) + 8px);flex:0 0 calc(var(--card) + 8px);display:flex;flex-direction:column;align-items:center;gap:1px}
+body.card-big .scene-stage .opt .item{width:100%;min-height:0;padding:3px 2px 2px;display:flex;flex-direction:column;align-items:center;gap:0;font-size:clamp(12px,3.4vw,18px);line-height:1.1}
+body.card-big .scene-stage .opt .item .g{display:block;line-height:0}
+body.card-big .scene-stage .opt .item img.art,body.card-big .scene-stage .opt .item svg{width:var(--card);height:var(--card)}
+body.card-big .scene-stage .opt .replay{position:static;width:36px;height:36px;margin:0;flex:none}
+body.card-big .scene-stage .opt .replay img.art,body.card-big .scene-stage .opt .replay svg{width:22px;height:22px}
+/* a phone or a screen that is not tall: the name goes (the picture and the speaker stay; the name is still the button's label for a reader) */
+@media (max-width:420px),(max-height:800px){body.card-big .scene-stage .opt .item small{display:none}}
+@media (max-height:450px){body.card-big .scene-stage .opt .replay{width:30px;height:30px}body.card-big .scene-stage .opt .replay img.art,body.card-big .scene-stage .opt .replay svg{width:18px;height:18px}body.card-big .scene-stage .opt .item{padding:2px 1px 1px}}
+
+/* ---- the places ---- */
+body.card-big .scene-stage .seq{flex-wrap:wrap;justify-content:center;gap:var(--gapx);padding:3px 6px}
+body.card-big .scene-stage .seq[data-cells="4"],body.card-big .scene-stage .seq[data-cells="5"],body.card-big .scene-stage .seq[data-cells="6"]{--card:var(--card-many);gap:4px}
+body.card-big .scene-stage .slot{min-width:calc(var(--card) + 8px);padding:4px;gap:3px;flex-wrap:wrap;flex-direction:row}
+body.card-big .scene-stage .slot .empty{width:var(--card);height:var(--card);box-sizing:border-box}
+body.card-big .scene-stage .slot .item{width:var(--card);min-height:0;padding:0;background:transparent;box-shadow:none}
+body.card-big .scene-stage .slot .item img.art,body.card-big .scene-stage .slot .item svg{width:var(--card);height:var(--card)}
+body.card-big .scene-stage .slot .item small{display:none}
+body.card-big .scene-stage .slot .g img.art,body.card-big .scene-stage .slot .g svg{width:var(--card);height:var(--card)}
+/* a place for one card that has a picture of the question (the '?'): that picture IS the place, as big as a card, and it goes when a card is in */
+body.card-big .scene-stage .slot.ask[data-cap="1"] > .empty{display:none}
+body.card-big .scene-stage .slot.ask.filled > .g{display:none}
+body.card-big .scene-stage .slot .cap{display:none}   /* 'step 2' is not written on the place: it is two dots (and the label of the place for a reader) */
+body.card-big .scene-stage .slot .stepdots{display:block;flex:0 0 100%;text-align:center;font-size:14px;line-height:1;letter-spacing:3px;color:#8a6a3a}
+body.card-big .scene-stage .seq .cell{width:var(--card);height:var(--card)}
+body.card-big .scene-stage .seq .cell img.art,body.card-big .scene-stage .seq .cell svg{width:var(--card);height:var(--card)}
+/* in a row of five or six the pictures that are already there (not a place for a card) are a little smaller, so the row can stay one row */
+body.card-big .scene-stage .seq[data-cells="5"] .cell,body.card-big .scene-stage .seq[data-cells="6"] .cell,body.card-big .scene-stage .seq[data-cells="5"] .cell img.art,body.card-big .scene-stage .seq[data-cells="6"] .cell img.art,body.card-big .scene-stage .seq[data-cells="5"] .cell svg,body.card-big .scene-stage .seq[data-cells="6"] .cell svg{width:max(44px,calc(var(--card) * .72));height:max(44px,calc(var(--card) * .72))}
+/* five or six places: five in one row where they fit (375 and wider), else three and two; six: three and three */
+body.card-big .scene-stage .seq[data-cells="5"]{--card:clamp(60px,min(calc(20vw - 15px),14vh),100px)}
+body.card-big .scene-stage .seq[data-cells="6"]{--card:clamp(60px,min(20vw,12vh),90px);flex-wrap:wrap;align-self:center}
+@media (max-width:359px){body.card-big .scene-stage .seq[data-cells="6"]{max-width:calc(3 * (var(--card) + 14px))}}
+body.card-big .scene-stage .seq[data-cells="6"] .slot{flex-wrap:wrap;padding:4px}
+body.card-big .scene-stage .seq[data-cells="6"] .slot .empty{width:var(--card);height:var(--card)}
+
+/* ---- the picture of the question (the train, the bridge) ---- */
+body.card-big .scene-stage .goal{padding:2px 10px}
+body.card-big .scene-stage .goal img.art,body.card-big .scene-stage .goal svg,body.card-big .scene-stage .goal img.art[data-art="card.ch02.train"],body.card-big .scene-stage .goal img.art[data-art="card.ch02.bridge"]{width:var(--goal);height:var(--goal)}
+@media (max-height:450px){body.card-big .scene-stage .goal{display:none}}
+
+/* ---- the baskets of chapter 2 level 3: a big basket over the places, the cards put in them smaller, two side by side ---- */
+body.card-big .scene-stage .seq[data-look="baskets"]{--card:clamp(44px,min(14vw,12vh),100px);flex-wrap:nowrap;gap:3px}
+body.card-big .scene-stage .seq[data-look="baskets"] .slot{padding:2px 1px;gap:0}   /* what is put in a basket is a small copy of the card (two side by side); the cards of the box are the big ones */
+body.card-big .scene-stage .seq[data-look="baskets"] .slot .g img.art{width:clamp(56px,min(22vw,18vh),100px);height:clamp(56px,min(22vw,18vh),100px)}
+
+/* ---- a pile of cards of one kind (level.stackSame): a tap takes one, the dots tell how many are left ---- */
+body.card-big .scene-stage .opt.stack .stackdots{font-size:14px;line-height:1;letter-spacing:3px;color:#8a6a3a;min-height:14px}
+body.card-big .scene-stage .opt.stack .item{box-shadow:0 3px 0 #c9b98a,5px 5px 0 -1px #fffaf0,5px 8px 0 -1px #c9b98a}
+body.card-big .scene-stage .opt.stack.spent{opacity:.35}
+body.card-big .scene-stage .opt.stack.spent .item{box-shadow:none}
+body:not(.card-big) .stackdots{display:none}
+
+/* ---- the done button: inside the box of the cards, after the last card (it no longer floats over the cards or over the three round buttons) ---- */
+body.card-big .scene-stage #done{position:static;order:99;flex:0 0 auto;margin:0 2px;width:60px;height:66px;inset:auto}
+body.card-big .scene-stage #choices{align-items:flex-start}
+@media (max-width:340px){body.card-big{--goal:56px}}
+
+/* ---- a short screen (landscape phone, about 320-375 high): everything in as few rows as it can be ---- */
+@media (max-height:450px){
+  body.card-big .scene-stage{padding-bottom:4px;gap:1px}
+  body.card-big .npc-left .scene-stage{padding-left:19vw;padding-right:6px}
+  body.card-big .npc-right .scene-stage{padding-right:19vw;padding-left:6px}
+  body.card-big .scene-stage #choices[data-cards="6"]{gap:0}
+  body.card-big .scene-stage #choices[data-cards="6"] .opt{width:calc(var(--card) + 4px);flex-basis:calc(var(--card) + 4px)}
+  body.card-big .scene-stage .seq[data-cells="6"]{--card:60px;flex-wrap:nowrap;max-width:none}
+  body.card-big .scene-stage .seq[data-cells="5"]{--card:60px;max-width:none}
+  body.card-big .scene-stage .seq[data-look="baskets"] .slot .g img.art{width:44px;height:44px}
+  body.card-big .scene-stage .slot:not(.ask) .g img.art{width:44px;height:44px}   /* the picture of the place (a firefly) beside its box; the box and the cards stay 60 */
+  body.card-big .scene-stage .seq[data-look="baskets"]{--card:44px}
+  body.card-big .scene-stage .slot{padding:2px}
+  body.card-big .scene-stage .seq{padding:2px 6px}
+  body.card-big .scene-stage #done{width:56px;height:60px}
+  body.card-big .scene-stage #done .ib,body.card-big .scene-stage #done .ib img.art{width:32px;height:32px}
+}
+
+/* the smallest phone (320 wide, 568 high): a little less room spent around the pictures */
+@media (max-width:340px){
+  body.card-big .scene-stage{padding-bottom:30px;gap:2px}
+  body.card-big .scene-stage .seq{padding:2px 4px}
+  body.card-big .scene-stage .goal{padding:0 8px}
+  body.card-big .scene-stage .opt .replay{width:32px;height:32px}
+  body.card-big .scene-stage .opt .item{padding:2px 1px 1px}
+  body.card-big .scene-stage .slot{padding:2px}
+  body.card-big .scene-stage #done{height:60px;width:56px}
+  body.card-big .scene-stage #done .ib,body.card-big .scene-stage #done .ib img.art{width:34px;height:34px}
+}
+body.card-big .scene-stage .seq[data-cells="6"] .slot .item .g{display:block;line-height:0}   /* (art.css hides the picture of the place in the long row; the card put in it keeps its picture) */
+
+/* ---- the baskets on a short screen: the three baskets in a column on one side, the cards on the other, so that nothing has to scroll ---- */
+@media (max-height:450px){
+  body.card-big .scene-stage:has(.seq[data-look="baskets"]){flex-direction:row;align-items:flex-start;justify-content:center;gap:8px}
+  body.card-big .scene-stage:has(.seq[data-look="baskets"]) #visual{flex:0 0 auto;width:auto;max-width:none}
+  body.card-big .scene-stage:has(.seq[data-look="baskets"]) #choices{flex:0 1 auto;width:auto;max-width:calc(3 * (var(--card) + 12px) + 70px)}
+  body.card-big .scene-stage .seq[data-look="baskets"]{flex-direction:column;flex-wrap:nowrap;gap:3px;--card:44px}
+  body.card-big .scene-stage .seq[data-look="baskets"] .slot{flex:0 0 auto;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:3px;padding:1px 4px;min-width:0;min-height:0;box-shadow:none}
+  body.card-big .scene-stage .seq[data-look="baskets"]{padding:2px 4px}
+  body.card-big .scene-stage .seq[data-look="baskets"] .slot > .g{flex:0 0 auto;margin:0}
+  body.card-big .scene-stage .seq[data-look="baskets"] .slot .g img.art{width:44px;height:44px}
+}
+
+/* ---- slot.silhouette: the place shows the card that belongs in it as a pale shadow (the same picture, dark and faint) ---- */
+body.card-big .scene-stage .slot.silhouette > .g img.art,body.card-big .scene-stage .slot.silhouette > .g svg{filter:brightness(0);opacity:.16}
+
+/* the speaker that shows the lights again sits beside the row of places when there is room, not above it (a short screen has no height to spare) */
+@media (max-height:450px){body.card-big .scene-stage #visual:has(> .story-replay){flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center}}
