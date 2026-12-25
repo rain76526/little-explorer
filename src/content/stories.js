@@ -10,6 +10,7 @@
                                                               // ('finish' is the last sentence: what to do when it is placed; it is also what the reminder says)
                    replay:   [{ id, text, pose? }],           // the short version, for a story that has been told already
                    complete: [{ id, text, pose?, role }],     // said in this order after a win (role 'thanks' | 'result')
+                   completeBy?: { choiceKey: [line] },  // the same lines for each thing the child may have chosen (the colour of the door); `complete` is the fallback
                    hints?:   { idle?: line, kind?: line, wrong?: line },    // the helper's own lines (speaker) for this story: idle = nothing placed for a while,
                                                               // kind = something of the wrong kind is there (the level's own hint lines say the rest),
                                                               // wrong = any wrong answer of the level, whatever it was: the helper says this one line (said by def.helper)
@@ -65,6 +66,8 @@
       var vars = s.vars || {};
       var hl = s.hints || {}, placeLines = [].concat.apply([], (s.place || []).map(function (r) { return r.lines; }));
       [].concat(s.entry, s.replay, s.complete, hl.idle ? [hl.idle] : [], hl.kind ? [hl.kind] : [], hl.wrong ? [hl.wrong] : [], placeLines).forEach(function (l) { put(l, vars); });
+      var by = s.completeBy || null;   // sentences that depend on the child's choice: { choiceKey: [lines] } (chapter 6: the colour of the door)
+      if (by) Object.keys(by).forEach(function (k) { by[k].forEach(function (l) { put(l, vars); }); });
       var result = s.complete.filter(function (l) { return l.role === 'result'; })[0];
       return Object.freeze({
         id: s.id, chapterId: def.id, levelId: s.levelId, order: i + 1,
@@ -72,6 +75,7 @@
         entry: Object.freeze(s.entry.map(function (l) { return beat(l, null, vars); })),
         replay: Object.freeze(s.replay.map(function (l) { return beat(l, null, vars); })),
         complete: Object.freeze(s.complete.map(function (l) { return beat(l, null, vars); })),
+        completeBy: by ? Object.freeze(Object.keys(by).reduce(function (o, k) { o[k] = Object.freeze(by[k].map(function (l) { return beat(l, null, vars); })); return o; }, {})) : null,
         hints: Object.freeze({ idle: hl.idle ? beat(hl.idle, null, vars) : null, kind: hl.kind ? beat(hl.kind, null, vars) : null, wrong: hl.wrong ? beat(hl.wrong, def.helper || null, vars) : null }),
         place: Object.freeze((s.place || []).map(function (r) { return Object.freeze({ when: Object.freeze([].concat(r.when).map(function (c) { return Object.freeze(Object.assign({}, c)); })), beats: Object.freeze(r.lines.map(function (l) { return beat(l, null, vars); })) }); })),
         sceneResultId: result ? result.id : null,
@@ -119,6 +123,7 @@
     c.stories.forEach(function (s) {
       var more = [].concat(s.hints.idle || [], s.hints.kind || [], s.hints.wrong || [], [].concat.apply([], s.place.map(function (r) { return r.beats; })));
       [].concat(s.entry, s.replay, s.complete, more).forEach(function (b) { out = out.concat(b.ids); });
+      if (s.completeBy) Object.keys(s.completeBy).forEach(function (k) { s.completeBy[k].forEach(function (b) { out = out.concat(b.ids); }); });
     });
     PARTS.forEach(function (p) { c.transitions[p].forEach(function (b) { out = out.concat(b.ids); }); });
     return out;
