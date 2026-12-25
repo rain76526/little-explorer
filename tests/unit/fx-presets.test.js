@@ -83,3 +83,26 @@ test('wind-rainbow: six colour ribbons, each about 80% of a ribbon thickness bel
   for (let i = 1; i < s.length; i++) assert.ok(Math.abs((s[i].rect.y - s[i - 1].rect.y) - thick * 0.8) < 0.5);
   s.forEach((x) => assert.ok(Math.abs(x.rect.h / x.rect.w - 0.375) < 0.001));
 });
+
+test('splash: one big splash (72 px or more on screen) and 2-3 raindrops thrown outwards', () => {
+  const s = P.specs('splash', o({ have: () => true })), big = s.filter((x) => x.id === 'fx.splash'), drops = s.filter((x) => x.id === 'fx.raindrop');
+  assert.equal(big.length, 1); assert.ok(big[0].rect.w * 0.88 >= 72, 'size ' + big[0].rect.w);
+  assert.ok(drops.length >= 2 && drops.length <= 3);
+  drops.forEach((d) => assert.ok(Math.abs(d.path[1].dx) > 20, 'thrown outwards'));
+});
+test('notes: starts left and right of each other by more than a note width, coming one after another', () => {
+  const s = P.specs('notes', o({ have: () => true }));
+  assert.ok(s.length >= 3);
+  for (let i = 1; i < s.length; i++) { const a = s[i - 1], b = s[i]; assert.ok(Math.abs(b.rect.x - a.rect.x) >= a.rect.w * 0.88 + 1, 'apart ' + i); assert.ok(b.delay > a.delay); }
+  assert.ok(new Set(s.map((x) => x.id)).size >= 2, 'both notes appear');
+});
+test('light-ring spreads to at least 120 px on screen; halo is at least 120 px on screen (its drawing fills 58%)', () => {
+  const r = P.specs('light-ring', o({ have: () => true }))[0], last = r.path[r.path.length - 1].scale;
+  assert.ok(r.rect.w * last * 0.88 >= 120, 'ring ' + r.rect.w * last * 0.88);
+  const h = P.specs('light-halo', o({ have: () => true }))[0]; assert.ok(h.rect.w * 0.58 >= 120, 'halo');
+});
+test('sunbeam: three beams side by side, swinging about the middle of their top edge', () => {
+  const s = P.specs('sunbeam', o({ have: () => true }));
+  assert.equal(s.length, 3); s.forEach((x) => { assert.equal(x.origin, '50% 0%'); assert.equal(x.rect.y, AREA.y); });
+  for (let i = 1; i < 3; i++) assert.ok(s[i].rect.x > s[i - 1].rect.x);
+});

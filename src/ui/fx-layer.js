@@ -45,7 +45,7 @@
   // keyframes for element.animate: only transform and opacity
   function frames(spec) {
     var st = states(spec), n = st.length;
-    return st.map(function (s, i) { return { offset: n === 1 ? 1 : i / (n - 1), transform: transformOf(spec.rect, s), opacity: s.opacity }; });
+    return st.map(function (s, i) { return { offset: n === 1 ? 1 : (spec.times && spec.times.length === n ? spec.times[i] : i / (n - 1)), transform: transformOf(spec.rect, s), opacity: s.opacity }; });
   }
   // the picture when motion is off: its last state; null when it should not be shown at all
   function final(spec) {
