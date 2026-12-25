@@ -77,8 +77,10 @@
   function showTree(fromRow) {
     token++;
     const n = G.count(state), full = G.complete(state), done = G.restored(state);
-    const ids = ['ui.tree.title'].concat(done ? ['ui.tree.again'] : full ? ['ui.tree.ready'] : ['ui.tree.locked']);
-    clear('智慧之樹', done ? '智慧之樹亮起來了！' : full ? '寶石都找到了！按發光的按鈕。' : '去玩遊戲，找齊六顆寶石。', fromRow ? [] : ids);
+    // once the finale is in the game (the cloud house), the tree is lit by its ending and not by a button here: she is sent to the cloud house
+    const cloud = full && !done && !!(LE.stories && LE.stories.chapter('final'));
+    const ids = ['ui.tree.title'].concat(done ? ['ui.tree.again'] : cloud ? ['ui.tree.cloud'] : full ? ['ui.tree.ready'] : ['ui.tree.locked']);
+    clear('智慧之樹', done ? '智慧之樹亮起來了！' : cloud ? '六顆寶石都找到了！去雲屋看看。' : full ? '寶石都找到了！按發光的按鈕。' : '去玩遊戲，找齊六顆寶石。', fromRow ? [] : ids);
     const lit = G.GEM_IDS.filter((id) => G.owned(state, id));
     const box = document.createElement('div');
     box.id = 'treebox'; box.className = 'treebox' + (done ? ' restored' : '');
@@ -97,7 +99,7 @@
     $('visual').append(box);
     try { box.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) { /* stays where it is */ }
     if (fromRow) say(ids, false); // after what she has found (said by the row)
-    if (full && !done) {
+    if (full && !done && !cloud) {
       const go = document.createElement('button');
       go.className = 'treego'; go.id = 'treego';
       go.setAttribute('aria-label', '讓智慧之樹亮起來');
