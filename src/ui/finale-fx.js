@@ -55,8 +55,8 @@
       var s = l.w * 0.7;
       return { id: SPARKLE, tag: 'sparkle', layer: 'front', rect: { x: l.x + l.w * 0.65, y: l.y - s * 0.2, w: s, h: s }, from: { scale: 0.5, opacity: 0.1 }, to: { scale: 1.1, opacity: 1 }, loop: 'alternate', delay: (delay || 0) + i * 230, duration: 900 + (i % 3) * 250 };
     });
-    var g = Math.max(P.heart.r * 7, 90);
-    out.push({ id: HALO, tag: 'halo', layer: 'back', rect: { x: P.heart.x - g / 2, y: P.heart.y - g / 2, w: g, h: g }, from: { scale: 0.9, opacity: 0.5 }, to: { scale: 1.1, opacity: 0.95 }, loop: 'alternate', duration: 1600, delay: delay || 0 });
+    var g = Math.max(P.heart.r * 6, 80);
+    out.push({ id: HALO, tag: 'halo', layer: 'back', rect: { x: P.heart.x - g / 2, y: P.heart.y - g / 2, w: g, h: g }, from: { scale: 0.92, opacity: 0.22 }, to: { scale: 1.08, opacity: 0.45 }, loop: 'alternate', duration: 1600, delay: delay || 0 });
     return out;
   }
 
