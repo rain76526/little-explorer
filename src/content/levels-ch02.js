@@ -75,6 +75,7 @@
         { id: 'basket-tool', capacity: 2, min: 0, glyph: 'svg:basket', label: '工具籃' }
       ],
       minPlaced: 1,
+      slotLook: 'baskets',
       answer: [
         { type: 'count', slot: 'basket-animal', equals: 2, kind: 'animal' },
         { type: 'count', slot: 'basket-food', equals: 2, kind: 'food' },
