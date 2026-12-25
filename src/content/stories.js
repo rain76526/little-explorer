@@ -10,8 +10,9 @@
                                                               // ('finish' is the last sentence: what to do when it is placed; it is also what the reminder says)
                    replay:   [{ id, text, pose? }],           // the short version, for a story that has been told already
                    complete: [{ id, text, pose?, role }],     // said in this order after a win (role 'thanks' | 'result')
-                   hints?:   { idle?: line, kind?: line },    // the helper's own lines (speaker) for this story: idle = nothing placed for a while,
-                                                              // kind = something of the wrong kind is there (the level's own hint lines say the rest)
+                   hints?:   { idle?: line, kind?: line, wrong?: line },    // the helper's own lines (speaker) for this story: idle = nothing placed for a while,
+                                                              // kind = something of the wrong kind is there (the level's own hint lines say the rest),
+                                                              // wrong = any wrong answer of the level, whatever it was: the helper says this one line (said by def.helper)
                    place?:   [{ when: cond | [cond, ...], lines: [line] }] }],  // cond = { slot, kind, op: 'eq'|'gte', n }; said when a placement makes ALL of `when` become true
        transitions: { start|problem|reward|end: [{ id, text, speaker, pose?, image?, hold? }] } }   // the scenes between (a gem ceremony)
    A line may carry `vars` of its own (a number that is only true for that line); it is filled before the story's own vars.
@@ -63,7 +64,7 @@
     var stories = def.stories.map(function (s, i) {
       var vars = s.vars || {};
       var hl = s.hints || {}, placeLines = [].concat.apply([], (s.place || []).map(function (r) { return r.lines; }));
-      [].concat(s.entry, s.replay, s.complete, hl.idle ? [hl.idle] : [], hl.kind ? [hl.kind] : [], placeLines).forEach(function (l) { put(l, vars); });
+      [].concat(s.entry, s.replay, s.complete, hl.idle ? [hl.idle] : [], hl.kind ? [hl.kind] : [], hl.wrong ? [hl.wrong] : [], placeLines).forEach(function (l) { put(l, vars); });
       var result = s.complete.filter(function (l) { return l.role === 'result'; })[0];
       return Object.freeze({
         id: s.id, chapterId: def.id, levelId: s.levelId, order: i + 1,
@@ -71,7 +72,7 @@
         entry: Object.freeze(s.entry.map(function (l) { return beat(l, null, vars); })),
         replay: Object.freeze(s.replay.map(function (l) { return beat(l, null, vars); })),
         complete: Object.freeze(s.complete.map(function (l) { return beat(l, null, vars); })),
-        hints: Object.freeze({ idle: hl.idle ? beat(hl.idle, null, vars) : null, kind: hl.kind ? beat(hl.kind, null, vars) : null }),
+        hints: Object.freeze({ idle: hl.idle ? beat(hl.idle, null, vars) : null, kind: hl.kind ? beat(hl.kind, null, vars) : null, wrong: hl.wrong ? beat(hl.wrong, def.helper || null, vars) : null }),
         place: Object.freeze((s.place || []).map(function (r) { return Object.freeze({ when: Object.freeze([].concat(r.when).map(function (c) { return Object.freeze(Object.assign({}, c)); })), beats: Object.freeze(r.lines.map(function (l) { return beat(l, null, vars); })) }); })),
         sceneResultId: result ? result.id : null,
         thumb: s.thumb || null
@@ -98,7 +99,7 @@
     byChapter[chapter.id] = chapter;
     chapter.stories.forEach(function (s) {
       byStory[s.id] = s; byLevel[s.levelId] = s;
-      [].concat(s.hints.idle || [], s.hints.kind || []).forEach(function (b) { if (b.speaker) speakerById[b.ids[0]] = b.speaker; });
+      [].concat(s.hints.idle || [], s.hints.kind || [], s.hints.wrong || []).forEach(function (b) { if (b.speaker) speakerById[b.ids[0]] = b.speaker; });
     });
     return chapter;
   }
@@ -116,7 +117,7 @@
   function voiceIds(c) {
     var out = [];
     c.stories.forEach(function (s) {
-      var more = [].concat(s.hints.idle || [], s.hints.kind || [], [].concat.apply([], s.place.map(function (r) { return r.beats; })));
+      var more = [].concat(s.hints.idle || [], s.hints.kind || [], s.hints.wrong || [], [].concat.apply([], s.place.map(function (r) { return r.beats; })));
       [].concat(s.entry, s.replay, s.complete, more).forEach(function (b) { out = out.concat(b.ids); });
     });
     PARTS.forEach(function (p) { c.transitions[p].forEach(function (b) { out = out.concat(b.ids); }); });

@@ -57,11 +57,14 @@
   }
   // what is said for a wrong answer: the hint of the level, said by the story's helper (butter); the level's "which kind" hint is the story's own
   // sentence; the level's own instruction is the story's pointer, said by the character; no hint for this mistake: the old short line
+  // A story with its own `hints.wrong` line (the chapters of the main story: one helper sentence per level) says that line for any wrong
+  // answer, so a mistake is always heard with its hint; only the level's "which kind" and "instruction" hints keep their own routes.
   function hintLines(story, level, hintId) {
-    if (!hintId) return [{ ids: ['common.wrong'], pose: 'wonder' }];
     const by = level.voice.hintsBy || {};
-    if (hintId === by.kind && story.hints.kind) return lines([story.hints.kind]);
-    if (hintId === level.voice.instruction) return [{ ids: instructionOf(story), pose: 'talk' }];
+    if (hintId && hintId === by.kind && story.hints.kind) return lines([story.hints.kind]);
+    if (hintId && hintId === level.voice.instruction) return [{ ids: instructionOf(story), pose: 'talk' }];
+    if (story.hints.wrong) return lines([story.hints.wrong]);
+    if (!hintId) return [{ ids: ['common.wrong'], pose: 'wonder' }];
     return [{ ids: [hintId], pose: 'wonder', speaker: LE.stories.chapter(story.chapterId).helper || undefined }];
   }
 
