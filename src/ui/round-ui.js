@@ -210,6 +210,7 @@ function renderRound(keepFeedback) {
   } else if (lvl.sequence) {
     const row = document.createElement('div');
     row.className = 'seq';
+    row.dataset.cells = lvl.sequence.length;   // a long row (the bridge: six) draws its gaps small so it stays one line (art.css)
     row.setAttribute('aria-label', '要看的順序');
     lvl.sequence.forEach(c => {
       if (c.slot) { row.append(slotElement(slotView[c.slot], defOf(c.slot))); return; }
@@ -237,6 +238,7 @@ function renderRound(keepFeedback) {
   } else if (v.slots.length > 1) {
     const row = document.createElement('div');
     row.className = 'seq';
+    if (lvl.slotLook) row.dataset.look = lvl.slotLook;   // how the places are drawn (art.css): 'baskets' = a big picture over the places of each
     v.slots.forEach(s => row.append(slotElement(s, defOf(s.id))));
     $('visual').append(row);
   } else {
@@ -278,6 +280,7 @@ function renderRound(keepFeedback) {
   $('choices').append(why);
   renderHud();
   if (fb) applyMarks();
+  if (lvl.memoryPreview && LE.ch02Lights) LE.ch02Lights.sync(lvl, round);   // a level that shows something first (the lights of chapter 2) shows it once per round
 }
 function showFull() {
   const text = LE.voiceLines.textOf('common.full');

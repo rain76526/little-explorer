@@ -70,3 +70,18 @@ html[class*="art-wall"] .wall{max-width:640px;margin-left:auto;margin-right:auto
 .place.place-lead{z-index:4;box-shadow:0 0 0 6px #ffd84a,0 0 18px 8px #fff2a8;animation:leadpulse 1.2s ease-in-out infinite}
 @keyframes leadpulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.08)}}
 @media (prefers-reduced-motion:reduce){.lead-step{animation:none;opacity:1}.place.place-lead{animation:none}}
+/* chapter 2, level 4: the path of lights (ch02-lights.js). A firefly glows and its arrow shows for a moment; the direction cards wait until the lights are over */
+.slot{position:relative}
+.lights-ghost{position:absolute;inset:6%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:2}
+.lights-ghost img.art{width:78%;height:78%;object-fit:contain;filter:drop-shadow(0 0 4px #fff2a8) drop-shadow(0 0 1.5px #5a3a00)}
+.scene-stage .slot.lights-on,.slot.lights-on{box-shadow:0 0 0 5px #ffd84a,0 0 22px 10px #fff2a8;animation:lightson .9s ease-in-out infinite}
+@keyframes lightson{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
+body.previewing #choices{visibility:hidden}
+body.previewing #visual .slot,body.previewing #visual .story-replay{pointer-events:none}
+@media (prefers-reduced-motion:reduce){.scene-stage .slot.lights-on,.slot.lights-on{animation:none}}
+.scene-stage .goal img.art[data-art="card.ch02.train"],.scene-stage .goal img.art[data-art="card.ch02.bridge"]{width:64px;height:64px}
+.scene-stage .seq[data-cells="6"]{flex-wrap:nowrap}.scene-stage .seq[data-cells="6"] .slot{flex:0 0 auto;padding:2px 4px;gap:2px;flex-wrap:nowrap}.scene-stage .seq[data-cells="6"] .slot .g{display:none}.scene-stage .seq[data-cells="6"] .slot .empty{width:42px;height:42px;min-width:0}
+.scene-stage .seq[data-look="baskets"]{flex-wrap:nowrap;gap:6px;align-items:stretch}
+.scene-stage .seq[data-look="baskets"] .slot{flex:1 1 0;min-width:0;flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:4px;padding:4px;margin:0}
+.scene-stage .seq[data-look="baskets"] .slot .g{flex:0 0 100%;display:flex;justify-content:center}
+.scene-stage .seq[data-look="baskets"] .slot .g img.art{width:72px;height:72px}
