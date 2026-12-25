@@ -87,7 +87,7 @@
         { id: 'plate-3', capacity: 2, min: 0, glyph: 'svg:basket', label: '第三位的餐盤' }
       ],
       minPlaced: 1,
-      slotLook: 'baskets',
+      slotLook: 'plates',   // the guest's picture with the snacks laid on its plate (round-ui, cards-big.css)
       answer: [
         { type: 'kind-count', slot: 'plate-1', kind: 'snack', equals: 1 },
         { type: 'kind-count', slot: 'plate-2', kind: 'snack', equals: 1 },

@@ -179,17 +179,17 @@ test('every picture the garden levels draw exists in the manifest: the cards, th
     AM.forLevel(l).forEach((id) => assert.ok(ART.includes('"' + id + '"'), n + ' ' + id));
     l.items.forEach((i) => assert.ok(AM.artFor(l.levelId, 'item', i), n + ' item ' + i.id));
   });
-  lvl(4).slots.forEach((s) => assert.equal(AM.artFor(P + 'L4', 'slot', s), 'card.ch04.plate'));
+  assert.deepEqual(lvl(4).slots.map((s) => AM.artFor(P + 'L4', 'slot', s)), ['card.ch04.guest-cat', 'card.ch04.guest-bear', 'card.ch04.guest-frog']);
   lvl(4).items.forEach((i) => assert.equal(AM.artFor(P + 'L4', 'item', i), 'card.ch04.flower-snack'));
   assert.equal(AM.artFor(P + 'L1', 'item', { id: 'stay-with' }), 'card.help-friend.stay-with');
   assert.equal(AM.artFor(P + 'L1', 'item', { id: 'adult-help' }), 'card.help-friend.adult-help');
   assert.deepEqual(['playing', 'next', 'after'].map((k) => AM.artFor(P + 'L2', 'item', { id: k })), ['card.ch04.turn-playing', 'card.ch04.turn-next', 'card.ch04.turn-after']);
 });
 
-test('the pictures of chapter 4 are all used somewhere: the eight cards', () => {
+test('the pictures of chapter 4 are all used somewhere: the ten cards', () => {
   const used = new Set(AM.allIds().filter((id) => id.startsWith('card.ch04.')));
   CH.chapter.stories.forEach((s) => used.add(s.thumb));
   const files = require('node:fs').readdirSync(require('node:path').join(__dirname, '../../assets/art/cards')).filter((f) => f.startsWith('card.ch04.')).map((f) => f.replace('.webp', ''));
-  assert.equal(files.length, 8);
+  assert.equal(files.length, 10);
   files.forEach((f) => assert.ok(used.has(f), f + ' is not used'));
 });

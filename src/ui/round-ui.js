@@ -92,7 +92,9 @@ function trayOption(it, stack) {
   w.append(r);
   return w;
 }
+let platesSeen = {};   // plates look: how many snacks each plate showed at the last drawing (who hops)
 function slotElement(s, def) {
+  let plateBox = null;
   const d = document.createElement('div');
   d.className = 'slot' + (held && round.targetsFor(held).includes(s.id) ? ' target' : '');   // only the places with room glow
   d.dataset.slot = s.id;
@@ -106,6 +108,11 @@ function slotElement(s, def) {
     g.className = 'g';
     g.innerHTML = LE.glyphs.html(def.glyph, art('slot', def));
     d.append(g);
+    if (lvl.slotLook === 'plates') {   // the snacks lie on the plate of the picture (the plate's place is fixed in the picture: cards-big.css .platebox)
+      plateBox = document.createElement('span'); plateBox.className = 'platebox'; g.append(plateBox);
+      if (s.items.length && platesSeen[s.id] !== s.items.length) g.classList.add('hop');   // the guest who has just been given a snack hops once
+      platesSeen[s.id] = s.items.length;
+    }
   }
   const stepNo = def.dots || (/第\s*(\d)\s*步/.exec(def.caption || '') || [])[1];   // 'step 2' is shown as two dots on the big cards (the word stays as the label for the reader)
   if (stepNo && lvl.cardLook === 'big') {
@@ -122,8 +129,9 @@ function slotElement(s, def) {
     d.append(cap);
   }
   if (def.silhouette) d.classList.add('silhouette');   // the place shows the card that belongs in it as a pale shadow (cards-big.css)
-  s.items.forEach((it, i) => d.append(itemButton(it, true, s.fixed[i])));
-  for (let i = s.items.length; i < s.capacity; i++) {
+  const into = plateBox || d;
+  s.items.forEach((it, i) => into.append(itemButton(it, true, s.fixed[i])));
+  if (!plateBox) for (let i = s.items.length; i < s.capacity; i++) {
     const e = document.createElement('span');
     e.className = 'empty';
     e.setAttribute('aria-hidden', 'true');
@@ -559,6 +567,7 @@ function play(levelId, seed) {
   const L = LE.tasks.getLevel(levelId);
   if (!L || !LE.levels.has(levelId) || !LE.unlock.isUnlocked(state.levels, levelId)) return;
   lvl = LE.levels.get(levelId);
+  platesSeen = {};
   active = L.area;
   held = null;
   seedUsed = seed === undefined ? Math.floor(Math.random() * 4294967296) : seed;
