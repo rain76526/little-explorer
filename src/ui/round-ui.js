@@ -266,7 +266,7 @@ function renderRound(keepFeedback) {
   } else if (v.slots.length > 1) {
     const row = document.createElement('div');
     row.className = 'seq';
-    row.dataset.cells = v.slots.length;
+    if (lvl.cardLook === 'big') row.dataset.cells = v.slots.length;   // (other levels keep their rows as they were: art.css has rules for data-cells)
     if (lvl.slotLook) row.dataset.look = lvl.slotLook;   // how the places are drawn (art.css): 'baskets' = a big picture over the places of each
     v.slots.forEach(s => row.append(slotElement(s, defOf(s.id))));
     $('visual').append(row);
