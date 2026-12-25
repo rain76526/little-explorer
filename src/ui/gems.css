@@ -91,3 +91,24 @@ header{position:relative}
 .cer-full .cer-box[hidden]{display:none}
 .cer-full .cer-skip{position:absolute;z-index:7;right:auto;bottom:auto;top:auto;width:auto;height:auto;padding:0}
 @media (prefers-reduced-motion:reduce){.cer-full .cer-gem.lit,.cer-full .cer-gem.pop,.cer-full .cer-tree.glow{animation:none}}
+/* the ending of the game (finale-ui.js): the friends in the meadow, the seed, the lit heart, the badge and the ring */
+.fin-show .fin-fig{transition:filter .3s,opacity .3s}
+.fin-show .fin-fig.quiet{filter:brightness(.78) saturate(.8)}
+.fin-show .fin-gem{position:absolute;filter:grayscale(.8) brightness(.7);opacity:.75;transition:filter .5s,opacity .5s}
+.fin-show .fin-gem.lit{filter:drop-shadow(0 0 10px #fff3a0) drop-shadow(0 0 4px #fff);opacity:1;animation:gem-lit 1.2s ease-in-out infinite alternate}
+.fin-show .fin-gem svg,.fin-show .fin-gem img{width:100%;height:100%;display:block}
+.fin-show .fin-heart{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,244,170,0) 30%,rgba(255,244,170,0) 100%);pointer-events:none;transition:background .8s}
+.fin-show .fin-heart.lit{background:radial-gradient(circle,rgba(255,246,176,.95) 0,rgba(255,226,120,.55) 45%,rgba(255,226,120,0) 72%)}
+.fin-show .fin-seed{position:absolute;z-index:5;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 40% 35%,#fffbe0 0,#ffe67a 45%,#f5b83a 100%);box-shadow:0 0 14px 6px rgba(255,236,140,.85);transition:opacity .5s}
+.fin-show .fin-seed::after{content:"";position:absolute;inset:18%;background:#fff;clip-path:polygon(50% 0,61% 35%,98% 38%,68% 59%,79% 95%,50% 73%,21% 95%,32% 59%,2% 38%,39% 35%);opacity:.9}
+.fin-show .fin-seed.pop{animation:gem-pop .5s ease-out}
+.fin-show .fin-seed.gone{opacity:0}
+.fin-show .fin-badge{position:absolute;z-index:6;transition:left .8s ease-in-out,top .8s ease-in-out,width .8s ease-in-out,height .8s ease-in-out;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+.fin-show .fin-badge.pop{animation:gem-pop .6s ease-out}
+.fin-show .fin-badge .cer-pic{width:100%;height:100%;object-fit:contain;display:block}
+.fin-show .fin-ring{position:absolute;z-index:6;padding:0;border:0;background:transparent;min-width:48px;min-height:48px;cursor:pointer}
+.fin-show .fin-ring[hidden]{display:none}
+.fin-show .fin-ring span{display:block;width:100%;height:100%;border-radius:50%;border:5px solid #fff3a0;box-shadow:0 0 16px 4px rgba(255,243,160,.9),inset 0 0 14px 2px rgba(255,243,160,.8);animation:gem-lit 1.2s ease-in-out infinite alternate}
+.fin-show .fin-ring:focus-visible{outline:4px solid #ffd84d;outline-offset:4px;border-radius:50%}
+@media (prefers-reduced-motion:reduce){.fin-show .fin-gem.lit,.fin-show .fin-seed.pop,.fin-show .fin-badge.pop,.fin-show .fin-ring span{animation:none}.fin-show .fin-badge{transition:none}}
+#visual [data-slot].beat-on{outline:5px solid #fff3a0;outline-offset:2px;box-shadow:0 0 18px 6px rgba(255,243,160,.95);transform:scale(1.06)}
