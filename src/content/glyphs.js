@@ -88,6 +88,28 @@
     SVG['gem-' + id + '-empty'] = svg(GEM_SHAPES[id]('#e4e4e4', '#b3b3b3'));
   });
 
+  // --- the finale (the cloud house): the six coloured lights with their sign, and the three instruments of the rainbow wind ---
+  // A light is a colour AND a sign (star, wave, leaf, heart, seed, cloud): the colour is never the only way to tell them apart.
+  // 'light-<colour>' is the card (filled), 'branch-<colour>' the empty branch it goes to (the same sign, pale, with the colour's ring).
+  var LIGHT_SIGNS = {
+    star: 'M24 12 L27.500 20.500 L37 21 L29.500 27 L32 36 L24 31 L16 36 L18.500 27 L11 21 L20.500 20.500 Z',
+    wave: 'M10 28 C14 18 19 18 24 26 C29 34 34 34 38 22 M10 36 C14 28 19 28 24 34 C29 40 34 40 38 32',
+    leaf: 'M13 35 C11 20 20 12 36 12 C36 28 28 37 13 35 Z M13 35 L28 20',
+    heart: 'M24 37 C10 27 10 15 17 15 C21 15 23 18 24 20 C25 18 27 15 31 15 C38 15 38 27 24 37 Z',
+    seed: 'M24 12 C32 18 34 28 24 38 C14 28 16 18 24 12 Z M24 20 L24 33',
+    cloud: 'M14 34 C8 34 8 25 15 25 C15 17 27 15 29 23 C36 21 40 33 33 34 Z'
+  };
+  var LIGHT_COLORS = { red: ['#ef4b4b', '#b02f2f'], blue: ['#4b8def', '#2f5fb0'], yellow: ['#f5cf3b', '#b08f1c'], pink: ['#f07ab0', '#b03f7c'], green: ['#5fbf5a', '#3a8a36'], purple: ['#9a6ae0', '#6a3fb0'] };
+  var LIGHT_PAIRS = { red: 'star', blue: 'wave', yellow: 'leaf', pink: 'heart', green: 'seed', purple: 'cloud' };
+  Object.keys(LIGHT_PAIRS).forEach(function (c) {
+    var f = LIGHT_COLORS[c][0], d = LIGHT_COLORS[c][1], path = LIGHT_SIGNS[LIGHT_PAIRS[c]];
+    SVG['light-' + c] = svg('<circle cx="24" cy="24" r="21" fill="' + f + '" stroke="' + d + '" stroke-width="3"/><path d="' + path + '" fill="#fff" fill-opacity=".9" stroke="#fff" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"/>');
+    SVG['branch-' + c] = svg('<circle cx="24" cy="24" r="21" fill="#fbf6e8" stroke="' + f + '" stroke-width="4" stroke-dasharray="5 3"/><path d="' + path + '" fill="none" stroke="' + d + '" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"/>');
+  });
+  SVG['drum'] = svg('<ellipse cx="24" cy="15" rx="17" ry="6" fill="#f3d9a4" stroke="#8a5a2b" stroke-width="3"/><path d="M7 15 V32 C7 36 15 40 24 40 C33 40 41 36 41 32 V15 C41 19 33 21 24 21 C15 21 7 19 7 15 Z" fill="#e0584b" stroke="#8a5a2b" stroke-width="3" stroke-linejoin="round"/><path d="M13 24 L20 38 M24 24 V40 M35 24 L28 38" stroke="#fbe9c8" stroke-width="2" fill="none"/>');
+  SVG['bell'] = svg('<path d="M24 5 C14 5 12 15 12 24 C12 31 8 33 8 36 H40 C40 33 36 31 36 24 C36 15 34 5 24 5 Z" fill="#f5cf3b" stroke="#b08f1c" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="40" r="4" fill="#b08f1c"/><path d="M17 14 C17 18 17 22 16 26" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>');
+  SVG['clap'] = svg('<path d="M10 30 L18 12 C19 9 23 10 22 13 L19 22 L25 10 C26 7 30 8 29 11 L25 21 L31 12 C33 10 36 12 35 14 L28 28 C34 28 38 32 34 38 C30 44 18 44 12 38 Z" fill="#ffd9a8" stroke="#b9774a" stroke-width="3" stroke-linejoin="round"/><path d="M6 8 L10 12 M4 17 L9 17 M13 3 L14 8" stroke="#f5a623" stroke-width="3" stroke-linecap="round"/>');
+
   var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   function text(s) { return String(s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
   function isToken(g) { return typeof g === 'string' && g.indexOf('svg:') === 0; }
