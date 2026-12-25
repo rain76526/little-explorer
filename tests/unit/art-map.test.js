@@ -19,7 +19,7 @@ test('every picture id the table can answer with is in the manifest, and its fil
 
 test('cards in the manifest that no level uses (kept for later): only these', () => {
   const unused = Object.keys(ART.files).filter((id) => /^card\./.test(id) && !M.allIds().includes(id)).sort();
-  assert.deepEqual(unused, ['card.grow-plant.grow-leaf', 'card.logic.gap', 'card.wash-hands.soap']);
+  assert.deepEqual(unused, ['card.ch06.windchime-frame', 'card.grow-plant.grow-leaf', 'card.logic.gap', 'card.wash-hands.soap']);   // windchime-frame is drawn by src/ui/ch06-ui.js, not a level
 });
 
 test('every item, slot, group, layout block, sequence cell and goal glyph with a drawing has a picture (the gap slots draw the question-mark icon)', () => {
