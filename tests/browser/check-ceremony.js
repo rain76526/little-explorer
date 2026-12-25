@@ -141,12 +141,51 @@ const OWED = save({ ceremonyDone: null, mainlineCeremonyDone: null }), SEEN = sa
         if (bt === 'set') {
           const s = SLOT[g.kind], cx = g.tree.x + g.tree.w * s.x / 100, cy = g.tree.y + g.tree.h * s.y / 100, r = g.tree.w * s.r / 100;
           const gx = g.gem.x + g.gem.w / 2, gy = g.gem.y + g.gem.h / 2;
-          chk(tag + 'set D the gem centre is inside its recess, the mayor stands in the scene, the tree picture is whole', g.view === 'b' && Math.hypot(gx - cx, gy - cy) < r * 0.35 && g.gem.w / 2 <= r * 1.1 && g.gem.w >= r * 1.9 && g.parts.includes('.cer-mayor') && g.tree.x >= -0.5 && g.tree.x + g.tree.w <= w + 0.5 && g.tree.y >= -0.5 && g.tree.y + g.tree.h <= h + 0.5, { gx, gy, cx, cy, r, gem: g.gem });
+          chk(tag + 'set D the gem centre is inside its recess, the mayor stands in the scene, the tree picture is whole', g.view === 'b' && Math.hypot(gx - cx, gy - cy) < r * 0.35 && g.gem.w >= r * 1.5 && g.parts.includes('.cer-mayor') && g.tree.x >= -0.5 && g.tree.x + g.tree.w <= w + 0.5 && g.tree.y >= -0.5 && g.tree.y + g.tree.h <= h + 0.5, { gx, gy, cx, cy, r, gem: g.gem });
         }
       }
       await p.waitForSelector('#gem-ceremony', { state: 'detached', timeout: 20000 });
       await p.context().close();
     }
+  }
+
+
+  // H: all six gems in the tree: each gem you SEE (the opaque part of its picture) is 0.68-0.9 of its recess's inner width, never taller than the recess,
+  // and the six look about the same size; the words grow with the screen
+  const lvAll = Object.assign({}, lv(FRUIT, 3), lv('logic.pattern.abab', 3), lv('story.sequence.wash-hands', 3), lv('story.social.help-friend', 3), lv('story.cause-effect.grow-plant', 3));
+  const SIX = JSON.stringify({
+    schemaVersion: 8, coins: 40, stars: 12, records: [], furniture: [], placements: {}, levels: lvAll, certificates: [{ taskId: FRUIT, date: D }],
+    hero: { gender: 'girl', outfits: [], worn: null },
+    gems: { math: { date: D, source: 'task:' + FRUIT }, cognition: { date: D, source: 'task:logic.pattern.abab' }, language: { date: D, source: 'task:story.sequence.wash-hands' }, social: { date: D, source: 'task:story.social.help-friend' }, nature: { date: D, source: 'task:story.cause-effect.grow-plant' }, creative: { date: D, source: 'home' } },
+    tree: { restoredOn: null }, story: { prologueSeen: true, chapters: { ch01: { ceremonyDone: null, mainlineCeremonyDone: null } } }, migration: null });
+  for (const [w, h] of [[320, 568], [390, 844], [568, 320], [1024, 768]]) {
+    p = await open(SIX, { w, h, speech: 600 });
+    await p.waitForSelector('#gem-ceremony[data-beat=set]', { timeout: 25000 }); await p.waitForTimeout(500);
+    if (shots) await p.screenshot({ path: shots + '/six-' + w + 'x' + h + '.png' });
+    const m = await p.evaluate(async () => {
+      const c = document.getElementById('gem-ceremony'), t = c.querySelector('.cer-tree img').getBoundingClientRect(), kind = innerHeight >= innerWidth ? 'port' : 'land';
+      const R = { land: [[28.52, 60.89, 6.2], [24.74, 38.13, 6.27], [31.09, 15.72, 6.23], [68.52, 15.72, 6.23], [74.77, 38.18, 6.27], [70.74, 61.04, 6.23]], port: [[22.56, 50.52, 10.16], [18.99, 33.14, 10.18], [28.52, 15.85, 10.13], [70.85, 15.82, 10.08], [80.03, 33.14, 10.13], [74.41, 50.52, 10.16]] }[kind];
+      const ORDER = ['math', 'cognition', 'language', 'social', 'nature', 'creative'], out = [];
+      for (const g of ORDER) {
+        const el = c.querySelector('[data-gem="' + g + '"]:not(.cer-box)') && [...c.querySelectorAll('[data-gem="' + g + '"]')].find((e) => e.querySelector('img'));
+        if (!el) { out.push({ g, missing: true }); continue; }
+        const im = el.querySelector('img'), box = el.getBoundingClientRect();
+        const cv = document.createElement('canvas'), x = cv.getContext('2d'); const I = new Image(); I.src = im.src; await I.decode();
+        cv.width = I.naturalWidth; cv.height = I.naturalHeight; x.drawImage(I, 0, 0);
+        const d = x.getImageData(0, 0, cv.width, cv.height).data; let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+        for (let yy = 0; yy < cv.height; yy++) for (let xx = 0; xx < cv.width; xx++) if (d[(yy * cv.width + xx) * 4 + 3] > 230) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+        const s = R[ORDER.indexOf(g)], rr = t.width * s[2] / 100, cx = t.x + t.width * s[0] / 100, cy = t.y + t.height * s[1] / 100;
+        const bx = box.x + box.width * (x0 + x1 + 1) / 2 / cv.width, by = box.y + box.height * (y0 + y1 + 1) / 2 / cv.height;
+        out.push({ g, w: (x1 - x0 + 1) / cv.width * box.width / (2 * rr), h: (y1 - y0 + 1) / cv.height * box.height / (2 * rr), off: Math.hypot(bx - cx, by - cy) / rr });
+      }
+      const tx = document.querySelector('#gem-ceremony .cer-text'), fs = parseFloat(getComputedStyle(tx).fontSize);
+      return { out, fs, W: innerWidth };
+    });
+    const ws = m.out.filter((o) => !o.missing).map((o) => o.w);
+    chk(w + 'x' + h + ' H1 six gems are in the tree, each seen at 0.68-0.9 of its recess width, not taller than the recess, centred, and alike in size', m.out.length === 6 && m.out.every((o) => !o.missing && o.w >= 0.68 && o.w <= 0.9 && o.h <= 1.0 && o.off < 0.12) && Math.max(...ws) / Math.min(...ws) < 1.25, m.out);
+    chk(w + 'x' + h + ' H2 the words are ' + (w >= 1000 ? 'big (24-28 px)' : 'at least 18 px'), w >= 1000 ? m.fs >= 24 && m.fs <= 28 : m.fs >= 12 && m.fs <= 28 && (w > 450 || m.fs <= 18.5), m.fs);
+    await p.waitForSelector('#gem-ceremony', { state: 'detached', timeout: 20000 });
+    await p.context().close();
   }
 
   chk('Z no page errors or console errors', errs.length === 0, errs);

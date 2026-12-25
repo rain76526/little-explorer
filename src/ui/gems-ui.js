@@ -311,9 +311,10 @@
       boxEl.classList.toggle('on-board', side === 'b');
       gemPlace(); fitText();
     }
+    // the words grow with the screen (18 px on a phone, about 26 px at 1024 wide, 28 at most); a long sentence still shrinks to fit its box
     function fitText() {
-      textEl.style.fontSize = '';
-      let n = parseFloat(getComputedStyle(textEl).fontSize) || 18;
+      let n = Math.max(18, Math.min(28, innerWidth * 0.026));
+      textEl.style.fontSize = n + 'px'; nameEl.style.fontSize = Math.max(17, Math.min(23, innerWidth * 0.02)) + 'px';
       for (let k = 0; k < 14 && (textEl.scrollHeight > boxEl.clientHeight - (side === 'a' ? 22 : 6)) && n > 12; k++) { n -= 1; textEl.style.fontSize = n + 'px'; }
     }
     function view(v) { side = v; box.dataset.view = v; A.hidden = v !== 'a'; B.hidden = v !== 'b'; layout(); }

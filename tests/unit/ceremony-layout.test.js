@@ -27,7 +27,8 @@ for (const [W, H] of SIZES) {
     b.slots.forEach((s, i) => {
       const g = b.gem(i);
       assert.ok(s.x - g / 2 >= b.img.x && s.x + g / 2 <= b.img.x + b.img.w && s.y - g / 2 >= 0 && s.y + g / 2 <= H, 'recess ' + i + ' on screen');
-      assert.ok(g / 2 <= s.r * 1.1 && g >= s.r * 1.9, 'gem square is about the recess width (its drawing is 0.6-0.84 of it)');
+      const body = L.BODY[L.ORDER[i]], w = g * body[0], h = g * body[1];
+      assert.ok(h <= 2 * s.r * 0.99 && w >= 2 * s.r * 0.69 && w <= 2 * s.r * 0.82, 'the gem you see: width ' + (w / (2 * s.r)).toFixed(2) + ' height ' + (h / (2 * s.r)).toFixed(2) + ' of the recess');
       assert.ok(!hit({ x: s.x - s.r, y: s.y - s.r, w: 2 * s.r, h: 2 * s.r }, b.mayor), 'mayor does not cover recess ' + i);
       assert.ok(!hit({ x: s.x - s.r, y: s.y - s.r, w: 2 * s.r, h: 2 * s.r }, b.board), 'board clear of recess ' + i);
     });

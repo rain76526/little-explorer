@@ -23,9 +23,13 @@
   var BOARD = { land: { x: 0.03, y: 0.845, w: 0.94, h: 0.125 }, port: { x: 0.04, y: 0.87, w: 0.92, h: 0.11 } };
   var MAYOR = { land: { h: 0.32, x: 0.012, bottom: 0.815 }, port: { h: 0.25, x: 0.02, bottom: 0.835 } };
 
-  // The gem pictures have a clear border (the drawing is 0.6-0.84 of its square), so the square is about 2.05 x the recess radius:
-  // the gem seen is then about 80% of the recess's inner width.
-  var GEM_IN_SLOT = 2.05;
+  // The six gem pictures (icon.gem-*, 192 px squares) have a clear border and differ in shape. BODY = the opaque part's width and height as a
+  // fraction of the square (alpha > 230, measured on the files; tests/browser/check-ceremony.js measures it again on the screen). The square is
+  // chosen so that the gem you SEE is 80% of the recess's inner width, but never taller than the recess (98%): a tall gem is a little
+  // narrower, every gem stays inside, and they look alike in size.
+  var ORDER = ['math', 'cognition', 'language', 'social', 'nature', 'creative'];
+  var BODY = { math: [0.682, 0.698], cognition: [0.672, 0.677], language: [0.589, 0.786], social: [0.714, 0.651], nature: [0.578, 0.812], creative: [0.75, 0.734] };
+  function gemSquare(i, r) { var b = BODY[ORDER[i]]; return Math.min(1.6 * r / b[0], 1.96 * r / b[1]); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function fit(W, H, iw, ih, mode) {
     var s = mode === 'cover' ? Math.max(W / iw, H / ih) : Math.min(W / iw, H / ih);
@@ -35,7 +39,7 @@
   function kindOf(W, H) { return H >= W ? 'port' : 'land'; }
 
   function stageA(W, H, art) {
-    var boxH = clamp(H * 0.22, 84, 132), box = { x: 8, y: H - boxH - 8, w: W - 16, h: boxH };
+    var boxH = clamp(H * 0.22, 84, 150), box = { x: 8, y: H - boxH - 8, w: W - 16, h: boxH };
     var floor = box.y - 8, top = 12, avail = floor - top;
     var va = art.villager.w / art.villager.h, ha = art.hero ? art.hero.w / art.hero.h : 0;
     var gem = clamp(Math.min(W * 0.16, H * 0.15), 40, 96);
@@ -60,10 +64,10 @@
     var b = BOARD[kind], board = { x: img.x + img.w * b.x, y: img.y + img.h * b.y, w: img.w * b.w, h: img.h * b.h };
     var m = MAYOR[kind], mh = img.h * m.h, mw = mh * art.mayor.w / art.mayor.h;
     var mayor = { x: img.x + img.w * m.x, y: img.y + img.h * m.bottom - mh, w: mw, h: mh };
-    return { kind: kind, img: img, slots: slots, board: board, mayor: mayor, gem: function (i) { return slots[i].r * GEM_IN_SLOT; } };
+    return { kind: kind, img: img, slots: slots, board: board, mayor: mayor, gem: function (i) { return gemSquare(i, slots[i].r); } };
   }
 
   function plan(W, H, art) { return { W: W, H: H, a: stageA(W, H, art), b: stageB(W, H, art) }; }
 
-  return { plan: plan, stageA: stageA, stageB: stageB, fit: fit, kindOf: kindOf, SLOTS: SLOTS, BOARD: BOARD, MAYOR: MAYOR };
+  return { gemSquare: gemSquare, BODY: BODY, ORDER: ORDER, plan: plan, stageA: stageA, stageB: stageB, fit: fit, kindOf: kindOf, SLOTS: SLOTS, BOARD: BOARD, MAYOR: MAYOR };
 });
