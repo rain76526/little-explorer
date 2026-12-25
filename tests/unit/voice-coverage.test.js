@@ -6,6 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const VL = require('../../src/content/voice-lines.js');
 const L = require('../../src/content/levels.js');
+require('../../src/content/voice-lines-ch02.js');   // chapter 2's levels ask for its card names and for the fox's own sentences
+require('../../src/content/story-ch02.js');
 const H = require('../../src/domain/home.js');
 
 const ids = Object.keys(VL.LINES);
@@ -18,13 +20,14 @@ L.ids().forEach((id) => {
 const byName = ['common.welcome', 'common.home', 'common.full', 'common.fail', 'common.wrong', 'common.correct'];
 
 test('no line is orphaned: each id belongs to a level, the engine/page by name, or the home', () => {
-  const orphans = ids.filter((i) => !fromLevels.has(i) && !byName.includes(i) && !i.startsWith('furniture.') && !i.startsWith('ui.home.') && !i.startsWith('ui.round.'));
+  const orphans = ids.filter((i) => !fromLevels.has(i) && !byName.includes(i) && !i.startsWith('furniture.') && !i.startsWith('ui.home.') && !i.startsWith('ui.round.') && !i.startsWith('npc.'));   // npc.*: the story's own sentences, checked against the script (story-ch*.test.js)
   assert.deepEqual(orphans, []);
 });
 
 test('every id a level asks for exists; no two lines say the same words', () => {
   assert.deepEqual([...fromLevels].filter((i) => !VL.has(i)), []);
-  assert.equal(new Set(ids.map((i) => VL.LINES[i])).size, ids.length);
+  const spoken = ids.filter((i) => !i.startsWith('npc.'));   // a story may say the same words twice (謝謝你。 ends four stories); its lines are told apart by id
+  assert.equal(new Set(spoken.map((i) => VL.LINES[i])).size, spoken.length);
 });
 
 test('the think-again hints nobody speaks stay removed; the wrong-answer line and the answer fallback exist', () => {

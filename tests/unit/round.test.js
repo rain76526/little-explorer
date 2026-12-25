@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const R = require('../../src/game/round.js');
 const Rw = require('../../src/domain/rewards.js');
 const L = require('../../src/content/levels.js');
+require('../../src/content/voice-lines-ch02.js'); require('../../src/content/story-ch02.js');   // chapter 2's levels say the story's own lines
 const VL = require('../../src/content/voice-lines.js');
 const T = require('../../src/domain/tasks.js');
 
@@ -19,7 +20,7 @@ const PICK = L.get('logic.pattern.abab.L1');
 const tapKinds = (r, ids) => ids.map((id) => r.tap(id));
 
 test('every level with content is a playable description and a known level id with known voice ids', () => {
-  assert.equal(L.ids().length, 20);
+  assert.equal(L.ids().length, 24);   // the 20 of the first version and the four of chapter 2
   for (const id of L.ids()) {
     const lv = L.get(id);
     assert.equal(R.checkLevel(lv), true, id);
