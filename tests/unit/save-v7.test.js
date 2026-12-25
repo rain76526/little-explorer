@@ -71,8 +71,8 @@ test('v7: the v6 rules still hold inside v7 (gems, tree, hero, six migration fin
   const o = clone(m); o.migration.v6Fingerprint = ''; assert.equal(S.classify(o), 'damaged');
 });
 
-test('v7: schemaVersion above 7 is future; 6 is still judged by the v6 rules', () => {
-  const f = S.freshSaveV7(); f.schemaVersion = 8; assert.equal(S.classify(f), 'future');
+test('v7: schemaVersion above 8 is future; 6 is still judged by the v6 rules', () => {
+  const f = S.freshSaveV7(); f.schemaVersion = 9; assert.equal(S.classify(f), 'future');
   const six = S.freshSaveV6(); assert.equal(S.classify(six), 'v6');
   const six2 = S.freshSaveV6(); six2.story = { prologueSeen: false, chapters: {} }; assert.equal(S.classify(six2), 'unsupported', 'v6 does not know story');
 });

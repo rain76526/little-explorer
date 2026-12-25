@@ -111,14 +111,14 @@ test('migration note: object with a time and at least one fingerprint', () => {
   assert.equal(S.classify(v4({ migration: 'x' })), 'damaged');
 });
 
-test('classify: unknown fields make v4 unsupported (kept as it is); schemaVersion > 8 is future; a v4 shape claiming v5 or v6 is damaged; broken is damaged', () => {
+test('classify: unknown fields make v4 unsupported (kept as it is); schemaVersion > 9 is future; a v4 shape claiming v5 or v6 is damaged; broken is damaged', () => {
   assert.equal(S.classify(v4({ extra: 1 })), 'unsupported');
   assert.equal(S.classify(v4({ records: [Object.assign(lrec(L1, 1), { note: 'x' })] })), 'unsupported');
   assert.equal(S.classify(v4({ levels: { [L1]: { bestStars: 1, coinsEarned: 1, extra: 1 } } })), 'unsupported');
   assert.equal(S.classify(v4({ schemaVersion: 5 })), 'damaged');
   assert.equal(S.classify(v4({ schemaVersion: 6 })), 'damaged');
-  assert.equal(S.classify(v4({ schemaVersion: 8 })), 'future');
-  assert.equal(S.classify({ schemaVersion: 8, coins: 'x' }), 'future');
+  assert.equal(S.classify(v4({ schemaVersion: 9 })), 'future');
+  assert.equal(S.classify({ schemaVersion: 9, coins: 'x' }), 'future');
   assert.equal(S.classify(v4({ coins: -1 })), 'damaged');
   assert.equal(S.classify(v4({ coins: 1, extra: 1, stars: 'x' })), 'damaged', 'unknown + broken is damaged');
   assert.equal(S.classify(v4({ furniture: ['a', 'a'] })), 'damaged');

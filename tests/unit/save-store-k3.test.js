@@ -198,7 +198,7 @@ test('v3 key holding another shape (v2 text, v1 text, broken certificates) is da
 });
 
 test('v3 future / unsupported: blocked or readonly, kept, zero writes', () => {
-  const fut = JSON.stringify({ schemaVersion: 8, coins: 1 });
+  const fut = JSON.stringify({ schemaVersion: 9, coins: 1 });
   const a = createMemoryAdapter({ [K4]: fut, [K2]: v2raw() });
   const s = mk(a);
   assert.equal(s.load().status, 'blocked');
@@ -210,7 +210,7 @@ test('v3 future / unsupported: blocked or readonly, kept, zero writes', () => {
 });
 
 test('v3 absent, v2 future -> blocked; v2 unsupported -> readonly; nothing written', () => {
-  const a = createMemoryAdapter({ [K2]: JSON.stringify({ schemaVersion: 8 }), [K1]: v1raw() });
+  const a = createMemoryAdapter({ [K2]: JSON.stringify({ schemaVersion: 9 }), [K1]: v1raw() });
   assert.equal(mk(a).load().status, 'blocked');
   assert.equal(anyWrites(a), 0);
   const b = createMemoryAdapter({ [K2]: v2raw({ avatar: 'x' }), [K1]: v1raw() });
