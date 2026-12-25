@@ -36,10 +36,12 @@ const SIZES = [[1280, 632], [1024, 768], [375, 667], [667, 375]];
           const cut = all.filter((x) => !inside(x.r) && !x.e.closest('#done')).length;
           const tap = q('.opt .item, #visual .slot button, #visual .seq button').map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
           const dn = document.getElementById('done') && document.getElementById('done').getBoundingClientRect();
-          return { scrolls: s.scrollHeight > s.clientHeight + 1, over: s.scrollHeight - s.clientHeight, fit: +(s.style.getPropertyValue('--fit') || 1), cut, belowBox: Math.max(...all.map((x) => x.r.bottom)) <= d.top + 2, minTap: tap.length ? Math.min(...tap.map((r) => Math.min(r.width, r.height))) : 99, done: !dn || (dn.right > 0 && dn.left < innerWidth && dn.top >= 0 && dn.bottom <= d.top + 2) };   // on the screen and above the dialogue box
+          const label = q('.opt .item').filter((e) => e.getBoundingClientRect().width > 0).filter((e) => { const ir = e.getBoundingClientRect(); return [...e.querySelectorAll('small')].some((sm) => sm.getBoundingClientRect().bottom > ir.bottom + 1) || e.scrollHeight > e.clientHeight + 1; }).length;   // a label that runs out of its card
+          const heads = q('#visual .parthead, #visual .block > strong').filter((e) => e.getBoundingClientRect().width > 0), bare = heads.filter((e) => /rgba?\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(e).backgroundColor)).length;   // a heading straight on the background
+          return { label, bare, scrolls: s.scrollHeight > s.clientHeight + 1, over: s.scrollHeight - s.clientHeight, fit: +(s.style.getPropertyValue('--fit') || 1), cut, belowBox: Math.max(...all.map((x) => x.r.bottom)) <= d.top + 2, minTap: tap.length ? Math.min(...tap.map((r) => Math.min(r.width, r.height))) : 99, done: !dn || (dn.right > 0 && dn.left < innerWidth && dn.top >= 0 && dn.bottom <= d.top + 2) };   // on the screen and above the dialogue box
         });
-        const ok = !m.scrolls && m.cut === 0 && m.belowBox && m.done && m.minTap >= 47.5;
-        const reasons = [m.scrolls && 'scrolls +' + m.over + 'px', m.cut && m.cut + ' parts cut', !m.belowBox && 'under the box', !m.done && 'done button off', m.minTap < 47.5 && 'touch ' + Math.round(m.minTap) + 'px'].filter(Boolean).join(', ');
+        const ok = !m.scrolls && m.label === 0 && m.bare === 0 && m.cut === 0 && m.belowBox && m.done && m.minTap >= 47.5;
+        const reasons = [m.label && m.label + ' labels out of their card', m.bare && m.bare + ' headings on the bare background', m.scrolls && 'scrolls +' + m.over + 'px', m.cut && m.cut + ' parts cut', !m.belowBox && 'under the box', !m.done && 'done button off', m.minTap < 47.5 && 'touch ' + Math.round(m.minTap) + 'px'].filter(Boolean).join(', ');
         chk(w + 'x' + h + ' ' + lv.id + ' opens whole (size ' + m.fit.toFixed(2) + ')' + (ok ? '' : ' - ' + reasons), ok, m);
         if (!ok) bad.push(w + 'x' + h + '  ' + lv.id + '  ' + reasons);
         if (OUT && (!ok || ONLY)) await p.screenshot({ path: OUT + '/all-' + w + 'x' + h + '-' + lv.id + '-' + TAG + '.png' });
