@@ -17,7 +17,7 @@
        transitions: { start|problem|reward|end: [{ id, text, speaker, pose?, image?, hold? }] } }   // the scenes between (a gem ceremony)
    A line may carry `vars` of its own (a number that is only true for that line); it is filled before the story's own vars.
    A line that is said by a character other than the place's own carries `speaker` (rabbit, butter, mayor ...).
-   poses: talk | happy | wonder (puzzled in a script is wonder here). hold = the least seconds a scene stays (after the voice, never less).
+   poses: talk | happy | wonder | hurt | sad (hurt and sad are the garden bird's own; a scene without that picture shows talk) (puzzled in a script is wonder here). hold = the least seconds a scene stays (after the voice, never less).
    Classic script: window.LE.stories and require() in node. */
 (function (root, factory) {
   var api = factory();
@@ -26,7 +26,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var POSES = ['talk', 'happy', 'wonder'];
+  var POSES = ['talk', 'happy', 'wonder', 'hurt', 'sad'];
   var PARTS = ['start', 'problem', 'reward', 'end'];
 
   // The order of the main story: chapter 1 to 6, then the finale. One entry per chapter: the place it is played in (the map's place
