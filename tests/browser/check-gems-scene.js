@@ -5,7 +5,7 @@
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir>] node tests/browser/check-gems-scene.js <port>
 require('../helpers/answer-pick.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
-const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
+const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html?story=off';   // these checks are about the gem shown at the win (the old path); the ceremony has check-ceremony
 const OUT = process.env.SHOTS || '';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };

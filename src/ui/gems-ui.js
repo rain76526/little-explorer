@@ -329,7 +329,7 @@
   };
   LE.sceneHooks.onChapterComplete = onChapterComplete;
   // the show is ours: a chapter's gem is no longer celebrated at the win, the ceremony brings it when she goes back to the village
-  if (LE.ceremonyCore && LE.stories) LE.sceneHooks.ceremony = true;
+  if (LE.ceremonyCore && LE.stories && !/[?&]story=off(&|$)/.test(location.search)) LE.sceneHooks.ceremony = true;   // ?story=off: no story flow, so no ceremony either (the gem is celebrated at the win, as before)
   LE.gemsUi = { refresh: refresh, showTree: showTree, celebrate: celebrate, afterWin: afterWin, onChapterComplete: onChapterComplete, runCeremony: runCeremony, resumeCeremony: resumeCeremony, owedCeremony: owedCeremony, ceremonyRunning: () => !!show };
   // the village comes first, the ceremony that is owed plays over it (a page that was closed half way plays it again here)
   const baseWelcome = window.welcome;
