@@ -53,8 +53,9 @@
     return [0, 1, 2].map(function (i) { var w = a.w * [0.95, 0.75, 0.6][i], h = w / 2;
       return { id: ids[i % ids.length], layer: 'back', rect: { x: a.x + (a.w - w) / 2, y: a.y + a.h * (0.2 + 0.25 * i) - h / 2, w: w, h: h }, from: { dx: -u, opacity: 0.35 }, to: { dx: u, opacity: 0.55 }, loop: 'alternate', duration: [3200, 4300, 5200][i], delay: i * 400, ambient: true, filter: own.length === 3 ? undefined : 'grayscale(1)' }; }); } });
   define('wind-rainbow', { group: 'wind', art: [ART.wind, [ART.rainbowWind]], build: function (c) {
-    var bands = ART.wind.filter(c.have), ids = bands.length >= 3 ? bands : [ART.rainbowWind], a = c.area, w = a.w, h = w / 2;
-    return ids.map(function (id, i) { return { id: id, layer: 'front', rect: { x: a.x, y: a.y + a.h / 2 - h / 2 + i * 6, w: w, h: h }, from: { dx: -a.w * 0.1, opacity: 0 }, to: { dx: a.w * 0.02, opacity: 0.85 }, duration: 1600, delay: i * 320, ease: 'ease-out', still: { opacity: 0.85 } }; }); } });
+    var bands = ART.wind.filter(c.have), ids = bands.length >= 3 ? bands : [ART.rainbowWind], a = c.area, w = a.w, h = w * 0.375;   // the pictures are 1024 x 384; the ribbon itself is a quarter of that height
+    var step = ids.length > 1 ? h * 0.25 * 0.8 : 0;   // each colour lies about 80% of a ribbon's thickness below the one before it
+    return ids.map(function (id, i) { return { id: id, layer: 'front', rect: { x: a.x, y: a.y + a.h / 2 - h / 2 + (i - (ids.length - 1) / 2) * step, w: w, h: h }, from: { dx: -a.w * 0.1, opacity: 0 }, to: { dx: a.w * 0.02, opacity: 0.85 }, duration: 1600, delay: i * 320, ease: 'ease-out', still: { opacity: 0.85 } }; }); } });
   define('wind-swirl', { group: 'wind', art: [[ART.curl]], build: function (c) {
     var p = c.point, s = Math.max(40, c.size || 70); return [{ id: ART.curl, layer: 'front', rect: { x: p.x - s / 2, y: p.y - s / 2, w: s, h: s }, from: { rot: 0, scale: 0.6, opacity: 0 }, path: [{ rot: 0, scale: 0.6, opacity: 0 }, { rot: 200, scale: 1, opacity: 0.9 }, { rot: 420, scale: 1.2, opacity: 0 }], duration: 1800, vanish: true }]; } });
 
@@ -110,12 +111,13 @@
   define('butterfly', { group: 'creature', art: [[ART.wing]], build: function (c) {
     var r = c.r, n = Math.min(c.count || 2, 3), a = c.area, out = [], S = MIN.creature;
     for (var i = 0; i < n; i++) {
-      var s = between(r, S, S + 12), y0 = a.y + a.h * (0.2 + 0.5 * r()), dir = r() < 0.5 ? 1 : -1, xc = dir > 0 ? a.x - s : a.x + a.w + s;   // xc: the body's middle
-      var path = [{ dx: 0, dy: 0, opacity: 0 }, { dx: dir * a.w * 0.25, dy: -a.h * 0.08, opacity: 1 }, { dx: dir * a.w * 0.5, dy: a.h * 0.07, opacity: 1 }, { dx: dir * a.w * 0.75, dy: -a.h * 0.06, opacity: 1 }, { dx: dir * (a.w + s * 2), dy: 0, opacity: 0 }];
+      var s = between(r, S, S + 12), y0 = a.y + a.h * (0.2 + 0.5 * r()), dir = r() < 0.5 ? 1 : -1, m = s * 0.75, xc = dir > 0 ? a.x + m : a.x + a.w - m, run = Math.max(0, a.w - 2 * m);   // xc: the body's middle; the whole butterfly (wings 0.64 s each side) stays inside the area
+      var path = [{ dx: 0, dy: 0, opacity: 0 }, { dx: dir * run * 0.08, dy: 0, opacity: 1 }, { dx: dir * run * 0.35, dy: -a.h * 0.08, opacity: 1 }, { dx: dir * run * 0.65, dy: a.h * 0.07, opacity: 1 }, { dx: dir * run * 0.92, dy: -a.h * 0.03, opacity: 1 }, { dx: dir * run, dy: 0, opacity: 0 }];
       var dur = between(r, 7000, 10000), delay = i * 1800, base = { layer: 'front', path: path, duration: dur, delay: delay, vanish: true, ambient: true, ease: 'linear' };
-      // the wing is drawn once, hinged at the middle of its right edge (its drawing ends at 82% of the picture); the second is its mirror, hinged at 18%
+      // the wing is drawn once, hinged where its drawing ends (82% of the picture). The second wing is the same box flipped about that same hinge line,
+      // so its drawing lands on the other side of the body (flipping about 18% would put it on the same side again)
       out.push(Object.assign({ id: ART.wing, rect: { x: xc - s * 0.82, y: y0 - s / 2, w: s, h: s }, origin: '82% 50%', flap: { from: 1, to: 0.25, duration: 170, origin: '82% 50%' } }, base));
-      out.push(Object.assign({ id: ART.wing, rect: { x: xc - s * 0.18, y: y0 - s / 2, w: s, h: s }, origin: '18% 50%', mirror: true, flap: { from: 1, to: 0.25, duration: 170, origin: '18% 50%' } }, base));
+      out.push(Object.assign({ id: ART.wing, rect: { x: xc - s * 0.82, y: y0 - s / 2, w: s, h: s }, origin: '82% 50%', mirror: true, flap: { from: 1, to: 0.25, duration: 170, origin: '82% 50%' } }, base));
       out.push(Object.assign({ id: ART.body, rect: { x: xc - s / 2, y: y0 - s / 2, w: s, h: s } }, base)); }
     return out; } });
   define('firefly', { group: 'creature', art: [[ART.firefly]], build: function (c) {
@@ -146,10 +148,10 @@
 
   // ---- movement ----
   define('dust', { group: 'move', art: [[ART.dust]], build: function (c) {
-    var p = c.point, s = c.size || 48; return [0, 1, 2].map(function (i) { return { id: ART.dust, layer: 'front', rect: { x: p.x - s / 2 + (i - 1) * s * 0.5, y: p.y - s / 2, w: s, h: s }, from: { scale: 0.4, opacity: 0.75, dy: 0 }, to: { scale: 1.5, opacity: 0, dy: -s * 0.4 }, duration: 800, delay: i * 140, vanish: true, ambient: true, ease: 'ease-out' }; }); } });
+    var p = c.point, s = c.size || 64; return [0, 1, 2].map(function (i) { return { id: ART.dust, layer: 'front', rect: { x: p.x - s / 2 + (i - 1) * s * 0.5, y: p.y - s / 2, w: s, h: s }, from: { scale: 0.5, opacity: 0.9, dy: 0 }, to: { scale: 1.5, opacity: 0, dy: -s * 0.4 }, duration: 800, delay: i * 140, vanish: true, ambient: true, ease: 'ease-out' }; }); } });
   define('splash', { group: 'move', art: [[ART.splash]], build: function (c) {
-    var p = c.point, s = c.size || 30, out = [], angs = [-2.4, -1.9, -1.45, -1.0, -0.6, -0.3];
-    angs.forEach(function (a, i) { var dx = Math.cos(a) * 46, dy = Math.sin(a) * 46; out.push({ id: ART.splash, layer: 'front', rect: { x: p.x - s / 2, y: p.y - s / 2, w: s, h: s }, path: [{ dx: 0, dy: 0, opacity: 1, scale: 0.6 }, { dx: dx * 0.6, dy: dy * 0.9, opacity: 1, scale: 1 }, { dx: dx, dy: dy + 36, opacity: 0, scale: 0.8 }], duration: 700, delay: 0, vanish: true, ambient: true, ease: 'ease-out' }); });
+    var p = c.point, s = c.size || 54, out = [], angs = [-2.4, -1.9, -1.45, -1.0, -0.6, -0.3];
+    angs.forEach(function (a, i) { var dx = Math.cos(a) * 60, dy = Math.sin(a) * 60; out.push({ id: ART.splash, layer: 'front', rect: { x: p.x - s / 2, y: p.y - s / 2, w: s, h: s }, path: [{ dx: 0, dy: 0, opacity: 1, scale: 0.6 }, { dx: dx * 0.6, dy: dy * 0.9, opacity: 1, scale: 1 }, { dx: dx, dy: dy + 36, opacity: 0, scale: 0.8 }], duration: 700, delay: 0, vanish: true, ambient: true, ease: 'ease-out' }); });
     return out; } });
 
   function names() { return Object.keys(PRESETS); }
