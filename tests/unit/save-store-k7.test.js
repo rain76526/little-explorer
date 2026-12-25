@@ -85,8 +85,8 @@ test('v4 only: migrates in memory to v7 (the v4 chain goes through v5), nothing 
   assert.equal(r1.state.migration.v1Fingerprint, S.fingerprint(raw1)); assert.equal(r1.state.migration.v5Fingerprint, null);
   assert.equal(writesTo(b, K1), 0); assert.equal(b.data[K1], raw1);
 });
-test('v7 key claims a newer version (8): blocked, nothing written; unknown field (anywhere): readonly "unsupported", kept; a v5 text under the v7 key is damaged', () => {
-  const a = createMemoryAdapter({ [K7]: JSON.stringify({ schemaVersion: 8, coins: 99 }) });
+test('v7 key claims a newer version (9): blocked, nothing written; unknown field (anywhere): readonly "unsupported", kept; a v5 text under the v7 key is damaged', () => {
+  const a = createMemoryAdapter({ [K7]: JSON.stringify({ schemaVersion: 9, coins: 99 }) });
   const r = mk(a).load(); assert.equal(r.status, 'blocked'); assert.equal(r.mode, 'blocked'); assert.equal(anyWrites(a), 0);
   const s = mk(a); s.load(); assert.equal(s.save(S.freshSaveV7()), 'blocked');
   for (const bad of [Object.assign(S.freshSaveV7(), { extra: 1 }), Object.assign(S.freshSaveV7(), { tree: { restoredOn: null, glow: 1 } }), Object.assign(S.freshSaveV7(), { gems: { creative: { date: D, source: 'home', note: 'x' } } })]) {
@@ -186,8 +186,8 @@ test('a damaged v7 offers a rebuild from a complete v6; the v6 key is never writ
   assert.equal(a.data[K6], raw6); assert.equal(writesTo(a, K6), 0);
 });
 
-test('a v7 key claiming a newer version (8) blocks; a v6-shaped text under the v7 key is damaged', () => {
-  const a = createMemoryAdapter({ [K7]: JSON.stringify({ schemaVersion: 8, coins: 1 }) }), r = mk(a).load();
+test('a v7 key claiming a newer version (9) blocks; a v6-shaped text under the v7 key is damaged', () => {
+  const a = createMemoryAdapter({ [K7]: JSON.stringify({ schemaVersion: 9, coins: 1 }) }), r = mk(a).load();
   assert.equal(r.status, 'blocked'); assert.equal(anyWrites(a), 0);
   const b = createMemoryAdapter({ [K7]: JSON.stringify(S.freshSaveV6()) }), r2 = mk(b).load();
   assert.equal(r2.reason, 'v7-damaged'); assert.equal(anyWrites(b), 0);
@@ -213,7 +213,7 @@ test('commitWin: chapterDone is { chapterId, gemId } only for the win that finis
   assert.deepEqual(st.story, { prologueSeen: false, chapters: {} }, 'the win alone writes no ceremony flag (the show does)');
 });
 test('commitWin: a rejected or blocked win has chapterDone null', () => {
-  const a = createMemoryAdapter({ [K7]: JSON.stringify({ schemaVersion: 8 }) }), s = mk(a), r0 = s.load();
+  const a = createMemoryAdapter({ [K7]: JSON.stringify({ schemaVersion: 9 }) }), s = mk(a), r0 = s.load();
   const r = s.commitWin(r0.state, { instanceId: 'x', levelId: FRUIT + '.L1', taskId: FRUIT, area: 'math', params: {} }, 0, D);
   assert.equal(r.settled, false); assert.equal(r.chapterDone, null);
 });
@@ -237,7 +237,7 @@ test('markCeremonyDone / markPrologueSeen: one write each, only that flag change
   assert.equal(pr.ok, true); assert.equal(JSON.parse(a.data[K7]).story.prologueSeen, true); assert.deepEqual(JSON.parse(a.data[K7]).story.chapters, after.story.chapters);
   assert.equal(s.markPrologueSeen(pr.state).saved, 'unchanged');
   // not allowed to write
-  const b = createMemoryAdapter({ [K7]: JSON.stringify({ schemaVersion: 8 }) }), t = mk(b); t.load();
+  const b = createMemoryAdapter({ [K7]: JSON.stringify({ schemaVersion: 9 }) }), t = mk(b); t.load();
   const x = t.markPrologueSeen(S.freshSaveV7());
   assert.equal(x.ok, false); assert.equal(anyWrites(b), 0);
 });

@@ -30,6 +30,17 @@
     'story.cause-effect.grow-plant': 'nature'
   });
   var HOME_SOURCE = 'home';
+  // Where each gem may come from (v8). The first one is the original source (what sourceOfGem says); the others are the mainline
+  // chapters that replaced the old task one by one: a save keeps whichever it was given, and every one of them stays valid for ever.
+  // 'chapter:<taskId>' is a gem given for finishing the four levels of that new task.
+  var GEM_SOURCES = Object.freeze({
+    math: Object.freeze(['task:math.count.fruit']),
+    cognition: Object.freeze(['task:logic.pattern.abab', 'chapter:story.forest.return-home']),
+    language: Object.freeze(['task:story.sequence.wash-hands', 'chapter:story.storyhouse.complete-stories']),
+    social: Object.freeze(['task:story.social.help-friend', 'chapter:story.garden.help-friends']),
+    nature: Object.freeze(['task:story.cause-effect.grow-plant', 'chapter:story.farm.care-life']),
+    creative: Object.freeze(['home', 'chapter:home.make-together'])
+  });
   var FLOOR_SLOTS = Object.freeze(['rug', 'table', 'chair', 'lamp', 'plant']);
 
   function has(o, k) { return o !== null && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k); }
@@ -41,6 +52,14 @@
   }
   function sourceOfGem(gemId) { var t = taskOfGem(gemId); return t ? 'task:' + t : (gemId === 'creative' ? HOME_SOURCE : null); }
   function owned(state, gemId) { return !!state && has(state.gems, gemId); }
+  function sourcesOfGem(gemId) { return has(GEM_SOURCES, gemId) ? GEM_SOURCES[gemId].slice() : []; }
+  function sourceAllowed(gemId, source) { return typeof source === 'string' && sourcesOfGem(gemId).indexOf(source) !== -1; }
+  // the task whose four levels must be won for this source ('task:x' and 'chapter:x' -> x), null for the home
+  function taskOfSource(source) {
+    if (typeof source !== 'string') return null;
+    var i = source.indexOf(':');
+    return i > 0 && (source.slice(0, i) === 'task' || source.slice(0, i) === 'chapter') ? source.slice(i + 1) : null;
+  }
 
   // all four levels of the task won at least once
   function taskCleared(state, taskId) {
@@ -159,6 +178,7 @@
 
   return {
     GEM_IDS: GEM_IDS, NAMES: NAMES, TASK_GEM: TASK_GEM, FLOOR_SLOTS: FLOOR_SLOTS, HOME_SOURCE: HOME_SOURCE,
+    GEM_SOURCES: GEM_SOURCES, sourcesOfGem: sourcesOfGem, sourceAllowed: sourceAllowed, taskOfSource: taskOfSource,
     isGemId: isGemId, gemOfTask: gemOfTask, taskOfGem: taskOfGem, sourceOfGem: sourceOfGem, owned: owned,
     taskCleared: taskCleared, homeFurnished: homeFurnished, check: check, afterWin: afterWin, afterHome: afterHome,
     chapters: chapters, chapterById: chapterById, chapterOfGem: chapterOfGem, chapterCleared: chapterCleared, chapterDone: chapterDone, chapterCompleted: chapterCompleted, ceremonyPending: ceremonyPending, markCeremonyDone: markCeremonyDone, markPrologueSeen: markPrologueSeen,

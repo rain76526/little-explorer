@@ -149,7 +149,7 @@ test('v1 only: migrates straight to v4 and writes at once; v1 never written', ()
 });
 
 test('v4 future (schemaVersion 5) or v3 under the v3 key claiming a newer version: blocked, nothing written or read into the game', () => {
-  for (const files of [{ [K4]: JSON.stringify({ schemaVersion: 8, coins: 99 }) }, { [K3]: JSON.stringify({ schemaVersion: 8, coins: 99 }) }]) {
+  for (const files of [{ [K4]: JSON.stringify({ schemaVersion: 9, coins: 99 }) }, { [K3]: JSON.stringify({ schemaVersion: 9, coins: 99 }) }]) {
     const a = createMemoryAdapter(files);
     const s = mk(a);
     const r = s.load();

@@ -228,6 +228,7 @@
       if (fpCount > 3) fps.push(m.v4Fingerprint);
       if (fpCount > 4) fps.push(m.v5Fingerprint);
       if (fpCount > 5) fps.push(m.v6Fingerprint);
+      if (fpCount > 6) fps.push(m.v7Fingerprint);
       if (!fps.every(function (f) { return f === null || nonEmptyString(f); })) return false;
       if (fps.every(function (f) { return f === null; })) return false;
     }
@@ -250,9 +251,9 @@
     if (!isPlainObject(s.gems)) return false;
     return Object.keys(s.gems).every(function (id) {
       var e = s.gems[id];
-      if (!gems.isGemId(id) || !isPlainObject(e) || !nonEmptyString(e.date) || e.source !== gems.sourceOfGem(id)) return false;
-      var t = gems.taskOfGem(id);
-      return t === null || gems.taskCleared(s, t); // a task gem exists only when all four levels of its task were won
+      if (!gems.isGemId(id) || !isPlainObject(e) || !nonEmptyString(e.date) || !gems.sourceAllowed(id, e.source)) return false;
+      var t = gems.taskOfSource(e.source);
+      return t === null || gems.taskCleared(s, t); // a gem given for a task or a chapter exists only when all four levels of that task were won
     });
   }
   function validTree(s) {
@@ -302,6 +303,33 @@
       Object.keys(s.story.chapters).some(function (id) { return Object.keys(s.story.chapters[id]).some(function (k) { return CHAPTER_FIELDS.indexOf(k) === -1; }); });
   }
 
+  // ---- schema v8 (the mainline chapters) ----
+  // v8 changes one thing inside `story`: a chapter entry is { ceremonyDone, mainlineCeremonyDone }, each null or a date.
+  // `ceremonyDone` keeps its v7 meaning and is the only flag chapter 1 looks at; `mainlineCeremonyDone` is the one chapters 2 and
+  // later look at, so a flag a v6 -> v7 migration wrote for a gem that was held before the new chapter existed never counts as
+  // "seen". The new tasks and levels (tasks.js), the new gem sources (gems.js) and the new areas are judged where they live;
+  // nothing else about a v7 save changes. Its key is explorer-v8; explorer-v7 and older are only read.
+  var SAVE_KEY_V8 = 'explorer-v8';
+  var V8_FIELDS = V7_FIELDS;
+  var CHAPTER_FIELDS_V8 = ['ceremonyDone', 'mainlineCeremonyDone'];
+  function freshSaveV8() { var f = freshSaveV7(); f.schemaVersion = 8; return f; }
+  function validStamp(x) { return x === null || (nonEmptyString(x) && !isNaN(Date.parse(x))); }
+  function validStoryV8(st) {
+    if (!isPlainObject(st) || typeof st.prologueSeen !== 'boolean' || !isPlainObject(st.chapters)) return false;
+    return Object.keys(st.chapters).every(function (id) {
+      var c = st.chapters[id];
+      return CHAPTER_ID.test(id) && isPlainObject(c) && 'ceremonyDone' in c && 'mainlineCeremonyDone' in c && validStamp(c.ceremonyDone) && validStamp(c.mainlineCeremonyDone);
+    });
+  }
+  // v8: the v7 rules (seven migration fingerprints now, the story of v8).
+  function validateV8(s) {
+    return isPlainObject(s) && s.schemaVersion === 8 && validHero(s.hero) && validateV4Body(s, 7) && validGems(s) && validTree(s) && validStoryV8(s.story);
+  }
+  function hasUnknownFieldsV8(s) {
+    return hasUnknownFieldsV6(s, V8_FIELDS) || Object.keys(s.story).some(function (k) { return STORY_FIELDS.indexOf(k) === -1; }) ||
+      Object.keys(s.story.chapters).some(function (id) { return Object.keys(s.story.chapters[id]).some(function (k) { return CHAPTER_FIELDS_V8.indexOf(k) === -1; }); });
+  }
+
   function hasUnknownFieldsV5(s) {
     return hasUnknownFieldsV4(s, V5_FIELDS) || Object.keys(s.hero).some(function (k) { return HERO_FIELDS.indexOf(k) === -1; });
   }
@@ -327,7 +355,13 @@
     if (!isPlainObject(parsed)) return 'damaged';
     if (!Object.prototype.hasOwnProperty.call(parsed, 'schemaVersion')) return validateV1(parsed) ? 'v1' : 'damaged';
     var v = parsed.schemaVersion;
-    if (Number.isInteger(v) && v > 7) return 'future';
+    if (Number.isInteger(v) && v > 8) return 'future';
+    if (v === 8) {
+      var known8 = {};
+      V8_FIELDS.forEach(function (k) { if (k in parsed) known8[k] = parsed[k]; });
+      if (!validateV8(known8)) return 'damaged';
+      return hasUnknownFieldsV8(parsed) ? 'unsupported' : 'v8';
+    }
     if (v === 7) {
       var known7 = {};
       V7_FIELDS.forEach(function (k) { if (k in parsed) known7[k] = parsed[k]; });
@@ -372,11 +406,11 @@
   }
 
   return {
-    SAVE_KEY: SAVE_KEY, LEGACY_KEY: LEGACY_KEY, SAVE_KEY_V2: SAVE_KEY_V2, SAVE_KEY_V3: SAVE_KEY_V3, SAVE_KEY_V4: SAVE_KEY_V4, SAVE_KEY_V5: SAVE_KEY_V5, SAVE_KEY_V6: SAVE_KEY_V6, SAVE_KEY_V7: SAVE_KEY_V7,
+    SAVE_KEY: SAVE_KEY, LEGACY_KEY: LEGACY_KEY, SAVE_KEY_V2: SAVE_KEY_V2, SAVE_KEY_V3: SAVE_KEY_V3, SAVE_KEY_V4: SAVE_KEY_V4, SAVE_KEY_V5: SAVE_KEY_V5, SAVE_KEY_V6: SAVE_KEY_V6, SAVE_KEY_V7: SAVE_KEY_V7, SAVE_KEY_V8: SAVE_KEY_V8,
     COINS_BY_STARS: COINS_BY_STARS,
-    freshSave: freshSaveV7, freshSaveV6: freshSaveV6, freshSaveV7: freshSaveV7, freshSaveV5: freshSaveV5, freshHero: freshHero, GENDERS: GENDERS, freshSaveV2: freshSaveV2, freshSaveV3: freshSaveV3, freshSaveV4: freshSaveV4,
+    freshSave: freshSaveV7, freshSaveV6: freshSaveV6, freshSaveV7: freshSaveV7, freshSaveV8: freshSaveV8, freshSaveV5: freshSaveV5, freshHero: freshHero, GENDERS: GENDERS, freshSaveV2: freshSaveV2, freshSaveV3: freshSaveV3, freshSaveV4: freshSaveV4,
     isNonNegInt: isNonNegInt,
-    isValidSave: validateV1, validateV1: validateV1, validateV2: validateV2, validateV3: validateV3, validateV4: validateV4, validateV5: validateV5, validateV6: validateV6, validateV7: validateV7,
+    isValidSave: validateV1, validateV1: validateV1, validateV2: validateV2, validateV3: validateV3, validateV4: validateV4, validateV5: validateV5, validateV6: validateV6, validateV7: validateV7, validateV8: validateV8,
     classify: classify, fingerprint: fingerprint
   };
 });

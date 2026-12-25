@@ -113,11 +113,11 @@ test('v5 present: it wins; v4, v3 and v1 are only read, an older key that differ
 });
 
 test('v4 key claims a newer version (schemaVersion 7): blocked; a v5-shaped text under the v4 key is damaged, not read', () => {
-  const a = createMemoryAdapter({ [K4]: JSON.stringify({ schemaVersion: 8, coins: 99 }) });
+  const a = createMemoryAdapter({ [K4]: JSON.stringify({ schemaVersion: 9, coins: 99 }) });
   const r = mk(a).load();
   assert.equal(r.status, 'blocked');
   assert.equal(anyWrites(a), 0);
-  const b = createMemoryAdapter({ [K5]: JSON.stringify({ schemaVersion: 8, coins: 99 }) });
+  const b = createMemoryAdapter({ [K5]: JSON.stringify({ schemaVersion: 9, coins: 99 }) });
   assert.equal(mk(b).load().status, 'blocked');
   const c = createMemoryAdapter({ [K4]: v5raw({ coins: 5 }) });
   const rc = mk(c).load();
