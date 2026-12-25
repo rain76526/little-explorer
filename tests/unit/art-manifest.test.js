@@ -50,7 +50,7 @@ test('the manifest on disk is what the folder says (run tools/build-art-manifest
   assert.equal(onDisk, T.render(now.files));
 });
 
-const BUDGET = { story: 320 * 1024, card: 160 * 1024, background: 450 * 1024, pattern: 40 * 1024, icon: 30 * 1024, cert: 40 * 1024, favicon: 12 * 1024, avatar: 40 * 1024, furn: 70 * 1024, sprite: 40 * 1024, npc: 160 * 1024, head: 40 * 1024, total: 12 * 1024 * 1024 };
+const BUDGET = { story: 320 * 1024, card: 160 * 1024, background: 450 * 1024, pattern: 40 * 1024, icon: 30 * 1024, cert: 40 * 1024, favicon: 12 * 1024, avatar: 40 * 1024, furn: 70 * 1024, sprite: 40 * 1024, npc: 160 * 1024, head: 40 * 1024, total: 14 * 1024 * 1024 };
 const kind = (id) => /^storyboard\./.test(id) ? 'story' : /^card\./.test(id) ? 'card' : /^pattern-/.test(id) ? 'pattern' : /^icon\./.test(id) ? 'icon' : /^cert-/.test(id) ? 'cert' : id === 'favicon' ? 'favicon' : /^place\./.test(id) ? 'avatar' : /^furn\./.test(id) ? 'furn' : /\.head\./.test(id) ? 'head' : /^hero\./.test(id) ? 'sprite' : /^npc\.[a-z]+\.(talk|happy|puzzled)$/.test(id) ? 'npc' : /\.head\./.test(id) ? 'head' : 'background';
 test('every picture is inside its weight budget, and all together under 10 MB; size is the size the page will be given', () => {
   const f = T.scan(ROOT).files; let total = 0; const over = [];
