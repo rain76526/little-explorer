@@ -58,10 +58,14 @@ test('a butterfly is one wing drawn and shown twice (the second mirrored), the p
   for (let i = 0; i < s.length; i += 3) {
     assert.ok(!s[i].mirror && s[i + 1].mirror); assert.deepEqual(s[i].path, s[i + 1].path); assert.deepEqual(s[i].path, s[i + 2].path);
     assert.ok(s[i].flap && s[i + 1].flap && !s[i + 2].flap); assert.equal(s[i + 2].id, 'fx.butterfly-body');
-    assert.equal(s[i].origin, '82% 50%'); assert.equal(s[i + 1].origin, '18% 50%');
-    // the two hinges meet at the body's middle
-    const hinge = (x) => x.rect.x + x.rect.w * (x === s[i] ? 0.82 : 0.18), mid = s[i + 2].rect.x + s[i + 2].rect.w / 2;
-    assert.ok(Math.abs(hinge(s[i]) - mid) < 0.5 && Math.abs(hinge(s[i + 1]) - mid) < 0.5);
+    // the wing's drawing sits left of its hinge (18%..82% of the box); the mirrored wing is flipped about the same hinge line: its drawing lands right of the body
+    const mid = s[i + 2].rect.x + s[i + 2].rect.w / 2, hinge = s[i].rect.x + s[i].rect.w * 0.82;
+    assert.equal(s[i].origin, '82% 50%'); assert.equal(s[i + 1].origin, '82% 50%'); assert.ok(Math.abs(hinge - mid) < 0.5);
+    const left = [hinge - 0.64 * s[i].rect.w, hinge], flipped = (x) => 2 * hinge - x, right = [flipped(left[1]), flipped(left[0])];
+    assert.ok(left[1] <= mid + 0.5 && right[0] >= mid - 0.5, 'one wing each side of the body');
+    // the whole butterfly stays inside the area (wings reach 0.64 of the size to each side), at every point of its path
+    const area = { x: 0, y: 0, w: 390, h: 400 }, sp = s[i];
+    sp.path.forEach((st) => { const cx = mid + (st.dx || 0); assert.ok(cx - 0.64 * sp.rect.w >= area.x - 0.5 && cx + 0.64 * sp.rect.w <= area.x + area.w + 0.5, 'inside at dx ' + st.dx); });
   }
 });
 test('sizes a child can see on a 390 px phone (the drawing fills 88% of its square): leaves, petals, paper 24 px; a raindrop 18 px high; butterflies and fireflies 44 px', () => {
@@ -70,4 +74,12 @@ test('sizes a child can see on a 390 px phone (the drawing fills 88% of its squa
 });
 test('the most pictures any one preset asks for is under the limit of the layer (30)', () => {
   P.names().forEach((n) => assert.ok(P.specs(n, o({ count: 99 })).length <= 24, n));
+});
+
+test('wind-rainbow: six colour ribbons, each about 80% of a ribbon thickness below the one before it, keeping the picture proportions', () => {
+  const s = P.specs('wind-rainbow', o({ have: () => true }));
+  assert.equal(s.length, 6);
+  const thick = s[0].rect.h * 0.25;
+  for (let i = 1; i < s.length; i++) assert.ok(Math.abs((s[i].rect.y - s[i - 1].rect.y) - thick * 0.8) < 0.5);
+  s.forEach((x) => assert.ok(Math.abs(x.rect.h / x.rect.w - 0.375) < 0.001));
 });

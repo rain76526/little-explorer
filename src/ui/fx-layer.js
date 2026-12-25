@@ -79,7 +79,7 @@
       var w = doc.createElement('div'), im = doc.createElement('img');
       w.className = 'fx' + (spec.cls ? ' ' + spec.cls : ''); w.dataset.fx = spec.id; if (spec.tag) w.dataset.tag = spec.tag;
       w.style.cssText = 'position:absolute;left:0;top:0;width:' + spec.rect.w + 'px;height:' + spec.rect.h + 'px;pointer-events:none;will-change:transform,opacity;transform-origin:' + (spec.origin || '50% 50%');
-      im.src = f.file; im.alt = ''; im.draggable = false; im.setAttribute('aria-hidden', 'true'); im.style.cssText = 'width:100%;height:100%;display:block' + (spec.filter ? ';filter:' + spec.filter : '') + (spec.mirror ? ';transform:scaleX(-1)' : '');
+      im.src = f.file; im.alt = ''; im.draggable = false; im.setAttribute('aria-hidden', 'true'); im.style.cssText = 'width:100%;height:100%;display:block' + (spec.filter ? ';filter:' + spec.filter : '') + (spec.mirror ? ';transform:scaleX(-1);transform-origin:' + (spec.flap && spec.flap.origin || spec.origin || '50% 50%') : '');
       w.append(im); host.append(w);
       return { el: w, img: im, spec: spec, anim: null };
     }
