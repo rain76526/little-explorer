@@ -1,0 +1,115 @@
+'use strict';
+// The finale (src/content/story-finale.js + levels-finale.js) against Ryder's final script, word for word, the rules of its four levels, and the ending.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const R = require('../../src/game/round.js');
+const L = require('../../src/content/levels.js');
+const VL = require('../../src/content/voice-lines.js');
+const S = require('../../src/content/stories.js');
+const CH = require('../../src/content/story-finale.js');
+const LF = require('../../src/content/levels-finale.js');
+const M = require('../../src/content/art-map.js');
+const SC = require('../../src/content/scenes.js');
+const ch1 = require('../../src/content/story-ch01.js');
+const ch3 = require('../../src/content/story-ch03.js');
+const ch5 = require('../../src/content/story-ch05.js');
+
+const TASK = 'cloudhouse.restore-star';
+const norm = (t) => t.replace(/\s+/g, '');
+const ST = Object.fromEntries(CH.chapter.stories.map((s) => [s.id, s]));
+const RAW = Object.fromEntries(CH.DEF.stories.map((s) => [s.id, s]));
+const joined = (lines) => norm(lines.map((l) => l.text).join(''));
+const who = (lines) => lines.map((l) => l.speaker).join();
+
+const SCRIPT = {
+  'final.clues': { entry: '六顆寶石回來了，可是樹心裡原本有一顆星光種子，現在不見了。星光種子會讓智慧之樹長出星光葉。灰霧從雲屋那邊飄來，我們去找找看吧。六位村民都帶來自己遇到的事情。可以請你陪我把每件事情和它需要的幫忙放在一起嗎？請聽村民說的話，再把事情圖放到相同顏色的光旁邊。每一道光，都有自己的故事。接好了，就碰一碰畫面上的綠色勾勾吧。', speakers: 'mayor,mayor,mayor,mayor,mayor', complete: '六道光的故事都接起來了！雲屋就在那片灰霧後面。真是感謝你。', hint: '先聽清楚村民遇到什麼事，再看看哪一道光能幫上忙。' },
+  'final.mood': { entry: '我是霧絨，我住在這間雲屋裡。我把星光種子帶來了，因為我不想一個人待在這裡。大家都在忙著幫忙，我一直等不到有人來陪我。我把種子抱在懷裡，想讓大家來找我，可是小鎮變得暗暗的。霧絨不是想讓大家難過，她只是很想有人陪。可以請你幫我們找一張能說出霧絨心情的圖，再找一張陪她一起玩的圖嗎？請看看我的表情和動作，找出我現在的心情，再找一個可以一起做的事情。找好了，就碰一碰畫面上的綠色勾勾吧。', speakers: 'mist,mist,mist,mist,butter,butter,mist,mist', complete: '你聽懂霧絨的心情了。霧絨，我們可以一起玩，也可以一起照顧智慧之樹。真的嗎？有人願意陪我一起做，我心裡暖暖的。謝謝你。', hint: null },
+  'final.lights': { entry: '霧絨帶著星光種子回到樹旁了，可是忘記風還在樹葉間繞來繞去。可以請你和我們一起把六道光接好嗎？請把{lightCount}道彩色光接到相同顏色的樹枝。接好了，就碰一碰畫面上的綠色勾勾吧。', speakers: 'mayor,mayor,mayor,mayor', complete: '我也想一起做。每道光找到自己的樹枝，風就會慢慢變溫柔。六道光都接好了，謝謝你。接下來，我們一起做出一陣溫柔的彩虹風。', hint: '先看看每道光的顏色，再把它送到相同顏色的樹枝。' },
+  'final.wind': { entry: '忘記風還在樹葉間打轉。可以請你和我們一起跟著節奏做，讓它變成溫柔的彩虹風嗎？請聽鼓、鈴鐺和拍手的聲音，再把彩色圖卡排成一樣的節奏。排好了，就碰一碰畫面上的綠色勾勾吧。', speakers: 'butter,butter,mist,mist', complete: '彩虹風吹起來了！樹葉不再亂飛，大家的心也靠在一起了。真是感謝你。', hint: '先聽一遍，再跟著鼓、鈴鐺和拍手圖卡一起做。' }
+};
+const END = ['謝謝你願意來找我，也願意陪我一起做。以後我想用小雲朵替智慧之樹澆水，讓它每天都亮晶晶。', '我也學會了。想幫忙以前，要先問朋友想怎麼做，再陪他一起試。', '星光種子回到樹心了。現在，星光島的每一盞光都亮起來了。',
+  '小冒險家，謝謝你一路陪著村民。這枚探險家徽章送給你吧。', '下次你來雲屋，我們一起玩。', '你可以把手放在樹前的光圈上，看看六顆寶石和星光葉一起發光吧。'];
+
+test('the four stories say the script word for word, with the right speakers; 奶油 says her line for a wrong answer (level 2 has none: the operation sentence is said again)', () => {
+  Object.keys(SCRIPT).forEach((id) => {
+    assert.equal(joined(RAW[id].entry), norm(SCRIPT[id].entry), id + ' entry');
+    assert.equal(who(RAW[id].entry), SCRIPT[id].speakers, id + ' speakers');
+    assert.equal(joined(RAW[id].complete), norm(SCRIPT[id].complete), id + ' complete');
+    if (SCRIPT[id].hint) { assert.equal(norm(RAW[id].hints.wrong.text), norm(SCRIPT[id].hint)); assert.equal(ST[id].hints.wrong.speaker, 'butter'); } else assert.equal(ST[id].hints.wrong, null);
+  });
+  const l2 = L.get(TASK + '.L2');
+  assert.deepEqual(l2.voice.hints, [l2.voice.instruction], 'level 2: the hint is the operation sentence');
+});
+
+test('the ending: six sentences in the order of the script, said by 霧絨, 奶油, 栗栗, 栗栗, 霧絨, 栗栗', () => {
+  const r = CH.chapter.transitions.reward;
+  assert.deepEqual(r.map((b) => b.speaker), ['mist', 'butter', 'mayor', 'mayor', 'mist', 'mayor']);
+  assert.deepEqual(r.map((b) => norm(VL.textOf(b.ids[0]))), END.map(norm));
+});
+
+test('the chapter is the finale of the main story: cloudhouse, no gem, needs all six; two places registered (the cloud house with 霧絨, the tree with 栗栗); levels 1, 3, 4 happen under the tree', () => {
+  assert.equal(CH.chapter.id, 'final'); assert.equal(CH.chapter.area, 'cloudhouse'); assert.equal(CH.chapter.gemId, null);
+  assert.equal(S.mainlineEntry('final').taskId, TASK); assert.equal(S.mainlineEntry('final').needsAll, true);
+  assert.deepEqual(CH.chapter.stories.map((s) => s.levelId), [1, 2, 3, 4].map((n) => TASK + '.L' + n));
+  assert.deepEqual(CH.chapter.stories.map((s) => s.sceneArea), ['wisdomtree', 'cloudhouse', 'wisdomtree', 'wisdomtree']);
+  assert.equal(SC.get('cloudhouse').npc.id, 'mist'); assert.equal(SC.get('cloudhouse').bg.land, 'scene.cloud-house.land');
+  assert.equal(SC.get('wisdomtree').npc.id, 'mayor'); assert.equal(SC.get('wisdomtree').bg.port, 'scene.wisdom-tree.port');
+  assert.ok(S.voiceIds(CH.chapter).every((i) => VL.has(i)));
+  assert.match(VL.textOf(ST['final.lights'].entry[2].ids[0]), /請把六道彩色光/);
+});
+
+const play = (level, order) => { const r = R.createRound(level, { seed: 1 }); level.slots.forEach((s, k) => r.place(order[k], s.id)); return r.complete().outcome; };
+const perms = (a) => (a.length <= 1 ? [a] : a.flatMap((x, i) => perms(a.slice(0, i).concat(a.slice(i + 1))).map((p) => [x].concat(p))));
+
+test('level 1: each chapter\'s villager goes to the light of its colour; exactly one of the 720 orders is right', () => {
+  const l = L.get(TASK + '.L1'), ok = ['fruit', 'forest', 'story', 'garden', 'farm', 'home'];
+  assert.deepEqual(l.slots.map((s) => s.id), ['red', 'blue', 'yellow', 'pink', 'green', 'purple']);
+  assert.equal(l.speakItems, true);
+  assert.equal(perms(ok).filter((o) => play(l, o) === 'correct').length, 1);
+  assert.equal(play(l, ok), 'correct');
+});
+test('level 2: the mood (lonely) and what to do with her (play); the other two pictures are wrong; two places, each takes only its own kind', () => {
+  const l = L.get(TASK + '.L2');
+  assert.deepEqual(l.slots.map((s) => s.id), ['feeling', 'company']);
+  assert.equal(play(l, ['lonely', 'play']), 'correct');
+  [['happy', 'play'], ['lonely', 'run-away'], ['happy', 'run-away']].forEach((o) => assert.notEqual(play(l, o), 'correct', o.join()));
+  const r = R.createRound(l, { seed: 1 });
+  assert.equal(r.place('play', 'feeling').action, 'rejected', 'a thing to do does not go in the mood place');
+});
+test('level 3: six lights, each a colour AND a sign; only the same colour and sign match; a tap says the colour and the sign', () => {
+  const l = L.get(TASK + '.L3'), ok = l.items.map((i) => i.id);
+  assert.deepEqual(ok, ['red-star', 'blue-wave', 'yellow-leaf', 'pink-heart', 'green-seed', 'purple-cloud']);
+  assert.equal(new Set(ok.map((i) => i.split('-')[1])).size, 6);
+  assert.equal(play(l, ok), 'correct');
+  assert.notEqual(play(l, ['blue-wave', 'red-star'].concat(ok.slice(2))), 'correct');
+  assert.equal(l.speakItems, true);
+  assert.equal(VL.textOf(l.items[0].voice), '紅色的星星'); assert.equal(VL.textOf(l.items[5].voice), '紫色的雲朵');
+});
+test('level 4: six beats drum,bell,clap,drum,clap,bell; three of each instrument on the table, interchangeable; the speaker plays it again', () => {
+  const l = L.get(TASK + '.L4');
+  ['drum', 'bell', 'clap'].forEach((k) => assert.equal(l.items.filter((i) => i.kind === k).length, 3, k));
+  assert.equal(l.slots.length, 6);
+  assert.equal(play(l, ['drum-1', 'bell-1', 'clap-1', 'drum-2', 'clap-2', 'bell-2']), 'correct');
+  assert.equal(play(l, ['drum-3', 'bell-3', 'clap-3', 'drum-1', 'clap-3'.replace('3', '2'), 'bell-2']), 'correct', 'the same instrument is interchangeable');
+  assert.notEqual(play(l, ['drum-1', 'bell-1', 'clap-1', 'clap-2', 'drum-2', 'bell-2']), 'correct');
+  assert.equal(l.replay.key, 'finale-rhythm'); assert.deepEqual(l.replay.pattern, ['drum', 'bell', 'clap', 'drum', 'clap', 'bell']);
+  assert.equal(l.replay.auto, true); assert.equal(l.replay.afterWrong, true);
+});
+
+test('the villagers of level 1 say their own first words: the same words as in their chapters (chapters 1, 3 and 5 are checked against the chapter data)', () => {
+  const V = require('../../src/content/voice-lines-finale.js').VILLAGERS;
+  const first = (chapter, storyId) => { const s = chapter.stories.find((x) => x.id === storyId); return s.entry.filter((b) => b.role === 'problem').map((b) => VL.textOf(b.ids[0])).join(''); };
+  assert.equal(V.fruit, first(ch1.chapter, 'math.market.order'));
+  assert.equal(V.story, first(ch3.chapter, 'storyhouse.door'));
+  assert.equal(V.farm, first(ch5.chapter, 'farm.thirsty-seed'));
+});
+
+test('the pictures: each villager, the four moods, the lights and the instruments, the six lights\' places, the mood places', () => {
+  const l1 = L.get(TASK + '.L1');
+  assert.deepEqual(l1.items.map((i) => M.artFor(l1.levelId, 'item', i)), ['npc.rabbit.head.talk', 'npc.fox.head.talk', 'npc.bear.head.talk', 'npc.bird.head.talk', 'npc.goat.head.talk', 'npc.butter.head.talk']);
+  assert.deepEqual(l1.slots.map((i) => M.artFor(l1.levelId, 'slot', i)), ['icon.gem-math', 'icon.gem-cognition', 'icon.gem-language', 'icon.gem-social', 'icon.gem-nature', 'icon.gem-creative']);
+  const l2 = L.get(TASK + '.L2');
+  assert.deepEqual(l2.items.map((i) => M.artFor(l2.levelId, 'item', i)).sort(), ['card.final.happy', 'card.final.lonely', 'card.final.play', 'card.final.run-away']);
+  assert.ok(M.artFor(l2.levelId, 'slot', l2.slots[0]));
+  [3, 4].forEach((n) => L.get(TASK + '.L' + n).items.forEach((i) => assert.match(i.glyph, /^svg:(light|drum|bell|clap)/)));
+});

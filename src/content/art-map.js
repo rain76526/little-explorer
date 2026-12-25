@@ -46,6 +46,11 @@
       'drum-1': 'card.rhythm.drum', 'drum-2': 'card.rhythm.drum', 'bell-1': 'card.rhythm.bell', 'bell-2': 'card.rhythm.bell', 'clap-1': 'card.rhythm.clap', 'clap-2': 'card.rhythm.clap',
       table: 'furn.table.wood', chair: 'furn.chair.red', 'decor-1': 'furn.lamp.star', 'decor-2': 'furn.plant.flower' }
   };
+  // the finale: the helper of each chapter stands for the villager's trouble (level 1), the four pictures of the mood (level 2); the lights and
+  // instruments of levels 3 and 4 are drawn tokens (glyphs.js) and need no picture
+  CROSS['restore-star'] = { fruit: 'npc.rabbit.head.talk', forest: 'npc.fox.head.talk', story: 'npc.bear.head.talk', garden: 'npc.bird.head.talk', farm: 'npc.goat.head.talk', home: 'npc.butter.head.talk',
+    lonely: 'card.final.lonely', happy: 'card.final.happy', play: 'card.final.play', 'run-away': 'card.final.run-away' };
+  var FINAL_SLOTS = { red: 'icon.gem-math', blue: 'icon.gem-cognition', yellow: 'icon.gem-language', pink: 'icon.gem-social', green: 'icon.gem-nature', purple: 'icon.gem-creative', feeling: 'npc.mist.head.puzzled', company: 'icon.slot-question' };
   // the pictures of the empty places of chapter 5 (the seed, the three troubles of the plants, the sunny sky)
   var CARE_SLOTS = { seed: 'card.ch05.thirsty-seed', dry: 'card.ch05.plant-dry', dark: 'card.ch05.plant-dark', bug: 'card.ch05.leaf-bitten', wear: 'card.ch05.weather-sunny' };
   // what a place shows once it was answered right: wet soil for the seed, a healthy plant for each trouble (role 'after'); the animals on their way home (level 4)
@@ -132,6 +137,7 @@
       if (role === 'item' && has(ITEMS[t], o.id)) return C + t + '.' + ITEMS[t][o.id];
       if (role === 'item' && t === 'grow-plant' && o.id === 'g3-adult') return 'card.help-friend.adult-help';
       if (role === 'slot' && t === 'make-together' && has(HOME_SLOTS, o.id)) return HOME_SLOTS[o.id];
+      if (role === 'slot' && t === 'restore-star' && has(FINAL_SLOTS, o.id)) return FINAL_SLOTS[o.id];
       if (role === 'slot' && t === 'complete-stories' && o.id === 'door') return 'icon.slot-question';   // the door of the listening level: the empty place to fill
       if (role === 'slot' && t === 'care-life' && has(CARE_SLOTS, o.id)) return CARE_SLOTS[o.id];
       if (role === 'after' && t === 'care-life' && has(CARE_AFTER, o.id)) return CARE_AFTER[o.id];
@@ -162,6 +168,7 @@
     Object.keys(CARE_SLOTS).forEach(function (k) { s[CARE_SLOTS[k]] = 1; });
     Object.keys(CARE_AFTER).forEach(function (k) { s[CARE_AFTER[k]] = 1; });
     Object.keys(HOME_SLOTS).forEach(function (k) { s[HOME_SLOTS[k]] = 1; });
+    Object.keys(FINAL_SLOTS).forEach(function (k) { s[FINAL_SLOTS[k]] = 1; });
     Object.keys(SLOTS).forEach(function (t) { Object.keys(SLOTS[t]).forEach(function (k) { s[C + t + '.' + SLOTS[t][k]] = 1; }); });
     Object.keys(GROUPS).forEach(function (t) { Object.keys(GROUPS[t]).forEach(function (k) { s[C + t + '.' + GROUPS[t][k]] = 1; }); });
     Object.keys(GLYPHS_STORY).forEach(function (k) { s[C + GLYPHS_STORY[k]] = 1; });
