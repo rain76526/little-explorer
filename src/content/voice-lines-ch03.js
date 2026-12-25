@@ -31,9 +31,6 @@
     LINES[P + 'L' + n + '.correct'] = CORRECT[n];
     LINES[P + 'L' + n + '.hint.1'] = HINT[n];
   });
-  LINES['item.ch03.frog'] = '青蛙';
-  LINES['item.ch03.owl'] = '貓頭鷹';
-  LINES['item.ch03.dog'] = '小狗';
   LINES['item.ch03.dark-sky'] = '天空變黑';
   LINES['item.ch03.rain'] = '下雨了';
   LINES['item.ch03.umbrella-home'] = '撐傘回家';

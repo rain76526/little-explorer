@@ -14,7 +14,7 @@ const ids = Object.keys(VL.LINES);
 const fromLevels = new Set();
 L.ids().forEach((id) => {
   const l = L.get(id);
-  [].concat(l.voice.instruction, l.voice.complete, l.voice.correct, l.voice.hints, Object.values(l.voice.hintsBy || {}), l.items.map((i) => i.voice)).forEach((v) => fromLevels.add(v));
+  [].concat(l.voice.instruction, l.voice.complete, l.voice.correct, l.voice.hints, Object.values(l.voice.hintsBy || {}), l.items.map((i) => i.voice)).filter(Boolean).forEach((v) => fromLevels.add(v));
 });
 // ids that pages and the engine ask for by name
 const byName = ['common.welcome', 'common.home', 'common.full', 'common.fail', 'common.wrong', 'common.correct'];

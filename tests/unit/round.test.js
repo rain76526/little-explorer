@@ -27,7 +27,7 @@ test('every level with content is a playable description and a known level id wi
     assert.equal(T.isKnownLevelId(id), true, id);
     assert.equal(L.has(id), true);
     assert.equal(lv.levelId, id);
-    const used = [].concat(lv.voice.instruction, lv.voice.complete, lv.voice.correct, lv.voice.hints, lv.items.map((i) => i.voice));
+    const used = [].concat(lv.voice.instruction, lv.voice.complete, lv.voice.correct, lv.voice.hints, lv.items.map((i) => i.voice)).filter(Boolean);   // an item may have no voice (the animals of the listening level: nothing may say their names)
     for (const v of used) assert.equal(VL.has(v), true, id + ' -> ' + v);
     assert.equal(Object.isFrozen(lv), true);
   }
