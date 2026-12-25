@@ -66,3 +66,27 @@ header{position:relative}
 .ceremony-show .cer-skip[hidden]{display:none}
 .ceremony-show .cer-skip svg{width:30px;height:30px}
 .ceremony-show .cer-skip:focus-visible{outline:4px solid #ffd84d;outline-offset:3px}
+
+/* the whole-screen ceremony (gems-ui.js fullView; numbers from ceremony-layout.js): opaque, two stages, never a pop-up over the page */
+.gemceremony.cer-full{display:block;padding:0;background:#8fd0f5;overflow:hidden;z-index:80}
+.cer-full .cer-a,.cer-full .cer-b{position:absolute;inset:0}
+.cer-full [hidden]{display:none}
+.cer-full .cer-bg{position:absolute;inset:0;background:#cfe9c4 center/cover no-repeat}
+.cer-full .cer-back{position:absolute;inset:-24px;background:#8fd0f5 center/cover no-repeat;filter:blur(14px)}
+.cer-full .cer-fig,.cer-full .cer-tree,.cer-full .cer-slotgem{position:absolute}
+.cer-full .cer-fig .cer-pic{width:100%;height:100%;object-fit:contain;object-position:bottom;display:block}
+.cer-full .cer-tree .cer-pic{width:100%;height:100%;display:block}
+.cer-full .cer-tree.glow{animation:gem-glow .9s ease-out}
+.cer-full .cer-slotgem svg,.cer-full .cer-slotgem img,.cer-full .cer-gem svg,.cer-full .cer-gem img{width:100%;height:100%;display:block}
+.cer-full .cer-gem{position:absolute;z-index:5;pointer-events:none;animation:none}
+.cer-full .cer-gem.pop{animation:gem-pop .5s ease-out}
+.cer-full .cer-gem.lit{filter:drop-shadow(0 0 10px #fff3a0) drop-shadow(0 0 4px #fff);animation:gem-lit 1.2s ease-in-out infinite alternate}
+@keyframes gem-lit{from{filter:drop-shadow(0 0 5px #fff3a0)}to{filter:drop-shadow(0 0 14px #fff3a0) drop-shadow(0 0 4px #fff)}}
+.cer-full .cer-box{position:absolute;z-index:6;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:10px 16px;border:4px solid #fff;border-radius:22px;background:#fff9edf2;box-shadow:0 5px 0 #c9b98a,0 8px 20px #46634b40}
+.cer-full .cer-name{position:absolute;left:18px;top:-16px;padding:2px 16px;border-radius:14px;background:#f2b84b;color:#4a3410;font-weight:800;font-size:17px;box-shadow:0 3px 0 #c98f22}
+.cer-full .cer-text{margin:0;font-size:18px;line-height:1.35;color:#4a3410;overflow:hidden;overflow-wrap:anywhere;padding-top:4px}
+.cer-full .cer-box.on-board{padding:0 10px;border:0;border-radius:0;background:transparent;box-shadow:none}
+.cer-full .cer-box.on-board .cer-name{display:none}
+.cer-full .cer-box.on-board .cer-text{color:#fff6dc;text-align:center;padding-top:0;text-shadow:0 1px 2px #3b210f}
+.cer-full .cer-skip{top:12px;right:12px;bottom:auto;z-index:7}
+@media (prefers-reduced-motion:reduce){.cer-full .cer-gem.lit,.cer-full .cer-gem.pop,.cer-full .cer-tree.glow{animation:none}}

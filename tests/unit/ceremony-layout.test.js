@@ -1,0 +1,46 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const L = require('../../src/ui/ceremony-layout.js');
+
+const ART = { villager: { w: 600, h: 800 }, hero: { w: 168, h: 256 }, mayor: { w: 600, h: 800 }, tree: { land: { w: 1536, h: 1024 }, port: { w: 1024, h: 1536 } } };
+const SIZES = [[320, 568], [390, 844], [568, 320], [1024, 768], [768, 1024], [667, 375]];
+const inside = (r, W, H, m) => r.x >= (m || 0) - 0.5 && r.y >= (m || 0) - 0.5 && r.x + r.w <= W - (m || 0) + 0.5 && r.y + r.h <= H - (m || 0) + 0.5;
+const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+for (const [W, H] of SIZES) {
+  test(W + 'x' + H + ' stage A: both figures, the gem path and the words are inside the screen and apart', () => {
+    const a = L.plan(W, H, ART).a;
+    assert.ok(inside(a.villager, W, H) && inside(a.hero, W, H) && inside(a.box, W, H), 'figures and box inside');
+    assert.ok(!hit(a.villager, a.box) && !hit(a.hero, a.box), 'figures clear of the words');
+    assert.ok(a.villager.x + a.villager.w < a.hero.x, 'room between them');
+    [a.from, a.to, a.up].forEach((p) => assert.ok(p.x - a.gem / 2 >= 0 && p.x + a.gem / 2 <= W && p.y - a.gem / 2 >= 0 && p.y + a.gem / 2 <= H, 'gem on screen'));
+    assert.ok(a.from.x < a.to.x);
+    assert.ok(a.villager.h >= 90, 'figures are not tiny: ' + a.villager.h);
+  });
+  test(W + 'x' + H + ' stage B: the picture is whole, gems sit in their recesses, the mayor and the board clear of them', () => {
+    const b = L.plan(W, H, ART).b;
+    assert.ok(inside(b.img, W, H), 'the tree picture is not cropped');
+    assert.equal(b.slots.length, 6);
+    b.slots.forEach((s, i) => {
+      const g = b.gem(i);
+      assert.ok(s.x - g / 2 >= b.img.x && s.x + g / 2 <= b.img.x + b.img.w && s.y - g / 2 >= 0 && s.y + g / 2 <= H, 'recess ' + i + ' on screen');
+      assert.ok(g / 2 <= s.r, 'gem is inside its recess');
+      assert.ok(!hit({ x: s.x - s.r, y: s.y - s.r, w: 2 * s.r, h: 2 * s.r }, b.mayor), 'mayor does not cover recess ' + i);
+      assert.ok(!hit({ x: s.x - s.r, y: s.y - s.r, w: 2 * s.r, h: 2 * s.r }, b.board), 'board clear of recess ' + i);
+    });
+    assert.ok(inside(b.mayor, W, H) && inside(b.board, W, H));
+    assert.ok(!hit(b.mayor, b.board), 'mayor does not stand on the words');
+    assert.ok(b.mayor.h >= 80, 'mayor not tiny: ' + b.mayor.h);
+  });
+}
+
+test('the picture follows the screen: the recess centres move with the picture, in percent', () => {
+  const a = L.plan(390, 844, ART).b, c = L.plan(780, 1688, ART).b;
+  a.slots.forEach((s, i) => { assert.ok(Math.abs((c.slots[i].x - c.img.x) / c.img.w - (s.x - a.img.x) / a.img.w) < 1e-9); });
+  assert.equal(L.kindOf(390, 844), 'port'); assert.equal(L.kindOf(568, 320), 'land');
+});
+test('no child picture (hero art missing): the villager and the gem still fit', () => {
+  const art = Object.assign({}, ART, { hero: null }), a = L.plan(320, 568, art).a;
+  assert.equal(a.hero, null); assert.ok(inside(a.villager, 320, 568));
+});
