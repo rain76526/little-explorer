@@ -12,16 +12,17 @@ const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const WIRED = !!process.env.WIRED, SHOTS = process.env.SHOTS;
 let pass = 0, fail = 0, pending = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
-const todo = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { pending++; console.log('PENDING (waits for explorer)', n, x === undefined ? '' : JSON.stringify(x)); } };
+const todo = (n, c, x) => {   // for what is still not made; all of chapter 3 is wired now, so nothing uses it
+  if (c) { pass++; console.log('PASS', n); } else { pending++; console.log('PENDING (waits for explorer)', n, x === undefined ? '' : JSON.stringify(x)); } };
 const D = '2026-12-20T00:00:00.000Z', TASK = 'story.storyhouse.complete-stories';
 const SIZES = [[320, 568], [390, 844], [568, 320], [1024, 768]];
 const lv = (t) => [1, 2, 3, 4].reduce((o, n) => Object.assign(o, { [t + '.L' + n]: { bestStars: 3, coinsEarned: 5 } }), {});
 const SAVE = JSON.stringify({
   schemaVersion: 8, coins: 40, stars: 24, records: [], furniture: [], placements: {},
-  levels: Object.assign({}, lv('math.count.fruit'), lv('logic.pattern.abab')),
-  certificates: [{ taskId: 'math.count.fruit', date: D }, { taskId: 'logic.pattern.abab', date: D }],
+  levels: Object.assign({}, lv('math.count.fruit'), lv('story.forest.return-home')),
+  certificates: [{ taskId: 'math.count.fruit', date: D }, { taskId: 'story.forest.return-home', date: D }],
   hero: { gender: 'girl', outfits: [], worn: null },
-  gems: { math: { date: D, source: 'task:math.count.fruit' }, cognition: { date: D, source: 'task:logic.pattern.abab' } }, tree: { restoredOn: null },
+  gems: { math: { date: D, source: 'task:math.count.fruit' }, cognition: { date: D, source: 'chapter:story.forest.return-home' } }, tree: { restoredOn: null },
   story: { prologueSeen: true, chapters: { ch01: { ceremonyDone: D, mainlineCeremonyDone: D }, ch02: { ceremonyDone: null, mainlineCeremonyDone: D } } }, migration: null
 });
 const WRONG = { 1: '先開水，再搓一搓，最後把泡泡沖乾淨。', 2: '再聽一次，找和聲音一樣的朋友。', 3: '想一想，哪一張是最先發生的事？', 4: '聽見火車聲，就找牠正在做的事。' };
@@ -72,7 +73,7 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
     const place = await p.evaluate(() => (window.LE.storyFlow || LE.storyFlow) ? JSON.stringify(LE.storyFlow.currentMainline(state)) : null);
     chk(tag + 'the next place of the story is the story house (chapter 3)', /ch03/.test(place || ''), place);
     // the wiring (explorer's, round-ui / place-select) will send the place 'story' to the area 'storyhouse' when chapter 3 is next; until then the stand-in opens the area
-    if (WIRED) await p.click('[data-place=story]'); else await p.evaluate(() => showArea('storyhouse'));
+    if (WIRED) { await p.click('[data-place=story]'); await p.waitForFunction(() => document.body.classList.contains('in-scene'), null, { timeout: 15000 }); await p.screenshot({ path: 'C:/temp/le-polish/ch03r3-scene.png' }); } else await p.evaluate(() => showArea('story'));
     for (let n = 1; n <= 4; n++) {
       await startedLevel(n);
       const entry = await said();
@@ -80,15 +81,23 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
       await p.waitForTimeout(400); await shot(n);
       const geo = await p.evaluate(() => { const r = (e) => { const x = e.getBoundingClientRect(); return { l: x.left, t: x.top, r: x.right, b: x.bottom, w: x.width, h: x.height }; };
         return { iw: innerWidth, ih: innerHeight, items: [...document.querySelectorAll('#choices [data-item]')].map(r), slots: [...document.querySelectorAll('#visual [data-slot]')].map(r), done: r(document.getElementById('done')) }; });
-      const inside = (g) => g.l >= -1 && g.t >= -1 && g.r <= geo.iw + 1 && g.b <= geo.ih + 1;
+      const inside = (g) => g.l >= -1 && g.r <= geo.iw + 1;   // the page may scroll down (the big cards); never sideways
       chk(tag + 'L' + n + ': every picture, slot and the done button is on the screen, 44 px or more', geo.items.concat(geo.slots, [geo.done]).every((g) => inside(g) && g.w >= 44 && g.h >= 44), geo);
+      const need = w >= 1000 ? 150 : (h < 400 ? 60 : (w >= 380 ? 96 : 72));
+      const wid = await p.evaluate(() => [...document.querySelectorAll('#choices [data-item] img.art')].map((i) => Math.round(i.getBoundingClientRect().width)));
+      chk(tag + 'L' + n + ': the card pictures are big (at least ' + need + ' px wide here)', wid.length === 3 && wid.every((x) => x >= need), wid);
+      const stepText = await p.evaluate(() => [...document.querySelectorAll('#visual [data-slot]')].filter((e) => /第\s*\d\s*步/.test(e.innerText)).length);
+      chk(tag + 'L' + n + ': no word "第 N 步" on the screen (the places show dots)', stepText === 0, stepText);
+      const covered = await p.evaluate(() => { const d = document.getElementById('done').getBoundingClientRect(); return [...document.querySelectorAll('#choices [data-item]')].filter((e) => { const q = e.getBoundingClientRect(); return q.left < d.right && q.right > d.left && q.top < d.bottom && q.bottom > d.top; }).length; });
+      chk(tag + 'L' + n + ': the done button does not cover a card', covered === 0, covered);
       chk(tag + 'L' + n + ': the cards are ' + (n === 2 ? 'three animals' : 'three pictures'), geo.items.length === 3, geo.items.length);
       if (n === 2 || n === 4) {
         const rb = await p.$('.story-replay');
         const bb = rb ? await rb.boundingBox() : null;
         chk(tag + 'L' + n + ': the speaker button is there, 48 px or more', !!bb && bb.width >= 48 && bb.height >= 48, bb);
         const log0 = await p.evaluate(() => LE.sfx.log.slice());
-        todo(tag + 'L' + n + ': the sound played once by itself after the entry lines (replay.auto)', log0.some((x) => (n === 2 ? /sfx\.call\./ : /sfx\.train/).test(x)), log0);
+        chk(tag + 'L' + n + ': the sound played once by itself after the entry lines (replay.auto)', log0.some((x) => (n === 2 ? /sfx\.call\./ : /sfx\.train/).test(x)), log0);
+        await p.waitForTimeout(n === 2 ? 3000 : 4000);   // the automatic sound runs first; one replay at a time
         await clear();
         await rb.click(); await p.waitForTimeout(n === 2 ? 2600 : 3300);
         const s = await said(), lg = await p.evaluate(() => LE.sfx.log.slice());
@@ -96,7 +105,7 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
         if (n === 2) chk(tag + 'L2: the call is the owl\'s and nobody says an animal name', lg.filter((x) => /sfx\.call\./.test(x)).every((x) => x === 'sfx.call.owl') && !s.some((t) => /貓頭鷹|青蛙|小狗/.test(t)), { lg, s });
       }
       if (n === 2) {   // a tap on an animal says nothing, and the animals have no little speaker
-        todo(tag + 'L2: no animal card has a little speaker (level.itemSpeakers:false)', (await p.locator('#choices [data-replay], #choices .replay').count()) === 0);
+        chk(tag + 'L2: no animal card has a little speaker (level.itemSpeakers:false)', (await p.locator('#choices [data-replay], #choices .replay').count()) === 0);
         await clear(); await p.click('#choices [data-item="frog"]'); await p.waitForTimeout(400);
         chk(tag + 'L2: touching an animal says nothing and plays nothing', (await said()).length === 0, await said());
         await clearSlots();
@@ -107,7 +116,7 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
       chk(tag + 'L' + n + ': a wrong answer says the helper\'s line "' + WRONG[n] + '"', s1.includes(WRONG[n]) && !s1.some((t) => /再試試看|還不對/.test(t)), s1);
       if (n === 2 || n === 4) {
         const lg = await p.evaluate(() => LE.sfx.log.slice());
-        todo(tag + 'L' + n + ': after 奶油\'s line the sound plays again (replay.afterWrong)', lg.some((x) => (n === 2 ? /sfx\.call\./ : /sfx\.train/).test(x)), lg);
+        chk(tag + 'L' + n + ': after 奶油\'s line the sound plays again (replay.afterWrong)', lg.some((x) => (n === 2 ? /sfx\.call\./ : /sfx\.train/).test(x)), lg);
       }
       await clearSlots();
       // a second, different wrong answer and the third: the comfort sentence
