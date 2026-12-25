@@ -177,6 +177,7 @@ function renderRound(keepFeedback) {
   const v = round.view();
   $('visual').replaceChildren();
   $('choices').replaceChildren();
+  if (lvl.replay && LE.storyUi) LE.storyUi.addReplay(lvl);   // 'look again' / 'listen again' of a level that has one (story-ui.js)
   const slotView = {};
   v.slots.forEach(s => { slotView[s.id] = s; });
   const defOf = id => lvl.slots.find(x => x.id === id);
