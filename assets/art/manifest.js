@@ -2,6 +2,15 @@
 (function (root) {
   root.LE = root.LE || {};
   root.LE.art = { files: {
+    "card.ch03.dog": {"file":"assets/art/cards/card.ch03.dog.webp","w":512,"h":512,"bytes":55156},
+    "card.ch03.frog": {"file":"assets/art/cards/card.ch03.frog.webp","w":512,"h":512,"bytes":56042},
+    "card.ch03.owl": {"file":"assets/art/cards/card.ch03.owl.webp","w":512,"h":512,"bytes":50848},
+    "card.ch03.rain": {"file":"assets/art/cards/card.ch03.rain.webp","w":512,"h":512,"bytes":50060},
+    "card.ch03.rain-dark": {"file":"assets/art/cards/card.ch03.rain-dark.webp","w":512,"h":512,"bytes":55280},
+    "card.ch03.train-arrive": {"file":"assets/art/cards/card.ch03.train-arrive.webp","w":512,"h":512,"bytes":59054},
+    "card.ch03.train-leave": {"file":"assets/art/cards/card.ch03.train-leave.webp","w":512,"h":512,"bytes":53534},
+    "card.ch03.train-move": {"file":"assets/art/cards/card.ch03.train-move.webp","w":512,"h":512,"bytes":59216},
+    "card.ch03.umbrella-home": {"file":"assets/art/cards/card.ch03.umbrella-home.webp","w":512,"h":512,"bytes":56338},
     "card.fruit.apple": {"file":"assets/art/cards/card.fruit.apple.webp","w":512,"h":512,"bytes":28460},
     "card.fruit.banana": {"file":"assets/art/cards/card.fruit.banana.webp","w":512,"h":512,"bytes":20846},
     "card.fruit.basket": {"file":"assets/art/cards/card.fruit.basket.webp","w":512,"h":512,"bytes":26214},

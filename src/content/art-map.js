@@ -28,7 +28,13 @@
       seedin: 'seed', wetsoil: 'wet-soil', bloom: 'flower'
     }
   };
-  var CROSS = { 'grow-plant': { 'g3-adult': 'card.help-friend.adult-help' } };   // a picture from another task
+  var CROSS = {
+    'grow-plant': { 'g3-adult': 'card.help-friend.adult-help' },   // a picture from another task
+    // chapter 3, the story house: the washing cards of the wash-hands task, and the nine pictures drawn for the chapter (card.ch03.*)
+    'complete-stories': { water: 'card.wash-hands.tap-on', soap: 'card.wash-hands.wash', rinse: 'card.wash-hands.rinse',
+      owl: 'card.ch03.owl', frog: 'card.ch03.frog', dog: 'card.ch03.dog', 'dark-sky': 'card.ch03.rain-dark', rain: 'card.ch03.rain', 'umbrella-home': 'card.ch03.umbrella-home',
+      leave: 'card.ch03.train-leave', move: 'card.ch03.train-move', arrive: 'card.ch03.train-arrive' }
+  };
   // slots with their own meaning (the numbered step slots are handled below)
   var SLOTS = { 'help-friend': { cry: 'cry', scrape: 'scrape', fine: 'ok-now' }, 'grow-plant': { dry: 'dry-soil', dark: 'dark', bug: 'bug-leaf' } };
   var GROUPS = { 'help-friend': { first: 'step-first', second: 'step-second' }, 'grow-plant': { first: 'cause', second: 'effect' } };
@@ -74,6 +80,7 @@
       if (role === 'item' && has(CROSS[t], o.id)) return CROSS[t][o.id];
       if (role === 'item' && has(ITEMS[t], o.id)) return C + t + '.' + ITEMS[t][o.id];
       if (role === 'item' && t === 'grow-plant' && o.id === 'g3-adult') return 'card.help-friend.adult-help';
+      if (role === 'slot' && t === 'complete-stories' && o.id === 'door') return 'icon.slot-question';   // the door of the listening level: the empty place to fill
       if (role === 'slot') {
         var m = /^(?:step-|[ab])([1-6])$/.exec(o.id || '');
         if (m) return 'card.wash-hands.num-' + m[1];
