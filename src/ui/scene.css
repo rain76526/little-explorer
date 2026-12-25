@@ -215,3 +215,11 @@ html body.in-home .scene-plain .scene-stage #choices,html body.in-home .scene-pl
 .scene-stage .story-replay{align-self:center;width:48px;height:48px;min-width:48px;min-height:48px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
 .scene-stage .story-replay .ib img.art,.scene-stage .story-replay .ib svg{width:28px;height:28px}
 .scene-stage .story-replay.on{box-shadow:0 0 0 4px #ffd84a}
+
+
+/* the certificate wall with more than five places (the main story adds one per chapter): the row wraps, six to a row, never under 44 px */
+.scene-plain .certs[data-n="6"],.scene-plain .certs[data-n="7"],.scene-plain .certs[data-n="8"],.scene-plain .certs[data-n="9"],.scene-plain .certs[data-n="10"],.scene-plain .certs[data-n="11"]{flex-wrap:wrap;gap:0;margin-left:-4px;margin-right:-4px}   /* no gap and the wall's padding taken back: six 44 px cells fit a 264 px room */
+.scene-plain .certs[data-n="6"] .cert,.scene-plain .certs[data-n="7"] .cert,.scene-plain .certs[data-n="8"] .cert,.scene-plain .certs[data-n="9"] .cert,.scene-plain .certs[data-n="10"] .cert,.scene-plain .certs[data-n="11"] .cert{width:clamp(44px,calc(var(--floorW,100%) / 6),80px);height:clamp(44px,calc(var(--floorW,100%) / 6),80px)}
+/* a short wide window cannot shrink the room below its 264 px (six 44 px cells): when the wall has two rows the middle scrolls instead of hiding the top row */
+.scene-plain .scene-stage.many-certs{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.scene-plain .scene-stage.many-certs #visual{align-self:flex-start}

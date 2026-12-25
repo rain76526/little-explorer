@@ -78,7 +78,10 @@ function renderHome() {
   w.dataset.wall = wall.standing.id;
   const certs = document.createElement('div');
   certs.className = 'certs';
-  LE.home.wallCertificates(state).forEach(c => {
+  const wallCells = LE.home.wallCertificates(state);
+  { const st = document.getElementById('scene-stage'); if (st) st.classList.toggle('many-certs', wallCells.length > 5); }
+  certs.dataset.n = String(wallCells.length);   // more than five places: the row wraps (scene.css)
+  wallCells.forEach(c => {
     const b = document.createElement('button');
     b.className = 'cert' + (c.filled ? ' filled' : '');
     b.dataset.cert = c.taskId;
