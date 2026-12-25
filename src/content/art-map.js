@@ -45,15 +45,15 @@
     'arrow-left': 'card.ch02.arrow-left', 'arrow-down': 'card.ch02.arrow-down' };
   var FOREST_SLOTS = { 'basket-animal': 'card.ch02.basket-animal', 'basket-food': 'card.ch02.basket-food', 'basket-tool': 'card.ch02.basket-tool' };
   var FOREST_GLYPHS = { '🚂': 'card.ch02.train', '橋': 'card.ch02.bridge' };
-  // chapter 4 (the garden, story.garden.help-friends): the cards by item id, the plates by slot id (a guest's picture later), the snack by kind
+  // chapter 4 (the garden, story.garden.help-friends): the cards by item id, the plates by slot id (a guest sitting behind each plate), the snack by kind
   var GARDEN = 'story.garden.help-friends.';
   var GARDEN_ITEMS = { 'stay-with': 'card.help-friend.stay-with', 'adult-help': 'card.help-friend.adult-help', playing: 'card.ch04.turn-playing', next: 'card.ch04.turn-next',
     after: 'card.ch04.turn-after', 'sad-company': 'card.ch04.sad-company', 'sad-alone': 'card.ch04.sad-alone', 'happy-company': 'card.ch04.happy-company' };
-  var GARDEN_SNACK = 'card.ch04.flower-snack', GARDEN_PLATE = 'card.ch04.plate';
+  var GARDEN_SNACK = 'card.ch04.flower-snack', GARDEN_GUESTS = { 'plate-1': 'card.ch04.guest-cat', 'plate-2': 'card.ch04.guest-bear', 'plate-3': 'card.ch04.guest-frog' };   // a guest sits behind each plate
   function garden(id, role, o) {
     if (role === 'item' && has(GARDEN_ITEMS, o.id)) return GARDEN_ITEMS[o.id];
     if (role === 'item' && o.kind === 'snack') return GARDEN_SNACK;
-    if (role === 'slot' && /^plate-\d$/.test(o.id || '')) return GARDEN_PLATE;
+    if (role === 'slot' && has(GARDEN_GUESTS, o.id)) return GARDEN_GUESTS[o.id];
     if (role === 'slot' && o.glyph === '❓') return 'icon.slot-question';
     return null;
   }
@@ -140,7 +140,7 @@
     Object.keys(TOKENS).forEach(function (k) { s[TOKENS[k]] = 1; });
     s['icon.slot-question'] = 1;
     Object.keys(GARDEN_ITEMS).forEach(function (k) { s[GARDEN_ITEMS[k]] = 1; });
-    s[GARDEN_SNACK] = 1; s[GARDEN_PLATE] = 1;
+    s[GARDEN_SNACK] = 1; Object.keys(GARDEN_GUESTS).forEach(function (k) { s[GARDEN_GUESTS[k]] = 1; });
     Object.keys(FOREST_ITEMS).forEach(function (k) { s[FOREST_ITEMS[k]] = 1; });
     Object.keys(FOREST_SLOTS).forEach(function (k) { s[FOREST_SLOTS[k]] = 1; });
     Object.keys(FOREST_GLYPHS).forEach(function (k) { s[FOREST_GLYPHS[k]] = 1; });
