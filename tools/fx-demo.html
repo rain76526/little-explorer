@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>特效圖包展示頁（只給開發看，遊戲不連過來）</title>
+<style>
+body{margin:0;font:15px/1.4 system-ui,"Microsoft JhengHei",sans-serif;background:#2b2433;color:#f4eefc}
+header{padding:10px 14px;background:#3b3148}header h1{margin:0;font-size:17px}header p{margin:4px 0 0;font-size:13px;opacity:.8}
+main{display:flex;flex-wrap:wrap;gap:14px;padding:14px;align-items:flex-start}
+#stage{position:relative;width:390px;height:560px;overflow:hidden;border-radius:14px;background:linear-gradient(#8fd0ff 0,#cdeeff 55%,#9ad07a 55%,#6bb35a 100%);box-shadow:0 4px 18px rgba(0,0,0,.5)}
+#stage .cards{position:absolute;left:10px;right:10px;bottom:10px;height:120px;display:flex;gap:8px;z-index:9;pointer-events:none}
+#stage .cards i{flex:1;border-radius:10px;background:#fff;border:3px solid #e9c98b;opacity:.95}
+.fx-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}.fx-back{z-index:1}.fx-front{z-index:2}.fx-top{z-index:4}
+.fx-glow{filter:drop-shadow(0 0 4px #fff3a0) drop-shadow(0 0 10px rgba(255,205,60,.95))}
+#panel{flex:1;min-width:280px;max-width:640px}
+.grp{margin:0 0 10px}.grp h2{margin:0 0 4px;font-size:13px;opacity:.7;font-weight:600}
+button{font:inherit;margin:2px 4px 2px 0;padding:6px 10px;border-radius:8px;border:0;background:#ffd84d;color:#3a2d52;cursor:pointer}
+button.miss{background:#6a5f78;color:#c9bfd6}
+button.stop{background:#ff8f8f}
+label{margin-right:14px}
+#stat{font-variant-numeric:tabular-nums;background:#3b3148;border-radius:8px;padding:6px 10px;margin-bottom:10px}
+small{opacity:.7}
+</style></head><body>
+<header><h1>特效圖包展示頁</h1><p>逐一點播每個動畫。圖在 manifest 裡就用正式圖；還沒到的用灰色簡筆「佔位圖」（按鈕變暗灰）。只動 transform／opacity；同時最多 30 件。</p></header>
+<main>
+ <div id="stage"><div class="fx-layer fx-back"></div><div class="fx-layer fx-front"></div><div class="fx-layer fx-top"></div><div class="cards"><i></i><i></i><i></i></div></div>
+ <div id="panel">
+  <div id="stat">畫面數 <b id="fps">–</b> fps ・ 同時在動 <b id="live">0</b> 件 ・ 取代圖 <b id="standin">0</b> 張</div>
+  <p><label><input type="checkbox" id="calm"> 減少動態（直接顯示終態）</label><label><input type="checkbox" id="answer"> 作答中（只有雲可以播）</label><label><input type="checkbox" id="avoid" checked> 避開底下的卡片區</label></p>
+  <p><button class="stop" id="stopall">全部停止</button> <small>卡片區（白色三格）代表孩子要點的東西：特效不得靠近。</small></p>
+  <div id="list"></div>
+ </div>
+</main>
+<script src="../assets/art/manifest.js"></script>
+<script src="../src/ui/fx-layer.js"></script>
+<script src="../src/ui/fx-presets.js"></script>
+<script>
+(function () {
+  var LE = window.LE, files = (LE.art && LE.art.files) || {}, stage = document.getElementById('stage');
+  var standins = {}, svgOf = function (id) {
+    var n = id.replace('fx.', ''), col = /wind-red/.test(n) ? '#ff6b6b' : /blue/.test(n) ? '#5aa9ff' : /yellow|sun|star|dot|halo|ring|beam/.test(n) ? '#ffd84d' : /pink|petal|heart/.test(n) ? '#ff9ec7' : /green|leaf/.test(n) ? '#6fbf4a' : /purple|note/.test(n) ? '#b57bff' : /drop|rain|bubble|splash/.test(n) ? '#6fc4ff' : /cloud/.test(n) ? '#ffffff' : /gray/.test(n) ? '#aaaaaa' : '#ffb347';
+    var shape = /wind|beam/.test(n) ? '<ellipse cx="50" cy="50" rx="46" ry="12" fill="' + col + '" opacity=".8"/>' : /cloud/.test(n) ? '<ellipse cx="50" cy="55" rx="40" ry="18" fill="' + col + '"/><circle cx="38" cy="45" r="16" fill="' + col + '"/><circle cx="60" cy="42" r="19" fill="' + col + '"/>' : /star|leaf-star/.test(n) ? '<path d="M50 6l12 28 30 3-23 20 7 30-26-16-26 16 7-30-23-20 30-3z" fill="' + col + '"/>' : /heart/.test(n) ? '<path d="M50 88C10 58 14 22 36 22c8 0 12 5 14 10 2-5 6-10 14-10 22 0 26 36-14 66z" fill="' + col + '"/>' : /leaf|petal|wing/.test(n) ? '<path d="M50 6C86 24 90 66 50 94 10 66 14 24 50 6z" fill="' + col + '"/>' : /note/.test(n) ? '<ellipse cx="38" cy="76" rx="14" ry="10" fill="' + col + '"/><rect x="48" y="14" width="8" height="62" fill="' + col + '"/>' : /confetti/.test(n) ? '<rect x="20" y="30" width="60" height="40" rx="6" fill="' + col + '"/>' : /ring/.test(n) ? '<circle cx="50" cy="50" r="40" fill="none" stroke="' + col + '" stroke-width="8"/>' : /rainbow-small/.test(n) ? '<path d="M8 90A42 42 0 0 1 92 90" fill="none" stroke="#ff6b6b" stroke-width="7"/><path d="M16 90A34 34 0 0 1 84 90" fill="none" stroke="#ffd84d" stroke-width="7"/><path d="M24 90A26 26 0 0 1 76 90" fill="none" stroke="#5aa9ff" stroke-width="7"/>' : /curl/.test(n) ? '<path d="M20 60C20 20 80 20 80 55 80 80 50 80 50 58" fill="none" stroke="#bbb" stroke-width="8" stroke-linecap="round"/>' : /drop/.test(n) ? '<path d="M50 6C70 40 80 56 50 94 20 56 30 40 50 6z" fill="' + col + '"/>' : '<circle cx="50" cy="50" r="38" fill="' + col + '" opacity=".85"/>';
+    return { file: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' + shape + '</svg>'), w: 100, h: 100 };
+  };
+  var art = function (id) { if (files[id]) return { file: '../' + files[id].file, w: files[id].w, h: files[id].h }; if (!/^fx\./.test(id)) return null; return standins[id] || (standins[id] = svgOf(id)); };
+  var calm = false, layer = null, handles = [];
+  function mk() { if (layer) layer.dispose(); layer = LE.fxLayer.create({ back: stage.querySelector('.fx-back'), front: stage.querySelector('.fx-front'), top: stage.querySelector('.fx-top'), art: art, calm: function () { return calm; }, max: 30 }); }
+  mk();
+  var list = document.getElementById('list'), groups = {};
+  LE.fxPresets.names().forEach(function (n) { var m = LE.fxPresets.meta(n); (groups[m.group] = groups[m.group] || []).push(n); });
+  var GN = { wind: '風', light: '光', leaf: '葉與花', sky: '天空', creature: '小生物', celebrate: '慶祝', move: '移動' };
+  Object.keys(groups).forEach(function (g) {
+    var d = document.createElement('div'); d.className = 'grp'; d.innerHTML = '<h2>' + (GN[g] || g) + '</h2>';
+    groups[g].forEach(function (n) {
+      var b = document.createElement('button'), m = LE.fxPresets.meta(n);
+      var real = m.art.some(function (x) { return (Array.isArray(x) ? x : [x]).some(function (id) { return !!files[id]; }); });
+      b.textContent = n + (m.quiet ? '（安靜）' : ''); b.dataset.name = n; if (!real) b.className = 'miss'; b.title = real ? '正式圖' : '佔位圖（圖還沒到）';
+      b.onclick = function () { play(n); }; d.append(b);
+    });
+    list.append(d);
+  });
+  var W = 390, H = 560, cards = { x: 10, y: H - 130, w: W - 20, h: 120 };
+  function play(n) {
+    var m = LE.fxPresets.meta(n), upper = { x: 0, y: 0, w: W, h: H - 140 };
+    var avoid = document.getElementById('avoid').checked ? [cards] : [];
+    var o = { area: avoid.length ? upper : { x: 0, y: 0, w: W, h: H }, point: { x: W / 2, y: 330 }, points: [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return { x: 40 + i * 44, y: 60 + (i % 3) * 50 }; }), have: function (id) { return !!art(id); }, avoid: avoid, seed: (Date.now() % 97) + 1, duration: m.group === 'celebrate' || n === 'wind-gray' ? 0 : 0, during: document.getElementById('answer').checked ? 'answer' : undefined };
+    handles.push(LE.fxPresets.play(layer, n, o));
+    if (!handles[handles.length - 1].planned) window.__lastEmpty = n;
+  }
+  document.getElementById('stopall').onclick = function () { handles.forEach(function (h) { h.stop(300); }); handles = []; layer.clear(); };
+  document.getElementById('calm').onchange = function (e) { calm = e.target.checked; layer.clear(); };
+  // frames per second (a count of animation frames over one second)
+  var n = 0, t0 = performance.now(), last = 0;
+  (function loop(t) { n++; if (t - t0 >= 1000) { last = Math.round(n * 1000 / (t - t0)); n = 0; t0 = t; document.getElementById('fps').textContent = last; document.getElementById('live').textContent = layer.count(); document.getElementById('standin').textContent = Object.keys(standins).length; } requestAnimationFrame(loop); })(performance.now());
+  window.__demo = { play: play, stop: function () { document.getElementById('stopall').onclick(); }, fps: function () { return last; }, live: function () { return layer.count(); }, names: LE.fxPresets.names, standins: function () { return Object.keys(standins); }, setCalm: function (v) { calm = v; document.getElementById('calm').checked = v; layer.clear(); } };
+})();
+</script></body></html>
