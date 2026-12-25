@@ -26,10 +26,10 @@
     // Anything the old validator accepted must still migrate, so a missing date becomes '' and a
     // row whose area is not playable is left out of v2 (the untouched v1 copy still has it).
     var records = v1.records
-      .filter(function (r) { return tasks.AREAS.indexOf(r.area) !== -1; })
+      .filter(function (r) { return tasks.LEGACY_AREAS.indexOf(r.area) !== -1; })
       .map(function (r) { return { area: r.area, attempts: r.attempts, date: typeof r.date === 'string' ? r.date : '' }; });
     var firstRewards = [];
-    tasks.AREAS.forEach(function (area) {
+    tasks.LEGACY_AREAS.forEach(function (area) {
       var defs = tasks.byArea(area);
       if (defs.length === 1 && records.some(function (r) { return r.area === area; })) firstRewards.push(defs[0].id);
     });

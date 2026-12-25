@@ -105,9 +105,10 @@
 
   function isPlainObject(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
 
-  function validRecordV2(r) {
+  // `areas`: the areas a record may name. v1 to v7 judge by the three first areas (tasks.LEGACY_AREAS), v8 by all of them (tasks.AREAS).
+  function validRecordV2(r, areas) {
     if (!isPlainObject(r)) return false;
-    if (tasks.AREAS.indexOf(r.area) === -1) return false;
+    if ((areas || tasks.LEGACY_AREAS).indexOf(r.area) === -1) return false;
     if (!isNonNegInt(r.attempts) || r.attempts < 1) return false;
     if (typeof r.date !== 'string') return false;
     var hasTask = r.taskId !== undefined, hasInst = r.instanceId !== undefined;
@@ -125,7 +126,7 @@
     if (!isNonNegInt(s.coins) || !isNonNegInt(s.stars)) return false;
     if (!Array.isArray(s.furniture) || !s.furniture.every(function (f) { return typeof f === 'string'; })) return false;
     if (new Set(s.furniture).size !== s.furniture.length) return false;
-    if (!Array.isArray(s.records) || !s.records.every(validRecordV2)) return false;
+    if (!Array.isArray(s.records) || !s.records.every(function (r) { return validRecordV2(r); })) return false;
     var ids = s.records.filter(function (r) { return r.instanceId !== undefined; }).map(function (r) { return r.instanceId; });
     if (new Set(ids).size !== ids.length) return false;
     if (!Array.isArray(s.firstRewards)) return false;
@@ -169,9 +170,9 @@
     return true;
   }
 
-  function validRecordV4(r) {
+  function validRecordV4(r, areas) {
     if (!isPlainObject(r)) return false;
-    if (tasks.AREAS.indexOf(r.area) === -1) return false;
+    if ((areas || tasks.LEGACY_AREAS).indexOf(r.area) === -1) return false;
     if (!isNonNegInt(r.attempts) || r.attempts < 1) return false;
     if (typeof r.date !== 'string') return false;
     if (r.levelId !== undefined) {
@@ -179,7 +180,7 @@
       if (!lv || lv.area !== r.area || r.taskId !== lv.taskId) return false;
       return typeof r.instanceId === 'string' && tasks.isInstanceIdOf(r.instanceId, r.levelId);
     }
-    return validRecordV2(r); // old records: none of the ids, or a task id with its instance
+    return validRecordV2(r, areas); // old records: none of the ids, or a task id with its instance
   }
 
   function validLevelEntry(e) {
@@ -204,7 +205,7 @@
     if (!isNonNegInt(s.coins) || !isNonNegInt(s.stars)) return false;
     if (!Array.isArray(s.furniture) || !s.furniture.every(function (f) { return typeof f === 'string'; })) return false;
     if (new Set(s.furniture).size !== s.furniture.length) return false;
-    if (!Array.isArray(s.records) || !s.records.every(validRecordV4)) return false;
+    if (!Array.isArray(s.records) || !s.records.every(function (r) { return validRecordV4(r, fpCount > 6 ? tasks.AREAS : tasks.LEGACY_AREAS); })) return false;
     var ids = s.records.filter(function (r) { return r.instanceId !== undefined; }).map(function (r) { return r.instanceId; });
     if (new Set(ids).size !== ids.length) return false;
     if (!isPlainObject(s.levels)) return false;

@@ -3,7 +3,6 @@
 // 'chapter:<new task>', and the new tasks / areas / levels are known. Nothing a v7 save holds may stop being valid.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-require('../helpers/new-tasks.js').install();
 const S = require('../../src/domain/save.js');
 const G = require('../../src/domain/gems.js');
 const T = require('../../src/domain/tasks.js');
@@ -44,7 +43,7 @@ test('v8: the migration note names seven fingerprints (v7 included); all null is
 });
 
 test('the six new tasks are known: 24 level ids, their areas are known, and a record or a level of them is valid', () => {
-  const ids = require('../helpers/new-tasks.js').NEW_TASK_IDS;
+  const ids = ['story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends', 'story.farm.care-life', 'home.make-together', 'cloudhouse.restore-star'];
   assert.equal(ids.length, 6);
   const lv = ids.reduce((a, t) => a.concat(T.levelIdsOf(t)), []);
   assert.equal(lv.length, 24); assert.equal(new Set(lv).size, 24);
@@ -70,4 +69,12 @@ test('gem sources: the old ones stay valid for ever; the new chapter: ones need 
   assert.equal(S.classify(v8({ gems: { cognition: { date: D, source: 'whatever' } } })), 'damaged');
   assert.equal(S.classify(v8({ levels: won('cloudhouse.restore-star'), gems: { cognition: { date: D, source: 'chapter:cloudhouse.restore-star' } } })), 'damaged', 'the finale gives no gem');
   assert.equal(G.sourcesOfGem('math').length, 1);
+});
+
+test('areas: a record in a new area is valid in v8 only; v1 to v7 judge records by the three first areas', () => {
+  const rec = { area: 'forest', taskId: 'story.forest.return-home', levelId: 'story.forest.return-home.L1', instanceId: 'story.forest.return-home.L1@t-1-aaaaaa', attempts: 1, date: D };
+  assert.equal(S.classify(v8({ records: [rec], levels: { 'story.forest.return-home.L1': { bestStars: 3, coinsEarned: 5 } } })), 'v8');
+  assert.equal(S.classify(Object.assign(S.freshSaveV7(), { records: [rec], levels: { 'story.forest.return-home.L1': { bestStars: 3, coinsEarned: 5 } } })), 'damaged');
+  assert.deepEqual(T.LEGACY_AREAS.slice(), ['math', 'logic', 'story']);
+  assert.equal(T.LEGACY_DEFINITIONS.length, 5);
 });
