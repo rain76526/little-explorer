@@ -134,3 +134,19 @@ test('wrongCue: a cue that throws does not stop the replay of a level that asks 
   ui.afterWrong({ levelId: 'x.L1', wrongCue: { key: 'k' } }, view(false), ['a']);
   assert.equal(n, 0, 'the round on the screen is another one');
 });
+
+// ---- prefetch: the pictures of this level and the next are asked for ahead of time; a failure is only a missed head start ----
+test('prefetch: this level and the next one (when there is one); a level that is not there or a throw changes nothing', () => {
+  const c = page({ id: 's1' }), ui = c.__ui, got = [];
+  const have = { 'x.T.L1': 1, 'x.T.L2': 1, 'x.T.L4': 1 };
+  c.LE.levels = { get: (id) => (have[id] ? { levelId: id } : null) };
+  c.LE.artMap = { forLevel: (l) => [l.levelId + '#a', l.levelId + '#b'] };
+  c.LE.glyphs = { preload: (ids) => { got.push(Array.from(ids)); } };
+  ui.prefetch('x.T.L1'); assert.deepEqual(got.pop(), ['x.T.L1#a', 'x.T.L1#b', 'x.T.L2#a', 'x.T.L2#b']);
+  ui.prefetch('x.T.L2'); assert.deepEqual(got.pop(), ['x.T.L2#a', 'x.T.L2#b'], 'level 3 is not made: only this one');
+  ui.prefetch('x.T.L4'); assert.deepEqual(got.pop(), ['x.T.L4#a', 'x.T.L4#b'], 'the last level has no next');
+  ui.prefetch('nope'); assert.equal(got.length, 0);
+  c.LE.glyphs.preload = () => { throw new Error('x'); };
+  assert.doesNotThrow(() => ui.prefetch('x.T.L1'));
+  c.LE.artMap = undefined; assert.doesNotThrow(() => ui.prefetch('x.T.L1'));
+});

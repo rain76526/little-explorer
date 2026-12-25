@@ -126,12 +126,13 @@
   }
   function names() { return Object.keys(SVG); }
   // Ask the browser to fetch pictures ahead of time (kept in a list so they are not dropped before they load).
-  var held = [];
+  var held = [], heldIds = {};
   function preload(ids) {
     if (typeof Image === 'undefined') return 0;
     var n = 0;
     (ids || []).forEach(function (id) {
-      var f = artFile(id); if (!f) return;
+      var f = artFile(id); if (!f || heldIds[id]) return;
+      heldIds[id] = 1;
       var im = new Image(); im.decoding = 'async'; im.src = f.file; held.push(im); n++;
     });
     return n;

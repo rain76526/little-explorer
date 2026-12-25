@@ -26,9 +26,20 @@
     const point = pick('point');
     return (point.length ? point : pick('request')).concat(pick('finish'));
   }
+  // Fetch the pictures of a level and of the one after it ahead of time, so a level opens with its pictures there: called when the character
+  // starts to tell a story (this level and the next) and when a level is won (the next one). Nothing waits for it; a picture that fails just comes late.
+  const nextLevelOf = (id) => { const m = /^(.*\.L)(\d+)$/.exec(id || ''); return m ? m[1] + (+m[2] + 1) : null; };
+  function prefetch(levelId) {
+    try {
+      const ids = [];
+      [levelId, nextLevelOf(levelId)].forEach((id) => { const l = id && LE.levels && LE.levels.get(id); if (l && LE.artMap) LE.artMap.forLevel(l).forEach((a) => ids.push(a)); });
+      if (ids.length && LE.glyphs) LE.glyphs.preload(ids);
+    } catch (e) { /* only a head start */ }
+  }
   // tell a story: its full entry the first time in this visit, else the short line; then the level
   function tell(storyId) {
     const s = LE.stories.story(storyId), c = LE.stories.chapter(s.chapterId);
+    prefetch(s.levelId);
     const beats = told.has(s.id) ? s.replay : s.entry;
     told.add(s.id);
     clear(TITLE[c.area] || c.area, '', []);
@@ -70,6 +81,7 @@
 
   // what is said after a win: the answer, the thanks and the result, the stars of this round, and the question (said by the character, happy)
   function sayResult(story, stars, hasNext, done) {
+    prefetch(story.levelId);   // the level just won is still on the screen: the next one's pictures come now
     const mid = story.complete;   // the story's own words after a win; the level's own "correct" line is not said in a story
     const ask = hasNext ? 'story.choose' : 'story.choose.end';
     const list = lines(mid).concat(
@@ -182,5 +194,5 @@
     return true;
   }
 
-  LE.storyUi = { registerReplay, registerWrongCue, registerAfterWin, runAfterWin, addReplay, autoReplay, afterWrong, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, told: () => [...told], forget: () => told.clear() };
+  LE.storyUi = { prefetch, registerReplay, registerWrongCue, registerAfterWin, runAfterWin, addReplay, autoReplay, afterWrong, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, told: () => [...told], forget: () => told.clear() };
 })();
