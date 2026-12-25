@@ -93,7 +93,7 @@ header{position:relative}
 @media (prefers-reduced-motion:reduce){.cer-full .cer-gem.lit,.cer-full .cer-gem.pop,.cer-full .cer-tree.glow{animation:none}}
 /* the ending of the game (finale-ui.js): the friends in the meadow, the seed, the lit heart, the badge and the ring */
 .fin-show .fin-fig{transition:filter .3s,opacity .3s}
-.fin-show .fin-fig.quiet{filter:brightness(.78) saturate(.8)}
+
 .fin-show .fin-gem{position:absolute;filter:grayscale(.8) brightness(.7);opacity:.75;transition:filter .5s,opacity .5s}
 .fin-show .fin-gem.lit{filter:drop-shadow(0 0 10px #fff3a0) drop-shadow(0 0 4px #fff);opacity:1;animation:gem-lit 1.2s ease-in-out infinite alternate}
 .fin-show .fin-gem svg,.fin-show .fin-gem img{width:100%;height:100%;display:block}
@@ -112,3 +112,34 @@ header{position:relative}
 .fin-show .fin-ring:focus-visible{outline:4px solid #ffd84d;outline-offset:4px;border-radius:50%}
 @media (prefers-reduced-motion:reduce){.fin-show .fin-gem.lit,.fin-show .fin-seed.pop,.fin-show .fin-badge.pop,.fin-show .fin-ring span{animation:none}.fin-show .fin-badge{transition:none}}
 #visual [data-slot].beat-on{outline:5px solid #fff3a0;outline-offset:2px;box-shadow:0 0 18px 6px rgba(255,243,160,.95);transform:scale(1.06)}
+/* ending r2: the speaker grows and bounces (nobody is greyed), the wind, the star leaves, the shining seed, the villagers under the tree */
+.fin-show .fin-fig{transition:left .8s ease-in-out,top .8s ease-in-out,width .8s ease-in-out,height .8s ease-in-out,transform .25s}
+.fin-show .fin-fig.speaking{transform:scale(1.07);transform-origin:50% 100%;animation:fin-bounce .7s ease-in-out infinite alternate}
+@keyframes fin-bounce{from{transform:scale(1.07) translateY(0)}to{transform:scale(1.07) translateY(-4px)}}
+.fin-show .fin-crowdfig[hidden]{display:none}
+.fin-show .fin-crowdfig.arrive{animation:fin-arrive .5s ease-out both}
+@keyframes fin-arrive{from{opacity:0;transform:translateY(14px) scale(.85)}to{opacity:1;transform:none}}
+.fin-show .fin-wind{position:absolute;pointer-events:none;z-index:1;opacity:.55}
+.fin-show .fin-wind svg,.fin-show .fin-wind .fin-windpic{width:100%;height:100%;display:block}
+.fin-show .fin-wind svg path{stroke:#b9bcc4;stroke-dasharray:60 40;animation:fin-wind 3.2s linear infinite}
+.fin-show .fin-wind svg .w2{animation-duration:4s;animation-direction:reverse}
+.fin-show .fin-wind svg .w3{animation-duration:2.6s}
+.fin-show .fin-wind.rainbow svg path{stroke:url(#fin-rb);stroke-dasharray:none;animation:fin-sway 4s ease-in-out infinite alternate}
+.fin-show .fin-wind.gray .fin-windpic{filter:grayscale(1) opacity(.7)}
+.fin-show .fin-wind.rainbow{opacity:.5;transition:opacity 1s}
+.fin-show .fin-wind.rainbow .fin-windpic{animation:fin-sway 4s ease-in-out infinite alternate}
+@keyframes fin-wind{to{stroke-dashoffset:-200}}
+@keyframes fin-sway{from{transform:translateX(-1.5%)}to{transform:translateX(1.5%)}}
+.fin-show .fin-leaves{position:absolute;inset:0;pointer-events:none;z-index:1}
+.fin-show .fin-leaf{position:absolute;opacity:0;transform:scale(.2) rotate(var(--rot));transition:opacity .4s,transform .5s cubic-bezier(.3,1.6,.5,1)}
+.fin-show .fin-leaf.on{opacity:1;transform:scale(1) rotate(var(--rot));filter:drop-shadow(0 0 5px #fff3a0)}
+.fin-show .fin-leaf svg,.fin-show .fin-leaf img{width:100%;height:100%;display:block}
+.fin-show .fin-heartseed{position:absolute;z-index:2;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 42% 38%,#fffdf0 0,#ffe98a 30%,#ffc928 60%,rgba(255,190,40,0) 78%);box-shadow:0 0 22px 10px rgba(255,214,70,.9),0 0 48px 20px rgba(255,214,70,.5)}
+.fin-show .fin-heartseed:has(img){background:none;box-shadow:none;filter:drop-shadow(0 0 14px #ffd84d)}
+.fin-show .fin-heartseed.shine{animation:fin-shine 1.6s ease-in-out infinite alternate}
+@keyframes fin-shine{from{transform:scale(.92);opacity:.9}to{transform:scale(1.12);opacity:1}}
+.fin-show .fin-gem.twinkle,.fin-show .fin-leaf.twinkle{animation:fin-twinkle 1.1s ease-in-out 1}
+@keyframes fin-twinkle{0%,100%{filter:drop-shadow(0 0 6px #fff3a0)}40%{filter:drop-shadow(0 0 22px #fff) drop-shadow(0 0 10px #ffe27a) brightness(1.4)}}
+.fin-show .fin-leave{position:absolute;right:12px;bottom:12px;z-index:8}
+.fin-show .fin-leave[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.fin-show .fin-fig.speaking,.fin-show .fin-crowdfig.arrive,.fin-show .fin-wind svg path,.fin-show .fin-heartseed.shine,.fin-show .fin-gem.twinkle,.fin-show .fin-leaf.twinkle,.fin-show .fin-wind.rainbow .fin-windpic{animation:none}.fin-show .fin-fig,.fin-show .fin-leaf{transition:none}}
