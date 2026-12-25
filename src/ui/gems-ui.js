@@ -238,6 +238,79 @@
     });
     return running[id];
   }
+  // ---- the whole ceremony of a finished chapter: give, take (the gem flies to the tree), set (rules: src/ui/ceremony-core.js) ----
+  // The villager thanks her and brings out the gem; she takes it and it flies to the tree (a picture button shortens the flight);
+  // the gem is set in the tree and the mayor says what comes next. Every beat waits for its voice. Only a show that ran to the
+  // end writes the flag (store.markCeremonyDone); a page closed half way writes nothing and the show is played again.
+  // It gives no gem, no star, no coin: the win has done that. Resolves { played, completed, saved }.
+  let show = null;
+  const imgOf = (id, fallback) => LE.glyphs.html(fallback, id);
+  function speakerFace(ch, who) {
+    const sc = who === 'mayor' ? null : (LE.scenes && LE.scenes.byNpc(ch.npcId));
+    if (!sc) return LE.glyphs.html('🙂', null);
+    const id = LE.scenes.headPicture(sc, who === 'happy' ? 'happy' : 'talk', (a) => !!LE.glyphs.artFile(a));
+    return id ? LE.glyphs.html('🙂', id) : LE.glyphs.html('🙂', null);
+  }
+  function runCeremony(chapterId) {
+    if (show) return show.promise;
+    const none = { played: false, completed: false, saved: null };
+    const ch = LE.stories && LE.stories.chapter(chapterId);
+    if (!ch || !LE.ceremonyCore || !G.isGemId(ch.gemId) || G.ceremonyPending(state).indexOf(chapterId) === -1 || !store.canSettle()) return Promise.resolve(none);
+    const id = ch.gemId, others = G.GEM_IDS.filter((g) => g !== id && G.owned(state, g)), stage = G.count(state);
+    hold = id; refresh();
+    const box = document.createElement('div');
+    box.id = 'gem-ceremony'; box.className = 'gemceremony ceremony-show'; box.setAttribute('aria-live', 'polite'); box.dataset.chapter = chapterId; box.dataset.beat = 'give';
+    box.innerHTML = '<div class="cer-who" aria-hidden="true"></div>' +
+      '<div class="gemtree" data-gem="' + id + '"><div class="treepic">' + treeMarkup(others, Math.max(0, stage - 1)) + '</div>' +
+      '<div class="gembig ceremony" data-gem="' + id + '" hidden>' + gemMarkup(id, true) + '<span class="sr-only">' + G.NAMES[id] + '</span></div></div>' +
+      '<div class="cer-cap" aria-hidden="true"></div>' +
+      '<button type="button" class="cer-skip" hidden aria-label="快一點，把寶石放上樹"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 10 L22 24 L8 38 Z M22 10 L36 24 L22 38 Z" fill="currentColor"/></svg></button>';
+    document.body.append(box);
+    const wrap = box.querySelector('.gemtree'), big = box.querySelector('.gembig'), pic = box.querySelector('.treepic'), who = box.querySelector('.cer-who'), cap = box.querySelector('.cer-cap'), skip = box.querySelector('.cer-skip');
+    let anim = null;
+    const beat = (b) => { box.dataset.beat = b; };
+    const handle = LE.ceremonyCore.run(ch, {
+      play: (ids, cb) => (typeof voice !== 'undefined' && voice && voice.play ? voice.play(ids, cb) : { via: 'none' }),
+      stop: () => { if (typeof voice !== 'undefined' && voice && voice.stop) voice.stop(); },
+      textOf: (i) => (LE.voiceLines && LE.voiceLines.textOf(i)) || '',
+      setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (t) => clearTimeout(t), now: () => Date.now(), hidden: () => document.hidden
+    }, {
+      give() { beat('give'); who.innerHTML = speakerFace(ch, 'happy'); big.hidden = false; sfx.play('sfx.beat.bell'); },
+      take() {
+        beat('take'); who.innerHTML = ''; cap.textContent = ''; skip.hidden = false;
+        sfx.play('sfx.feedback.success');
+        const to = pic.getBoundingClientRect(), from = big.getBoundingClientRect();
+        if (calm() || !to.width || !big.animate) return;   // no flight: the gem waits, the picture button or the clock goes on
+        const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height * 0.35 - (from.top + from.height / 2);
+        anim = big.animate([{ transform: 'none' }, { transform: 'scale(1.35)', offset: 0.2 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.55)' }], { duration: 2600, delay: 500, easing: 'ease-in-out', fill: 'forwards' });
+      },
+      set() {
+        beat('set'); skip.hidden = true;
+        if (anim) { try { anim.cancel(); } catch (e) { /* gone */ } anim = null; }
+        big.hidden = true; pic.innerHTML = treeMarkup(G.GEM_IDS.filter((g) => G.owned(state, g)), stage);
+        wrap.classList.add('glow'); who.innerHTML = speakerFace(ch, 'mayor'); sfx.play('sfx.beat.bell');
+      },
+      line(i, line) { const ids = [].concat((line && (line.ids || line.id)) || []); cap.textContent = ids.map((x) => (LE.voiceLines && LE.voiceLines.textOf(x)) || '').join(''); }
+    });
+    skip.onclick = () => handle.skipFly();
+    show = { promise: null, handle };
+    show.promise = handle.done.then((res) => {
+      let saved = null;
+      if (res.completed) { const r = store.markCeremonyDone(state, chapterId); if (r && r.ok && r.state) state = r.state; saved = r ? r.saved : null; }
+      box.remove(); show = null;
+      if (hold === id) hold = null;
+      refresh();
+      const slot = visibleSlot(id);
+      if (slot) { slot.classList.add('pulse'); setTimeout(() => slot.classList.remove('pulse'), 700); }
+      return { played: true, completed: !!res.completed, saved };
+    });
+    return show.promise;
+  }
+  const sfx = LE.sfx || { play() { return false; } };
+  // a ceremony that is owed: the first chapter that has one, or null
+  const owedCeremony = () => (LE.sceneHooks.ceremony === true && !show && store.canSettle() && !document.querySelector('.sp-open') ? (G.ceremonyPending(state)[0] || null) : null);
+  function resumeCeremony() { const c = owedCeremony(); return c ? runCeremony(c) : Promise.resolve({ played: false, completed: false, saved: null }); }
+
   // the page without the scene screens: called once after every settled win
   function afterWin(r) {
     if (r && r.gem && !(LE.sceneHooks && LE.sceneHooks.hooked)) celebrate(r.gem.id, {});
@@ -255,7 +328,13 @@
     return celebrate(r.gem.id, { container: ctx.container, narrated: !!ctx.narrated });
   };
   LE.sceneHooks.onChapterComplete = onChapterComplete;
-  LE.gemsUi = { refresh: refresh, showTree: showTree, celebrate: celebrate, afterWin: afterWin, onChapterComplete: onChapterComplete };
+  // the show is ours: a chapter's gem is no longer celebrated at the win, the ceremony brings it when she goes back to the village
+  if (LE.ceremonyCore && LE.stories) LE.sceneHooks.ceremony = true;
+  LE.gemsUi = { refresh: refresh, showTree: showTree, celebrate: celebrate, afterWin: afterWin, onChapterComplete: onChapterComplete, runCeremony: runCeremony, resumeCeremony: resumeCeremony, owedCeremony: owedCeremony, ceremonyRunning: () => !!show };
+  // the village comes first, the ceremony that is owed plays over it (a page that was closed half way plays it again here)
+  const baseWelcome = window.welcome;
+  window.welcome = function () { baseWelcome.apply(this, arguments); resumeCeremony(); };
+  setTimeout(() => { if (!document.getElementById('scene')) resumeCeremony(); }, 1800);
 
   // the header row follows every change of the balance line, and a tap on it opens the tree
   const row = document.getElementById('gemrow');

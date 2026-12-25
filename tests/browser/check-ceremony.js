@@ -1,0 +1,109 @@
+'use strict';
+// Browser check: the three-beat gem ceremony of chapter 1 (give / take / set). A child who holds the red gem but never saw it gets it played;
+// each beat waits for its voice; the picture button shortens the flight only; a page closed half way plays it again; only a finished show writes
+// the flag, and never a second gem, star or coin; no AudioContext and reduced motion still end well.
+// PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-ceremony.js <port>
+const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
+let pass = 0, fail = 0;
+const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
+const D = '2026-12-20T00:00:00.000Z', FRUIT = 'math.count.fruit';
+const lv = (t, s) => [1, 2, 3, 4].reduce((o, n) => Object.assign(o, { [t + '.L' + n]: { bestStars: s, coinsEarned: { 1: 1, 2: 3, 3: 5 }[s] } }), {});
+const save = (flags) => JSON.stringify({
+  schemaVersion: 8, coins: 40, stars: 12, records: [], furniture: [], placements: {}, levels: lv(FRUIT, 3), certificates: [{ taskId: FRUIT, date: D }],
+  hero: { gender: 'girl', outfits: [], worn: null }, gems: { math: { date: D, source: 'task:' + FRUIT } }, tree: { restoredOn: null },
+  story: { prologueSeen: true, chapters: { ch01: flags } }, migration: null
+});
+const OWED = save({ ceremonyDone: null, mainlineCeremonyDone: null }), SEEN = save({ ceremonyDone: D, mainlineCeremonyDone: null });
+
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
+  const errs = [];
+  async function open(raw, o) {
+    o = o || {};
+    const ctx = await b.newContext({ viewport: { width: o.w || 375, height: o.h || 667 }, reducedMotion: o.reduced ? 'reduce' : 'no-preference' });
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
+    await p.addInitScript((a) => {
+      Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { cancel() {}, speak(u) { setTimeout(() => u.onend && u.onend(), a.speech); } } });
+      if (a.noAudio) { delete window.AudioContext; delete window.webkitAudioContext; }
+      if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', a.raw); }
+    }, { raw, speech: o.speech || 150, noAudio: !!o.noAudio });
+    await p.goto(base);
+    return p;
+  }
+  const beat = (p) => p.evaluate(() => { const e = document.getElementById('gem-ceremony'); return e ? e.dataset.beat : null; });
+  const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')));
+  async function watch(p, ms) {   // the beats seen, in order, until the show is gone
+    const seen = [], t0 = Date.now();
+    while (Date.now() - t0 < ms) { const x = await beat(p); if (x && seen[seen.length - 1] !== x) seen.push(x); if (!x && seen.length) break; await p.waitForTimeout(50); }
+    return seen;
+  }
+
+  // A: owed ceremony plays by itself on the village screen
+  let p = await open(OWED);
+  const seen = await watch(p, 20000);
+  chk('A1 the ceremony plays: give, take, set, in that order, then it is gone', seen.join() === 'give,take,set' && (await beat(p)) === null, seen);
+  const s1 = await saved(p);
+  chk('A2 the flag ceremonyDone is written once, the other flag untouched; gem, coins, stars, certificate as they were', s1.story.chapters.ch01.ceremonyDone && s1.story.chapters.ch01.mainlineCeremonyDone === null && s1.coins === 40 && s1.stars === 12 && Object.keys(s1.gems).join() === 'math' && s1.certificates.length === 1, s1.story);
+  chk('A3 the gem is lit in the row afterwards', await p.evaluate(() => !!document.querySelector('#gemrow .gem.got[data-gem=math]')));
+  await p.reload(); await p.waitForTimeout(3500);
+  chk('A4 after a reload it does not play again', (await beat(p)) === null);
+  await p.context().close();
+
+  // B: the order and the words: give has the villager lines, set has the mayor's; the voice holds the next beat
+  p = await open(OWED, { speech: 2500 });
+  const times = {};
+  const t0 = Date.now();
+  for (let i = 0; i < 400; i++) { const x = await beat(p); if (x && !(x in times)) times[x] = Date.now() - t0; if (times.set && Date.now() - t0 > times.set + 300) break; await p.waitForTimeout(40); }
+  chk('B1 the take beat does not begin before both villager lines were said (about 2 x 2.5 s of voice)', times.take - times.give >= 4800, times);
+  chk('B2 the flight lasts about 3-4 s before the set beat', times.set - times.take >= 2800 && times.set - times.take <= 4600, times);
+  await p.context().close();
+
+  // C: the picture button shortens the flight only
+  p = await open(OWED);
+  await p.waitForSelector('#gem-ceremony[data-beat=take]', { timeout: 15000 });
+  const sk = await p.evaluate(() => { const e = document.querySelector('.cer-skip'), r = e.getBoundingClientRect(); return { shown: !e.hidden && r.width > 0, w: r.width, h: r.height, label: e.getAttribute('aria-label') }; });
+  chk('C1 the picture button is there in the flight, at least 48 px, with a label', sk.shown && sk.w >= 48 && sk.h >= 48 && !!sk.label, sk);
+  const tk = Date.now();
+  await p.click('.cer-skip'); await p.waitForSelector('#gem-ceremony[data-beat=set]', { timeout: 2000 });
+  chk('C2 a tap goes straight to the set beat (well before the 3.5 s)', Date.now() - tk < 1500);
+  chk('C3 the set beat is not skippable: the button is gone, the tree shows the gem, the show still ends and writes the flag', await p.evaluate(() => document.querySelector('.cer-skip').hidden === true && document.querySelector('.gemtree.glow') !== null));
+  await p.waitForSelector('#gem-ceremony', { state: 'detached', timeout: 15000 });
+  chk('C4 the flag is written only after the end', !!(await saved(p)).story.chapters.ch01.ceremonyDone);
+  await p.context().close();
+
+  // D: closed half way: nothing written, plays again
+  p = await open(OWED);
+  await p.waitForSelector('#gem-ceremony[data-beat=take]', { timeout: 15000 });
+  chk('D1 half way: the flag is not written yet', (await saved(p)).story.chapters.ch01.ceremonyDone === null);
+  await p.evaluate(() => sessionStorage.setItem('__s', '1'));
+  await p.reload();
+  await p.waitForSelector('#gem-ceremony[data-beat=give]', { timeout: 8000 });
+  chk('D2 after the reload the whole ceremony starts again from the first beat', true);
+  await p.context().close();
+
+  // E: a child who saw it sees nothing; the village button brings an owed one too
+  p = await open(SEEN); await p.waitForTimeout(3500);
+  chk('E1 a ceremony already seen is not played', (await beat(p)) === null);
+  await p.context().close();
+  p = await open(OWED); await p.waitForSelector('#gem-ceremony', { timeout: 8000 }); await p.waitForSelector('#gem-ceremony', { state: 'detached', timeout: 20000 });
+  chk('E2 asking for it again once it is written does nothing (not a second gem, not a second flag write)', await p.evaluate(async () => { const r = await LE.gemsUi.runCeremony('ch01'); return r.played === false; }));
+  await p.context().close();
+
+  // F: no AudioContext, reduced motion, small screens
+  p = await open(OWED, { noAudio: true, reduced: true, w: 320, h: 568 });
+  const seenF = await watch(p, 20000);
+  chk('F1 no AudioContext and reduced motion: the three beats still come and the show ends', seenF.join() === 'give,take,set' && !!(await saved(p)).story.chapters.ch01.ceremonyDone, seenF);
+  await p.context().close();
+  p = await open(OWED, { w: 320, h: 568 });
+  await p.waitForSelector('#gem-ceremony[data-beat=take]', { timeout: 15000 });
+  const fit = await p.evaluate(() => { const c = document.getElementById('gem-ceremony'), r = c.getBoundingClientRect(); const inside = [...c.querySelectorAll('.cer-who,.gemtree,.cer-cap,.cer-skip')].filter((e) => e.offsetWidth > 0).every((e) => { const q = e.getBoundingClientRect(); return q.left >= -1 && q.right <= innerWidth + 1 && q.top >= -1 && q.bottom <= innerHeight + 1; }); return { noScroll: document.documentElement.scrollWidth <= innerWidth, inside, w: r.width }; });
+  chk('F2 320 x 568: everything sits inside the screen, no sideways scroll', fit.noScroll && fit.inside, fit);
+  await p.context().close();
+
+  chk('Z no page errors or console errors', errs.length === 0, errs);
+  await b.close();
+  console.log('PASS ' + pass + ' FAIL ' + fail);
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });

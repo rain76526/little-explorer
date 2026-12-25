@@ -53,3 +53,16 @@ header{position:relative}
 .openingbtn{position:relative;width:96px;height:72px;min-width:48px;min-height:48px;padding:0;border:3px solid #fff;border-radius:16px;overflow:hidden;background:#2a2238;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}
 .openingbtn img{width:100%;height:100%;object-fit:cover;display:block}
 .openingbtn .playmark{position:absolute;left:50%;top:50%;width:0;height:0;margin:-14px 0 0 -9px;border-style:solid;border-width:14px 0 14px 24px;border-color:transparent transparent transparent rgba(255,255,255,.95);filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+
+/* the three-beat ceremony of a finished chapter (gems-ui.js runCeremony) */
+.ceremony-show{flex-direction:column;gap:10px;padding:12px;overflow:hidden}
+.ceremony-show .cer-who{width:min(24vw,16vh,96px);height:min(24vw,16vh,96px);min-height:48px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ceremony-show .cer-who:empty{visibility:hidden}
+.ceremony-show .cer-who img,.ceremony-show .cer-who svg,.ceremony-show .cer-who .glyph{width:100%;height:100%;object-fit:cover}
+.ceremony-show .gembig.ceremony{order:-1}
+.ceremony-show[data-beat=give] .gembig.ceremony{width:min(40vw,26vh,160px);height:min(40vw,26vh,160px)}
+.ceremony-show .cer-cap{max-width:min(92vw,520px);min-height:3.2em;text-align:center;font-size:clamp(16px,4.4vw,22px);line-height:1.4;color:#4a3320}
+.ceremony-show .cer-skip{position:absolute;right:14px;bottom:14px;width:56px;height:56px;min-width:48px;min-height:48px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#3a2d52;box-shadow:0 2px 8px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;padding:0}
+.ceremony-show .cer-skip[hidden]{display:none}
+.ceremony-show .cer-skip svg{width:30px;height:30px}
+.ceremony-show .cer-skip:focus-visible{outline:4px solid #ffd84d;outline-offset:3px}
