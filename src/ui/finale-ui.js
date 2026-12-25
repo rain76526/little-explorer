@@ -32,7 +32,6 @@
   // pictures made later by the artists (transparent, one each): the star leaf, the rainbow wind, the star seed; drawn stand-ins until they are in
   const FX = { leaf: 'fx.star-leaf', wind: 'fx.rainbow-wind', seed: 'fx.star-seed' };
   const LEAF_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 C40 12 44 30 24 44 C4 30 8 12 24 4 Z" fill="#6fbf4a" stroke="#3f8a2c" stroke-width="2.5"/><path d="M24 10 V40" stroke="#3f8a2c" stroke-width="2" fill="none"/><path d="M24 18 l2.6 5.2 5.8.8-4.2 4 1 5.7-5.2-2.7-5.2 2.7 1-5.7-4.2-4 5.8-.8z" fill="#ffe27a" stroke="#e0a800" stroke-width="1"/></svg>';
-  const WIND_SVG = '<svg viewBox="0 0 200 200" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="fin-rb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff6b6b"/><stop offset=".2" stop-color="#ffb347"/><stop offset=".4" stop-color="#ffe66d"/><stop offset=".6" stop-color="#6fd36f"/><stop offset=".8" stop-color="#5aa9ff"/><stop offset="1" stop-color="#b57bff"/></linearGradient></defs><g fill="none" stroke-linecap="round"><path class="w1" d="M10 70 C60 20 140 20 190 70" stroke-width="9"/><path class="w2" d="M190 120 C140 175 60 175 10 120" stroke-width="9"/><path class="w3" d="M30 100 C60 70 140 70 170 100" stroke-width="7"/></g></svg>';
   const fxImg = (key, cls) => (files()[FX[key]] ? img(FX[key], cls) : '');
   let show = null;
 
@@ -62,11 +61,10 @@
       '<div class="cer-fig fin-fig fin-mayor" data-who="mayor" aria-hidden="true">' + img(ART.mayor, 'cer-pic') + '</div>' +
       '<div class="cer-fig fin-fig fin-butter" data-who="butter" aria-hidden="true">' + img(ART.butter, 'cer-pic') + '</div>' +
       '<div class="cer-fig fin-fig fin-mist" data-who="mist" aria-hidden="true">' + img(ART.mist, 'cer-pic') + '</div>' +
-      '<div class="fin-wind gray" aria-hidden="true">' + (fxImg('wind', 'fin-windpic') || WIND_SVG) + '</div>' +
-      '<div class="fin-leaves" aria-hidden="true"></div>' +
+      '<div class="fx-layer fx-back" aria-hidden="true"></div><div class="fx-layer fx-front" aria-hidden="true"></div>' +
       '<div class="fin-heartseed" aria-hidden="true" hidden>' + fxImg('seed', 'cer-pic') + '</div>' +
       '<div class="fin-crowd" aria-hidden="true"></div>' +
-      '<div class="fin-seed" aria-hidden="true" hidden>' + fxImg('seed', 'cer-pic') + '</div>' +
+      '<div class="fin-seed" aria-hidden="true" hidden>' + fxImg('seed', 'cer-pic') + '</div><div class="fx-layer fx-top" aria-hidden="true"></div>' +
       '<div class="fin-badge" hidden aria-hidden="true">' + img(ART.badge, 'cer-pic') + '</div>' +
       '<button type="button" class="fin-ring" hidden aria-label="樹前的光圈，碰一下，讓寶石再亮一次"><span aria-hidden="true"></span></button></div>' +
       '<div class="cer-box on-board" hidden><span class="cer-name"></span><p class="cer-text"></p></div>' +
@@ -74,18 +72,25 @@
       '<button type="button" class="iconbtn ib-map fin-leave" hidden><span class="ib">' + LE.glyphs.html('svg:arrow-back', LE.artMap.icon('map')) + '</span>回村莊</button>';
     const q = (c) => box.querySelector(c);
     const back = q('.cer-back'), tree = q('.cer-tree'), heart = q('.fin-heart'), gems = [...box.querySelectorAll('.fin-gem')], seed = q('.fin-seed'), badge = q('.fin-badge'), ring = q('.fin-ring');
-    const wind = q('.fin-wind'), leavesEl = q('.fin-leaves'), heartSeed = q('.fin-heartseed'), crowdEl = q('.fin-crowd');
+    const heartSeed = q('.fin-heartseed'), crowdEl = q('.fin-crowd');
     const figs = { mayor: q('.fin-mayor'), butter: q('.fin-butter'), mist: q('.fin-mist') }, crowdEls = {}, boxEl = q('.cer-box'), textEl = q('.cer-text'), skip = q('.cer-skip:not(.fin-leave)'), leave = q('.fin-leave');
-    let P = null, phase = 'return', timers = [], lit = false, seedAt = 'from';
+    let P = null, phase = 'return', timers = [], lit = false, arrived = false, instant = false;
+    // the shared effect layer (fx-layer.js): pictures that move over the tree, with the specs of finale-fx.js
+    const have = (id) => !!files()[id];
+    const fxl = LE.fxLayer.create({ back: q('.fx-back'), front: q('.fx-front'), top: q('.fx-top'), art: (id) => files()[id] || null, calm: () => calm() || instant, max: 30 });
+    const fxAll = () => LE.finaleFx;
+    // the picture of the effects as it stands in this phase (after a resize: at once, in its final state)
+    function paintFx() {
+      fxl.clear(); instant = true;
+      const F = fxAll();
+      if (phase === 'return' || (phase === 'fly' && !arrived)) F.grayWind(P).forEach((x) => fxl.play(x));
+      else { F.rainbow(P, have).forEach((x) => fxl.play(x)); if (lit) F.leaves(P, 0).forEach((x) => fxl.play(x)); }
+      instant = false;
+    }
     const at = (ms, f) => { timers.push(setTimeout(f, ms)); };
     const px = (e, r) => { e.style.left = r.x + 'px'; e.style.top = r.y + 'px'; e.style.width = r.w + 'px'; e.style.height = r.h + 'px'; };
     const center = (e, c, s) => { e.style.width = s + 'px'; e.style.height = s + 'px'; e.style.left = (c.x - s / 2) + 'px'; e.style.top = (c.y - s / 2) + 'px'; };
-    function seedPlace(glide) {
-      if (!P) return;
-      seed.style.transition = glide && !calm() ? 'left ' + glide + 'ms ease-in-out, top ' + glide + 'ms ease-in-out, width ' + glide + 'ms, height ' + glide + 'ms, opacity 500ms' : 'none';
-      center(seed, seedAt === 'heart' ? P.heart : P.seed.from, seedAt === 'heart' ? P.seed.size * 0.45 : P.seed.size);
-    }
-    function layout() {
+    function layout(keepFx) {
       const W = innerWidth, H = innerHeight, a = (id) => sizeOf(id);
       const hid = heroCheer(), crowdArt = { mayor: a(ART.mayor), butter: a(ART.butter), mist: a(ART.mist) };
       Object.keys(CROWD).forEach((k) => { crowdArt[k] = a(CROWD[k]); }); if (hid) crowdArt.hero = a(hid);
@@ -98,14 +103,13 @@
       const place = (k, el, big) => { const r = together && P.crowd[k] ? P.crowd[k] : big; px(el, r); el.style.zIndex = together && P.crowd[k] && P.crowd[k].back ? 2 : 3; };
       place('mayor', figs.mayor, P.mayor); place('butter', figs.butter, P.butter); place('mist', figs.mist, P.mist);
       Object.keys(crowdEls).forEach((k) => { if (P.crowd[k]) { px(crowdEls[k], P.crowd[k]); crowdEls[k].style.zIndex = P.crowd[k].back ? 2 : 3; } else crowdEls[k].hidden = true; });
-      px(wind, P.img);
-      leavesEl.innerHTML = ''; P.leaves.forEach((l, i) => { const d = document.createElement('span'); d.className = 'fin-leaf' + (lit ? ' on' : ''); d.style.cssText = 'left:' + l.x + 'px;top:' + l.y + 'px;width:' + l.w + 'px;height:' + l.h + 'px;--rot:' + l.rot + 'deg;--i:' + i; d.innerHTML = fxImg('leaf', 'cer-pic') || LEAF_SVG; leavesEl.append(d); });
-      center(heartSeed, P.heart, Math.max(P.heart.r * 3.4, 40));
+      boxEl.classList.toggle('below', !!P.boardBelow);
+      center(heartSeed, P.heart, Math.max(P.heart.r * 4, 44));
       center(heart, P.heart, P.heart.r * 2.6);
       gems.forEach((g, i) => { const s = P.slots[i], d = P.gem(i); g.style.left = (s.x - d / 2) + 'px'; g.style.top = (s.y - d / 2) + 'px'; g.style.width = d + 'px'; g.style.height = d + 'px'; });
       px(badge, phase === 'friends' || phase === 'over' ? P.badge.small : P.badge.big); px(ring, P.ring); px(skip, P.skip);
       boxEl.style.left = P.board.x + 'px'; boxEl.style.top = P.board.y + 'px'; boxEl.style.width = P.board.w + 'px'; boxEl.style.height = P.board.h + 'px';
-      seedPlace(0); fitText();
+      center(seed, P.seed.from, P.seed.size); fitText(); if (!keepFx) paintFx();
     }
     function fitText() {
       let n = Math.max(18, Math.min(28, innerWidth * 0.026));
@@ -123,28 +127,32 @@
         if (on && staggered && !calm()) at(i * 170, f); else f();
       });
       tree.classList.toggle('glow', on); heart.classList.toggle('lit', on);
-      // the star leaves grow on the branches one by one once the gems are lit (all at once when motion is off)
-      [...leavesEl.children].forEach((d, i) => { if (!on) { d.classList.remove('on'); return; } if (calm()) d.classList.add('on'); else at(staggered ? 1300 + i * 110 : 0, () => d.classList.add('on')); });
+      if (on) { const F = fxAll(); F.leaves(P, staggered ? 1300 : 0).forEach((x) => fxl.play(x)); if (!staggered) { /* shown at once */ } F.shimmer(P, 2600).forEach((x) => fxl.play(x)); } else { fxl.fade('leaf', 1); fxl.fade('sparkle', 1); fxl.fade('halo', 1); }
     };
     // the seed is in the heart: it shines, and the grey wind that circled the tree turns into the rainbow wind (idempotent: the flight may be skipped)
-    const arrive = () => { seed.hidden = true; heartSeed.hidden = false; heartSeed.classList.add('shine'); wind.classList.remove('gray'); wind.classList.add('rainbow'); };
-    const twinkle = () => { const all = gems.concat([...leavesEl.children]); all.forEach((d) => d.classList.remove('twinkle')); void box.offsetWidth; all.forEach((d, i) => { if (calm()) d.classList.add('twinkle'); else at(i * 60, () => d.classList.add('twinkle')); }); };
+    const arrive = () => {
+      if (arrived) return; arrived = true;
+      seed.hidden = true; heartSeed.hidden = false; heartSeed.classList.add('shine'); box.dataset.wind = 'rainbow';
+      fxl.fade('gray', 900);
+      fxAll().rainbow(P, have).forEach((x) => fxl.play(x));
+    };
+    const twinkle = () => { gems.forEach((d) => d.classList.remove('twinkle')); void box.offsetWidth; gems.forEach((d, i) => { if (calm()) d.classList.add('twinkle'); else at(i * 60, () => d.classList.add('twinkle')); }); fxl.pulse('leaf', { scale: 1.4, duration: 700, stagger: 60 }); };
     const hooks = {
       return() {
-        phase = 'return'; box.dataset.beat = 'return'; seedAt = 'from'; seed.hidden = false; seed.classList.add('pop'); lightGems(false); speaking(null);
-        heartSeed.hidden = true; heartSeed.classList.remove('shine'); wind.classList.add('gray'); wind.classList.remove('rainbow'); Object.keys(crowdEls).forEach((k) => { crowdEls[k].hidden = true; });
-        badge.hidden = true; ring.hidden = true; skip.hidden = true; layout(); sfx.playBeat('bell');
+        phase = 'return'; box.dataset.beat = 'return'; seed.hidden = false; seed.classList.add('pop'); arrived = false; lightGems(false); speaking(null); box.dataset.wind = 'gray';
+        heartSeed.hidden = true; heartSeed.classList.remove('shine'); Object.keys(crowdEls).forEach((k) => { crowdEls[k].hidden = true; });
+        badge.hidden = true; ring.hidden = true; skip.hidden = true; layout(true); fxl.clear(); fxAll().grayWind(P).forEach((x) => fxl.play(x)); sfx.playBeat('bell');
       },
       fly() {
         phase = 'fly'; box.dataset.beat = 'fly'; skip.hidden = false; boxEl.hidden = true; textEl.textContent = ''; speaking(null);
         sfx.play('sfx.feedback.success');
-        if (calm()) { seedAt = 'heart'; seedPlace(0); arrive(); return; }
-        at(150, () => { seedAt = 'heart'; seedPlace(1700); });
-        at(1950, () => { seed.classList.add('gone'); arrive(); });
+        if (calm()) { arrive(); return; }
+        seed.hidden = true; fxAll().seedFlight(P).forEach((x) => fxl.play(x));
+        at(1850, () => arrive());
       },
       light() {
         timers.forEach(clearTimeout); timers = [];
-        phase = 'light'; box.dataset.beat = 'light'; skip.hidden = true; seed.classList.remove('gone'); arrive();
+        phase = 'light'; box.dataset.beat = 'light'; skip.hidden = true; arrive();
         lightGems(true, true);
       },
       badge() {
@@ -165,12 +173,10 @@
     // the ending is over (and saved): the ring stays for her to touch, the arrow takes her back to the village
     const hold = () => new Promise((res) => {
       phase = 'over'; box.dataset.beat = 'over'; ring.hidden = false; skip.hidden = true; leave.hidden = false; leave.onclick = () => res(); layout();
-      // the way back is said too (a child who cannot read the button): "press back to the village"
-      const t = (LE.voiceLines && LE.voiceLines.textOf('final.leave')) || ''; textEl.textContent = t; boxEl.hidden = !t; if (t) fitText();
-      try { if (typeof voice !== 'undefined' && voice && voice.play) voice.play(['final.leave'], { onDone() {} }); } catch (e) { /* silent */ }
+      // nothing more is said: 栗栗's last sentence is the end of the story; the arrow (a picture and the words, like the other pages) is there for her
     });
     ring.onclick = () => { twinkle(); sfx.play('sfx.feedback.success'); if (!calm()) gems.forEach((g, i) => at(i * 120, () => sfx.playBeat('bell'))); };
-    return { el: box, hooks, skipBtn: skip, hold, layout, dispose() { timers.forEach(clearTimeout); removeEventListener('resize', onResize); } };
+    return { el: box, hooks, skipBtn: skip, hold, layout, dispose() { timers.forEach(clearTimeout); fxl.dispose(); removeEventListener('resize', onResize); } };
   }
 
   // ---- the plain view: the words only ----
