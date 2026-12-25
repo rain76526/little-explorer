@@ -53,10 +53,11 @@
       '<div class="fin-badge" hidden aria-hidden="true">' + img(ART.badge, 'cer-pic') + '</div>' +
       '<button type="button" class="fin-ring" hidden aria-label="樹前的光圈，碰一下，讓寶石再亮一次"><span aria-hidden="true"></span></button></div>' +
       '<div class="cer-box on-board" hidden><span class="cer-name"></span><p class="cer-text"></p></div>' +
-      '<button type="button" class="cer-skip" hidden aria-label="快一點，讓種子飛進樹心"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 10 L22 24 L8 38 Z M22 10 L36 24 L22 38 Z" fill="currentColor"/></svg></button>';
+      '<button type="button" class="cer-skip" hidden aria-label="快一點，讓種子飛進樹心"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 10 L22 24 L8 38 Z M22 10 L36 24 L22 38 Z" fill="currentColor"/></svg></button>' +
+      '<button type="button" class="cer-skip fin-leave" hidden aria-label="回村莊"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M30 8 L14 24 L30 40" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
     const q = (c) => box.querySelector(c);
     const back = q('.cer-back'), tree = q('.cer-tree'), heart = q('.fin-heart'), gems = [...box.querySelectorAll('.fin-gem')], seed = q('.fin-seed'), badge = q('.fin-badge'), ring = q('.fin-ring');
-    const figs = { mayor: q('.fin-mayor'), butter: q('.fin-butter'), mist: q('.fin-mist') }, boxEl = q('.cer-box'), textEl = q('.cer-text'), skip = q('.cer-skip');
+    const figs = { mayor: q('.fin-mayor'), butter: q('.fin-butter'), mist: q('.fin-mist') }, boxEl = q('.cer-box'), textEl = q('.cer-text'), skip = q('.cer-skip:not(.fin-leave)'), leave = q('.fin-leave');
     let P = null, phase = 'return', timers = [], lit = false, seedAt = 'from';
     const at = (ms, f) => { timers.push(setTimeout(f, ms)); };
     const px = (e, r) => { e.style.left = r.x + 'px'; e.style.top = r.y + 'px'; e.style.width = r.w + 'px'; e.style.height = r.h + 'px'; };
@@ -75,7 +76,7 @@
       px(figs.mayor, P.mayor); px(figs.butter, P.butter); px(figs.mist, P.mist);
       center(heart, P.heart, P.heart.r * 2.6);
       gems.forEach((g, i) => { const s = P.slots[i], d = P.gem(i); g.style.left = (s.x - d / 2) + 'px'; g.style.top = (s.y - d / 2) + 'px'; g.style.width = d + 'px'; g.style.height = d + 'px'; });
-      px(badge, phase === 'friends' ? P.badge.small : P.badge.big); px(ring, P.ring); px(skip, P.skip);
+      px(badge, phase === 'friends' || phase === 'over' ? P.badge.small : P.badge.big); px(ring, P.ring); px(skip, P.skip); px(leave, P.skip);
       boxEl.style.left = P.board.x + 'px'; boxEl.style.top = P.board.y + 'px'; boxEl.style.width = P.board.w + 'px'; boxEl.style.height = P.board.h + 'px';
       seedPlace(0); fitText();
     }
@@ -126,21 +127,25 @@
         if (phase === 'friends' && /光圈/.test(t)) { ring.hidden = false; ring.classList.add('on'); }
       }
     };
+    // the ending is over (and saved): the ring stays for her to touch, the arrow takes her back to the village
+    const hold = () => new Promise((res) => { phase = 'over'; box.dataset.beat = 'over'; ring.hidden = false; skip.hidden = true; leave.hidden = false; leave.onclick = () => res(); });
     ring.onclick = () => { lightGems(false); setTimeout(() => lightGems(true, true), calm() ? 0 : 250); sfx.play('sfx.feedback.success'); };
-    return { el: box, hooks, skipBtn: skip, layout, dispose() { timers.forEach(clearTimeout); removeEventListener('resize', onResize); } };
+    return { el: box, hooks, skipBtn: skip, hold, layout, dispose() { timers.forEach(clearTimeout); removeEventListener('resize', onResize); } };
   }
 
   // ---- the plain view: the words only ----
   function simpleView() {
     const box = document.createElement('div');
     box.id = 'finale-ceremony'; box.className = 'gemceremony fin-show'; box.setAttribute('aria-live', 'polite'); box.dataset.beat = 'return'; box.dataset.view = 'simple';
-    box.innerHTML = '<div class="cer-cap" aria-hidden="true"></div><button type="button" class="cer-skip" hidden aria-label="快一點"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 10 L22 24 L8 38 Z M22 10 L36 24 L22 38 Z" fill="currentColor"/></svg></button>';
-    const cap = box.querySelector('.cer-cap'), skip = box.querySelector('.cer-skip');
+    box.innerHTML = '<div class="cer-cap" aria-hidden="true"></div><button type="button" class="cer-skip" hidden aria-label="快一點"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 10 L22 24 L8 38 Z M22 10 L36 24 L22 38 Z" fill="currentColor"/></svg></button>' +
+      '<button type="button" class="cer-skip fin-leave" hidden aria-label="回村莊"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M30 8 L14 24 L30 40" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+    const cap = box.querySelector('.cer-cap'), skip = box.querySelector('.cer-skip:not(.fin-leave)'), leave = box.querySelector('.fin-leave');
     const names = ['return', 'fly', 'light', 'badge', 'friends'];
     const mk = (n) => () => { box.dataset.beat = n; if (n === 'fly') skip.hidden = false; if (n === 'light') skip.hidden = true; };
     const hooks = { line(i, line) { cap.textContent = [].concat((line && (line.ids || line.id)) || []).map((x) => (LE.voiceLines && LE.voiceLines.textOf(x)) || '').join(''); } };
     names.forEach((n) => { hooks[n] = mk(n); });
-    return { el: box, hooks, skipBtn: skip, layout() {}, dispose() {} };
+    const hold = () => new Promise((res) => { box.dataset.beat = 'over'; skip.hidden = true; leave.hidden = false; leave.onclick = () => res(); });
+    return { el: box, hooks, skipBtn: skip, hold, layout() {}, dispose() {} };
   }
 
   // ---- when it is owed, and the run ----
@@ -168,9 +173,12 @@
     show.promise = handle.done.then((res) => {
       let saved = null;
       if (res.completed) {
-        const r = G.restoreTree(state, new Date().toISOString());
+        const r = G.restoreTree(state, new Date().toISOString());   // written when the last sentence is over; the screen stays until she leaves
         if (r.ok) { state = r.state; save(); saved = 'saved'; }
       }
+      return (res.completed ? v.hold() : Promise.resolve()).then(() => res);
+    }).then((res) => {
+      let saved = G.restored(state) && res.completed ? 'saved' : null;
       v.dispose(); v.el.remove(); show = null;
       if (typeof LE.gemsUi !== 'undefined' && LE.gemsUi.refresh) LE.gemsUi.refresh();
       return { played: true, completed: !!res.completed, saved };
