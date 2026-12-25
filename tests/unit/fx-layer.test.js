@@ -10,7 +10,7 @@ test('frames: only transform and opacity; a path gives evenly spaced keyframes; 
   const f = F.frames({ id: 'a', rect, path: [{ opacity: 0, scale: 0.2 }, { dx: 5, opacity: 1 }, { dx: 9, rot: 10 }] });
   assert.equal(f.length, 3); assert.deepEqual(f.map((x) => x.offset), [0, 0.5, 1]);
   f.forEach((x) => assert.deepEqual(Object.keys(x).sort(), ['offset', 'opacity', 'transform']));
-  assert.match(f[1].transform, /translate\(15px,20px\).*scale\(1\)/); assert.equal(f[2].opacity, 1);
+  assert.match(f[1].transform, /translate\(15px,20px\).*scale\(1,1\)/); assert.equal(f[2].opacity, 1);
 });
 test('final: the last state; a vanishing or fully transparent part is not shown at all; a loop shows its first state', () => {
   assert.equal(F.final({ id: 'a', rect, vanish: true, from: { opacity: 1 }, to: { opacity: 0 } }), null);
