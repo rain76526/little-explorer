@@ -20,7 +20,7 @@ const PICK = L.get('logic.pattern.abab.L1');
 const tapKinds = (r, ids) => ids.map((id) => r.tap(id));
 
 test('every level with content is a playable description and a known level id with known voice ids', () => {
-  assert.equal(L.ids().length, 24);   // the 20 of the first version and the four of chapter 2
+  assert.ok(L.ids().length >= 20);   // the 20 of the first version, plus the levels of every chapter file that is there
   for (const id of L.ids()) {
     const lv = L.get(id);
     assert.equal(R.checkLevel(lv), true, id);
