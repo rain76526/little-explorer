@@ -26,8 +26,32 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
     await p.evaluate((x) => window.__demo.play(x), n);
     const live = [];
     await p.waitForTimeout(250); live.push(await p.evaluate(() => window.__demo.live()));
-    for (let k = 0; k < 3; k++) { await p.waitForTimeout(k === 0 ? 750 : 1000); live.push(await p.evaluate(() => window.__demo.live())); if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await (await p.$('#stage')).screenshot({ path: SHOTS + '/' + n + '-' + (k + 1) + '.png' }); } }
-    if (SHOTS && n === 'butterfly') for (let k = 0; k < 6; k++) { await (await p.$('#stage')).screenshot({ path: SHOTS + '/butterfly-flap-' + (k + 1) + '.png' }); await p.waitForTimeout(60); }
+    for (let k = 0; k < 3; k++) {
+      await p.waitForTimeout(k === 0 ? 500 : 800); live.push(await p.evaluate(() => window.__demo.live()));
+      if (SHOTS) {
+        // shoot when the things are at their clearest (nearly all fully visible), not while they fade in or out
+        const clear = () => p.evaluate(() => { const e = [...document.querySelectorAll('#stage .fx')]; const o = e.map((w) => Number(getComputedStyle(w).opacity)); return e.length ? o.reduce((a, b) => a + b, 0) / e.length : 0; });
+        // a short one-shot (hearts, bubbles, dust, splash) is gone by the second frame: play it again for each frame, and shoot when it is clearest
+        if (k > 0 && (await clear()) < 0.3) { await p.evaluate(() => window.__demo.stop()); await p.evaluate((x) => window.__demo.play(x), n); }
+        let best = 0, bt = 0; for (let t = 0; t < 60; t++) { const c = await clear(); if (c > best) { best = c; bt = t; } if (c >= 0.8 || (t - bt > 6 && best > 0.5)) break; await p.waitForTimeout(40); }
+        fs.mkdirSync(SHOTS, { recursive: true }); await (await p.$('#stage')).screenshot({ path: SHOTS + '/' + n + '-' + (k + 1) + '.png' });
+      }
+    }
+    if (n === 'butterfly') {
+      // both wings are there: with the wings fully open the visible width on the left of the body and on the right differ by at most 15 %; the whole butterfly is inside the stage
+      const worst = { diff: 0, out: 0, seen: 0 };
+      for (let t = 0; t < 60; t++) {
+        const m = await p.evaluate(() => { const st = document.getElementById('stage').getBoundingClientRect(), e = [...document.querySelectorAll('#stage .fx')], res = [];
+          for (let i = 0; i + 2 < e.length; i += 3) { const r = (x) => x.querySelector('img').getBoundingClientRect(), a = r(e[i]), b = r(e[i + 1]), c = r(e[i + 2]), cx = (c.left + c.right) / 2, op = Number(getComputedStyle(e[i]).opacity);
+            const sx = (x) => Math.abs(new DOMMatrix(getComputedStyle(x.querySelector('img')).transform).a);
+            res.push({ l: cx - Math.min(a.left, b.left), r: Math.max(a.right, b.right) - cx, open: sx(e[i]) > 0.97 && sx(e[i + 1]) > 0.97, op, inside: Math.min(a.left, b.left, c.left) >= st.left - 1 && Math.max(a.right, b.right, c.right) <= st.right + 1 }); } return res; });
+        m.forEach((b) => { if (b.op < 0.99) return; worst.seen++; if (!b.inside) worst.out++; if (b.open) { const d = Math.abs(b.l - b.r) / Math.max(b.l, b.r); if (d > worst.diff) worst.diff = d; } });
+        await p.waitForTimeout(40);
+      }
+      chk('butterfly: with the wings open, the wing width on each side of the body differs by at most 15% (worst ' + Math.round(worst.diff * 100) + '%)', worst.seen > 5 && worst.diff <= 0.15, worst);
+      chk('butterfly: the whole butterfly stays inside the stage while visible', worst.out === 0, worst);
+      if (SHOTS) for (let k = 0; k < 6; k++) { await (await p.$('#stage')).screenshot({ path: SHOTS + '/butterfly-flap-' + (k + 1) + '.png' }); await p.waitForTimeout(60); }
+    }
     const fps = await p.evaluate(() => window.__demo.fps());
     rows.push({ n, fps, live: Math.max(...live) });
     chk(n + ': plays something (' + Math.max(...live) + ' alive), at most 30 at once', Math.max(...live) >= 1 && Math.max(...live) <= 30, live);
