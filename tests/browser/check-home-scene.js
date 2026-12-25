@@ -92,7 +92,7 @@ const SIZES = [[1280, 632], [1024, 768], [375, 667], [667, 375]];
   {
     const p = await open(375, 667);
     await p.evaluate(() => { state.coins = 20; save(); });
-    const snap = () => p.evaluate(() => ({ coins: state.coins, home: JSON.stringify(state.placements), save: localStorage.getItem('explorer-v7'), parents: ['visual', 'choices', 'feedback', 'roundhud'].map((id) => document.getElementById(id).parentElement.id) }));
+    const snap = () => p.evaluate(() => ({ coins: state.coins, home: JSON.stringify(state.placements), save: localStorage.getItem('explorer-v8'), parents: ['visual', 'choices', 'feedback', 'roundhud'].map((id) => document.getElementById(id).parentElement.id) }));
     const s0 = await snap();
     for (let i = 0; i < 2; i++) {
       await goHome(p);

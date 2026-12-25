@@ -18,7 +18,7 @@ const open=async(seed,opt)=>{opt=opt||{};const c=await b.newContext({viewport:{w
   window.__seen=new Set();new MutationObserver(ms=>ms.forEach(m=>{if(m.type==='attributes'&&m.attributeName==='class'){m.target.classList.forEach(c=>window.__seen.add(c))}if(m.type==='childList')m.addedNodes.forEach(n=>{if(n.classList)n.classList.forEach(c=>window.__seen.add(c))})})).observe(document,{subtree:true,childList:true,attributes:true});
   window.speechSynthesis&&0},{seed,breakAnim:opt.breakAnim});
  await p.goto(URL);return p};
-const J=async(p,k)=>JSON.parse(await p.evaluate(k=>(k==='explorer-v4'?localStorage.getItem('explorer-v7'):null)??localStorage.getItem(k),k)); // the head key is explorer-v7 now; an unsaved seed is still read from its v4 key
+const J=async(p,k)=>JSON.parse(await p.evaluate(k=>(k==='explorer-v4'?localStorage.getItem('explorer-v8'):null)??localStorage.getItem(k),k)); // the head key is explorer-v8 now; an unsaved seed is still read from its v4 key
 const seen=(p,c)=>p.evaluate(c=>window.__seen.has(c),c);
 
 let p=await open({'explorer-v4':v4({coins:30})});

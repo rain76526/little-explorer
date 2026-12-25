@@ -16,7 +16,7 @@ const open=async(seed,opt)=>{opt=opt||{};const c=await b.newContext({viewport:op
   window.__sets=[];const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){window.__sets.push(k);return o.call(this,k,v)};
   window.__said=[];const fake={cancel(){},speak(u){window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),30)}};Object.defineProperty(window,'speechSynthesis',{value:fake,configurable:true});window.SpeechSynthesisUtterance=function(t){this.text=t}},{seed});
  await p.goto(URL);return p};
-const J=async(p,k)=>JSON.parse(await p.evaluate(k=>(k==='explorer-v4'?localStorage.getItem('explorer-v7'):null)??localStorage.getItem(k),k)); // the head key is explorer-v7 now; an unsaved seed is still read from its v4 key
+const J=async(p,k)=>JSON.parse(await p.evaluate(k=>(k==='explorer-v4'?localStorage.getItem('explorer-v8'):null)??localStorage.getItem(k),k)); // the head key is explorer-v8 now; an unsaved seed is still read from its v4 key
 const sets=p=>p.evaluate(()=>window.__sets.filter(k=>k!=='__seeded'));
 const said=p=>p.evaluate(()=>window.__said.slice());
 const fb=p=>p.textContent('#feedback');
@@ -38,7 +38,7 @@ chk('L1 eight things (4 apples, 2 bananas, 2 leaves), goal = three apple picture
 chk('L1 done disabled while empty',await p.isDisabled('#done'));
 const order0=await tray(p);
 await p.evaluate(()=>{window.__sets.length=0});
-const before=await p.evaluate(()=>(localStorage.getItem('explorer-v7')??localStorage.getItem('explorer-v4')));
+const before=await p.evaluate(()=>(localStorage.getItem('explorer-v8')??localStorage.getItem('explorer-v4')));
 await tap(p,'apple-1');tap;await p.click('#done');
 chk('L1 one apple: judged wrong, says the not-enough line (hint 2)',(await fb(p)).includes('籃子裡要剛好三顆蘋果，其他東西不要放進去'),await fb(p));
 await tap(p,'banana-1');await p.click('#done');
@@ -46,7 +46,7 @@ chk('L1 apple + banana: wrong, says the wrong-kind line (hint 1)',(await fb(p)).
 await p.click('#done');
 chk('L1 pressing done again with the same thing costs nothing (same hint)',(await fb(p)).includes('先找長得一樣的蘋果'));
 await tap(p,'apple-2');await p.click('#done');
-chk('L1 third different wrong: gentle fail, nothing written',(await fb(p))==='沒關係，我們再試一次。'&&(await sets(p)).length===0&&await p.evaluate(()=>(localStorage.getItem('explorer-v7')??localStorage.getItem('explorer-v4')))===before,await fb(p));
+chk('L1 third different wrong: gentle fail, nothing written',(await fb(p))==='沒關係，我們再試一次。'&&(await sets(p)).length===0&&await p.evaluate(()=>(localStorage.getItem('explorer-v8')??localStorage.getItem('explorer-v4')))===before,await fb(p));
 await p.click('button:text-is("再試一次")');
 chk('L1 retry: same table order, empty basket',JSON.stringify(await tray(p))===JSON.stringify(order0)&&(await inSlot(p,'basket')).length===0);
 for(const id of ['apple-1','apple-3','apple-4'])await tap(p,id);

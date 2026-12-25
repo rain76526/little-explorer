@@ -11,8 +11,8 @@ const OUT = process.env.SHOTS || '';
 const FRAMES = ['stand', 'cheer', 'walk-1', 'walk-2', 'walk-3', 'walk-4'];
 const WIDTH = { boy: 150, 'princess-a': 190, 'princess-b': 200, 'prince-a': 160, 'prince-b': 170 };
 const ALL = Object.keys(WIDTH);
-const KEY = 'explorer-v7';
-const save5 = (o) => JSON.stringify(Object.assign({ schemaVersion: 7, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: true, chapters: {} }, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: null, outfits: [], worn: null }, migration: null }, o));
+const KEY = 'explorer-v8';
+const save5 = (o) => JSON.stringify(Object.assign({ schemaVersion: 8, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: true, chapters: {} }, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: null, outfits: [], worn: null }, migration: null }, o));
 const saveHero = (hero, coins) => save5({ coins: coins || 0, hero: Object.assign({ gender: null, outfits: [], worn: null }, hero) });
 const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furniture: ['rug.rainbow'], records: [], levels: {}, certificates: [], placements: { rug: 'rug.rainbow' }, migration: { v1Fingerprint: null, v2Fingerprint: null, v3Fingerprint: 'abcdef12-55', v4Fingerprint: null, v5Fingerprint: null, v6Fingerprint: null, at: '2026-12-20T00:00:00.000Z' } });
 
@@ -94,7 +94,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
     await p.waitForTimeout(500);
     chk('B5 the second tap chooses: the screen is gone, the page is usable again', (await picker(p)) === null && await p.evaluate(() => !document.querySelector('main').inert && !document.querySelector('header').inert));
     const s = await stored(p);
-    chk('B6 the choice is saved in one write: hero.gender boy, plain explorer, no outfits', s && s.schemaVersion === 7 && s.hero.gender === 'boy' && s.hero.worn === null && s.hero.outfits.length === 0 && (await writes(p)) === 1, { s, w: await writes(p) });
+    chk('B6 the choice is saved in one write: hero.gender boy, plain explorer, no outfits', s && s.schemaVersion === 8 && s.hero.gender === 'boy' && s.hero.worn === null && s.hero.outfits.length === 0 && (await writes(p)) === 1, { s, w: await writes(p) });
     chk('B7 the hero is drawn with the boy pictures', (await heroSet(p)).join() === 'boy,tests/fixtures/hero/boy/stand.png', await heroSet(p));
     await p.reload(); await p.waitForTimeout(600);
     chk('B8 next visit: no choosing screen, the boy is still the boy', (await picker(p)) === null && (await heroSet(p))[0] === 'boy', { pk: await picker(p), h: await heroSet(p) });
@@ -228,7 +228,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
     chk('F2 the migrated coins are on the page', await p.evaluate(() => document.getElementById('balance').textContent.includes('金幣 12')));
     await p.click('.rolecard[data-role=girl]'); await p.waitForTimeout(300); await p.click('.rolecard[data-role=girl]'); await p.waitForTimeout(500);
     const s = await stored(p);
-    chk('F3 choosing writes v7 with everything from v4 (coins, furniture, placements) and the hero', s && s.schemaVersion === 7 && s.coins === 12 && s.furniture.join() === 'rug.rainbow' && s.placements.rug === 'rug.rainbow' && s.hero.gender === 'girl' && s.migration && s.migration.v4Fingerprint, s);
+    chk('F3 choosing writes v8 with everything from v4 (coins, furniture, placements) and the hero', s && s.schemaVersion === 8 && s.coins === 12 && s.furniture.join() === 'rug.rainbow' && s.placements.rug === 'rug.rainbow' && s.hero.gender === 'girl' && s.migration && s.migration.v4Fingerprint, s);
     chk('F4 the v4 key is untouched (never written)', await p.evaluate((raw) => localStorage.getItem('explorer-v4') === raw && window.__writes.filter((k) => k === 'explorer-v4').length === 0, real4()));
     await p.context().close();
   }

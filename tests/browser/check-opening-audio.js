@@ -7,7 +7,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
-const KEY = 'explorer-v7';
+const KEY = 'explorer-v8';
 
 const INIT = () => {
   window.__said = []; window.__au = []; window.__ev = [];   // __ev: { k: 'audio-start' | 'audio-end' | 'speech-start' | 'speech-end', t }

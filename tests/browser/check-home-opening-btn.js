@@ -6,7 +6,7 @@ const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const OUT = process.env.SHOTS || '';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
-const seed = JSON.stringify({ schemaVersion: 7, coins: 3, stars: 2, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: 'boy', outfits: [], worn: null }, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: true, chapters: {} }, migration: null });
+const seed = JSON.stringify({ schemaVersion: 8, coins: 3, stars: 2, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: 'boy', outfits: [], worn: null }, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: true, chapters: {} }, migration: null });
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
   for (const [w, h] of [[375, 667], [1024, 768]]) {
@@ -14,7 +14,7 @@ const seed = JSON.stringify({ schemaVersion: 7, coins: 3, stars: 2, records: [],
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     const p = await ctx.newPage(); const errs = [];
     p.on('pageerror', (e) => errs.push(e.message));
-    await p.addInitScript((s) => { if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v7', s); } window.speechSynthesis && 0; }, seed);
+    await p.addInitScript((s) => { if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', s); } window.speechSynthesis && 0; }, seed);
     await p.addInitScript(() => { Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { cancel() {}, speak(u) { setTimeout(() => u.onend && u.onend(), 200); } } }); });
     await p.goto(base); await p.waitForTimeout(1500);
     const r = await p.evaluate(() => {
@@ -29,12 +29,12 @@ const seed = JSON.stringify({ schemaVersion: 7, coins: 3, stars: 2, records: [],
     chk(tag + ' 2 inside the map and inside the screen, touches no place and not the hero', !!r && r.inMap && r.inView && !r.overlap, r);
     chk(tag + ' 3 thumbnail loaded', !!r && r.imgOk, r);
     if (OUT) await p.screenshot({ path: OUT + '/home-btn-' + tag + '.png' });
-    const before = await p.evaluate(() => localStorage.getItem('explorer-v7'));
+    const before = await p.evaluate(() => localStorage.getItem('explorer-v8'));
     await p.click('#mapopening'); await p.waitForSelector('.sp', { timeout: 6000 }).catch(() => {});
     const on = await p.evaluate(() => !!document.querySelector('.sp') && document.querySelector('.sp-img').getAttribute('data-art'));
     chk(tag + ' 4 a tap plays it from scene 1 at once', on === 'storyboard.opening.01.' + (h > w ? 'portrait' : 'landscape'), on);
     await p.evaluate(() => document.querySelector('.sp-skip').click()); await p.waitForTimeout(600);
-    const after = await p.evaluate(() => ({ ls: localStorage.getItem('explorer-v7'), sp: !!document.querySelector('.sp'), map: !!document.getElementById('mapopening') && document.getElementById('map').offsetWidth > 0 }));
+    const after = await p.evaluate(() => ({ ls: localStorage.getItem('explorer-v8'), sp: !!document.querySelector('.sp'), map: !!document.getElementById('mapopening') && document.getElementById('map').offsetWidth > 0 }));
     chk(tag + ' 5 after it the player is gone, the child is on the map, the save is byte-equal (nothing written)', !after.sp && after.map && after.ls === before, after);
     // an opening already playing is not started twice
     await p.click('#mapopening'); await p.waitForSelector('.sp', { timeout: 6000 }).catch(() => {});

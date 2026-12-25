@@ -133,11 +133,11 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   p = await open();
   await p.click(sel('math')); await p.waitForFunction(() => document.body.classList.contains('in-scene'), null, { timeout: 15000 });
   await p.waitForTimeout(100);
-  const saveBefore = await p.evaluate(() => localStorage.getItem('explorer-v7'));
+  const saveBefore = await p.evaluate(() => localStorage.getItem('explorer-v8'));
   await p.click('#scene-top .ib-map');
   await p.waitForFunction(() => !document.body.classList.contains('in-scene'), null, { timeout: 6000 });
   await p.waitForTimeout(1500);
-  chk('S18 leaving during the story: back at the map, no level was started, the save is unchanged', (await title(p)) === '歡迎來到星光島' && !(await inLevel(p)) && (await p.evaluate(() => localStorage.getItem('explorer-v7'))) === saveBefore);
+  chk('S18 leaving during the story: back at the map, no level was started, the save is unchanged', (await title(p)) === '歡迎來到星光島' && !(await inLevel(p)) && (await p.evaluate(() => localStorage.getItem('explorer-v8'))) === saveBefore);
   await p.context().close();
 
   // ---- the last story: go on = back to the village (the ceremony comes later)

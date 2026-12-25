@@ -69,6 +69,15 @@ public/assets/
 遊戲場景不得直接修改存檔；由 domain service 處理任務結算與購買。內容資料與呈現分離。所有隨機題目可注入 seed 供測試。
 
 ## 7. 資料規格
+### 7.001 v8 補充（第二章起的主線章節；覆蓋下方 v7 敘述中與之衝突的部分）
+現況 key 為 explorer-v8（schemaVersion 8）。載入順序 explorer-v8 → v7 → v6 → … → v1，有合法 v8 就只用 v8。舊 key（含 v7）永不被新版改寫、刪除或備份；沒有 v8 時於記憶體遷移，第一次真正存檔才寫入 v8。為什麼升版而不是在 v7 加欄位：新關卡 ID、新寶石來源、新儀式欄位，舊版程式都會當成損壞；升版後舊分頁或退版只會遇到「較新存檔」的既有保護，v7 原檔也留著。
+- v8 只改兩件事。一，`story.chapters.chNN` 變成 `{ ceremonyDone, mainlineCeremonyDone }`，兩個都必須存在，各自是 null 或日期。第一章只看 `ceremonyDone`（已完成第一章但沒看過儀式的孩子補播一次）；第二章起只看 `mainlineCeremonyDone`，舊遷移為舊寶石寫的 `ceremonyDone` 不算看過。二，寶石來源可以是 `chapter:<新 task id>`：`cognition` 可來自舊 `task:logic.pattern.abab` 或 `chapter:story.forest.return-home`，其餘各寶石同理（見 gems.js GEM_SOURCES）；`math` 只有舊來源。舊來源永遠合法。`chapter:` 來源要求該新 task 四關都至少 1 星。
+- 章節寶石由 `gems.chapterAward` 給：章節四關完成才給；已持有該寶石（任一合法來源）就不給第二顆、不覆寫來源，但仍算「章節完成」，所以只在新章第一次完成時播一次儀式。家具舊規則（`creative`，來源 home）不變。
+- 新 task 與 area（`forest storyhouse garden farm home cloudhouse`）由 tasks.js 登錄；存檔只驗證它們存在。獎狀牆 `home.wallCertificates` 先排舊五格、再接主線六格（tasks.js 認得才出現）。
+- 遷移 v7 → v8（唯讀、記憶體內）：所有欄位原樣複製（星星、金幣、寶石、獎狀、家具、紀錄、關卡、衣櫃、樹、開場旗標），章節項各補 `mainlineCeremonyDone: null`；`migration` 多一個 `v7Fingerprint`（共七個來源指紋）。v6 以前的存檔經 v7 一路遷到 v8，保證相同。重複遷移結果不變。
+- 回退舊版：舊版讀 explorer-v7，看不到 v8，繼續玩自己的 v7；再升回新版時 v7 若被改過，家長頁提示（v7Changed），不合併。
+- 重建（v8 損壞時）可由完整的 v7 或更舊的版本重建。
+
 ### 7.000 v7 補充（故事流程的存檔：story；覆蓋下方 v6 敘述中與之衝突的部分）
 現況 key 為 explorer-v7（schemaVersion 7）。載入順序 explorer-v7 → v6 → v5 → v4 → v3 → v2 → v1，有合法 v7 就只用 v7，不回讀、不合併舊 key。舊 key（含 v6）永不被新版改寫、刪除或備份；沒有 v7 時於記憶體遷移，第一次真正存檔才寫入 v7（v1 僅有時立即遷移寫入）。
 - v7 只新增一欄 `story`：`{ prologueSeen: bool, chapters: { chNN: { ceremonyDone: ISO 時間 | null } } }`。v6 的其他欄位（coins、stars、records、furniture、levels、certificates、placements、hero、gems、tree）一個都不改。`migration` 多一個 `v6Fingerprint`（共六個來源指紋）。
