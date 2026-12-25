@@ -121,3 +121,14 @@ test('pieces that need another bring it: farm brings the moved story house, the 
   assert.deepEqual(MP.stop('story', ['storyMoved']), { x: 71.5, y: 48.8 });
   assert.deepEqual(MP.layout(['cloudhouse']).BUILDINGS.story, { x: 72, y: 41, hw: 5.5, hh: 6.5 });
 });
+
+test('setActive: the pieces used when a caller names none; with none (or after clearing) the map of today', () => {
+  MP.setActive(['garden']);
+  try {
+    assert.ok(MP.stop('garden'), 'the garden stop exists once it is active');
+    assert.ok(MP.route(MP.stop('math'), 'garden'));
+    assert.equal(MP.stop('garden', []), null, 'a caller that names the pieces (none) overrides it');
+  } finally { MP.setActive([]); }
+  assert.equal(MP.stop('garden'), null);
+  MP.setActive('nonsense'); assert.equal(MP.stop('garden'), null);
+});

@@ -455,7 +455,7 @@ function onDone() {
   lockInput(1500);
   const sty = LE.storyUi && LE.storyUi.storyOf(lvl.levelId);
   const askedRound = round;
-  if (sty) LE.scene.say(LE.storyUi.hintLines(sty, lvl, c.hintId), () => { if (LE.coach) LE.coach.rest(); LE.storyUi.afterWrong(lvl, askedRound); }, true);   // the story's helper says the hint; then the level's replay if it asks (replay.afterWrong)
+  if (sty) LE.scene.say(LE.storyUi.hintLines(sty, lvl, c.hintId), () => { if (LE.coach) LE.coach.rest(); LE.storyUi.afterWrong(lvl, askedRound, round.view().slots.flatMap(s => s.items.map(i => i.kind))); }, true);   // the story's helper says the hint; then the level's replay if it asks (replay.afterWrong)
   else say(['common.wrong'].concat(c.speak));
   if (LE.scene) LE.scene.pose('wonder');
 }
@@ -623,7 +623,7 @@ function placeArt(b, id) {
   const old = b.querySelector('img:not(.art), span:not(.gicon)'), art = LE.artMap.place(id);
   if (old && art && !b.querySelector('img.art')) old.outerHTML = LE.glyphs.withFallback(old.outerHTML, art);
 }
-document.querySelectorAll('[data-place]').forEach(b => placeArt(b, b.dataset.place));
+document.querySelectorAll('[data-place]:not([data-new-place])').forEach(b => placeArt(b, b.dataset.place));   // (a new place, the garden, fetches its picture when it first shows: map-lead.js)
 // a place whose chapter has not had its turn: the guide leads to the one that is next (map-lead.js) instead of going in
 document.querySelectorAll('[data-place]').forEach(b => b.onclick = e => { if (LE.mapLead && LE.mapLead.tap(b.dataset.place)) { LE.placeSelect.clear(); return; } LE.placeSelect.tap(b.dataset.place, () => start(b.dataset.place), e.detail === 0); });
 $('map').addEventListener('click', e => { if (e.target !== $('map')) return; const r = $('map').getBoundingClientRect(); LE.placeSelect.ground((e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100); });

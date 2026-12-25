@@ -77,7 +77,11 @@
   var layouts = {};
   // The map with the given pieces added (a list of 'garden' | 'storyMoved' | 'farm' | 'cloudhouse'); a piece needing another brings it.
   // No argument (or an empty one) is the map of today. Unknown names are ignored.
+  // the pieces in use when a caller names none (the page sets them from the released chapters: story-flow.js mapPieces); none = the map of today
+  var inUse = [];
+  function setActive(list) { inUse = Array.isArray(list) ? list.slice() : []; }
   function layout(active) {
+    if (active === undefined) active = inUse;
     var want = {};
     [].concat(active || []).forEach(function (a) {
       if (!has(EXTRA, a)) return;
@@ -141,5 +145,5 @@
     return path ? path.map(function (k) { return { x: g.NODES[k][0], y: g.NODES[k][1] }; }) : null;
   }
 
-  return { NODES: NODES, EDGES: EDGES, PLACES: PLACES, BUILDINGS: BUILDINGS, ASPECT: ASPECT, layout: layout, ACTIVE: ACTIVE_ORDER.slice(), route: route, stop: stop, nearest: nearest, dist: dist };
+  return { NODES: NODES, EDGES: EDGES, PLACES: PLACES, BUILDINGS: BUILDINGS, ASPECT: ASPECT, layout: layout, setActive: setActive, ACTIVE: ACTIVE_ORDER.slice(), route: route, stop: stop, nearest: nearest, dist: dist };
 });
