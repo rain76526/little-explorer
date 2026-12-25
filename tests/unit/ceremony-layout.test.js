@@ -16,6 +16,8 @@ for (const [W, H] of SIZES) {
     assert.ok(a.villager.x + a.villager.w < a.hero.x, 'room between them');
     [a.from, a.to, a.up].forEach((p) => assert.ok(p.x - a.gem / 2 >= 0 && p.x + a.gem / 2 <= W && p.y - a.gem / 2 >= 0 && p.y + a.gem / 2 <= H, 'gem on screen'));
     assert.ok(a.from.x < a.to.x);
+    const sq = (p) => ({ x: p.x - a.gem / 2, y: p.y - a.gem / 2, w: a.gem, h: a.gem });
+    assert.ok(inside(a.skip, W, H) && !hit(a.skip, a.villager) && !hit(a.skip, a.hero) && !hit(a.skip, sq(a.from)) && !hit(a.skip, sq(a.to)) && !hit(a.skip, sq(a.up)), 'the quick button covers no figure and no gem position');
     assert.ok(a.villager.h >= 90, 'figures are not tiny: ' + a.villager.h);
   });
   test(W + 'x' + H + ' stage B: the picture is whole, gems sit in their recesses, the mayor and the board clear of them', () => {
@@ -25,11 +27,13 @@ for (const [W, H] of SIZES) {
     b.slots.forEach((s, i) => {
       const g = b.gem(i);
       assert.ok(s.x - g / 2 >= b.img.x && s.x + g / 2 <= b.img.x + b.img.w && s.y - g / 2 >= 0 && s.y + g / 2 <= H, 'recess ' + i + ' on screen');
-      assert.ok(g / 2 <= s.r, 'gem is inside its recess');
+      assert.ok(g / 2 <= s.r * 1.1 && g >= s.r * 1.9, 'gem square is about the recess width (its drawing is 0.6-0.84 of it)');
       assert.ok(!hit({ x: s.x - s.r, y: s.y - s.r, w: 2 * s.r, h: 2 * s.r }, b.mayor), 'mayor does not cover recess ' + i);
       assert.ok(!hit({ x: s.x - s.r, y: s.y - s.r, w: 2 * s.r, h: 2 * s.r }, b.board), 'board clear of recess ' + i);
     });
     assert.ok(inside(b.mayor, W, H) && inside(b.board, W, H));
+    const sk = L.stageA(W, H, ART).skip;
+    assert.ok(!hit(sk, b.mayor) && b.slots.every((s, i) => !hit(sk, { x: s.x - b.gem(i) / 2, y: s.y - b.gem(i) / 2, w: b.gem(i), h: b.gem(i) })), 'the quick button covers no recess and not the mayor');
     assert.ok(!hit(b.mayor, b.board), 'mayor does not stand on the words');
     assert.ok(b.mayor.h >= 80, 'mayor not tiny: ' + b.mayor.h);
   });
