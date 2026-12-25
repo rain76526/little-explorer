@@ -25,8 +25,9 @@ body.in-scene{overflow:hidden}
 .scene-stage .seq{gap:4px}.scene-stage .seq .cell{width:38px;height:38px}
 .scene-stage #choices .lead{display:none}   /* the box says it */
 .scene-stage .opt{position:relative;width:78px;flex:0 0 78px;height:auto;margin:0;padding:0}
-.scene-stage .opt .item{width:78px;height:80px;min-height:0;padding:3px;font-size:13px;line-height:1.15;background:#fffaf0;box-shadow:0 3px 0 #c9b98a}
+.scene-stage .opt .item{width:78px;height:auto;min-height:80px;padding:3px;font-size:13px;line-height:1.15;background:#fffaf0;box-shadow:0 3px 0 #c9b98a}
 .scene-stage .opt .item img.art,.scene-stage .opt .item svg{width:46px;height:46px}
+.scene-stage .parthead,.scene-stage .block > strong{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 14px;border-radius:999px;background:rgba(255,250,240,.94);color:#5a3b1a;box-shadow:0 2px 0 rgba(120,80,30,.35)}   /* the heading of a step / block sits on a light pill, not straight on the bookshelf */
 .scene-stage .opt .replay{position:absolute;right:-7px;top:-9px;width:34px;height:34px;min-width:0;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
 .scene-stage .opt .replay img.art,.scene-stage .opt .replay svg{width:20px;height:20px}
 .scene-stage #done{position:fixed;z-index:5;bottom:108px;width:72px;height:84px;min-width:0;min-height:0;padding:2px}
@@ -78,7 +79,7 @@ body.in-scene{overflow:hidden}
   .scene-stage .slot .empty{width:36px;height:36px}.scene-stage .slot .g img.art,.scene-stage .slot .g svg{width:30px;height:30px}
   .scene-stage .seq .cell{width:32px;height:32px}
   .scene-stage #choices{gap:6px}
-  .scene-stage .opt{width:66px;flex-basis:66px}.scene-stage .opt .item{width:66px;height:68px;font-size:12px}
+  .scene-stage .opt{width:66px;flex-basis:66px}.scene-stage .opt .item{width:66px;height:auto;min-height:68px;font-size:12px}
   .scene-stage .opt .item img.art,.scene-stage .opt .item svg{width:38px;height:38px}
   .scene-stage #done{width:64px;height:72px;bottom:96px}.scene-stage #done .ib,.scene-stage #done .ib img.art{width:36px;height:36px}
   .scene-npc{height:min(24vh,150px);bottom:62px}
@@ -93,7 +94,7 @@ body.in-scene{overflow:hidden}
   .scene-stage .slot .empty{width:60px;height:60px}.scene-stage .slot .g img.art,.scene-stage .slot .g svg{width:50px;height:50px}
   .scene-stage .seq .cell{width:56px;height:56px}
   .scene-stage #choices{gap:12px}
-  .scene-stage .opt{width:112px;flex-basis:112px}.scene-stage .opt .item{width:112px;height:116px;font-size:17px}
+  .scene-stage .opt{width:112px;flex-basis:112px}.scene-stage .opt .item{width:112px;height:auto;min-height:116px;font-size:17px}
   .scene-stage .opt .item img.art,.scene-stage .opt .item svg{width:68px;height:68px}
   .scene-stage .opt .replay{width:44px;height:44px}.scene-stage .opt .replay img.art{width:26px;height:26px}
   .scene-stage #done{width:92px;height:108px;bottom:130px}.scene-stage #done .ib,.scene-stage #done .ib img.art{width:56px;height:56px}
@@ -117,7 +118,7 @@ body.in-scene{overflow:hidden}
   .scene-stage .goal img.art,.scene-stage .goal svg{width:60px;height:60px}
   .scene-stage .slot .empty{width:84px;height:84px}.scene-stage .slot .g img.art,.scene-stage .slot .g svg{width:70px;height:70px}
   .scene-stage .seq .cell{width:76px;height:76px}
-  .scene-stage .opt{width:150px;flex-basis:150px}.scene-stage .opt .item{width:150px;height:156px;font-size:22px}
+  .scene-stage .opt{width:150px;flex-basis:150px}.scene-stage .opt .item{width:150px;height:auto;min-height:156px;font-size:22px}
   .scene-stage .opt .item img.art,.scene-stage .opt .item svg{width:92px;height:92px}
   .scene-stage .opt .replay{width:56px;height:56px}.scene-stage .opt .replay img.art{width:32px;height:32px}
   .scene-stage .node{font-size:26px}
