@@ -69,8 +69,8 @@ const ART = { tree: { land: f(1536, 1024), port: f(1024, 1536) }, mayor: c(), bu
     FX.rainbow(P, have).forEach((s) => assert.ok(s.rect.w >= P.img.w * 0.9, 'wind width'));
     const seed = FX.seedFlight(P)[0], last = seed.path[seed.path.length - 1];
     assert.ok(Math.abs(seed.rect.x + seed.rect.w / 2 + last.dx - P.heart.x) < 1 && Math.abs(seed.rect.y + seed.rect.h / 2 + last.dy - P.heart.y) < 1);
-    // with the six colour bands drawn, one pair per band
-    assert.equal(FX.rainbow(P, (id) => FX.BANDS.includes(id)).length, 12);
+    // the ending keeps its one reviewed rainbow picture even when the six colour ribbons exist (those are for other places)
+    assert.equal(FX.rainbow(P, (id) => FX.BANDS.includes(id) || id === 'fx.rainbow-wind').length, 2);
     // with no picture at all nothing is planned to play
     assert.equal(F.plan(all, () => false).run.length, 0);
   });

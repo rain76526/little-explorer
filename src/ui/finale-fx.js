@@ -35,9 +35,9 @@
   }
   // the rainbow wind: each band (or, until they are drawn, the one wind picture) first passes behind the tree, then comes round in front of it and stays
   function rainbow(P, have) {
-    var bands = BANDS.filter(have), ids = bands.length >= 3 ? bands : [WIND], out = [], u = P.img.w;
+    var ids = [WIND], out = [], u = P.img.w;   // the ending keeps its one reviewed rainbow picture; the six colour ribbons are for other places (fx-presets wind-rainbow)
     ids.forEach(function (id, i) {
-      var d = i * 380, dy = (i - (ids.length - 1) / 2) * (ids.length > 1 ? P.img.h * 0.012 : 0);
+      var d = i * 380, dy = 0;
       out.push({ id: id, tag: 'rb-back', layer: 'back', rect: scaled(P.wind, 1, dy), path: [{ dx: -u * 0.14, opacity: 0 }, { dx: -u * 0.03, opacity: 0.6 }, { dx: u * 0.02, opacity: 0 }], duration: 2200, delay: d, vanish: true, ease: 'ease-in-out' });
       out.push({ id: id, tag: 'rb-front', layer: 'front', rect: scaled(P.wind, 1, dy), from: { dx: -u * 0.04, opacity: 0 }, to: { dx: 0, opacity: 0.85 }, duration: 1400, delay: d + 1000, ease: 'ease-out' });
     });
