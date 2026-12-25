@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>特效圖包展示頁（只給開發看，遊戲不連過來）</title>
+<title>特效動畫展示</title>
 <style>
 body{margin:0;font:15px/1.4 system-ui,"Microsoft JhengHei",sans-serif;background:#2b2433;color:#f4eefc}
 header{padding:10px 14px;background:#3b3148}header h1{margin:0;font-size:17px}header p{margin:4px 0 0;font-size:13px;opacity:.8}
@@ -19,11 +19,11 @@ label{margin-right:14px}
 #stat{font-variant-numeric:tabular-nums;background:#3b3148;border-radius:8px;padding:6px 10px;margin-bottom:10px}
 small{opacity:.7}
 </style></head><body>
-<header><h1>特效圖包展示頁</h1><p>逐一點播每個動畫。圖在 manifest 裡就用正式圖；還沒到的用灰色簡筆「佔位圖」（按鈕變暗灰）。只動 transform／opacity；同時最多 30 件。</p></header>
+<header><h1>特效動畫展示</h1><p>逐一點播每個動畫。還沒有正式圖的動畫（按鈕呈灰色）用簡筆預覽圖代替。同時最多 30 件。</p></header>
 <main>
  <div id="stage"><div class="fx-layer fx-back"></div><div class="fx-layer fx-front"></div><div class="fx-layer fx-top"></div><div class="cards"><i></i><i></i><i></i></div></div>
  <div id="panel">
-  <div id="stat">畫面數 <b id="fps">–</b> fps ・ 同時在動 <b id="live">0</b> 件 ・ 取代圖 <b id="standin">0</b> 張</div>
+  <div id="stat">畫面數 <b id="fps">–</b> fps ・ 同時在動 <b id="live">0</b> 件 ・ 預覽圖 <b id="standin">0</b> 張</div>
   <p><label><input type="checkbox" id="calm"> 減少動態（直接顯示終態）</label><label><input type="checkbox" id="answer"> 作答中（只有雲可以播）</label><label><input type="checkbox" id="avoid" checked> 避開底下的卡片區</label></p>
   <p><button class="stop" id="stopall">全部停止</button> <small>卡片區（白色三格）代表孩子要點的東西：特效不得靠近。</small></p>
   <div id="list"></div>
@@ -52,7 +52,7 @@ small{opacity:.7}
     groups[g].forEach(function (n) {
       var b = document.createElement('button'), m = LE.fxPresets.meta(n);
       var real = m.art.some(function (x) { return (Array.isArray(x) ? x : [x]).some(function (id) { return !!files[id]; }); });
-      b.textContent = n + (m.quiet ? '（安靜）' : ''); b.dataset.name = n; if (!real) b.className = 'miss'; b.title = real ? '正式圖' : '佔位圖（圖還沒到）';
+      b.textContent = n + (m.quiet ? '（安靜）' : ''); b.dataset.name = n; if (!real) b.className = 'miss'; b.title = real ? '正式圖' : '簡筆預覽圖';
       b.onclick = function () { play(n); }; d.append(b);
     });
     list.append(d);
