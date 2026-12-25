@@ -83,7 +83,7 @@
     function paintFx() {
       fxl.clear(); instant = true;
       const F = fxAll();
-      if (phase === 'return' || (phase === 'fly' && !arrived)) F.grayWind(P).forEach((x) => fxl.play(x));
+      if (phase === 'return' || (phase === 'fly' && !arrived)) F.grayWind(P, have).forEach((x) => fxl.play(x));
       else { F.rainbow(P, have).forEach((x) => fxl.play(x)); if (lit) F.leaves(P, 0).forEach((x) => fxl.play(x)); }
       instant = false;
     }
@@ -141,7 +141,7 @@
       return() {
         phase = 'return'; box.dataset.beat = 'return'; seed.hidden = false; seed.classList.add('pop'); arrived = false; lightGems(false); speaking(null); box.dataset.wind = 'gray';
         heartSeed.hidden = true; heartSeed.classList.remove('shine'); Object.keys(crowdEls).forEach((k) => { crowdEls[k].hidden = true; });
-        badge.hidden = true; ring.hidden = true; skip.hidden = true; layout(true); fxl.clear(); fxAll().grayWind(P).forEach((x) => fxl.play(x)); sfx.playBeat('bell');
+        badge.hidden = true; ring.hidden = true; skip.hidden = true; layout(true); fxl.clear(); fxAll().grayWind(P, have).forEach((x) => fxl.play(x)); sfx.playBeat('bell');
       },
       fly() {
         phase = 'fly'; box.dataset.beat = 'fly'; skip.hidden = false; boxEl.hidden = true; textEl.textContent = ''; speaking(null);
