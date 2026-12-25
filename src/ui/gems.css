@@ -143,3 +143,24 @@ header{position:relative}
 .fin-show .fin-leave{position:absolute;right:12px;bottom:12px;z-index:8}
 .fin-show .fin-leave[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.fin-show .fin-fig.speaking,.fin-show .fin-crowdfig.arrive,.fin-show .fin-wind svg path,.fin-show .fin-heartseed.shine,.fin-show .fin-gem.twinkle,.fin-show .fin-leaf.twinkle,.fin-show .fin-wind.rainbow .fin-windpic{animation:none}.fin-show .fin-fig,.fin-show .fin-leaf{transition:none}}
+/* ending r3: the real pictures (one rainbow ribbon behind the gems), golden glow on the new leaves, the words under the picture in portrait */
+.fin-show .fin-wind{z-index:1;opacity:.85}
+.fin-show .fin-wind.gray{opacity:.6}
+.fin-show .fin-wind.gray .fin-windpic{filter:grayscale(1) brightness(1.05)}
+.fin-show .fin-wind.rainbow{opacity:.85}
+.fin-show .fin-gem{z-index:2}
+.fin-show .fin-leaf::before{content:"";position:absolute;inset:-45%;border-radius:50%;background:radial-gradient(circle,rgba(255,226,110,.85) 0,rgba(255,226,110,.35) 40%,rgba(255,226,110,0) 70%);opacity:0;transition:opacity .6s}
+.fin-show .fin-leaf.on::before{opacity:1;animation:fin-halo 1.8s ease-in-out infinite alternate}
+.fin-show .fin-leaf svg,.fin-show .fin-leaf img{position:relative}
+.fin-show .fin-leaf.on{filter:drop-shadow(0 0 4px #fff3a0) drop-shadow(0 0 10px rgba(255,205,60,.95))}
+@keyframes fin-halo{from{transform:scale(.85)}to{transform:scale(1.1)}}
+.fin-show .cer-box.below{padding:6px 14px;border:3px solid #f3d9a3;border-radius:18px;background:linear-gradient(#7a4a26,#5e371b);box-shadow:inset 0 0 0 3px rgba(255,236,190,.35),0 2px 6px rgba(0,0,0,.35)}
+.fin-show .cer-box.below .cer-text{color:#fff6dc;text-shadow:0 1px 2px #3b210f}
+.fin-show .fin-heartseed:has(img){filter:drop-shadow(0 0 10px #ffd84d) drop-shadow(0 0 22px rgba(255,200,40,.9))}
+@media (prefers-reduced-motion:reduce){.fin-show .fin-leaf.on::before{animation:none}}
+/* the shared effect layer (fx-layer.js) in the ending: three stacked layers over the tree, all under the gems (z 2), the friends (2-3) and the ring; the seed's flight alone goes over */
+.fin-show .fx-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.fin-show .fx-back,.fin-show .fx-front{z-index:1}
+.fin-show .fx-top{z-index:4}
+.fin-show .fx-glow{filter:drop-shadow(0 0 4px #fff3a0) drop-shadow(0 0 10px rgba(255,205,60,.95))}
+.fin-show .fin-seed img,.fin-show .fin-heartseed img{width:100%;height:100%;display:block}
