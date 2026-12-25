@@ -198,6 +198,15 @@
     level.slots.forEach(function (s) { slotDef[s.id] = s; });
     var movable = level.items.filter(function (it) { return it.fixedIn === undefined; });
     var order = shuffled(movable.map(function (it) { return it.id; }), mulberry32(seed));
+    // level.trayNeverSolved: a level of putting cards in order never starts with the cards already lying in the right order
+    if (level.trayNeverSolved && order.length > 1) {
+      var seqAnswer = (level.answer || []).filter(function (c) { return c.type === 'sequence'; })[0];
+      if (seqAnswer) {
+        var kindOf = function (id) { return byId[id].kind; };
+        var sameAsAnswer = function () { return order.length === seqAnswer.expect.length && order.every(function (id, i) { return kindOf(id) === seqAnswer.expect[i]; }); };
+        for (var guard = 0; guard < order.length && sameAsAnswer(); guard++) order.push(order.shift());
+      }
+    }
     var slotItems = {};
     level.slots.forEach(function (s) { slotItems[s.id] = []; });
     // fixed items sit in their slot from the start, count toward its capacity and the answer, and cannot be moved
