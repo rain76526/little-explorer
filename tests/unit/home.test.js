@@ -123,12 +123,12 @@ test('view: per position the three styles with owned / placed / affordable', () 
   assert.equal(plant.standing.id, 'plant.sprout');
 });
 
-test('the certificate wall has five fixed places in task order; a place fills when its task has a certificate', () => {
+test('the certificate wall has the five old places first (the mainline ones follow, see wall-mainline.test.js); a place fills when its task has a certificate', () => {
   const none = H.wallCertificates(st());
-  assert.deepEqual(none.map((c) => c.taskId), ['math.count.fruit', 'logic.pattern.abab', 'story.sequence.wash-hands', 'story.social.help-friend', 'story.cause-effect.grow-plant']);
+  assert.deepEqual(none.slice(0, 5).map((c) => c.taskId), ['math.count.fruit', 'logic.pattern.abab', 'story.sequence.wash-hands', 'story.social.help-friend', 'story.cause-effect.grow-plant']);
   assert.equal(none.some((c) => c.filled), false);
   const some = H.wallCertificates(st({ certificates: [{ taskId: 'story.sequence.wash-hands', date: 'd' }, { taskId: 'math.count.fruit', date: 'd' }] }));
-  assert.deepEqual(some.map((c) => c.filled), [true, false, true, false, false], 'the place does not depend on the order they were earned');
+  assert.deepEqual(some.slice(0, 5).map((c) => c.filled), [true, false, true, false, false], 'the place does not depend on the order they were earned');
 });
 
 test('the save: known pieces must stand in their own position and be owned; unknown ones pass', () => {

@@ -102,11 +102,21 @@
   // finale). The old five never move or disappear; a mainline place shows up once tasks.js knows its task. A place is filled when that
   // task has its certificate.
   var MAINLINE_TASKS = Object.freeze(['story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends', 'story.farm.care-life', 'home.make-together', 'cloudhouse.restore-star']);
-  function wallCertificates(state) {
+  // A mainline place appears only when its chapter is released (the page asks the story flow) or the child already holds that certificate;
+  // `isReleased(taskId)` can be given (tests, other callers). A chapter that is not released leaves the wall as it was.
+  function releasedEntry(match) {
+    var L = typeof globalThis !== 'undefined' ? globalThis.LE : null;
+    if (!L || !L.stories || !L.storyFlow || typeof L.stories.mainline !== 'function') return false;
+    var e = L.stories.mainline().filter(match)[0];
+    return !!e && !!L.storyFlow.released(e);
+  }
+  function taskReleased(taskId) { return releasedEntry(function (e) { return e.taskId === taskId; }); }
+  function areaReleased(area) { return releasedEntry(function (e) { return e.area === area; }); }
+  function wallCertificates(state, isReleased) {
     var got = {};
     (state.certificates || []).forEach(function (c) { got[c.taskId] = c; });
-    var old = ['math', 'logic', 'story'].reduce(function (all, a) { return all.concat(tasks.byArea(a)); }, []);
-    var fresh = MAINLINE_TASKS.map(function (id) { return tasks.getDefinition(id); }).filter(function (d) { return d !== null; });
+    var old = tasks.LEGACY_DEFINITIONS, rel = typeof isReleased === 'function' ? isReleased : taskReleased;
+    var fresh = MAINLINE_TASKS.map(function (id) { return tasks.getDefinition(id); }).filter(function (d) { return d !== null && (!!got[d.id] || rel(d.id)); });
     return old.concat(fresh).map(function (d) { return { taskId: d.id, title: d.title, filled: !!got[d.id] }; });
   }
 
@@ -122,7 +132,7 @@
 
   return {
     SLOTS: SLOTS, CATALOG: CATALOG, DEFAULT_WALL: DEFAULT_WALL, get: get, isKnown: isKnown, owns: owns,
-    MAINLINE_TASKS: MAINLINE_TASKS, totalPrice: totalPrice, standing: standing, tap: tap, view: view, wallCertificates: wallCertificates,
+    MAINLINE_TASKS: MAINLINE_TASKS, taskReleased: taskReleased, areaReleased: areaReleased, totalPrice: totalPrice, standing: standing, tap: tap, view: view, wallCertificates: wallCertificates,
     placementsConsistent: placementsConsistent
   };
 });

@@ -4,7 +4,6 @@
 // (null for all: a ceremony flag written for an old gem never counts as the new chapter's ceremony seen).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-require('../helpers/new-tasks.js').install();
 const S = require('../../src/domain/save.js');
 const M = require('../../src/domain/migrate.js');
 const T = require('../../src/domain/tasks.js');

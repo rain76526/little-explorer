@@ -3,7 +3,6 @@
 // ceremonyDone, later chapters at mainlineCeremonyDone only), and a win through rewards.settleLevelWin with the new tasks.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-require('../helpers/new-tasks.js').install();
 const G = require('../../src/domain/gems.js');
 const S = require('../../src/domain/save.js');
 const T = require('../../src/domain/tasks.js');
