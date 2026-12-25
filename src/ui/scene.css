@@ -233,3 +233,9 @@ html body.in-home .scene-plain .scene-stage #choices,html body.in-home .scene-pl
 /* seven or eight places (two rows): no padding round the wall and no gap between the rows, so the wall stays as low as two rows of 48 px can be (the styles under the room keep their space) */
 html .scene-plain .room .wall:has(.certs[data-n="7"]),html .scene-plain .room .wall:has(.certs[data-n="8"]){padding:0}
 .scene-plain .certs[data-n="7"],.scene-plain .certs[data-n="8"]{gap:0}
+
+
+/* chapter 4, level 3: the empty seat beside the bird glows for a moment (ch04-ui.js); nothing to touch */
+.company-spot{position:absolute;z-index:2;pointer-events:none;border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,236,150,.95) 0%,rgba(255,214,102,.65) 45%,rgba(255,214,102,0) 72%);opacity:0;animation:companyGlow 2.6s ease-in-out forwards}
+@keyframes companyGlow{0%{opacity:0;transform:scale(.8)}35%{opacity:1;transform:scale(1)}70%{opacity:.85;transform:scale(1.04)}100%{opacity:0;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.company-spot{animation:none;opacity:.9}}

@@ -7,11 +7,11 @@
    The chapter is played at the map place `garden` (the bird's garden); its four levels are the task story.garden.help-friends.
    Classic script: window.LE.storyCh04 and require() in node. */
 (function (root, factory) {
-  var deps = (typeof module === 'object' && module.exports) ? { voiceLines: require('./voice-lines.js'), stories: require('./stories.js'), counts: require('./story-counts.js'), levels: require('./levels-ch04.js') } : { voiceLines: root.LE.voiceLines, stories: root.LE.stories, counts: root.LE.storyCounts, levels: root.LE.levelsCh04 };
-  var api = factory(deps.voiceLines, deps.stories, deps.counts, deps.levels);
+  var deps = (typeof module === 'object' && module.exports) ? { voiceLines: require('./voice-lines.js'), stories: require('./stories.js'), counts: require('./story-counts.js'), levels: require('./levels-ch04.js'), scenes: require('./scenes.js') } : { voiceLines: root.LE.voiceLines, stories: root.LE.stories, counts: root.LE.storyCounts, levels: root.LE.levelsCh04, scenes: root.LE.scenes };
+  var api = factory(deps.voiceLines, deps.stories, deps.counts, deps.levels, deps.scenes);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.LE = root.LE || {}; root.LE.storyCh04 = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (voiceLines, stories, counts, levels) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (voiceLines, stories, counts, levels, scenes) {
   'use strict';
 
   var P = 'story.garden.help-friends.';
@@ -107,9 +107,14 @@
     }
   };
 
+  // the place: the garden, the bird standing on the right (the garden picture has the swing at the right and the table at the left of its middle;
+  // the cards use the side away from her). The chapter's own lines are said by the story, so the place has no greeting of its own: the
+  // plain 'which level' sentence stands in for both (scene.js only says them when a child comes to the list of levels).
+  var scene = scenes.register(scenes.make('garden', 'garden', 'bird', '小鳥小羽', 'right', 'npc.bird.head.talk', 'npc.logic.pick', 'npc.logic.pick'));
+
   var built = stories.build(DEF);
   voiceLines.register(built.lines);
   var chapter = stories.register(built.chapter);
 
-  return { DEF: DEF, LINES: built.lines, chapter: chapter, FRIENDS: FRIENDS, PENDING: PENDING };
+  return { DEF: DEF, LINES: built.lines, chapter: chapter, scene: scene, FRIENDS: FRIENDS, PENDING: PENDING };
 });
