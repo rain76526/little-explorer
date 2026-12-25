@@ -47,7 +47,7 @@ const invalidV2 = {
   'stars string': v2({ stars: '1' }),
   'records not array': v2({ records: {} }),
   'record attempts 0': v2({ records: [rec({ attempts: 0 })] }),
-  'record area unknown': v2({ records: [{ area: 'home', attempts: 1, date: D }] }),
+  'record area unknown': v2({ records: [{ area: 'nowhere', attempts: 1, date: D }] }),
   'record date missing': v2({ records: [{ area: 'math', attempts: 1 }] }),
   'record taskId without instanceId': v2({ records: [{ area: 'math', taskId: 'math.count.fruit', attempts: 1, date: D }] }),
   'record instanceId without taskId': v2({ records: [{ area: 'math', instanceId: 'math.count.fruit@t-1-aaaaaa', attempts: 1, date: D }] }),

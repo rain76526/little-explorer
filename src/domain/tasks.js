@@ -8,19 +8,34 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var AREAS = Object.freeze(['math', 'logic', 'story']);
+  // The three areas of the first version, then one area per place of the main story (chapters 2-6 and the finale).
+  // tasks.byArea('story') is still only the three old story tasks: a new chapter lives in its own area.
+  var LEGACY_AREAS = Object.freeze(['math', 'logic', 'story']);
+  var AREAS = Object.freeze(LEGACY_AREAS.concat(['forest', 'storyhouse', 'garden', 'farm', 'home', 'cloudhouse']));
 
   function def(id, area, title) {
     return Object.freeze({ id: id, area: area, title: title });
   }
 
-  var DEFINITIONS = Object.freeze([
+  // The five tasks of the first version: their ids, levels, stars, coins, certificates and gems stay as they are, forever.
+  var LEGACY_DEFINITIONS = Object.freeze([
     def('math.count.fruit', 'math', '兔子的水果商店'),
     def('logic.pattern.abab', 'logic', '狐狸的智慧森林'),
     def('story.sequence.wash-hands', 'story', '小熊故事屋：洗手順序'),
     def('story.social.help-friend', 'story', '小熊故事屋：幫助朋友'),
     def('story.cause-effect.grow-plant', 'story', '小熊故事屋：植物長大')
   ]);
+  // The main story after chapter 1: one task of four levels per chapter (24 level ids). Registering an id here does not make it
+  // playable: a level exists once its content file is loaded (src/content/levels.js), a chapter once it is registered (stories.js).
+  var MAINLINE_DEFINITIONS = Object.freeze([
+    def('story.forest.return-home', 'forest', '第二章：森林'),
+    def('story.storyhouse.complete-stories', 'storyhouse', '第三章：故事屋'),
+    def('story.garden.help-friends', 'garden', '第四章：花園'),
+    def('story.farm.care-life', 'farm', '第五章：農場'),
+    def('home.make-together', 'home', '第六章：我的家'),
+    def('cloudhouse.restore-star', 'cloudhouse', '終章：雲屋')
+  ]);
+  var DEFINITIONS = Object.freeze(LEGACY_DEFINITIONS.concat(MAINLINE_DEFINITIONS));
 
   var byId = Object.create(null);
   DEFINITIONS.forEach(function (d) { byId[d.id] = d; });
@@ -116,7 +131,10 @@
 
   return {
     AREAS: AREAS,
+    LEGACY_AREAS: LEGACY_AREAS,
     DEFINITIONS: DEFINITIONS,
+    LEGACY_DEFINITIONS: LEGACY_DEFINITIONS,
+    MAINLINE_DEFINITIONS: MAINLINE_DEFINITIONS,
     getDefinition: getDefinition,
     isKnownTaskId: isKnownTaskId,
     byArea: byArea,

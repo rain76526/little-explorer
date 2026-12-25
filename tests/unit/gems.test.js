@@ -21,7 +21,7 @@ const furnished = (omit) => {
 test('six gems in tree order, each with a name; the five task gems map to the five tasks, one each', () => {
   assert.deepEqual(G.GEM_IDS, ['math', 'cognition', 'language', 'social', 'nature', 'creative']);
   G.GEM_IDS.forEach((id) => assert.ok(G.NAMES[id], id));
-  const tasks = T.DEFINITIONS ? T.DEFINITIONS.map((d) => d.id) : Object.keys(G.TASK_GEM);
+  const tasks = T.LEGACY_DEFINITIONS ? T.LEGACY_DEFINITIONS.map((d) => d.id) : Object.keys(G.TASK_GEM);
   assert.deepEqual(Object.keys(G.TASK_GEM).sort(), tasks.slice().sort());
   assert.equal(new Set(Object.values(G.TASK_GEM)).size, 5);
   Object.entries(G.TASK_GEM).forEach(([t, g]) => { assert.ok(T.isKnownTaskId(t), t); assert.ok(G.isGemId(g)); assert.equal(G.taskOfGem(g), t); assert.equal(G.sourceOfGem(g), 'task:' + t); });

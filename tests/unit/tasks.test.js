@@ -3,8 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const T = require('../../src/domain/tasks.js');
 
-test('task id table is fixed: five ids, exact strings', () => {
-  assert.deepEqual(T.DEFINITIONS.map((d) => d.id), [
+test('task id table is fixed: the five first-version ids, exact strings', () => {
+  assert.deepEqual(T.LEGACY_DEFINITIONS.map((d) => d.id), [
     'math.count.fruit',
     'logic.pattern.abab',
     'story.sequence.wash-hands',
@@ -16,8 +16,8 @@ test('task id table is fixed: five ids, exact strings', () => {
 test('each definition has id, area and title; coins and stars come from the level round, not the task', () => {
   for (const d of T.DEFINITIONS) {
     assert.equal(typeof d.id, 'string');
-    assert.ok(['math', 'logic', 'story'].includes(d.area));
-    assert.equal(d.id.split('.')[0], d.area, 'id prefix matches area');
+    assert.ok(T.AREAS.includes(d.area));
+    if (T.LEGACY_DEFINITIONS.includes(d)) assert.equal(d.id.split('.')[0], d.area, 'id prefix matches area (first version)');
     assert.equal(typeof d.title, 'string');
     assert.equal('reward' in d, false);
   }
@@ -33,7 +33,7 @@ test('byArea: math 1, logic 1, story 3, unknown 0', () => {
   assert.equal(T.byArea('math').length, 1);
   assert.equal(T.byArea('logic').length, 1);
   assert.equal(T.byArea('story').length, 3);
-  assert.deepEqual(T.byArea('home'), []);
+  assert.deepEqual(T.byArea('nowhere'), []);
 });
 
 test('getDefinition / isKnownTaskId', () => {
@@ -50,8 +50,9 @@ test('table is frozen: callers cannot change ids', () => {
   assert.throws(() => { 'use strict'; T.DEFINITIONS[0].id = 'x'; });
 });
 
-test('AREAS lists the three playable areas', () => {
-  assert.deepEqual(T.AREAS, ['math', 'logic', 'story']);
+test('AREAS: the three of the first version, then one per place of the main story', () => {
+  assert.deepEqual(T.LEGACY_AREAS, ['math', 'logic', 'story']);
+  assert.deepEqual(T.AREAS, ['math', 'logic', 'story', 'forest', 'storyhouse', 'garden', 'farm', 'home', 'cloudhouse']);
 });
 
 // ---- instances (step 2-2) ----
@@ -114,7 +115,8 @@ test('every task has exactly four levels with fixed ids <taskId>.L1..L4', () => 
   for (const d of T.DEFINITIONS) {
     assert.deepEqual(T.levelIdsOf(d.id), [1, 2, 3, 4].map((n) => d.id + '.L' + n));
   }
-  assert.equal(T.DEFINITIONS.flatMap((d) => T.levelIdsOf(d.id)).length, 20);
+  assert.equal(T.LEGACY_DEFINITIONS.flatMap((d) => T.levelIdsOf(d.id)).length, 20);
+  assert.equal(T.MAINLINE_DEFINITIONS.flatMap((d) => T.levelIdsOf(d.id)).length, 24);
 });
 
 test('getLevel: known ids give taskId, area, order; everything else is null', () => {
@@ -162,4 +164,26 @@ test('a level definition with a wrong area or an unknown id is refused', () => {
   const f = T.createInstanceFactory();
   assert.throws(() => f.make({ id: 'math.count.fruit.L1', taskId: 'math.count.fruit', area: 'logic', order: 1 }));
   assert.throws(() => f.make({ id: 'math.count.fruit.L9', area: 'math' }));
+});
+
+// ---- the main story after chapter 1 (W0): 24 more level ids, each chapter in its own area ----
+test('main story: six tasks, 24 unique level ids, none of them a first-version id, each in its own new area', () => {
+  assert.deepEqual(T.MAINLINE_DEFINITIONS.map((d) => d.id), [
+    'story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends',
+    'story.farm.care-life', 'home.make-together', 'cloudhouse.restore-star'
+  ]);
+  assert.deepEqual(T.MAINLINE_DEFINITIONS.map((d) => d.area), ['forest', 'storyhouse', 'garden', 'farm', 'home', 'cloudhouse']);
+  const ids = T.MAINLINE_DEFINITIONS.flatMap((d) => T.levelIdsOf(d.id));
+  assert.equal(ids.length, 24);
+  assert.equal(new Set(ids).size, 24);
+  const old = new Set(T.LEGACY_DEFINITIONS.flatMap((d) => T.levelIdsOf(d.id)));
+  ids.forEach((id) => { assert.equal(old.has(id), false, id); assert.ok(T.isKnownLevelId(id), id); assert.ok(T.MAINLINE_DEFINITIONS.some((d) => d.id === T.getLevel(id).taskId && d.area === T.getLevel(id).area), id); });
+  assert.deepEqual(T.DEFINITIONS, T.LEGACY_DEFINITIONS.concat(T.MAINLINE_DEFINITIONS));
+});
+test('main story: no new area is "story", and byArea of the old areas is exactly what it was', () => {
+  T.MAINLINE_DEFINITIONS.forEach((d) => assert.notEqual(d.area, 'story'));
+  assert.deepEqual(T.byArea('story').map((d) => d.id), ['story.sequence.wash-hands', 'story.social.help-friend', 'story.cause-effect.grow-plant']);
+  assert.deepEqual(T.byArea('math').map((d) => d.id), ['math.count.fruit']);
+  assert.deepEqual(T.byArea('logic').map((d) => d.id), ['logic.pattern.abab']);
+  ['forest', 'storyhouse', 'garden', 'farm', 'home', 'cloudhouse'].forEach((a) => assert.equal(T.byArea(a).length, 1, a));
 });

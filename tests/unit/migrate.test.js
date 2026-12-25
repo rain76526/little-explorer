@@ -88,7 +88,7 @@ test('unmigratable input is reported, not thrown: not a v1 save at all', () => {
 });
 
 test('review 3: whatever validateV1 accepts migrates: missing/odd date becomes "", unknown area rows are left out, coins/stars kept', () => {
-  const src = v1({ coins: 10, stars: 3, records: [{ area: 'math', attempts: 1 }, { area: 'home', attempts: 1, date: D }, { area: 'story', attempts: 2, date: 7 }] });
+  const src = v1({ coins: 10, stars: 3, records: [{ area: 'math', attempts: 1 }, { area: 'nowhere', attempts: 1, date: D }, { area: 'story', attempts: 2, date: 7 }] });
   assert.equal(S.validateV1(src), true);
   const r = mig(src);
   assert.equal(r.ok, true);

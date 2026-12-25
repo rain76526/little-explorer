@@ -156,7 +156,7 @@ test('a certificate belongs to its task only: other tasks are not affected', () 
 
 test('coins can never exceed 5 per level: 20 levels pay 100 in total at most', () => {
   let s = fresh();
-  for (const d of T.DEFINITIONS) for (const id of T.levelIdsOf(d.id)) { s = win(s, id, 2).state; s = win(s, id, 1).state; s = win(s, id, 0).state; s = win(s, id, 0).state; }
+  for (const d of T.LEGACY_DEFINITIONS) for (const id of T.levelIdsOf(d.id)) { s = win(s, id, 2).state; s = win(s, id, 1).state; s = win(s, id, 0).state; s = win(s, id, 0).state; }
   assert.equal(s.coins, 100);
   assert.equal(s.certificates.length, 5);
   assert.equal(S.validateV7(s), true);
