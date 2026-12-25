@@ -294,7 +294,71 @@
     return a.ok ? migrateV6toV7(a.state, null, nowIso, chapterList) : a;
   }
 
+  // ---- v7 -> v8 (the mainline chapters) ----
+  // Same promises (pure, no shared objects, a valid v8 comes back as the very same object). Nothing a child earned changes:
+  // coins, stars, records, levels, certificates, gems, tree, wardrobe, home and the opening flag come over as they are.
+  // Only the chapter entries grow the second flag: `mainlineCeremonyDone` starts as null for every chapter. A ceremonyDone that
+  // an older migration wrote for a gem that was held before the new chapters existed therefore never counts as "the new
+  // chapter's ceremony was seen" (chapter 1 alone looks at ceremonyDone). v7Raw = the exact stored text of the v7 save
+  // (fingerprinted); null when `v7` is only an in-memory step of an older chain.
+  function migrateV7toV8(v7, v7Raw, nowIso) {
+    if (v7 && typeof v7 === 'object' && v7.schemaVersion === 8) {
+      return saveRules.classify(v7) === 'v8' ? { ok: true, state: v7, reason: null } : fail();
+    }
+    if (saveRules.classify(v7) !== 'v7' || typeof nowIso !== 'string') return fail();
+    var m = v7.migration;
+    var f = [m ? m.v1Fingerprint : null, m ? m.v2Fingerprint : null, m ? m.v3Fingerprint : null, m ? m.v4Fingerprint : null, m ? m.v5Fingerprint : null, m ? m.v6Fingerprint : null];
+    var f7 = typeof v7Raw === 'string' ? saveRules.fingerprint(v7Raw) : null;
+    var out = {
+      schemaVersion: 8,
+      coins: v7.coins,
+      stars: v7.stars,
+      records: v7.records.map(function (r) { return Object.assign({}, r); }),
+      furniture: v7.furniture.slice(),
+      levels: {},
+      certificates: v7.certificates.map(function (c) { return Object.assign({}, c); }),
+      placements: Object.assign({}, v7.placements),
+      hero: { gender: v7.hero.gender, outfits: v7.hero.outfits.slice(), worn: v7.hero.worn },
+      gems: {},
+      tree: { restoredOn: v7.tree.restoredOn },
+      story: { prologueSeen: v7.story.prologueSeen, chapters: {} },
+      migration: (f.every(function (x) { return x === null; }) && f7 === null) ? null
+        : { v1Fingerprint: f[0], v2Fingerprint: f[1], v3Fingerprint: f[2], v4Fingerprint: f[3], v5Fingerprint: f[4], v6Fingerprint: f[5], v7Fingerprint: f7, at: nowIso }
+    };
+    Object.keys(v7.levels).forEach(function (k) { out.levels[k] = Object.assign({}, v7.levels[k]); });
+    Object.keys(v7.gems).forEach(function (k) { out.gems[k] = Object.assign({}, v7.gems[k]); });
+    Object.keys(v7.story.chapters).forEach(function (id) { out.story.chapters[id] = { ceremonyDone: v7.story.chapters[id].ceremonyDone, mainlineCeremonyDone: null }; });
+    return saveRules.validateV8(out) ? { ok: true, state: out, reason: null } : fail();
+  }
+
+  // v6, v5, v4, v3, v2 and v1 -> v8 in one go. The fingerprint of the stored text they start from is kept.
+  function migrateV6toV8(v6, v6Raw, nowIso, chapterList) {
+    var a = migrateV6toV7(v6, v6Raw, nowIso, chapterList);
+    return a.ok ? migrateV7toV8(a.state, null, nowIso) : a;
+  }
+  function migrateV5toV8(v5, v5Raw, nowIso, chapterList) {
+    var a = migrateV5toV7(v5, v5Raw, nowIso, chapterList);
+    return a.ok ? migrateV7toV8(a.state, null, nowIso) : a;
+  }
+  function migrateV4toV8(v4, v4Raw, nowIso, chapterList) {
+    var a = migrateV4toV7(v4, v4Raw, nowIso, chapterList);
+    return a.ok ? migrateV7toV8(a.state, null, nowIso) : a;
+  }
+  function migrateV3toV8(v3, v3Raw, nowIso, chapterList) {
+    var a = migrateV3toV7(v3, v3Raw, nowIso, chapterList);
+    return a.ok ? migrateV7toV8(a.state, null, nowIso) : a;
+  }
+  function migrateV2toV8(v2, v2Raw, nowIso, chapterList) {
+    var a = migrateV2toV7(v2, v2Raw, nowIso, chapterList);
+    return a.ok ? migrateV7toV8(a.state, null, nowIso) : a;
+  }
+  function migrateV1toV8(v1, v1Raw, nowIso, chapterList) {
+    var a = migrateV1toV7(v1, v1Raw, nowIso, chapterList);
+    return a.ok ? migrateV7toV8(a.state, null, nowIso) : a;
+  }
+
   return {
+    migrateV7toV8: migrateV7toV8, migrateV6toV8: migrateV6toV8, migrateV5toV8: migrateV5toV8, migrateV4toV8: migrateV4toV8, migrateV3toV8: migrateV3toV8, migrateV2toV8: migrateV2toV8, migrateV1toV8: migrateV1toV8,
     migrateV6toV7: migrateV6toV7, migrateV5toV7: migrateV5toV7, migrateV4toV7: migrateV4toV7, migrateV3toV7: migrateV3toV7, migrateV2toV7: migrateV2toV7, migrateV1toV7: migrateV1toV7,
     migrateV5toV6: migrateV5toV6, migrateV4toV6: migrateV4toV6, migrateV3toV6: migrateV3toV6, migrateV2toV6: migrateV2toV6, migrateV1toV6: migrateV1toV6,
     migrateV4toV5: migrateV4toV5, migrateV3toV5: migrateV3toV5, migrateV2toV5: migrateV2toV5, migrateV1toV5: migrateV1toV5,
