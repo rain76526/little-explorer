@@ -25,15 +25,15 @@ const WRONG = '測試用的提示句', ENTRY = ['測試問題一。', '測試請
     // a stand-in chapter for the forest: three entry lines, a wrong-answer line by the helper (butter), no other hints
     await p.evaluate(([entry, wrong]) => {
       const mk = (id, t, role) => ({ id: 'test.' + id, text: t, pose: 'talk', role });
-      const raw = { id: 'ch02', area: 'logic', npcId: 'fox', gemId: 'cognition', helper: 'butter', stories: [1, 2, 3, 4].map((n) => ({
-        id: 'ch02.s' + n, levelId: 'logic.pattern.abab.L' + n,
+      const raw = { id: 'ch09', area: 'story', npcId: 'fox', gemId: 'cognition', helper: 'butter', stories: [1, 2, 3, 4].map((n) => ({
+        id: 'ch09.s' + n, levelId: 'logic.pattern.abab.L' + n,
         entry: [mk('e' + n + '.1', entry[0], 'problem'), mk('e' + n + '.2', entry[1], 'request'), mk('e' + n + '.3', entry[2], 'point')],
         replay: [mk('e' + n + '.3', entry[2])], complete: [mk('c' + n, '測試完成。', 'thanks'), mk('r' + n, '測試結果。', 'result')],
         hints: n === 1 ? { wrong: { id: 'test.w' + n, text: wrong, pose: 'wonder' } } : {} })), transitions: {} };
       const built = LE.stories.build(raw); LE.voiceLines.register(built.lines); LE.stories.register(built.chapter);
       state.levels['math.count.fruit.L1'] = state.levels['math.count.fruit.L2'] = state.levels['math.count.fruit.L3'] = state.levels['math.count.fruit.L4'] = { bestStars: 1, coinsEarned: 0 };
     }, [ENTRY, WRONG]);
-    await p.click('[data-place=logic]'); await p.waitForFunction(() => document.body.classList.contains('in-scene') && !!document.querySelector('#choices [data-item]'), null, { timeout: 20000 });
+    await p.click('[data-place=story]'); await p.waitForFunction(() => document.body.classList.contains('in-scene') && !!document.querySelector('#choices [data-item]'), null, { timeout: 20000 });
     const wrongTry = async (item) => {
       await p.evaluate(() => { window.__said.length = 0; });
       await p.click('#choices [data-item="' + item + '"]'); await p.waitForTimeout(150);
@@ -53,7 +53,7 @@ const WRONG = '測試用的提示句', ENTRY = ['測試問題一。', '測試請
     const s2 = await wrongTry(wrongs[1] || wrongs[0] || items[1]);
     chk(tag + 'another wrong answer: the same hint again', s2.includes(WRONG), s2);
     // a story without the line keeps the old behaviour: level 2 of the stand-in chapter has none (checked on the data)
-    chk(tag + 'a story without `hints.wrong` has none (the old routes stay)', await p.evaluate(() => LE.stories.story('ch02.s2').hints.wrong === null && LE.stories.story('ch02.s1').hints.wrong !== null));
+    chk(tag + 'a story without `hints.wrong` has none (the old routes stay)', await p.evaluate(() => LE.stories.story('ch09.s2').hints.wrong === null && LE.stories.story('ch09.s1').hints.wrong !== null));
 
     // the replay button of a level
     const rp = await p.evaluate(() => {

@@ -1,7 +1,7 @@
 // Browser check: the guide on the map (src/ui/map-lead.js). A place whose chapter has not had its turn is not entered: the guide says
 // "我們先跟著發光腳印，去<the place that is next>。", glowing footprints lie on the road from the explorer to that place and it glows; a tap
 // elsewhere lets them go; the glowing place opens as usual; when its turn comes the place opens. A place that is not there yet is hidden.
-// A chapter that is not made yet cannot be released by the page, so the check registers a stand-in chapter 2 for the forest (the levels of
+// Chapter 2 is released by the page (its files are loaded); a chapter that is not made yet is stood in for by a registered chapter (the levels of
 // the old forest) - what a released chapter 2 will look like to the map.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir>] node tests/browser/check-map-lead.js <port>
 require('../helpers/answer-pick.js');
@@ -35,12 +35,7 @@ const GUIDE = '我們先跟著發光腳印，去水果店。';
   for (const [w, h] of SIZES) {
     const p = await open(w, h);
     const tag = w + 'x' + h + ' ';
-    // before chapter 2 exists: the forest opens as it always did, nothing is led
-    await p.click('[data-place=logic]'); await p.waitForFunction(() => document.body.classList.contains('in-scene'), null, { timeout: 15000 });
-    chk(tag + 'no chapter 2: the forest opens at once as before, no footprints', (await p.$$('.lead-step')).length === 0);
-    await p.evaluate(() => welcome()); await p.waitForTimeout(500);
-
-    await release(p, 'ch02', 'logic', 'logic.pattern.abab');
+    // chapter 2 (the real one) is released and chapter 1 is not done: the forest is not its turn
     await p.evaluate(() => { window.__said.length = 0; });
     const heroBefore = await p.evaluate(() => LE.hero.pos());
     await p.click('[data-place=logic]'); await p.waitForTimeout(500);
@@ -91,7 +86,6 @@ const GUIDE = '我們先跟著發光腳印，去水果店。';
 
   // reduced motion: the footprints and the glow are simply lit
   const r = await open(375, 667, true);
-  await release(r, 'ch02', 'logic', 'logic.pattern.abab');
   await r.click('[data-place=logic]'); await r.waitForTimeout(400);
   const rm = await r.evaluate(() => ({ step: getComputedStyle(document.querySelector('.lead-step')).animationName, op: getComputedStyle(document.querySelector('.lead-step')).opacity, place: getComputedStyle(document.querySelector('.place-lead')).animationName }));
   chk('reduced motion: footprints fully lit and still, the glowing place does not pulse', rm.step === 'none' && rm.op === '1' && rm.place === 'none', rm);
