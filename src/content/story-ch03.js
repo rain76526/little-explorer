@@ -6,11 +6,11 @@
    The chapter is only data: it exists for the child once this file is loaded (it registers itself; index.html loads it after chapter 2 is live).
    Classic script: window.LE.storyCh03 and require() in node. */
 (function (root, factory) {
-  var deps = (typeof module === 'object' && module.exports) ? { voiceLines: require('./voice-lines.js'), stories: require('./stories.js'), counts: require('./story-counts.js'), levels: require('./levels-ch03.js') } : { voiceLines: root.LE.voiceLines, stories: root.LE.stories, counts: root.LE.storyCounts, levels: root.LE.levelsCh03 };
-  var api = factory(deps.voiceLines, deps.stories, deps.counts, deps.levels);
+  var deps = (typeof module === 'object' && module.exports) ? { voiceLines: require('./voice-lines.js'), stories: require('./stories.js'), counts: require('./story-counts.js'), levels: require('./levels-ch03.js'), scenes: require('./scenes.js') } : { voiceLines: root.LE.voiceLines, stories: root.LE.stories, counts: root.LE.storyCounts, levels: root.LE.levelsCh03, scenes: root.LE.scenes };
+  var api = factory(deps.voiceLines, deps.stories, deps.counts, deps.levels, deps.scenes);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.LE = root.LE || {}; root.LE.storyCh03 = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (voiceLines, stories, counts, levels) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (voiceLines, stories, counts, levels, scenes) {
   'use strict';
 
   var P = 'story.storyhouse.complete-stories.';
@@ -97,6 +97,9 @@
   voiceLines.register(built.lines);
   // registered when this file is loaded (like chapter 1); index.html loads it only when the chapter goes live, after chapter 2
   var chapter = stories.register(built.chapter);
+
+  // the place of the chapter: the story house of the first version (same pictures, same bear), under the area name of the main story
+  if (!scenes.get('storyhouse')) scenes.register(scenes.make('storyhouse', 'story-house', 'bear', '熊熊棕棕', 'right', 'place.story-bear', 'npc.story.intro', 'npc.story.pick'));
 
   return { DEF: DEF, LINES: built.lines, chapter: chapter, VILLAGERS: VILLAGERS };
 });

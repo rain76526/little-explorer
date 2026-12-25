@@ -4,6 +4,8 @@
         never the animal's name, and a tap on a card says nothing: the child decides by ear and by the pictures);
      L3 the rainy-day story: three cards in order (dark sky, rain, umbrella and home);
      L4 the little train: three cards in order (leaves, moves, arrives; the train sound can be heard again).
+   A level with `replay` gets the round's speaker button (story-ui.js addReplay). replay.auto: the registered action runs once by itself when the
+   entry lines are all said (not if the child already acted or left); replay.afterWrong: it runs again after the helper's wrong-answer line.
    Classic script: window.LE.levelsCh03 and require() in node. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) require('./voice-lines-ch03.js');   // the level's sentences are known wherever the levels are (voice-lines-ch03.js registers itself)
@@ -42,10 +44,13 @@
       unit: '張',
       prompt: '請聽門外的聲音，再把聲音放到相同的動物圖旁邊。找到後，就碰一碰畫面上的綠色勾勾吧。',
       // a tap on a card says nothing (no `speakItems`): the picture and the call at the door are all the child has
-      items: [item('frog', '🌿', '青蛙', 'item.ch03.frog'), item('owl', '🌙', '貓頭鷹', 'item.ch03.owl'), item('dog', '👣', '小狗', 'item.ch03.dog')],
+      // no voice on the animals, and itemSpeakers:false asks the tray not to draw the little speaker of each card (round-ui.js trayOption, explorer's):
+      // a speaker that says nothing is a dead button, and one that says the name would be the answer
+      itemSpeakers: false,
+      items: [item('frog', '🌿', '青蛙'), item('owl', '🌙', '貓頭鷹'), item('dog', '👣', '小狗')],
       slots: [{ id: 'door', capacity: 1, min: 1, glyph: '❓', caption: '門外的朋友' }],
       answer: [{ type: 'one-of', slot: 'door', kinds: ['owl'] }],
-      replay: { key: 'ch03-call', kind: 'listen', call: 'owl' },
+      replay: { key: 'ch03-call', kind: 'listen', call: 'owl', auto: true, afterWrong: true },
       voice: voice(2)
     },
     {
@@ -66,7 +71,7 @@
       items: [item('arrive', '🏁', '火車到站', 'item.ch03.train-arrive'), item('leave', '🚂', '火車出發', 'item.ch03.train-leave'), item('move', '💨', '火車前進', 'item.ch03.train-move')],
       slots: steps(3),
       answer: [{ type: 'sequence', slots: ['step-1', 'step-2', 'step-3'], expect: ['leave', 'move', 'arrive'] }],
-      replay: { key: 'ch03-train', kind: 'listen' },
+      replay: { key: 'ch03-train', kind: 'listen', auto: true, afterWrong: true },
       voice: voice(4)
     }
   ];
