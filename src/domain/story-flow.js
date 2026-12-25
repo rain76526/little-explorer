@@ -9,6 +9,14 @@
      for the win that finished the chapter for the first time.
    - pendingCeremony(state): the chapter whose gem is owned but whose ceremony was not seen (a v7 save only), or null.
    - storybook(state, chapterId): the stories already done, in order (for the pictures to replay).
+   The main story across places (the order is stories.MAINLINE; a chapter takes part once it is released = registered with all its levels
+   made, so a chapter that is not made yet changes nothing):
+   - currentMainline(state): { mode: 'story', chapterId, placeId, storyId, levelId, fresh } the chapter to play now, or
+     { mode: 'free', ... null } when every released chapter is done (a child is never left with a dead end: the places are free).
+   - placeGate(state, placeId): { allowed, redirectPlaceId, spokenPlaceName, visible }. A place is held back only when a released
+     chapter of its own has not had its turn yet (the guide then leads to redirectPlaceId, the place of the current chapter); the games
+     house and my home are always open; a place of a chapter that is not released is not held back and, if it is new (garden, farm,
+     cloud house), not shown at all.
    Classic script: window.LE.storyFlow and require() in node. */
 (function (root, factory) {
   var deps = (typeof module === 'object' && module.exports) ? { stories: require('../content/stories.js'), levels: require('../content/levels.js') } : root.LE;
@@ -90,6 +98,48 @@
     return c ? c.stories.filter(function (s) { return exists(s) && bestOf(state, s.levelId) >= 1; }) : [];
   }
 
-  return { isDone: isDone, isOpen: isOpen, chapterDone: chapterDone, current: current, storyToTell: storyToTell, afterWin: afterWin,
+  // ---- the main story across places ----
+  var NEW_PLACES = ['garden', 'farm', 'cloudhouse'];   // places that exist on the map only once their chapter is released
+  var ALWAYS_OPEN = ['games', 'home'];
+  function released(entry) {
+    var c = stories.chapter(entry.chapterId);
+    return !!c && c.levelIds.length > 0 && c.levelIds.every(function (id) { return levels.has(id); });
+  }
+  function ownedGem(state, gemId) { return !!state && !!state.gems && has(state.gems, gemId); }
+  // the finale opens when every chapter before it is done and its six gems are on the tree
+  function finaleReady(state) {
+    return stories.mainline().filter(function (e) { return !e.needsAll; }).every(function (e) { return released(e) && chapterDone(state, e.chapterId) && ownedGem(state, e.gemId); });
+  }
+  function takesPart(state, e) { return released(e) && (!e.needsAll || finaleReady(state)); }
+
+  function currentMainline(state) {
+    var list = stories.mainline();
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      if (!takesPart(state, e)) continue;
+      var c = stories.chapter(e.chapterId), s = firstUndone(state, c);
+      if (s === null) continue;
+      return { mode: 'story', chapterId: e.chapterId, placeId: e.placeId, storyId: s.id, levelId: s.levelId, fresh: s.order === 1 };
+    }
+    return { mode: 'free', chapterId: null, placeId: null, storyId: null, levelId: null, fresh: false };
+  }
+
+  function placeGate(state, placeId) {
+    var here = stories.mainlineAt(placeId);
+    var out = { allowed: true, redirectPlaceId: null, spokenPlaceName: null, visible: true };
+    if (ALWAYS_OPEN.indexOf(placeId) !== -1) return out;
+    var mine = here.filter(function (e) { return released(e); });
+    if (NEW_PLACES.indexOf(placeId) !== -1 && !mine.some(function (e) { return takesPart(state, e); })) { out.visible = false; out.allowed = false; return out; }
+    var cur = currentMainline(state);
+    if (cur.mode !== 'story') return out;
+    var waiting = mine.some(function (e) { return takesPart(state, e) && e.chapterId !== cur.chapterId && !chapterDone(state, e.chapterId); });
+    if (waiting) {
+      var target = stories.mainlineEntry(cur.chapterId);
+      out.allowed = false; out.redirectPlaceId = cur.placeId; out.spokenPlaceName = target ? target.placeName : null;
+    }
+    return out;
+  }
+
+  return { currentMainline: currentMainline, placeGate: placeGate, released: released, finaleReady: finaleReady, isDone: isDone, isOpen: isOpen, chapterDone: chapterDone, current: current, storyToTell: storyToTell, afterWin: afterWin,
     pendingCeremony: pendingCeremony, storybook: storybook };
 });

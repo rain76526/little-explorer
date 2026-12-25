@@ -28,6 +28,19 @@
   var POSES = ['talk', 'happy', 'wonder'];
   var PARTS = ['start', 'problem', 'reward', 'end'];
 
+  // The order of the main story: chapter 1 to 6, then the finale. One entry per chapter: the place it is played in (the map's place
+  // id), the area and task of its four levels, its gem, and the name the guide says for the place. This is only the plan of the story:
+  // a chapter exists for the child once its story file is loaded and registered (see story-flow.js: released). Data, nothing is stored.
+  var MAINLINE = Object.freeze([
+    { chapterId: 'ch01', placeId: 'math', area: 'math', taskId: 'math.count.fruit', gemId: 'math', placeName: '水果店' },
+    { chapterId: 'ch02', placeId: 'logic', area: 'forest', taskId: 'story.forest.return-home', gemId: 'cognition', placeName: '森林' },
+    { chapterId: 'ch03', placeId: 'story', area: 'storyhouse', taskId: 'story.storyhouse.complete-stories', gemId: 'language', placeName: '故事屋' },
+    { chapterId: 'ch04', placeId: 'garden', area: 'garden', taskId: 'story.garden.help-friends', gemId: 'social', placeName: '花園' },
+    { chapterId: 'ch05', placeId: 'farm', area: 'farm', taskId: 'story.farm.care-life', gemId: 'nature', placeName: '農場' },
+    { chapterId: 'ch06', placeId: 'home', area: 'home', taskId: 'home.make-together', gemId: 'creative', placeName: '我的家' },
+    { chapterId: 'final', placeId: 'cloudhouse', area: 'cloudhouse', taskId: 'cloudhouse.restore-star', gemId: null, placeName: '雲屋', needsAll: true }
+  ].map(Object.freeze));
+
   var chapterList = [];
   var byChapter = Object.create(null), byStory = Object.create(null), byLevel = Object.create(null);
 
@@ -117,6 +130,10 @@
     return out;
   }
 
-  return { build: build, register: register, fill: fill, chapters: chapters, chapter: chapter, story: story, storyOfLevel: storyOfLevel,
+  function mainline() { return MAINLINE.slice(); }
+  function mainlineEntry(chapterId) { return MAINLINE.filter(function (e) { return e.chapterId === chapterId; })[0] || null; }
+  function mainlineAt(placeId) { return MAINLINE.filter(function (e) { return e.placeId === placeId; }); }
+
+  return { MAINLINE: MAINLINE, mainline: mainline, mainlineEntry: mainlineEntry, mainlineAt: mainlineAt, build: build, register: register, fill: fill, chapters: chapters, chapter: chapter, story: story, storyOfLevel: storyOfLevel,
     chaptersOfArea: chaptersOfArea, chapterOfStory: chapterOfStory, voiceIds: voiceIds, imageIds: imageIds, speakerOf: speakerOf, POSES: POSES, PARTS: PARTS };
 });

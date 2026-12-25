@@ -1,0 +1,102 @@
+'use strict';
+// The main story across places (src/domain/story-flow.js currentMainline / placeGate, order in src/content/stories.js MAINLINE):
+// a chapter takes part only when it is released (registered with all four levels made), so today - only chapter 1 - nothing changes.
+// The level registry is replaced by a stub that "makes" the levels of the chapters under test; this file is its own process.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const levelsPath = require.resolve('../../src/content/levels.js');
+const real = require('../../src/content/levels.js');
+let made = new Set();
+require.cache[levelsPath] = { id: levelsPath, filename: levelsPath, loaded: true, exports: { get: real.get, ids: real.ids, has: (id) => real.has(id) || made.has(id) } };
+const F = require('../../src/domain/story-flow.js');
+const S = require('../../src/content/stories.js');
+const T = require('../../src/domain/tasks.js');
+require('../../src/content/story-ch01.js');
+
+const E = S.mainline();
+const lv = (taskId, ...ns) => ns.map((n) => taskId + '.L' + n);
+const won = (ids, gems) => ({ levels: Object.fromEntries(ids.map((id) => [id, { bestStars: 1, coinsEarned: 0 }])), gems: gems || {} });
+const all4 = (taskId) => lv(taskId, 1, 2, 3, 4);
+function release(chapterId) {   // a chapter with one story per level, the levels of its task made
+  const e = S.mainlineEntry(chapterId);
+  all4(e.taskId).forEach((id) => made.add(id));
+  const raw = { id: chapterId, area: e.area, npcId: 'x', gemId: e.gemId || 'math', stories: all4(e.taskId).map((id, i) => ({ id: chapterId + '.s' + (i + 1), levelId: id, entry: [], replay: [], complete: [] })), transitions: {} };
+  return S.register(S.build(raw).chapter);
+}
+
+test('the order: chapter 1..6 then the finale, one place each, tasks that exist, gems in tree order', () => {
+  assert.deepEqual(E.map((e) => e.chapterId), ['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06', 'final']);
+  assert.deepEqual(E.map((e) => e.placeId), ['math', 'logic', 'story', 'garden', 'farm', 'home', 'cloudhouse']);
+  E.forEach((e) => { assert.ok(T.isKnownTaskId(e.taskId), e.taskId); assert.equal(T.getDefinition(e.taskId).area, e.area); assert.equal(typeof e.placeName, 'string'); });
+  assert.deepEqual(E.filter((e) => e.gemId).map((e) => e.gemId), ['math', 'cognition', 'language', 'social', 'nature', 'creative']);
+  assert.equal(S.mainlineEntry('ch04').placeId, 'garden'); assert.equal(S.mainlineEntry('nope'), null);
+  assert.deepEqual(S.mainlineAt('home').map((e) => e.chapterId), ['ch06']);
+  assert.throws(() => { 'use strict'; E[0].placeId = 'x'; }); assert.throws(() => { 'use strict'; S.MAINLINE.push({}); });
+});
+
+test('today (only chapter 1 is released): the current chapter is 1 until it is done, then free; no place is held back; new places are not there', () => {
+  const none = won([]);
+  assert.deepEqual(F.currentMainline(none), { mode: 'story', chapterId: 'ch01', placeId: 'math', storyId: 'math.market.order', levelId: 'math.count.fruit.L1', fresh: true });
+  assert.deepEqual(F.currentMainline(won(lv('math.count.fruit', 1, 2, 3, 4))), { mode: 'free', chapterId: null, placeId: null, storyId: null, levelId: null, fresh: false });
+  for (const st of [none, won(lv('math.count.fruit', 1)), won(all4('math.count.fruit'))]) {
+    ['math', 'logic', 'story', 'games', 'home'].forEach((p) => assert.deepEqual(F.placeGate(st, p), { allowed: true, redirectPlaceId: null, spokenPlaceName: null, visible: true }, p));
+    ['garden', 'farm', 'cloudhouse'].forEach((p) => assert.deepEqual(F.placeGate(st, p), { allowed: false, redirectPlaceId: null, spokenPlaceName: null, visible: false }, p));
+  }
+  assert.equal(F.released(E[0]), true); E.slice(1).forEach((e) => assert.equal(F.released(e), false, e.chapterId));
+});
+
+test('chapter 2 released: the forest waits for its turn (the guide leads to the fruit shop), then opens; the others are not touched', () => {
+  release('ch02');
+  const none = won([]);
+  assert.equal(F.currentMainline(none).chapterId, 'ch01');
+  assert.deepEqual(F.placeGate(none, 'logic'), { allowed: false, redirectPlaceId: 'math', spokenPlaceName: '水果店', visible: true });
+  assert.equal(F.placeGate(none, 'math').allowed, true);
+  ['story', 'games', 'home'].forEach((p) => assert.equal(F.placeGate(none, p).allowed, true, p));
+  const done1 = won(all4('math.count.fruit'));
+  assert.deepEqual(F.currentMainline(done1), { mode: 'story', chapterId: 'ch02', placeId: 'logic', storyId: 'ch02.s1', levelId: 'story.forest.return-home.L1', fresh: true });
+  assert.equal(F.placeGate(done1, 'logic').allowed, true);
+  assert.equal(F.placeGate(done1, 'math').allowed, true, 'a place that is done stays open');
+  const mid = won(all4('math.count.fruit').concat(lv('story.forest.return-home', 1, 2)));
+  assert.deepEqual([F.currentMainline(mid).storyId, F.currentMainline(mid).fresh], ['ch02.s3', false]);
+  const done2 = won(all4('math.count.fruit').concat(all4('story.forest.return-home')));
+  assert.equal(F.currentMainline(done2).mode, 'free');
+  assert.equal(F.placeGate(done2, 'logic').allowed, true);
+  assert.equal(F.placeGate(none, 'garden').visible, false, 'chapter 4 is not released: no garden');
+});
+
+test('a chapter whose levels are not all made is not released, however it is registered', () => {
+  const e = S.mainlineEntry('ch03');
+  const part = all4(e.taskId); part.slice(0, 3).forEach((id) => made.add(id));
+  const raw = { id: 'ch03', area: e.area, npcId: 'x', gemId: 'language', stories: part.map((id, i) => ({ id: 'ch03.s' + (i + 1), levelId: id, entry: [], replay: [], complete: [] })), transitions: {} };
+  S.register(S.build(raw).chapter);
+  assert.equal(F.released(e), false);
+  assert.equal(F.placeGate(won([]), 'story').allowed, true);
+  made.add(part[3]);
+  assert.equal(F.released(e), true);
+});
+
+test('chapters 3-6 released: the places wait in order; the new places appear when their chapter is released; the finale needs all six and the six gems', () => {
+  ['ch04', 'ch05', 'ch06'].forEach(release);
+  const GEMS = { math: 1, cognition: 1, language: 1, social: 1, nature: 1 };
+  const upTo = (n) => E.slice(0, n).flatMap((e) => all4(e.taskId));
+  const st = (n, gems) => won(upTo(n), gems);
+  assert.deepEqual(F.placeGate(st(0), 'garden'), { allowed: false, redirectPlaceId: 'math', spokenPlaceName: '水果店', visible: true });
+  assert.deepEqual(F.placeGate(st(1), 'farm'), { allowed: false, redirectPlaceId: 'logic', spokenPlaceName: '森林', visible: true });
+  assert.equal(F.placeGate(st(3), 'garden').allowed, true);
+  assert.equal(F.placeGate(st(3), 'farm').allowed, false);
+  assert.equal(F.placeGate(st(3), 'home').allowed, true, 'my home is always open');
+  assert.equal(F.placeGate(st(3), 'games').allowed, true);
+  assert.equal(F.currentMainline(st(5)).chapterId, 'ch06');
+  // the finale: not released yet, then released but the six chapters/gems are not all there, then ready
+  assert.equal(F.placeGate(st(6), 'cloudhouse').visible, false);
+  release('final');
+  const six = Object.assign({ creative: 1 }, GEMS);
+  assert.equal(F.finaleReady(st(6, GEMS)), false, 'the sixth gem is missing');
+  assert.equal(F.placeGate(st(6, GEMS), 'cloudhouse').visible, false);
+  assert.equal(F.currentMainline(st(6, GEMS)).mode, 'free');
+  assert.equal(F.finaleReady(st(5, six)), false, 'chapter 6 not done');
+  assert.equal(F.finaleReady(st(6, six)), true);
+  assert.equal(F.placeGate(st(6, six), 'cloudhouse').allowed, true);
+  assert.deepEqual(F.currentMainline(st(6, six)), { mode: 'story', chapterId: 'final', placeId: 'cloudhouse', storyId: 'final.s1', levelId: 'cloudhouse.restore-star.L1', fresh: true });
+  assert.equal(F.currentMainline(won(upTo(7), six)).mode, 'free');
+});
