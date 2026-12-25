@@ -8,6 +8,8 @@ const VL = require('../../src/content/voice-lines.js');
 const L = require('../../src/content/levels.js');
 require('../../src/content/voice-lines-ch02.js');   // chapter 2's levels ask for its card names and for the fox's own sentences
 require('../../src/content/story-ch02.js');
+require('../../src/content/voice-lines-ch04.js');   // chapter 4's levels ask for its card names and for the bird's own sentences
+require('../../src/content/story-ch04.js');
 const H = require('../../src/domain/home.js');
 
 const ids = Object.keys(VL.LINES);
