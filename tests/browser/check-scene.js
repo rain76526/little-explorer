@@ -7,8 +7,8 @@ const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const OUT = process.env.SHOTS || '';
-const KEY = 'explorer-v7';
-const SAVE = JSON.stringify({ schemaVersion: 7, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: true, chapters: {} }, coins: 12, stars: 5, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: 'girl', outfits: [], worn: null }, migration: null });
+const KEY = 'explorer-v8';
+const SAVE = JSON.stringify({ schemaVersion: 8, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: true, chapters: {} }, coins: 12, stars: 5, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: 'girl', outfits: [], worn: null }, migration: null });
 
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
@@ -24,7 +24,7 @@ const SAVE = JSON.stringify({ schemaVersion: 7, gems: {}, tree: { restoredOn: nu
       // no voice = no speech in the browser at all (the page's own helper otherwise gives every page a fake that ends at once)
       Object.defineProperty(window, 'speechSynthesis', { value: window.__nospeech ? undefined : { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); } }, configurable: true });
       window.SpeechSynthesisUtterance = function (t) { this.text = t; };
-      if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v7', seed); }
+      if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', seed); }
     }, { seed: o.seed || SAVE, nospeech: !!o.nospeech });
     await p.goto(base + (o.query || '?story=off'), { waitUntil: 'load' });   // these checks are about the scene and its list of levels; the story flow has check-story-entry
     await p.waitForTimeout(600);

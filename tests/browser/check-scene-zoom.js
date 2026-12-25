@@ -8,7 +8,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
-const SAVE = JSON.stringify({ schemaVersion: 7, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: true, chapters: {} }, coins: 12, stars: 5, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: 'girl', outfits: [], worn: null }, migration: null });
+const SAVE = JSON.stringify({ schemaVersion: 8, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: true, chapters: {} }, coins: 12, stars: 5, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: 'girl', outfits: [], worn: null }, migration: null });
 const CASES = [['math', 'math.count.fruit.L2'], ['logic', 'logic.pattern.abab.L1'], ['story', 'story.social.help-friend.L1']];
 const LONG = { math: ['math.count.fruit.L2.instruction', 'common.fail'], logic: ['logic.pattern.abab.L4.instruction'], story: ['story.sequence.wash-hands.L2.instruction', 'story.sequence.wash-hands.L4.instruction'] };
 
@@ -23,7 +23,7 @@ const LONG = { math: ['math.count.fruit.L2.instruction', 'common.fail'], logic: 
       window.__said = [];
       Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); } }, configurable: true });
       window.SpeechSynthesisUtterance = function (t) { this.text = t; };
-      if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('explorer-v7', s); }
+      if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('explorer-v8', s); }
     }, SAVE);
     await p.goto(base, { waitUntil: 'load' });
     await p.waitForTimeout(400);

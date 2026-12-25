@@ -23,7 +23,7 @@ const open=async(seed,opt)=>{opt=opt||{};const c=await b.newContext({viewport:op
   else{const fake={cancel(){},speak(u){window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),30)}};Object.defineProperty(window,'speechSynthesis',{value:fake,configurable:true});window.SpeechSynthesisUtterance=function(t){this.text=t}}},{seed,nospeech:!!opt.nospeech});
  await p.goto(URL);return p};
 const ls=(p,k)=>p.evaluate(k=>localStorage.getItem(k),k);
-const J=async(p,k)=>JSON.parse(await p.evaluate(k=>(k==='explorer-v4'?localStorage.getItem('explorer-v7'):null)??localStorage.getItem(k),k));
+const J=async(p,k)=>JSON.parse(await p.evaluate(k=>(k==='explorer-v4'?localStorage.getItem('explorer-v8'):null)??localStorage.getItem(k),k));
 const sets=(p)=>p.evaluate(()=>window.__sets.filter(k=>k!=='__seeded').slice());
 const said=p=>p.evaluate(()=>window.__said.slice());
 const bal=p=>p.textContent('#balance');
@@ -38,7 +38,7 @@ const logicPick=async(p,color)=>{await item(p,'gem-'+color)};
 // ---- A: fresh start, fruit L1 ----
 let p=await open({});
 let s=await J(p,'explorer-v4');
-chk('A fresh: explorer-v7 written with v7 shape (hero: the girl, answered by the helper)',s&&s.schemaVersion===7&&JSON.stringify(s.hero)==='{"gender":"girl","outfits":[],"worn":null}'&&JSON.stringify(s.levels)==='{}'&&Array.isArray(s.certificates)&&JSON.stringify(s.placements)==='{}',s);
+chk('A fresh: explorer-v8 written with v8 shape (hero: the girl, answered by the helper)',s&&s.schemaVersion===8&&JSON.stringify(s.hero)==='{"gender":"girl","outfits":[],"worn":null}'&&JSON.stringify(s.levels)==='{}'&&Array.isArray(s.certificates)&&JSON.stringify(s.placements)==='{}',s);
 chk('A older keys not created',await ls(p,'explorer-v3')===null&&await ls(p,'explorer-v2')===null&&await ls(p,'explorer-v1')===null);
 await go(p,'math','math.count.fruit.L1');
 chk('A prompt tells what to do',(await p.textContent('#prompt')).includes('挑出蘋果'),await p.textContent('#prompt'));
@@ -153,7 +153,7 @@ let pt=await p.textContent('#visual');
 chk('E parent page: no certificate made from old play, no level progress',pt.includes('獲得的獎狀（四關全部三顆星才有）：還沒有')&&pt.includes('關卡進度：還沒有'),pt);
 chk('E parent page: old record count kept',pt.includes('數學：完成 1 次'),pt);
 await p.click('text=返回');await winFruit(p);
-chk('E v3 save: first win writes v5 only, v3 bytes equal',(await sets(p)).every(k=>k==='explorer-v7')&&(await sets(p)).length===1&&await ls(p,'explorer-v3')===raw3,await sets(p));
+chk('E v3 save: first win writes v5 only, v3 bytes equal',(await sets(p)).every(k=>k==='explorer-v8')&&(await sets(p)).length===1&&await ls(p,'explorer-v3')===raw3,await sets(p));
 s=await J(p,'explorer-v4');
 chk('E v4 kept old coins/stars/furniture and added the win: 17/10',s.coins===17&&s.stars===10&&s.furniture[0]==='🪴'&&s.records.length===2&&s.migration&&s.migration.v3Fingerprint,s);
 noErr('E',p);
@@ -185,7 +185,7 @@ chk('F readonly: a win is not scored and nothing is written',(await fb(p)).inclu
 await p.click('#parent');
 chk('F rebuild section lists levels and placements rows',(await p.textContent('#visual')).includes('關卡進度：')&&(await p.textContent('#visual')).includes('家具擺放：'));
 chk('F damaged v4 text untouched',await ls(p,'explorer-v4')==='{bad');
-p=await open({'explorer-v7':JSON.stringify({schemaVersion:8,coins:1})});
+p=await open({'explorer-v8':JSON.stringify({schemaVersion:9,coins:1})});
 chk('F newer version: blocked notice',(await p.textContent('body')).includes('來自較新版本'));
 await enterPlace(p, '[data-place=math]');
 chk('F newer version: no task starts',(await p.textContent('#title')).includes('需要更新遊戲')&&(await sets(p)).length===0);

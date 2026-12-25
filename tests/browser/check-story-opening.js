@@ -7,7 +7,7 @@ const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const OUT = process.env.SHOTS || '';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
-const KEY = 'explorer-v7';
+const KEY = 'explorer-v8';
 const two = (n) => String(n).padStart(2, '0');
 const ART = ['01', '02', '03', '04', '05', '06', '07', '08', '08a', '08b', '09', '10', '11', '12', '13', '14'];   // the picture of each of the 16 scenes (8a, 8b have their own)
 
@@ -26,7 +26,7 @@ async function open(b, w, h, opts) {
   await p.addInitScript(fakeSpeech());
   await p.addInitScript((ms) => { window.__speechMs = ms; }, opts.speechMs || 300);
   if (opts.never) await p.addInitScript(() => { window.__speechNever = true; });
-  if (opts.seed) await p.addInitScript((s) => { if (!sessionStorage.getItem('__seeded')) { sessionStorage.setItem('__seeded', '1'); localStorage.setItem('explorer-v7', s); } }, opts.seed);
+  if (opts.seed) await p.addInitScript((s) => { if (!sessionStorage.getItem('__seeded')) { sessionStorage.setItem('__seeded', '1'); localStorage.setItem('explorer-v8', s); } }, opts.seed);
   await p.goto(base); await p.waitForTimeout(500);
   return { p, ctx, errs, reqs };
 }
@@ -182,7 +182,7 @@ const holdSkip = async (p) => { const r = await p.evaluate(() => { const r = doc
 
   // ---------- K: an old save that has chosen already: the opening once at the start, after the opening is seen not again ----------
   {
-    const seed = JSON.stringify(Object.assign({ schemaVersion: 7, coins: 3, stars: 2, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: 'boy', outfits: [], worn: null }, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: false, chapters: {} }, migration: null }));
+    const seed = JSON.stringify(Object.assign({ schemaVersion: 8, coins: 3, stars: 2, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: 'boy', outfits: [], worn: null }, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: false, chapters: {} }, migration: null }));
     const { p, ctx } = await open(b, 375, 667, { seed });
     await p.waitForSelector('.sp', { timeout: 9000 });
     chk('K1 a player who has chosen already (prologueSeen false) gets the opening at the start, without the role screen', !(await p.$('#rolepick')) && (await has(p)));

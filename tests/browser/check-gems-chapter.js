@@ -26,7 +26,7 @@ const FRUIT = 'math.count.fruit';
       LE.tasks.levelIdsOf(F).forEach((id) => { const L = LE.tasks.getLevel(id); s = LE.rewards.settleLevelWin(s, { instanceId: id + '@t-' + (++n) + '-seed00', levelId: id, taskId: F, area: L.area, params: {} }, 2, new Date().toISOString()).state; });
       state = s; save(); balance();
     }, FRUIT);
-    const stored0 = await p.evaluate(() => localStorage.getItem('explorer-v7'));
+    const stored0 = await p.evaluate(() => localStorage.getItem('explorer-v8'));
     chk(tag + ' A seeded: the math gem is held and saved, the ceremony is owed', await p.evaluate(() => LE.gems.owned(state, 'math') && LE.gems.ceremonyPending(state).indexOf('ch01') !== -1));
 
     // D: without the flag the old celebrate shows the big gem
@@ -55,7 +55,7 @@ const FRUIT = 'math.count.fruit';
     chk(tag + ' E2 the gem has gone into the tree: the picture is the one with the new gem, a short glow', glow.glow && (glow.stage === String(glow.n) || glow.stage === undefined), glow);
     if (OUT) await p.screenshot({ path: OUT + '/gems-chapter-' + tag + '-b.png' });
     await p.waitForFunction(() => window.__done === true, null, { timeout: 6000 });
-    const end = await p.evaluate(() => ({ ms: Math.round(performance.now() - window.__t0), tree: !!document.querySelector('.gemtree') || !!document.getElementById('gem-ceremony'), got: document.querySelector('#gemrow [data-gem=math]').classList.contains('got'), stored: localStorage.getItem('explorer-v7') }));
+    const end = await p.evaluate(() => ({ ms: Math.round(performance.now() - window.__t0), tree: !!document.querySelector('.gemtree') || !!document.getElementById('gem-ceremony'), got: document.querySelector('#gemrow [data-gem=math]').classList.contains('got'), stored: localStorage.getItem('explorer-v8') }));
     chk(tag + ' E3 afterwards the ceremony is gone, the row is lit, it took under 5 s', !end.tree && end.got && end.ms < 5000, { tree: end.tree, got: end.got, ms: end.ms });
     chk(tag + ' E4 nothing was written (the saved text is byte-equal), the ceremony flag is still empty', end.stored === stored0 && (await p.evaluate(() => LE.gems.ceremonyPending(state).indexOf('ch01') !== -1)));
 

@@ -14,7 +14,7 @@ const open=async(seed,opt)=>{opt=opt||{};const c=await b.newContext({viewport:op
   window.__sets=[];const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){window.__sets.push(k);return o.call(this,k,v)};
   window.__said=[];const fake={cancel(){},speak(u){window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),30)}};Object.defineProperty(window,'speechSynthesis',{value:fake,configurable:true});window.SpeechSynthesisUtterance=function(t){this.text=t}},{seed});
  await p.goto(URL);return p};
-const J=async(p,k)=>JSON.parse(await p.evaluate(k=>(k==='explorer-v4'?localStorage.getItem('explorer-v7'):null)??localStorage.getItem(k),k)); // the head key is explorer-v7 now; an unsaved seed is still read from its v4 key
+const J=async(p,k)=>JSON.parse(await p.evaluate(k=>(k==='explorer-v4'?localStorage.getItem('explorer-v8'):null)??localStorage.getItem(k),k)); // the head key is explorer-v8 now; an unsaved seed is still read from its v4 key
 const sets=p=>p.evaluate(()=>window.__sets.filter(k=>k!=='__seeded'));
 const said=p=>p.evaluate(()=>window.__said.slice());
 const fb=p=>p.textContent('#feedback');
