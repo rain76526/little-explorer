@@ -25,6 +25,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (dialogueFactory, root) {
   'use strict';
 
+  var AUDIO_BASE = 'assets/audio/zh-TW/';   // the same folder voice-player.js plays from
   var VOICE_GRACE_MS = 4000, END_GAP_MS = 0, BASE_MS = 600, PER_CHAR_MS = 150;   // the estimate is dialogue.js's (600 ms + 150 ms a character, 1.2 s .. 6 s)
 
   // env: { play(ids, { onDone, onUnavailable }) -> { via }, stop(), textOf(id), setTimeout, clearTimeout, now(), hidden() }
@@ -167,10 +168,26 @@
       img.onerror = function () { el.classList.add('broken'); };
       img.src = pic.file;
     }
+    var warmed = {};
+    // the recorded sentences of a scene a little ahead are fetched now, so a slow network does not cost the voice its 3 s start limit (the browser keeps them in its cache);
+    // the page never loads all of them at once, and a failed fetch is ignored (the player then falls back to the device voice by itself)
+    function preloadVoice(i) {
+      var b = beats[i], vl = root.LE && root.LE.voiceLines;
+      if (!b || !vl || typeof root.fetch !== 'function') return;
+      (b.lines || []).forEach(function (l) {
+        [].concat(l.ids || l.id || []).forEach(function (id) {
+          var f = vl.audioFile(id);
+          if (!f || warmed[id]) return;
+          warmed[id] = true;
+          try { var r = root.fetch(AUDIO_BASE + f); if (r && r.catch) r.catch(function () { warmed[id] = false; }); } catch (e) { warmed[id] = false; }
+        });
+      });
+    }
     function preloadNext(i) {   // the next scene's picture, for the way the screen is held now; never blocks anything
       var b = beats[i + 1]; if (!b) return;
       var pic = pictureOf(b, files);
       if (pic) { var im = new root.Image(); im.src = pic.file; }
+      preloadVoice(i + 1); preloadVoice(i + 2);
     }
 
     var finishFn;
