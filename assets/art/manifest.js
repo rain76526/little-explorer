@@ -198,6 +198,7 @@
     "npc.bear.head.talk": {"file":"assets/art/scenes/npc.bear.head.talk.webp","w":256,"h":256,"bytes":25196},
     "npc.bear.puzzled": {"file":"assets/art/scenes/npc.bear.puzzled.webp","w":600,"h":800,"bytes":108470},
     "npc.bear.talk": {"file":"assets/art/scenes/npc.bear.talk.webp","w":600,"h":800,"bytes":128536},
+    "npc.bird.happy": {"file":"assets/art/scenes/npc.bird.happy.webp","w":600,"h":800,"bytes":86046},
     "npc.bird.head.talk": {"file":"assets/art/scenes/npc.bird.head.talk.webp","w":256,"h":256,"bytes":17754},
     "npc.butter.happy": {"file":"assets/art/scenes/npc.butter.happy.webp","w":600,"h":800,"bytes":130606},
     "npc.butter.head.happy": {"file":"assets/art/scenes/npc.butter.head.happy.webp","w":256,"h":256,"bytes":21288},
