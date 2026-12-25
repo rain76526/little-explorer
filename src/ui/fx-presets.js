@@ -113,7 +113,7 @@
   define('butterfly', { group: 'creature', art: [[ART.wing]], build: function (c) {
     var r = c.r, n = Math.min(c.count || 2, 3), a = c.area, out = [], S = MIN.creature;
     for (var i = 0; i < n; i++) {
-      var s = between(r, S, S + 12), y0 = a.y + a.h * (0.2 + 0.5 * r()), dir = r() < 0.5 ? 1 : -1, m = s * 0.75, xc = dir > 0 ? a.x + m : a.x + a.w - m, run = Math.max(0, a.w - 2 * m);   // xc: the body's middle; the whole butterfly (wings 0.64 s each side) stays inside the area
+      var s = between(r, S, S + 12), y0 = a.y + a.h * (0.2 + 0.5 * r()), dir = r() < 0.5 ? 1 : -1, m = s * 0.86, xc = dir > 0 ? a.x + m : a.x + a.w - m, run = Math.max(0, a.w - 2 * m);   // xc: the body's middle; the whole butterfly, picture boxes included (the mirrored wing's box reaches 0.82 s past the body), stays inside the area
       var path = [{ dx: 0, dy: 0, opacity: 0 }, { dx: dir * run * 0.08, dy: 0, opacity: 1 }, { dx: dir * run * 0.35, dy: -a.h * 0.08, opacity: 1 }, { dx: dir * run * 0.65, dy: a.h * 0.07, opacity: 1 }, { dx: dir * run * 0.92, dy: -a.h * 0.03, opacity: 1 }, { dx: dir * run, dy: 0, opacity: 0 }];
       var dur = between(r, 7000, 10000), delay = i * 1800, base = { layer: 'front', path: path, duration: dur, delay: delay, vanish: true, ambient: true, ease: 'linear' };
       // the wing is drawn once, hinged where its drawing ends (82% of the picture). The second wing is the same box flipped about that same hinge line,

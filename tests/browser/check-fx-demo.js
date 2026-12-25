@@ -22,6 +22,7 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
   chk('the demo page lists every preset (' + names.length + ')', names.length >= 20);
   const rows = [];
   for (const n of names) {
+    if (process.env.ONLY && !process.env.ONLY.split(',').includes(n)) continue;
     await p.evaluate(() => window.__demo.stop()); await p.waitForTimeout(200);
     await p.evaluate((x) => window.__demo.play(x), n);
     const live = [];
@@ -45,13 +46,15 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
     }
     if (n === 'butterfly') {
       // both wings are there: with the wings fully open the visible width on the left of the body and on the right differ by at most 15 %; the whole butterfly is inside the stage
-      const worst = { diff: 0, out: 0, seen: 0 };
+      const worst = { diff: 0, out: 0, seen: 0, first: null };
       for (let t = 0; t < 60; t++) {
         const m = await p.evaluate(() => { const st = document.getElementById('stage').getBoundingClientRect(), e = [...document.querySelectorAll('#stage .fx')], res = [];
           for (let i = 0; i + 2 < e.length; i += 3) { const r = (x) => x.querySelector('img').getBoundingClientRect(), a = r(e[i]), b = r(e[i + 1]), c = r(e[i + 2]), cx = (c.left + c.right) / 2, op = Number(getComputedStyle(e[i]).opacity);
-            const sx = (x) => Math.abs(new DOMMatrix(getComputedStyle(x.querySelector('img')).transform).a);
-            res.push({ l: cx - Math.min(a.left, b.left), r: Math.max(a.right, b.right) - cx, open: sx(e[i]) > 0.97 && sx(e[i + 1]) > 0.97, op, inside: Math.min(a.left, b.left, c.left) >= st.left - 1 && Math.max(a.right, b.right, c.right) <= st.right + 1 }); } return res; });
-        m.forEach((b) => { if (b.op < 0.99) return; worst.seen++; if (!b.inside) worst.out++; if (b.open) { const d = Math.abs(b.l - b.r) / Math.max(b.l, b.r); if (d > worst.diff) worst.diff = d; } });
+            const sx = (x) => Math.abs(new DOMMatrix(getComputedStyle(x.querySelector('img')).transform).a), an = e[i].getAnimations()[0];
+            const lo = Math.min(a.left, b.left, c.left), hi = Math.max(a.right, b.right, c.right);
+            res.push({ l: cx - Math.min(a.left, b.left), r: Math.max(a.right, b.right) - cx, open: sx(e[i]) > 0.97 && sx(e[i + 1]) > 0.97, op, inside: lo >= st.left - 1 && hi <= st.right + 1,
+              pos: { n: e.length, i: i / 3, left: Math.round(lo - st.left), right: Math.round(st.right - hi), time: an ? Math.round(an.currentTime) : null, dur: an ? an.effect.getComputedTiming().duration : null, delay: an ? an.effect.getComputedTiming().delay : null }, sameTimes: e.slice(i, i + 3).map((x) => Math.round(x.getAnimations()[0].currentTime)) }); } return res; });
+        m.forEach((b) => { if (b.op < 0.99) return; worst.seen++; if (!b.inside) { worst.out++; worst.first = worst.first || b.pos; worst.firstTimes = worst.firstTimes || b.sameTimes; } if (b.open) { const d = Math.abs(b.l - b.r) / Math.max(b.l, b.r); if (d > worst.diff) worst.diff = d; } });
         await p.waitForTimeout(40);
       }
       chk('butterfly: with the wings open, the wing width on each side of the body differs by at most 15% (worst ' + Math.round(worst.diff * 100) + '%)', worst.seen > 5 && worst.diff <= 0.15, worst);
