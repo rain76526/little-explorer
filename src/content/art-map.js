@@ -33,8 +33,19 @@
     // chapter 3, the story house: the washing cards of the wash-hands task, and the nine pictures drawn for the chapter (card.ch03.*)
     'complete-stories': { water: 'card.wash-hands.tap-on', soap: 'card.wash-hands.wash', rinse: 'card.wash-hands.rinse',
       owl: 'card.ch03.owl', frog: 'card.ch03.frog', dog: 'card.ch03.dog', 'dark-sky': 'card.ch03.rain-dark', rain: 'card.ch03.rain', 'umbrella-home': 'card.ch03.umbrella-home',
-      leave: 'card.ch03.train-leave', move: 'card.ch03.train-move', arrive: 'card.ch03.train-arrive' }
+      leave: 'card.ch03.train-leave', move: 'card.ch03.train-move', arrive: 'card.ch03.train-arrive' },
+    // chapter 6, my home: the door colours and patterns, the chime parts (two circles and two triangles share a picture) and the three rhythm cards (card.ch06.*, card.rhythm.*),
+    // and the furniture of the room (the pictures of the shop's furniture)
+    'make-together': { 'door-red': 'card.ch06.door-red', 'door-blue': 'card.ch06.door-blue', 'door-yellow': 'card.ch06.door-yellow',
+      'pattern-star': 'card.ch06.pattern-star', 'pattern-rainbow': 'card.ch06.pattern-rainbow', 'pattern-wood': 'card.ch06.pattern-wood',
+      'circle-1': 'card.ch06.windchime-circle', 'circle-2': 'card.ch06.windchime-circle', 'triangle-1': 'card.ch06.windchime-triangle', 'triangle-2': 'card.ch06.windchime-triangle', 'line-1': 'card.ch06.windchime-line',
+      'drum-1': 'card.rhythm.drum', 'drum-2': 'card.rhythm.drum', 'bell-1': 'card.rhythm.bell', 'bell-2': 'card.rhythm.bell', 'clap-1': 'card.rhythm.clap', 'clap-2': 'card.rhythm.clap',
+      table: 'furn.table.wood', chair: 'furn.chair.red', 'decor-1': 'furn.lamp.star', 'decor-2': 'furn.plant.flower' }
   };
+  // chapter 6: the empty places that are the card's own shadow (the chime's shapes), the faded door, the mat with footprints and the row of footprints
+  var HOME_SLOTS = { 'circle-a': 'card.ch06.windchime-circle', 'circle-b': 'card.ch06.windchime-circle', 'triangle-a': 'card.ch06.windchime-triangle',
+    'triangle-b': 'card.ch06.windchime-triangle', 'line-a': 'card.ch06.windchime-line', room: 'furn.rug.cloud',
+    color: 'card.ch06.door-plain', pattern: 'card.ch06.door-plain', doorway: 'card.ch06.zone-door', walkway: 'card.ch06.zone-walk' };
   // slots with their own meaning (the numbered step slots are handled below)
   var SLOTS = { 'help-friend': { cry: 'cry', scrape: 'scrape', fine: 'ok-now' }, 'grow-plant': { dry: 'dry-soil', dark: 'dark', bug: 'bug-leaf' } };
   var GROUPS = { 'help-friend': { first: 'step-first', second: 'step-second' }, 'grow-plant': { first: 'cause', second: 'effect' } };
@@ -102,7 +113,7 @@
   function certFor(taskId) { return has(CERTS, taskId) ? CERTS[taskId] : null; }
 
   function has(o, k) { return o !== undefined && Object.prototype.hasOwnProperty.call(o, k); }
-  function task(levelId) { var p = String(levelId || '').split('.'); return p[0] === 'story' ? p[2] : null; }
+  function task(levelId) { var p = String(levelId || '').split('.'); return p[0] === 'story' ? p[2] : (p[0] === 'cloudhouse' || p[0] === 'home') ? p[1] : null; }   // the finale's task id is 'cloudhouse.restore-star'
 
   function artFor(levelId, role, thing) {
     var id = String(levelId || ''), t = task(id), o = typeof thing === 'string' ? { glyph: thing } : (thing || {});
@@ -112,6 +123,7 @@
       if (role === 'item' && has(CROSS[t], o.id)) return CROSS[t][o.id];
       if (role === 'item' && has(ITEMS[t], o.id)) return C + t + '.' + ITEMS[t][o.id];
       if (role === 'item' && t === 'grow-plant' && o.id === 'g3-adult') return 'card.help-friend.adult-help';
+      if (role === 'slot' && t === 'make-together' && has(HOME_SLOTS, o.id)) return HOME_SLOTS[o.id];
       if (role === 'slot' && t === 'complete-stories' && o.id === 'door') return 'icon.slot-question';   // the door of the listening level: the empty place to fill
       if (role === 'slot') {
         var m = /^(?:step-|[ab])([1-6])$/.exec(o.id || '');
@@ -137,6 +149,7 @@
     var s = {};
     Object.keys(ITEMS).forEach(function (t) { Object.keys(ITEMS[t]).forEach(function (k) { s[C + t + '.' + ITEMS[t][k]] = 1; }); });
     Object.keys(CROSS).forEach(function (t) { Object.keys(CROSS[t]).forEach(function (k) { s[CROSS[t][k]] = 1; }); });
+    Object.keys(HOME_SLOTS).forEach(function (k) { s[HOME_SLOTS[k]] = 1; });
     Object.keys(SLOTS).forEach(function (t) { Object.keys(SLOTS[t]).forEach(function (k) { s[C + t + '.' + SLOTS[t][k]] = 1; }); });
     Object.keys(GROUPS).forEach(function (t) { Object.keys(GROUPS[t]).forEach(function (k) { s[C + t + '.' + GROUPS[t][k]] = 1; }); });
     Object.keys(GLYPHS_STORY).forEach(function (k) { s[C + GLYPHS_STORY[k]] = 1; });
