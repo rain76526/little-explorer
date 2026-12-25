@@ -42,16 +42,72 @@
     math: { x: 66, y: 60, hw: 6, hh: 9 }, home: { x: 88, y: 64, hw: 6, hh: 9 }
   };
 
-  var ADJ = {};
-  Object.keys(NODES).forEach(function (k) { ADJ[k] = []; });
-  EDGES.forEach(function (e) { ADJ[e[0]].push(e[1]); ADJ[e[1]].push(e[0]); });
+  // ---- the places of the main story that are not on the map yet ----
+  // The map above is what a child sees today. Each piece below is added only when its chapter is released (the caller passes the
+  // names in `active`), so with nothing active every road, stop and footprint is exactly the one above. Numbers are percent of the
+  // picture and were read off assets/art/bg/map-village.webp: pink-roof house (27,45), windmill (82,20), purple-roof house (72,41),
+  // the cloud at the top right (70,11). tests/unit/map-paths.test.js checks every pair of places for every combination.
+  //   garden:     a short road from the west road (w2) to the door of the pink house.
+  //   storyMoved: the story house moves from the empty hill (73,22) to the purple-roof house (72,41), which frees the windmill; its
+  //               road runs along the front of the house and on round its east side to the windmill road (n5).
+  //   farm:       the windmill (needs storyMoved: the old story house stood where the windmill is).
+  //   cloudhouse: the cloud above the windmill, reached by a road that climbs from the windmill road (needs farm).
+  var EXTRA = {
+    garden: { nodes: { stop_garden: [29.5, 53.2] }, edges: [['w2', 'stop_garden']], places: ['garden'], buildings: { garden: { x: 27, y: 45, hw: 5, hh: 6 } } },
+    storyMoved: {
+      remove: ['n3', 'n4', 'stop_story'],
+      nodes: { m1: [66, 49.5], m1b: [74, 49], m2: [79.5, 48], m3: [80, 39.5], stop_story: [71.5, 48.8] },
+      edges: [['n2', 'm1'], ['m1', 'stop_story'], ['m1', 'm1b'], ['m1b', 'm2'], ['m2', 'm3'], ['m3', 'n5']],
+      places: [], buildings: { story: { x: 72, y: 41, hw: 5.5, hh: 6.5 } }
+    },
+    farm: { needs: ['storyMoved'], nodes: { stop_farm: [80.5, 28.6] }, edges: [['n5', 'stop_farm']], places: ['farm'], buildings: { farm: { x: 82, y: 20, hw: 6.5, hh: 7.5 } } },
+    cloudhouse: { needs: ['farm'], nodes: { c1: [74, 28.5], c2: [72, 23], c3: [71, 19], stop_cloudhouse: [70, 15.8] }, edges: [['n5', 'c1'], ['c1', 'c2'], ['c2', 'c3'], ['c3', 'stop_cloudhouse']], places: ['cloudhouse'], buildings: { cloudhouse: { x: 70, y: 11, hw: 5.5, hh: 3.5 } } }
+  };
+  var ACTIVE_ORDER = ['garden', 'storyMoved', 'farm', 'cloudhouse'];
+
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function copy(o) { var r = {}; Object.keys(o).forEach(function (k) { r[k] = o[k]; }); return r; }
+  function graph(nodes, edges, places, buildings) {
+    var adj = {};
+    Object.keys(nodes).forEach(function (k) { adj[k] = []; });
+    edges.forEach(function (e) { adj[e[0]].push(e[1]); adj[e[1]].push(e[0]); });
+    return { NODES: nodes, EDGES: edges, PLACES: places, BUILDINGS: buildings, ADJ: adj };
+  }
+  var BASE = graph(NODES, EDGES, PLACES, BUILDINGS);
+  var layouts = {};
+  // The map with the given pieces added (a list of 'garden' | 'storyMoved' | 'farm' | 'cloudhouse'); a piece needing another brings it.
+  // No argument (or an empty one) is the map of today. Unknown names are ignored.
+  function layout(active) {
+    var want = {};
+    [].concat(active || []).forEach(function (a) {
+      if (!has(EXTRA, a)) return;
+      want[a] = true;
+      (EXTRA[a].needs || []).forEach(function (n) { want[n] = true; if (has(EXTRA, n)) (EXTRA[n].needs || []).forEach(function (m) { want[m] = true; }); });
+    });
+    var keys = ACTIVE_ORDER.filter(function (k) { return want[k]; });
+    if (!keys.length) return BASE;
+    var key = keys.join('+');
+    if (layouts[key]) return layouts[key];
+    var nodes = copy(NODES), edges = EDGES.slice(), places = PLACES.slice(), buildings = copy(BUILDINGS);
+    keys.forEach(function (k) {
+      var x = EXTRA[k];
+      (x.remove || []).forEach(function (n) { delete nodes[n]; });
+      edges = edges.filter(function (e) { return (x.remove || []).indexOf(e[0]) === -1 && (x.remove || []).indexOf(e[1]) === -1; });
+      Object.keys(x.nodes).forEach(function (n) { nodes[n] = x.nodes[n]; });
+      edges = edges.concat(x.edges);
+      places = places.concat(x.places);
+      Object.keys(x.buildings).forEach(function (b) { buildings[b] = x.buildings[b]; });
+    });
+    layouts[key] = graph(nodes, edges, places, buildings);
+    return layouts[key];
+  }
 
   function dist(a, b) { var dx = (a[0] - b[0]) * ASPECT, dy = a[1] - b[1]; return Math.sqrt(dx * dx + dy * dy); }
-  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
-  function stop(placeId) { return has(NODES, 'stop_' + placeId) ? { x: NODES['stop_' + placeId][0], y: NODES['stop_' + placeId][1] } : null; }
+  function stop(placeId, active) { var g = layout(active); return has(g.NODES, 'stop_' + placeId) ? { x: g.NODES['stop_' + placeId][0], y: g.NODES['stop_' + placeId][1] } : null; }
 
   // the shortest way between two nodes along the roads: a list of node names, or null
-  function shortest(from, to) {
+  function shortest(g, from, to) {
+    var NODES = g.NODES, ADJ = g.ADJ;
     var d = {}, prev = {}, todo = Object.keys(NODES);
     todo.forEach(function (k) { d[k] = Infinity; });
     d[from] = 0;
@@ -72,17 +128,18 @@
     while (path[0] !== from) path.unshift(prev[path[0]]);
     return path;
   }
-  function nearest(p) {
-    var best = null, bd = Infinity;
-    Object.keys(NODES).forEach(function (k) { var d = dist([p.x, p.y], NODES[k]); if (d < bd) { bd = d; best = k; } });
+  function nearest(p, active) {
+    var g = layout(active), best = null, bd = Infinity;
+    Object.keys(g.NODES).forEach(function (k) { var d = dist([p.x, p.y], g.NODES[k]); if (d < bd) { bd = d; best = k; } });
     return best;
   }
   // from: {x, y} where she is (percent). Returns [{x, y}, ...] ending at the stop of the place (the first point is not `from`), or null for an unknown place.
-  function route(from, placeId) {
-    if (!has(NODES, 'stop_' + placeId) || !from) return null;
-    var path = shortest(nearest(from), 'stop_' + placeId);
-    return path ? path.map(function (k) { return { x: NODES[k][0], y: NODES[k][1] }; }) : null;
+  function route(from, placeId, active) {
+    var g = layout(active);
+    if (!has(g.NODES, 'stop_' + placeId) || !from) return null;
+    var path = shortest(g, nearest(from, active), 'stop_' + placeId);
+    return path ? path.map(function (k) { return { x: g.NODES[k][0], y: g.NODES[k][1] }; }) : null;
   }
 
-  return { NODES: NODES, EDGES: EDGES, PLACES: PLACES, BUILDINGS: BUILDINGS, ASPECT: ASPECT, route: route, stop: stop, nearest: nearest, dist: dist };
+  return { NODES: NODES, EDGES: EDGES, PLACES: PLACES, BUILDINGS: BUILDINGS, ASPECT: ASPECT, layout: layout, ACTIVE: ACTIVE_ORDER.slice(), route: route, stop: stop, nearest: nearest, dist: dist };
 });
