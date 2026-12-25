@@ -51,6 +51,18 @@
     'arrow-left': 'card.ch02.arrow-left', 'arrow-down': 'card.ch02.arrow-down' };
   var FOREST_SLOTS = { 'basket-animal': 'card.ch02.basket-animal', 'basket-food': 'card.ch02.basket-food', 'basket-tool': 'card.ch02.basket-tool' };
   var FOREST_GLYPHS = { '🚂': 'card.ch02.train', '橋': 'card.ch02.bridge' };
+  // chapter 4 (the garden, story.garden.help-friends): the cards by item id, the plates by slot id (a guest's picture later), the snack by kind
+  var GARDEN = 'story.garden.help-friends.';
+  var GARDEN_ITEMS = { 'stay-with': 'card.help-friend.stay-with', 'adult-help': 'card.help-friend.adult-help', playing: 'card.ch04.turn-playing', next: 'card.ch04.turn-next',
+    after: 'card.ch04.turn-after', 'sad-company': 'card.ch04.sad-company', 'sad-alone': 'card.ch04.sad-alone', 'happy-company': 'card.ch04.happy-company' };
+  var GARDEN_SNACK = 'card.ch04.flower-snack', GARDEN_PLATE = 'card.ch04.plate';
+  function garden(id, role, o) {
+    if (role === 'item' && has(GARDEN_ITEMS, o.id)) return GARDEN_ITEMS[o.id];
+    if (role === 'item' && o.kind === 'snack') return GARDEN_SNACK;
+    if (role === 'slot' && /^plate-\d$/.test(o.id || '')) return GARDEN_PLATE;
+    if (role === 'slot' && o.glyph === '❓') return 'icon.slot-question';
+    return null;
+  }
   function forest(id, role, o) {
     if (role === 'item' && has(FOREST_ITEMS, o.id)) return FOREST_ITEMS[o.id];
     if (role === 'slot' && has(FOREST_SLOTS, o.id)) return FOREST_SLOTS[o.id];
@@ -74,7 +86,7 @@
   // one certificate picture per task (the task ids of tasks.js); a place without a certificate yet shows cert-empty
   var CERTS = { 'math.count.fruit': 'cert-fruit', 'logic.pattern.abab': 'cert-pattern', 'story.sequence.wash-hands': 'cert-wash-hands', 'story.social.help-friend': 'cert-help-friend', 'story.cause-effect.grow-plant': 'cert-grow-plant' };
   // the character picture of each map place (data-place value, or 'games')
-  var PLACES = { logic: 'place.forest-fox', story: 'place.story-bear', math: 'place.fruit-rabbit', games: 'place.games-bulldog', home: 'place.home-house' };
+  var PLACES = { logic: 'place.forest-fox', story: 'place.story-bear', math: 'place.fruit-rabbit', games: 'place.games-bulldog', home: 'place.home-house', garden: 'npc.bird.head.talk' };
   // the picture of each piece of furniture: 'furn.' + the item id (chair.red -> furn.chair.red); only the 15 sold pieces have one
   var FURN = ['rug.rainbow', 'rug.star', 'rug.cloud', 'table.wood', 'table.round', 'table.picnic', 'chair.red', 'chair.blue', 'chair.yellow', 'lamp.sun', 'lamp.moon', 'lamp.star', 'plant.sprout', 'plant.sunflower', 'plant.flower'];
   function furniture(id) { return FURN.indexOf(id) >= 0 ? 'furn.' + id : null; }
@@ -95,6 +107,7 @@
   function artFor(levelId, role, thing) {
     var id = String(levelId || ''), t = task(id), o = typeof thing === 'string' ? { glyph: thing } : (thing || {});
     if (id.indexOf(FOREST) === 0) return forest(id, role, o);
+    if (id.indexOf(GARDEN) === 0) return garden(id, role, o);
     if (t) {
       if (role === 'item' && has(CROSS[t], o.id)) return CROSS[t][o.id];
       if (role === 'item' && has(ITEMS[t], o.id)) return C + t + '.' + ITEMS[t][o.id];
@@ -133,6 +146,8 @@
     Object.keys(GEM).forEach(function (k) { s[C + 'logic.' + GEM[k]] = 1; });
     Object.keys(TOKENS).forEach(function (k) { s[TOKENS[k]] = 1; });
     s['icon.slot-question'] = 1;
+    Object.keys(GARDEN_ITEMS).forEach(function (k) { s[GARDEN_ITEMS[k]] = 1; });
+    s[GARDEN_SNACK] = 1; s[GARDEN_PLATE] = 1;
     Object.keys(FOREST_ITEMS).forEach(function (k) { s[FOREST_ITEMS[k]] = 1; });
     Object.keys(FOREST_SLOTS).forEach(function (k) { s[FOREST_SLOTS[k]] = 1; });
     Object.keys(FOREST_GLYPHS).forEach(function (k) { s[FOREST_GLYPHS[k]] = 1; });
