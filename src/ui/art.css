@@ -62,3 +62,12 @@ html[class*="art-wall"] .wall{max-width:640px;margin-left:auto;margin-right:auto
 @keyframes placewiggle{0%,100%{transform:translate(-50%,-50%) scale(1.12) rotate(-3deg)}50%{transform:translate(-50%,-50%) scale(1.12) rotate(3deg)}}
 .place.place-selected.place-wiggle{animation:placewiggle .6s ease-in-out infinite}
 .starline{display:inline-flex;align-items:center;gap:2px;vertical-align:middle}.starline img.art{width:1.4em;height:1.4em}
+/* the guide's footprints on the map (map-lead.js): glowing, one after the other along the road to the place that is next; the place glows too */
+.lead-trail{position:absolute;inset:0;pointer-events:none;z-index:3}
+.lead-step{position:absolute;width:12px;height:17px;transform:translate(-50%,-50%) rotate(calc(var(--ang) + 90deg)) translateX(0);border-radius:50% 50% 45% 45%/60% 60% 40% 40%;background:#fff2a8;box-shadow:0 0 6px 3px #ffd84a,0 0 0 2px #e0a800;animation:leadglow 1.8s ease-in-out infinite;animation-delay:calc(var(--i) * .12s)}
+.lead-step.l{margin-left:-5px}.lead-step.r{margin-left:5px}
+.lead-step::before{content:'';position:absolute;left:50%;top:-8px;width:8px;height:7px;margin-left:-4px;border-radius:50%;background:inherit;box-shadow:0 0 4px 2px #ffd84a}
+@keyframes leadglow{0%,100%{opacity:.45}50%{opacity:1}}
+.place.place-lead{z-index:4;box-shadow:0 0 0 6px #ffd84a,0 0 18px 8px #fff2a8;animation:leadpulse 1.2s ease-in-out infinite}
+@keyframes leadpulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.lead-step{animation:none;opacity:1}.place.place-lead{animation:none}}
