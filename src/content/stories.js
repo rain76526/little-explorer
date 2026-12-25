@@ -75,7 +75,8 @@
         hints: Object.freeze({ idle: hl.idle ? beat(hl.idle, null, vars) : null, kind: hl.kind ? beat(hl.kind, null, vars) : null, wrong: hl.wrong ? beat(hl.wrong, def.helper || null, vars) : null }),
         place: Object.freeze((s.place || []).map(function (r) { return Object.freeze({ when: Object.freeze([].concat(r.when).map(function (c) { return Object.freeze(Object.assign({}, c)); })), beats: Object.freeze(r.lines.map(function (l) { return beat(l, null, vars); })) }); })),
         sceneResultId: result ? result.id : null,
-        thumb: s.thumb || null
+        thumb: s.thumb || null,
+        sceneArea: s.sceneArea || null   // the place a story happens in when it is not the chapter's own (the finale: 'wisdomtree'); null = the chapter's area
       });
     });
     var tr = {};

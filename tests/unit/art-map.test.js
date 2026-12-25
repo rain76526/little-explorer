@@ -26,7 +26,8 @@ test('every item, slot, group, layout block, sequence cell and goal glyph with a
   const unmapped = [];
   L.ids().forEach((id) => {
     const l = L.get(id);
-    const chk = (role, o) => { if (typeof o === 'object' && o.glyph === undefined) return; if (!M.artFor(id, role, o)) unmapped.push(id + ' ' + role + ' ' + (o.id || o.glyph || o)); };
+    const chk = (role, o) => { if (typeof o === 'object' && o.glyph === undefined) return; if (typeof o === 'object' && /^svg:(light|branch|drum|bell|clap)/.test(o.glyph)) return;   // the lights and instruments of the finale are drawn in glyphs.js, no picture
+     if (!M.artFor(id, role, o)) unmapped.push(id + ' ' + role + ' ' + (o.id || o.glyph || o)); };
     (l.items || []).forEach((o) => chk('item', o)); (l.slots || []).forEach((o) => chk('slot', o)); (l.groups || []).forEach((o) => chk('group', o));
     (l.layout || []).forEach((o) => chk('block', o)); (l.sequence || []).forEach((o) => { if (!o.slot) chk('glyph', o); }); ((l.goal && l.goal.glyphs) || []).forEach((g) => chk('glyph', g));
   });

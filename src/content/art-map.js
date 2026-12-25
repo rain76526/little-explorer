@@ -39,6 +39,11 @@
       'wet-soil': 'card.grow-plant.wet-soil', sprout: 'card.grow-plant.sprout', flower: 'card.grow-plant.flower', sun: 'card.grow-plant.sunlight', adult: 'card.ch05.care-leaf',
       'thick-coat': 'card.ch05.thick-coat', 'rain-boots': 'card.ch05.rain-boots' }
   };
+  // the finale: the helper of each chapter stands for the villager's trouble (level 1), the four pictures of the mood (level 2); the lights and
+  // instruments of levels 3 and 4 are drawn tokens (glyphs.js) and need no picture
+  CROSS['restore-star'] = { fruit: 'npc.rabbit.head.talk', forest: 'npc.fox.head.talk', story: 'npc.bear.head.talk', garden: 'npc.bird.head.talk', farm: 'npc.goat.head.talk', home: 'npc.butter.head.talk',
+    lonely: 'card.final.lonely', happy: 'card.final.happy', play: 'card.final.play', 'run-away': 'card.final.run-away' };
+  var FINAL_SLOTS = { red: 'icon.gem-math', blue: 'icon.gem-cognition', yellow: 'icon.gem-language', pink: 'icon.gem-social', green: 'icon.gem-nature', purple: 'icon.gem-creative', feeling: 'npc.mist.head.puzzled', company: 'icon.slot-question' };
   // the pictures of the empty places of chapter 5 (the seed, the three troubles of the plants, the sunny sky)
   var CARE_SLOTS = { seed: 'card.grow-plant.seed', dry: 'card.grow-plant.dry-soil', dark: 'card.grow-plant.dark', bug: 'card.grow-plant.bug-leaf', wear: 'card.ch05.weather-sunny' };
   // slots with their own meaning (the numbered step slots are handled below)
@@ -78,7 +83,7 @@
   function certFor(taskId) { return has(CERTS, taskId) ? CERTS[taskId] : null; }
 
   function has(o, k) { return o !== undefined && Object.prototype.hasOwnProperty.call(o, k); }
-  function task(levelId) { var p = String(levelId || '').split('.'); return p[0] === 'story' ? p[2] : null; }
+  function task(levelId) { var p = String(levelId || '').split('.'); return p[0] === 'story' ? p[2] : p[0] === 'cloudhouse' ? p[1] : null; }   // the finale's task id is 'cloudhouse.restore-star'
 
   function artFor(levelId, role, thing) {
     var id = String(levelId || ''), t = task(id), o = typeof thing === 'string' ? { glyph: thing } : (thing || {});
@@ -87,6 +92,7 @@
       if (role === 'item' && has(ITEMS[t], o.id)) return C + t + '.' + ITEMS[t][o.id];
       if (role === 'item' && t === 'grow-plant' && o.id === 'g3-adult') return 'card.help-friend.adult-help';
       if (role === 'slot' && t === 'care-life' && has(CARE_SLOTS, o.id)) return CARE_SLOTS[o.id];
+      if (role === 'slot' && t === 'restore-star' && has(FINAL_SLOTS, o.id)) return FINAL_SLOTS[o.id];
       if (role === 'slot' && t === 'complete-stories' && o.id === 'door') return 'icon.slot-question';   // the door of the listening level: the empty place to fill
       if (role === 'slot') {
         var m = /^(?:step-|[ab])([1-6])$/.exec(o.id || '');
@@ -113,6 +119,7 @@
     Object.keys(ITEMS).forEach(function (t) { Object.keys(ITEMS[t]).forEach(function (k) { s[C + t + '.' + ITEMS[t][k]] = 1; }); });
     Object.keys(CROSS).forEach(function (t) { Object.keys(CROSS[t]).forEach(function (k) { s[CROSS[t][k]] = 1; }); });
     Object.keys(CARE_SLOTS).forEach(function (k) { s[CARE_SLOTS[k]] = 1; });
+    Object.keys(FINAL_SLOTS).forEach(function (k) { s[FINAL_SLOTS[k]] = 1; });
     Object.keys(SLOTS).forEach(function (t) { Object.keys(SLOTS[t]).forEach(function (k) { s[C + t + '.' + SLOTS[t][k]] = 1; }); });
     Object.keys(GROUPS).forEach(function (t) { Object.keys(GROUPS[t]).forEach(function (k) { s[C + t + '.' + GROUPS[t][k]] = 1; }); });
     Object.keys(GLYPHS_STORY).forEach(function (k) { s[C + GLYPHS_STORY[k]] = 1; });
