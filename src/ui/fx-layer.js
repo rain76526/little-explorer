@@ -13,6 +13,12 @@
        vanish: true                it ends invisible (it is not shown at all when motion is off)
        filter: 'grayscale(1)'      a STATIC filter (never animated)
        cls: 'fx-glow'              extra class (static style)
+       origin: '50% 100%'          the turning point of the picture (transform-origin)
+       mirror: true                the picture flipped left-right (a static flip: one wing drawn, two shown)
+       flap: { from, to, duration, origin }   the picture inside swells in x between two scales to and fro (a wing)
+       sx, sy in a state           a stretch on one axis (scale stays the overall size)
+       ambient: true               a drifting thing: not shown at all when motion is off
+       still: {dx,dy,scale,rot,opacity}   the one calm picture shown when motion is off (a looping thing that has a resting look)
      }
    Only transform and opacity are animated (the Web Animations API), so a phone does not stutter. At most `max` (30) pictures live at once; the ones
    past that are skipped, not queued. With motion off every part is simply shown in its final state (vanishing ones are not shown). clear() stops
@@ -26,10 +32,10 @@
   'use strict';
 
   var MAX = 30;
-  var BASE = { dx: 0, dy: 0, scale: 1, rot: 0, opacity: 1 };
+  var BASE = { dx: 0, dy: 0, scale: 1, sx: 1, sy: 1, rot: 0, opacity: 1 };
   function num(v, d) { return typeof v === 'number' && isFinite(v) ? v : d; }
-  function state(o, d) { o = o || {}; d = d || BASE; return { dx: num(o.dx, d.dx), dy: num(o.dy, d.dy), scale: num(o.scale, d.scale), rot: num(o.rot, d.rot), opacity: Math.max(0, Math.min(1, num(o.opacity, d.opacity))) }; }
-  function transformOf(rect, st) { return 'translate(' + Math.round((rect.x + st.dx) * 100) / 100 + 'px,' + Math.round((rect.y + st.dy) * 100) / 100 + 'px) rotate(' + st.rot + 'deg) scale(' + st.scale + ')'; }
+  function state(o, d) { o = o || {}; d = d || BASE; return { dx: num(o.dx, d.dx), dy: num(o.dy, d.dy), scale: num(o.scale, d.scale), sx: num(o.sx, d.sx), sy: num(o.sy, d.sy), rot: num(o.rot, d.rot), opacity: Math.max(0, Math.min(1, num(o.opacity, d.opacity))) }; }
+  function transformOf(rect, st) { return 'translate(' + Math.round((rect.x + st.dx) * 100) / 100 + 'px,' + Math.round((rect.y + st.dy) * 100) / 100 + 'px) rotate(' + st.rot + 'deg) scale(' + Math.round(st.scale * st.sx * 1000) / 1000 + ',' + Math.round(st.scale * st.sy * 1000) / 1000 + ')'; }
 
   // the states of a spec in order (from/to or path), each complete
   function states(spec) {
@@ -43,9 +49,10 @@
   }
   // the picture when motion is off: its last state; null when it should not be shown at all
   function final(spec) {
-    if (spec.vanish) return null;
+    if (spec.vanish || spec.ambient) return null;
     var st = states(spec), s = st[st.length - 1];
-    if (spec.loop) s = st[0];
+    if (spec.still) s = state(spec.still, BASE);
+    else if (spec.loop) s = st[0];
     return s.opacity <= 0 ? null : { transform: transformOf(spec.rect, s), opacity: s.opacity };
   }
   // which specs will play: a picture that is not in the manifest is skipped; past `max` the rest are skipped
@@ -71,8 +78,8 @@
       if (!f || !host || !doc) return null;
       var w = doc.createElement('div'), im = doc.createElement('img');
       w.className = 'fx' + (spec.cls ? ' ' + spec.cls : ''); w.dataset.fx = spec.id; if (spec.tag) w.dataset.tag = spec.tag;
-      w.style.cssText = 'position:absolute;left:0;top:0;width:' + spec.rect.w + 'px;height:' + spec.rect.h + 'px;pointer-events:none;will-change:transform,opacity;transform-origin:50% 50%';
-      im.src = f.file; im.alt = ''; im.draggable = false; im.setAttribute('aria-hidden', 'true'); im.style.cssText = 'width:100%;height:100%;display:block' + (spec.filter ? ';filter:' + spec.filter : '');
+      w.style.cssText = 'position:absolute;left:0;top:0;width:' + spec.rect.w + 'px;height:' + spec.rect.h + 'px;pointer-events:none;will-change:transform,opacity;transform-origin:' + (spec.origin || '50% 50%');
+      im.src = f.file; im.alt = ''; im.draggable = false; im.setAttribute('aria-hidden', 'true'); im.style.cssText = 'width:100%;height:100%;display:block' + (spec.filter ? ';filter:' + spec.filter : '') + (spec.mirror ? ';transform:scaleX(-1)' : '');
       w.append(im); host.append(w);
       return { el: w, img: im, spec: spec, anim: null };
     }
@@ -82,7 +89,7 @@
       if (!p.run.length) return null;
       if (live.length >= max) { dropped++; return null; }
       var fin = calm() ? final(spec) : null;
-      if (calm() && !fin) return null;                  // motion off and it only exists in motion: not shown
+      if (calm() && !fin) return null;                  // motion off and it only exists in motion: not shown (a still picture of it stays when the spec has one)
       var m = mount(spec); if (!m) return null;
       live.push(m);
       if (calm() || typeof m.el.animate !== 'function') {
@@ -94,9 +101,14 @@
       m.el.style.transform = f[0].transform; m.el.style.opacity = String(f[0].opacity);
       m.anim = m.el.animate(f, { duration: Math.max(1, num(spec.duration, 600)), delay: Math.max(0, num(spec.delay, 0)), easing: spec.ease || 'ease-in-out', fill: 'both', iterations: spec.loop ? Infinity : 1, direction: spec.loop === 'alternate' ? 'alternate' : 'normal' });
       if (spec.vanish) m.anim.onfinish = function () { remove(m); };
+      if (spec.flap && typeof m.img.animate === 'function') {
+        var fl = spec.flap, mir = spec.mirror ? 'scaleX(-1) ' : '';
+        m.img.style.transformOrigin = fl.origin || '50% 50%';
+        m.flapAnim = m.img.animate([{ transform: mir + 'scaleX(' + num(fl.from, 1) + ')' }, { transform: mir + 'scaleX(' + num(fl.to, 0.3) + ')' }], { duration: num(fl.duration, 200), iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', delay: Math.max(0, num(spec.delay, 0)) % 200 });
+      }
       return m;
     }
-    function remove(m) { var i = live.indexOf(m); if (i !== -1) live.splice(i, 1); try { if (m.anim) m.anim.cancel(); } catch (e) { /* gone */ } if (m.el.parentNode) m.el.parentNode.removeChild(m.el); }
+    function remove(m) { var i = live.indexOf(m); if (i !== -1) live.splice(i, 1); try { if (m.anim) m.anim.cancel(); if (m.flapAnim) m.flapAnim.cancel(); } catch (e) { /* gone */ } if (m.el.parentNode) m.el.parentNode.removeChild(m.el); }
     return {
       play: play,
       run: function (specs) { return plan(specs, function (id) { return !!art(id); }, max).skipped.concat(specs.map(function (s) { play(s); return null; }).filter(Boolean)); },

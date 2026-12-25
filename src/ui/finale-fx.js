@@ -11,16 +11,20 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var BANDS = ['fx.wind-red', 'fx.wind-orange', 'fx.wind-yellow', 'fx.wind-green', 'fx.wind-blue', 'fx.wind-purple'];
-  var WIND = 'fx.rainbow-wind', LEAF = 'fx.star-leaf', SEED = 'fx.star-seed', SPARKLE = 'fx.sparkle', HALO = 'fx.halo';
+  var BANDS = ['fx.wind-red', 'fx.wind-blue', 'fx.wind-yellow', 'fx.wind-pink', 'fx.wind-green', 'fx.wind-purple'];   // the six gem colours
+  var GRAYS = ['fx.wind-gray-1', 'fx.wind-gray-2', 'fx.wind-gray-3'];
+  var WIND = 'fx.rainbow-wind', LEAF = 'fx.star-leaf', SEED = 'fx.star-seed', SPARKLE = 'fx.star-1', HALO = 'fx.halo';
 
   function scaled(r, k, dy) { var w = r.w * k, h = r.h * k; return { x: r.x + (r.w - w) / 2, y: r.y + (r.h - h) / 2 + (dy || 0), w: w, h: h }; }
 
   // three grey strands, each its own size and speed, drifting to and fro behind the tree
-  function grayWind(P) {
+  function grayWind(P, have) {
+    have = have || function () { return false; };
+    var own = GRAYS.filter(have);
     var u = P.img.w * 0.03, v = P.img.h;
     return [[1, -0.14, 3200, 0], [0.8, 0.0, 4300, 400], [0.62, 0.13, 5200, 900]].map(function (a, i) {
-      return { id: WIND, tag: 'gray', layer: 'back', rect: scaled(P.wind, a[0], v * a[1] * 0.5), from: { dx: -u, opacity: 0.38 }, to: { dx: u, opacity: 0.55 }, loop: 'alternate', duration: a[2], delay: a[3], filter: 'grayscale(1) brightness(1.1)', ease: 'ease-in-out' };
+      var mine = own.length === 3;   // the three grey pictures when they are drawn, else the rainbow picture made grey
+      return { id: mine ? own[i] : WIND, tag: 'gray', layer: 'back', rect: scaled(P.wind, a[0], v * a[1] * 0.5), from: { dx: -u, opacity: 0.38 }, to: { dx: u, opacity: 0.55 }, loop: 'alternate', duration: a[2], delay: a[3], filter: mine ? undefined : 'grayscale(1) brightness(1.1)', ease: 'ease-in-out' };
     });
   }
   // the seed from 霧絨's hands to the heart of the tree (over everything: it is small and quick)
