@@ -12,7 +12,7 @@ const OUT = process.env.SHOTS || '';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const D = '2026-12-20T00:00:00.000Z', FRUIT = 'math.count.fruit', F = 'story.forest.return-home.';
-const SIZES = process.env.ONLY ? [process.env.ONLY.split('x').map(Number)] : [[320, 568], [375, 667], [667, 375], [1024, 768]];
+const SIZES = process.env.ONLY ? [process.env.ONLY.split('x').map(Number)] : [[320, 568], [375, 667], [390, 844], [667, 375], [568, 320], [1024, 768]];
 const lv = (t, s) => [1, 2, 3, 4].reduce((o, n) => Object.assign(o, { [t + '.L' + n]: { bestStars: s, coinsEarned: 1 } }), {});
 const CH1_DONE = JSON.stringify({
   schemaVersion: 8, coins: 10, stars: 12, records: [], furniture: [], placements: {}, levels: lv(FRUIT, 3), certificates: [{ taskId: FRUIT, date: D }],
@@ -69,6 +69,39 @@ const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另
     });
     chk(tag + 'cards, baskets and the check are inside the screen, at least 44 px, no sideways scroll', r.off.length === 0 && r.small.length === 0 && !r.scroll, r);
     chk(tag + 'every picture of the level loaded', r.broken.length === 0, r.broken);
+    // the big cards (cards-big.css), measured on the real screen
+    const m = await p.evaluate(() => {
+      const R = (e) => e.getBoundingClientRect(), vis = (r) => r.width > 1 && r.height > 1;
+      const cards = [...document.querySelectorAll('#choices .opt .item img.art')].map(R).filter(vis);
+      const overSpeaker = [...document.querySelectorAll('#choices .opt')].filter((o) => o.querySelector('.replay') && o.querySelector('img.art')).filter((o) => {
+        const a = R(o.querySelector('.item img.art')), b = R(o.querySelector('.replay'));
+        return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+      }).length;
+      const boxes = [...document.querySelectorAll('#visual .slot:not(.filled) .empty, #visual .slot.ask:not(.filled) .g')].map(R).filter(vis);
+      const doneR = document.getElementById('done') && R(document.getElementById('done'));
+      const nav = [...document.querySelectorAll('.dlg-ctl button')].map(R).filter(vis);
+      const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+      const st = document.getElementById('scene-stage'), npc = document.querySelector('.scene-npc'), npcR = npc && R(npc);
+      const goal = [...document.querySelectorAll('#visual .goal img.art')].map(R).filter(vis);
+      const why = document.getElementById('why');
+      return {
+        big: document.body.classList.contains('card-big'), n: cards.length, minCard: cards.length ? Math.round(Math.min(...cards.map((c) => c.width))) : 0,
+        overSpeaker, minBox: boxes.length ? Math.round(Math.min(...boxes.map((c) => Math.min(c.width, c.height)))) : 0,
+        doneOnNav: doneR ? nav.filter((n) => hit(doneR, n)).length : 0, doneOnCard: doneR ? cards.filter((c) => hit(doneR, c)).length : 0,
+        scroll: st.scrollHeight - st.clientHeight, cardsOnNpc: npcR && innerWidth >= 640 ? cards.filter((c) => hit(c, npcR)).length : 0, goalW: goal.length ? Math.round(Math.max(...goal.map((g) => g.width))) : 0,
+        whyShown: !!why && R(why).width > 2 && why.textContent.length > 0, doneIn: doneR ? doneR.left >= -1 && doneR.right <= innerWidth + 1 && doneR.top >= 0 && doneR.bottom <= innerHeight + 1 : true
+      };
+    });
+    const W = p.viewportSize().width, H = p.viewportSize().height;
+    const need = m.n >= 4 || H < 450 ? 60 : W >= 1000 ? 150 : W >= 390 ? 96 : 72;   // three cards: 72 (320), 96 (390), 150 (1024); four to six, or a short screen: 60
+    chk(tag + 'big cards: every card picture at least ' + need + ' px wide as drawn (the smallest is ' + m.minCard + ')', m.big && m.minCard >= need - 0.5, m);
+    chk(tag + 'big cards: the small speakers are under the pictures, none over a picture', m.overSpeaker === 0, m);
+    const minPlace = / L3 $/.test(' ' + tag.slice(tag.indexOf(' ') + 1)) ? 44 : 56;   // the baskets of level 3 hold two small copies side by side (44 px at least)
+    chk(tag + 'big cards: places for a card are at least ' + minPlace + ' px, each place one box (the ? is the place)', m.minBox === 0 || m.minBox >= minPlace, m);
+    chk(tag + 'big cards: the done button is whole on the screen and not on the three round buttons or a card', m.doneIn && m.doneOnNav === 0 && m.doneOnCard === 0, m);
+    chk(tag + 'big cards: the words "place n more" are not written on the screen', !m.whyShown, m);
+    chk(tag + 'big cards: no card on the character (wide screens)', m.cardsOnNpc === 0, m);
+    if (!(W === 568 && H === 320 && /L3 $/.test(tag))) chk(tag + 'big cards: the middle does not scroll, nothing hides under the box (the smallest picture is ' + m.minCard + ' px)', m.scroll <= 1, m);
   }
 
   // ---------------- A: the four levels at four sizes
@@ -99,6 +132,8 @@ const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另
     await take(p, 'gap2', 'gem-green'); await put(p, 'gem-blue', 'gap2'); await done(p);
     await p.waitForSelector('.story-pic', { timeout: 15000 });
     chk(tag + 'L2 red, blue wins', (await said(p)).includes(WIN[2]));
+    const pics = await p.evaluate(() => { const nav = [...document.querySelectorAll('.dlg-ctl button')].map((e) => e.getBoundingClientRect()), hit = (a, c) => Math.min(a.right, c.right) - Math.max(a.left, c.left) > 1 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 1; return [...document.querySelectorAll('.story-pic')].map((e) => { const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), onNav: nav.filter((n) => hit(r, n)).length, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight }; }); });
+    chk(tag + 'L2 the "again" and "go on" buttons are at least 48 px, whole on the screen, not on the three round buttons', pics.length === 2 && pics.every((x) => x.w >= 48 && x.h >= 48 && x.onNav === 0 && x.inside), pics);
     await p.click('.story-pic.ib-forward'); await waitRound(p, 3); await p.waitForTimeout(500);
     // ---- level 3
     chk(tag + 'L3 told', (await said(p)).includes(HEAR[3][1]));
@@ -112,6 +147,9 @@ const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另
     await take(p, 'basket-food', 'animal-1');
     for (const [i, s2] of [['animal-1', 'basket-animal'], ['animal-2', 'basket-animal'], ['food-1', 'basket-food'], ['food-2', 'basket-food'], ['tool-1', 'basket-tool'], ['tool-2', 'basket-tool']]) await put(p, i, s2);
     chk(tag + 'L3 a basket holds two, not three', await p.evaluate(() => [...document.querySelectorAll('#visual [data-slot]')].every((e) => e.querySelectorAll('[data-item]').length === 2)));
+    await p.waitForTimeout(600);
+    const box3 = await p.evaluate(() => document.querySelector('.dlg-text').textContent);
+    chk(tag + 'L3 everything is placed: the box says the last sentence (not "tap a place to put it down")', /分好了，就碰一碰畫面上的綠色勾勾吧/.test(box3) && !/把它放下去/.test(box3), box3);
     if (OUT) await p.screenshot({ path: OUT + '/ch02-L3full-' + w + 'x' + h + '.png' });
     await done(p); await p.waitForSelector('.story-pic', { timeout: 15000 });
     chk(tag + 'L3 sorted: the fox\'s thanks', (await said(p)).includes(WIN[3]));
@@ -132,6 +170,8 @@ const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另
     const after = await p.evaluate(() => ({ cards: getComputedStyle(document.getElementById('choices')).visibility, ghosts: document.querySelectorAll('.lights-ghost').length, items: document.querySelectorAll('#choices [data-item]').length }));
     chk(tag + 'L4 after the lights: the four direction cards show, no arrow is left on the fireflies', after.cards === 'visible' && after.ghosts === 0 && after.items === 4, after);
     await fits(p, tag + 'L4 ');
+    const rc = await p.evaluate(() => { const b = document.querySelector('.story-replay'), i = b && b.querySelector('img.art, svg'); if (!b || !i) return null; const a = b.getBoundingClientRect(), c = i.getBoundingClientRect(); return { dx: Math.abs((a.left + a.width / 2) - (c.left + c.width / 2)), dy: Math.abs((a.top + a.height / 2) - (c.top + c.height / 2)), w: a.width, h: a.height }; });
+    chk(tag + 'L4 the speaker picture is in the middle of its round button (within 2 px), the button at least 48 px', !!rc && rc.dx <= 2 && rc.dy <= 2 && rc.w >= 47.5 && rc.h >= 47.5, rc);
     if (OUT) await p.screenshot({ path: OUT + '/ch02-L4-' + w + 'x' + h + '.png' });
     // a replay: says the instruction, shows the lights again, changes nothing of the round
     await put(p, 'arrow-up', 'gap1');

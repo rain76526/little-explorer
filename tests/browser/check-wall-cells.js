@@ -19,7 +19,7 @@ function seed(n) {   // n = how many of the six new places the child holds a cer
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
   const errs = [];
   for (const [w, h] of [[320, 568], [375, 667], [568, 320], [1024, 768]]) {
-    for (const n of [0, 1, 3, 6]) {
+    for (const n of [0, 1, 2, 3, 6]) {
       const ctx = await b.newContext({ viewport: { width: w, height: h } });
       const p = await ctx.newPage();
       p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
@@ -38,7 +38,7 @@ function seed(n) {   // n = how many of the six new places the child holds a cer
       });
       if (process.env.SHOTS && (n === 6 || n === 1)) { require('fs').mkdirSync(process.env.SHOTS, { recursive: true }); await p.screenshot({ path: process.env.SHOTS + '/wall-' + exp + '-cells-' + w + 'x' + h + '.png' }); }
       const tag = w + 'x' + h + ' +' + n + ' ';
-      chk(tag + 'A ' + exp + ' cells, each at least 44 x 44, all inside the screen, no sideways scroll', g.n === exp && g.cells.every((c) => c.w >= 43.5 && c.h >= 43.5 && c.x >= -0.5 && c.x + c.w <= g.W + 0.5 && c.y >= -0.5 && c.y + c.h <= g.H + 0.5) && g.noScroll, g);
+      chk(tag + 'A ' + exp + ' cells, each at least 48 x 48 (five to eight places; 44 beyond), all inside the screen, no sideways scroll', g.n === exp && g.cells.every((c) => c.w >= (exp <= 8 ? 47.5 : 43.5) && c.h >= (exp <= 8 ? 47.5 : 43.5) && c.x >= -0.5 && c.x + c.w <= g.W + 0.5 && c.y >= -0.5 && c.y + c.h <= g.H + 0.5) && g.noScroll, g);
       chk(tag + 'C every cell can be seen and touched at the top of the middle (nothing hides under the top bar)', g.reach.every(Boolean), g.reach);
       chk(tag + 'B rows: one row for five, at most two for eleven', exp === 5 ? g.rows === 1 : g.rows <= 2, g.rows);
       await ctx.close();
