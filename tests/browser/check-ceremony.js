@@ -113,7 +113,7 @@ const OWED = save({ ceremonyDone: null, mainlineCeremonyDone: null }), SEEN = sa
       p = await open(OWED, { w, h, reduced, speech: 1800 });
       for (const bt of ['give', 'take', 'set']) {
         await p.waitForSelector('#gem-ceremony[data-beat=' + bt + ']', { timeout: 20000 });
-        await p.waitForTimeout(bt === 'take' ? (reduced ? 300 : 3000) : bt === 'give' ? 2600 : 900);
+        await p.waitForTimeout(bt === 'take' ? (reduced ? 300 : 2000) : bt === 'give' ? 2600 : 900);
         if (shots) await p.screenshot({ path: shots + '/' + w + 'x' + h + (reduced ? '-reduced' : '') + '-' + bt + '.png' });
         const g = await p.evaluate(() => {
           const W = innerWidth, H = innerHeight, c = document.getElementById('gem-ceremony');
@@ -121,22 +121,27 @@ const OWED = save({ ceremonyDone: null, mainlineCeremonyDone: null }), SEEN = sa
           const vis = (e) => e && !e.closest('[hidden]') && e.offsetWidth > 0;
           const rect = (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
           const parts = {};
-          ['.cer-villager', '.cer-hero', '.cer-mayor', '.cer-gem', '.cer-box'].forEach((s) => { const e = c.querySelector(s); if (vis(e)) parts[s] = rect(e); });
+          ['.cer-villager', '.cer-hero', '.cer-mayor', '.cer-gem', '.cer-box', '.cer-skip'].forEach((s) => { const e = c.querySelector(s); if (vis(e)) parts[s] = rect(e); });
           const bad = Object.keys(parts).filter((k) => { const r = parts[k]; return r.x < -0.5 || r.y < -0.5 || r.x + r.w > W + 0.5 || r.y + r.h > H + 0.5; });
           const imgs = [...c.querySelectorAll('.cer-pic')].filter(vis).map((i) => i.complete && i.naturalWidth > 0);
           const tree = c.querySelector('.cer-tree img'), gm = parts['.cer-gem'], tr = vis(tree) ? rect(tree) : null;
           const kind = H >= W ? 'port' : 'land';
-          return { parts: Object.keys(parts), bad, imgsOk: imgs.length > 0 && imgs.every(Boolean), view: c.dataset.view, kind, tree: tr, gem: gm || null,
+          return { parts: Object.keys(parts), rects: parts, bad, imgsOk: imgs.length > 0 && imgs.every(Boolean), view: c.dataset.view, kind, tree: tr, gem: gm || null,
             pict: /\p{Extended_Pictographic}/u.test(c.innerText), textOk: !parts['.cer-box'] || document.querySelector('#gem-ceremony .cer-text').scrollHeight <= parts['.cer-box'].h + 1,
             overflowX: document.documentElement.scrollWidth <= W };
         });
         chk(tag + bt + ' A figures, gem and words are whole inside the screen, pictures loaded', !!g && g.bad.length === 0 && g.imgsOk, g);
+        if (bt === 'take') {
+          const ov = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+          const pr = g.rects;
+          chk(tag + 'take E the quick button is on screen, covers no gem and no figure; no empty box or name tag is left', !!pr['.cer-skip'] && !ov(pr['.cer-skip'], pr['.cer-gem']) && !['.cer-villager', '.cer-hero', '.cer-mayor'].some((k) => pr[k] && ov(pr['.cer-skip'], pr[k])) && !pr['.cer-box'], { skip: pr['.cer-skip'], gem: pr['.cer-gem'] });
+        }
         chk(tag + bt + ' B no emoji on the screen, words not cut', !!g && !g.pict && g.textOk, g && { pict: g.pict, textOk: g.textOk });
         if (bt === 'give') chk(tag + 'give C the villager and the child stand in the scene with the gem', !!g && g.parts.includes('.cer-villager') && g.parts.includes('.cer-hero') && g.parts.includes('.cer-gem') && g.view === 'a', g && g.parts);
         if (bt === 'set') {
           const s = SLOT[g.kind], cx = g.tree.x + g.tree.w * s.x / 100, cy = g.tree.y + g.tree.h * s.y / 100, r = g.tree.w * s.r / 100;
           const gx = g.gem.x + g.gem.w / 2, gy = g.gem.y + g.gem.h / 2;
-          chk(tag + 'set D the gem centre is inside its recess, the mayor stands in the scene, the tree picture is whole', g.view === 'b' && Math.hypot(gx - cx, gy - cy) < r * 0.35 && g.gem.w / 2 <= r && g.parts.includes('.cer-mayor') && g.tree.x >= -0.5 && g.tree.x + g.tree.w <= w + 0.5 && g.tree.y >= -0.5 && g.tree.y + g.tree.h <= h + 0.5, { gx, gy, cx, cy, r, gem: g.gem });
+          chk(tag + 'set D the gem centre is inside its recess, the mayor stands in the scene, the tree picture is whole', g.view === 'b' && Math.hypot(gx - cx, gy - cy) < r * 0.35 && g.gem.w / 2 <= r * 1.1 && g.gem.w >= r * 1.9 && g.parts.includes('.cer-mayor') && g.tree.x >= -0.5 && g.tree.x + g.tree.w <= w + 0.5 && g.tree.y >= -0.5 && g.tree.y + g.tree.h <= h + 0.5, { gx, gy, cx, cy, r, gem: g.gem });
         }
       }
       await p.waitForSelector('#gem-ceremony', { state: 'detached', timeout: 20000 });

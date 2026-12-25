@@ -88,5 +88,6 @@ header{position:relative}
 .cer-full .cer-box.on-board{padding:0 10px;border:0;border-radius:0;background:transparent;box-shadow:none}
 .cer-full .cer-box.on-board .cer-name{display:none}
 .cer-full .cer-box.on-board .cer-text{color:#fff6dc;text-align:center;padding-top:0;text-shadow:0 1px 2px #3b210f}
-.cer-full .cer-skip{top:12px;right:12px;bottom:auto;z-index:7}
+.cer-full .cer-box[hidden]{display:none}
+.cer-full .cer-skip{position:absolute;z-index:7;right:auto;bottom:auto;top:auto;width:auto;height:auto;padding:0}
 @media (prefers-reduced-motion:reduce){.cer-full .cer-gem.lit,.cer-full .cer-gem.pop,.cer-full .cer-tree.glow{animation:none}}

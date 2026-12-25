@@ -304,7 +304,7 @@
       const t = files()[art.tree[P.b.kind]];
       treeEl.innerHTML = '<img class="cer-pic" src="' + t.file + '" alt="" draggable="false">'; px(treeEl, P.b.img);
       backEl.style.backgroundImage = 'url("' + t.file + '")';
-      px(may, P.b.mayor);
+      px(may, P.b.mayor); px(skip, P.a.skip);
       gemsB.innerHTML = others.map((g) => { const i = G.GEM_IDS.indexOf(g), s = P.b.slots[i], d = P.b.gem(i); return '<span class="cer-slotgem" data-gem="' + g + '" style="left:' + (s.x - d / 2) + 'px;top:' + (s.y - d / 2) + 'px;width:' + d + 'px;height:' + d + 'px">' + gemMarkup(g, true) + '</span>'; }).join('');
       const r = side === 'a' ? P.a.box : P.b.board;
       boxEl.style.left = r.x + 'px'; boxEl.style.top = r.y + 'px'; boxEl.style.width = r.w + 'px'; boxEl.style.height = r.h + 'px';
@@ -319,13 +319,14 @@
     function view(v) { side = v; box.dataset.view = v; A.hidden = v !== 'a'; B.hidden = v !== 'b'; layout(); }
     const onResize = () => layout();
     addEventListener('resize', onResize);
+    const showBox = (on) => { boxEl.hidden = !on; };
     const hooks = {
       give() {
-        phase = 'give'; box.dataset.beat = 'give'; side = 'a'; pos = 'from'; nameEl.textContent = art.name; view('a');
+        phase = 'give'; box.dataset.beat = 'give'; side = 'a'; pos = 'from'; nameEl.textContent = art.name; showBox(false); view('a');
         gemEl.hidden = false; gemEl.classList.add('pop'); sfx.play('sfx.beat.bell');
       },
       take() {
-        phase = 'take'; box.dataset.beat = 'take'; skip.hidden = false; textEl.textContent = '';
+        phase = 'take'; box.dataset.beat = 'take'; skip.hidden = false; textEl.textContent = ''; showBox(false);
         timers.forEach(clearTimeout); timers = [];
         const cheer = heroFrame('cheer'), im = cheer && hero.querySelector('img'), f = cheer && files()[cheer];
         if (im && f) im.src = f.file;
@@ -341,12 +342,12 @@
         phase = 'set'; box.dataset.beat = 'set'; skip.hidden = true;
         if (side !== 'b') view('b');
         pos = 'slot'; gemAt(P.b.slots[idx], P.b.gem(idx), 0);
-        gemEl.classList.add('lit'); treeEl.classList.add('glow'); may.hidden = false; nameEl.textContent = '栗栗';
+        gemEl.classList.add('lit'); treeEl.classList.add('glow'); may.hidden = false; nameEl.textContent = '栗栗'; showBox(!!textEl.textContent);
         sfx.play('sfx.beat.bell');
       },
       line(i, line) {
         const t = [].concat((line && (line.ids || line.id)) || []).map((x) => (LE.voiceLines && LE.voiceLines.textOf(x)) || '').join('');
-        textEl.textContent = t; fitText();
+        textEl.textContent = t; showBox(!!t); if (t) fitText();
         if (phase === 'give') { lines += 1; if (lines === 2) { pos = 'to'; gemAt(P.a.to, P.a.gem, 1400); } }   // the second sentence: "it is yours" - the gem goes to her hands
         if (phase === 'give' && lines === 1) { const im = hero.querySelector('img'); if (im) im.classList.add('wait'); }
       }

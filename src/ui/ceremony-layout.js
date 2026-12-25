@@ -23,6 +23,9 @@
   var BOARD = { land: { x: 0.03, y: 0.845, w: 0.94, h: 0.125 }, port: { x: 0.04, y: 0.87, w: 0.92, h: 0.11 } };
   var MAYOR = { land: { h: 0.32, x: 0.012, bottom: 0.815 }, port: { h: 0.25, x: 0.02, bottom: 0.835 } };
 
+  // The gem pictures have a clear border (the drawing is 0.6-0.84 of its square), so the square is about 2.05 x the recess radius:
+  // the gem seen is then about 80% of the recess's inner width.
+  var GEM_IN_SLOT = 2.05;
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function fit(W, H, iw, ih, mode) {
     var s = mode === 'cover' ? Math.max(W / iw, H / ih) : Math.min(W / iw, H / ih);
@@ -46,7 +49,8 @@
     var hand = function (r, side) { return { x: side === 'r' ? r.x + r.w * 0.85 : r.x + r.w * 0.15, y: r.y + r.h * 0.5 }; };
     var from = hand(v, 'r'), to = c ? hand(c, 'l') : { x: W - 12 - gem, y: v.y + v.h * 0.5 };
     var up = { x: c ? c.x + c.w / 2 : to.x, y: Math.max(gem / 2 + 6, (c ? c.y : v.y) - gem * 0.2) };
-    return { box: box, villager: v, hero: c, gem: gem, from: from, to: to, up: up };
+    var skip = { x: W - 12 - 56, y: H - 12 - 56, w: 56, h: 56 };   // bottom right: the box is folded away while the gem flies, the figures stand above it
+    return { box: box, villager: v, hero: c, gem: gem, from: from, to: to, up: up, skip: skip };
   }
 
   function stageB(W, H, art) {
@@ -56,7 +60,7 @@
     var b = BOARD[kind], board = { x: img.x + img.w * b.x, y: img.y + img.h * b.y, w: img.w * b.w, h: img.h * b.h };
     var m = MAYOR[kind], mh = img.h * m.h, mw = mh * art.mayor.w / art.mayor.h;
     var mayor = { x: img.x + img.w * m.x, y: img.y + img.h * m.bottom - mh, w: mw, h: mh };
-    return { kind: kind, img: img, slots: slots, board: board, mayor: mayor, gem: function (i) { return slots[i].r * 1.56; } };
+    return { kind: kind, img: img, slots: slots, board: board, mayor: mayor, gem: function (i) { return slots[i].r * GEM_IN_SLOT; } };
   }
 
   function plan(W, H, art) { return { W: W, H: H, a: stageA(W, H, art), b: stageB(W, H, art) }; }
