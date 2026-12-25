@@ -35,8 +35,8 @@ const lines = (audio) => ({
 });
 const FULL = { 'common.fail': 'fail.mp3', 'common.complete-choice': 'correct.mp3' };
 
-test('default lines have no recordings: every line is spoken by speech synthesis in zh-TW at the slow rate', () => {
-  assert.deepEqual({ ...VL.AUDIO }, {});
+test('a line without a recording is spoken by speech synthesis in zh-TW at the slow rate (the only recordings are the mayor\'s opening)', () => {
+  assert.ok(Object.values(VL.AUDIO).every((f) => f.startsWith('story-opening/')));
   const sp = fakeSpeech();
   const p = createVoicePlayer({ speech: sp, Utterance: Utt });
   assert.deepEqual(p.play('common.fail'), { via: 'speech' });

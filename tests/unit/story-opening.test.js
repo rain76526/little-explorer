@@ -72,7 +72,8 @@ test('voice ids: the script id for a one-sentence scene, id.1 / id.2 for two; un
   assert.equal(new Set(O.ACTS.map((a) => a.id)).size, 16, 'script ids are unique');
   assert.ok(O.ACTS.slice(8, 10).every((a, i) => a.id.startsWith('story.prologue.08' + 'ab'[i] + '.')), 'the new scenes: story.prologue.08a / 08b');
   assert.ok(O.ACTS.every((a) => /^story\.prologue\.\d\d[ab]?\.(mayor|cream)\./.test(a.id)));
-  all.forEach((id) => assert.equal(VL.audioFile(id), null, id + ' is pending (not recorded)'));
+  // the mayor's sentences are recorded (tests/unit/opening-audio.test.js); the dog's are still spoken by the device
+  O.ACTS.forEach((a) => O.lineIds(a).forEach((id) => { if (a.speaker === 'butter') assert.equal(VL.audioFile(id), null, id + ' is pending'); }));
 });
 
 test('beats(): the player input - ids, both pictures, holdMs in ms, lines with id and text', () => {

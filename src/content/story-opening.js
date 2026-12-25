@@ -1,7 +1,7 @@
 /* The opening: 16 scenes after the child has chosen who she or he is, told by the mayor (栗栗鎮長); the dog 奶油 speaks in one of them.
    The words are Ryder's final script, word for word (tests/unit/story-opening.test.js holds the same words and compares). When the script
    changes, this file and that test change and nothing else (the pictures change by being replaced under the same file name).
-   None of the lines is recorded yet: every one is pending (speech synthesis).
+   The mayor's sentences are recorded (voice-lines.js AUDIO, assets/audio/zh-TW/story-opening/); the dog's three are still spoken by the device.
    A scene: { n, art, seconds, speaker, pose, id (the scene's voice id), lines: [sentence, ...] }. Every sentence is a voice line of its own:
    the scene's id when it has one sentence, else the id + '.1', '.2', '.3' (one recording per sentence). The adventurer says nothing.
    Pictures: storyboard.opening.<art>.landscape / .portrait (assets/art/story/opening), one for each way the screen is held.
