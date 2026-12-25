@@ -9,7 +9,7 @@ const fileUrl = 'file:///' + path.resolve(__dirname, '..', '..', 'index.html').r
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 // where each place should sit on the 1536 x 1024 picture (centre, as a fraction of the picture): the landmark it stands on
-const SPOT = { logic: [0.16, 0.20, '森林'], story: [0.73, 0.22, '黃色田野與風車'], math: [0.66, 0.60, '水果攤旁'], home: [0.88, 0.64, '河邊'], games: [0.45, 0.44, '村莊中心'] };
+const SPOT = { logic: [0.16, 0.20, '森林'], story: [0.73, 0.22, '黃色田野與風車'], math: [0.66, 0.60, '水果攤旁'], home: [0.88, 0.64, '河邊'], games: [0.45, 0.44, '村莊中心'], garden: [0.27, 0.45, '粉紅屋頂小屋'] };   // (the garden: its chapter 4 is released, so its place is on the map)
 
 async function geometry(p) {
   return p.evaluate(() => {
@@ -42,7 +42,7 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
     const p = await open(base, w, h);
     const g = await geometry(p);
     const ids = Object.keys(g.places);
-    chk(w + ' five places on the map, picture is the new one, map is 3:2', ids.length === 5 && /map-village\.webp/.test(g.bg) && Math.abs(g.map.w / g.map.h - 1.5) < 0.02, { ids, bg: g.bg.slice(-60), r: g.map.w / g.map.h });
+    chk(w + ' the five places and the garden on the map, picture is the new one, map is 3:2', ids.length === 6 && ids.includes('garden') && /map-village\.webp/.test(g.bg) && Math.abs(g.map.w / g.map.h - 1.5) < 0.02, { ids, bg: g.bg.slice(-60), r: g.map.w / g.map.h });
     const off = ids.filter((id) => { const s = SPOT[id], c = g.places[id]; return Math.abs(c.cx / g.map.w - s[0]) > 0.012 || Math.abs(c.cy / g.map.h - s[1]) > 0.012; });
     chk(w + ' each place is centred on its landmark spot (within 1.2 % of the picture)', off.length === 0, off);
     const inside = ids.filter((id) => { const c = g.places[id]; return c.x < 0 || c.y < 0 || c.x + c.w > g.map.w + 0.5 || c.y + c.h > g.map.h + 0.5; });
@@ -75,13 +75,13 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
   const q = await open(base, 375, 667, /map-village\.webp$/);
   await q.waitForTimeout(300);
   const gq = await geometry(q);
-  chk('blocked picture: map falls back to the old drawing (village.svg), five places still there and clickable', /village\.svg/.test(gq.bg) && Object.keys(gq.places).length === 5 && !/map-village/.test(gq.bg), gq.bg.slice(-60));
+  chk('blocked picture: map falls back to the old drawing (village.svg), five places still there and clickable', /village\.svg/.test(gq.bg) && Object.keys(gq.places).length === 6 && !/map-village/.test(gq.bg), gq.bg.slice(-60));
   await enterPlace(q, '[data-place=home]');
   chk('blocked picture: a place still opens', (await q.textContent('#title')) === '我的家園');
   await q.context().close();
   const f = await open(fileUrl, 375, 667);
   const gf = await geometry(f);
-  chk('file:// loads the map picture', /map-village\.webp/.test(gf.bg) && Object.keys(gf.places).length === 5, gf.bg.slice(-60));
+  chk('file:// loads the map picture', /map-village\.webp/.test(gf.bg) && Object.keys(gf.places).length === 6, gf.bg.slice(-60));
   await f.context().close();
   chk('no page errors or console errors', errs.length === 0, errs.slice(0, 3));
   console.log('PASS', pass, 'FAIL', fail);
