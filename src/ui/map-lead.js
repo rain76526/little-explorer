@@ -6,7 +6,9 @@
    in reduced motion they are simply lit. Classic script: window.LE.mapLead. */
 (function () {
   'use strict';
-  const STEP = 6;   // distance between footprints, in the units of map-paths.dist (percent, x stretched by the picture's 3:2)
+  const STEP = 13;   // distance between two footprint pictures, in the units of map-paths.dist (percent, x stretched by the picture's 3:2)
+  const ICON = 'icon.story-forward';   // the same glowing footprints the child sees on the result page (three prints going up and to the right)
+  const ICON_HEADING = -45;   // the way that picture points, in degrees (0 = right, clockwise, y down)
   let trail = null, target = null;
 
   const mapEl = () => document.getElementById('map');
@@ -45,9 +47,10 @@
     const list = steps(here, route);
     list.forEach((s, i) => {
       const e = document.createElement('span');
-      e.className = 'lead-step' + (s.left ? ' l' : ' r');
+      e.className = 'lead-step';
+      e.innerHTML = LE.glyphs.html('👣', ICON);   // the picture; the plain emoji only if the file is missing
       e.style.left = s.x + '%'; e.style.top = s.y + '%';
-      e.style.setProperty('--ang', s.ang + 'deg'); e.style.setProperty('--i', i);
+      e.style.setProperty('--ang', (s.ang - ICON_HEADING) + 'deg'); e.style.setProperty('--i', i);
       trail.append(e);
     });
     map.append(trail);
