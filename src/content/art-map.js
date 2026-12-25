@@ -33,8 +33,14 @@
     // chapter 3, the story house: the washing cards of the wash-hands task, and the nine pictures drawn for the chapter (card.ch03.*)
     'complete-stories': { water: 'card.wash-hands.tap-on', soap: 'card.wash-hands.wash', rinse: 'card.wash-hands.rinse',
       owl: 'card.ch03.owl', frog: 'card.ch03.frog', dog: 'card.ch03.dog', 'dark-sky': 'card.ch03.rain-dark', rain: 'card.ch03.rain', 'umbrella-home': 'card.ch03.umbrella-home',
-      leave: 'card.ch03.train-leave', move: 'card.ch03.train-move', arrive: 'card.ch03.train-arrive' }
+      leave: 'card.ch03.train-leave', move: 'card.ch03.train-move', arrive: 'card.ch03.train-arrive' },
+    // chapter 5, the nature farm: the plant cards of the grow-plant task and the six pictures drawn for the chapter (card.ch05.*)
+    'care-life': { 'watering-can': 'card.ch05.watering-can', stone: 'card.grow-plant.stone', 'sun-hat': 'card.ch05.sun-hat', seed: 'card.grow-plant.seed', water: 'card.grow-plant.water-drop',
+      'wet-soil': 'card.grow-plant.wet-soil', sprout: 'card.grow-plant.sprout', flower: 'card.grow-plant.flower', sun: 'card.grow-plant.sunlight', adult: 'card.ch05.care-leaf',
+      'thick-coat': 'card.ch05.thick-coat', 'rain-boots': 'card.ch05.rain-boots' }
   };
+  // the pictures of the empty places of chapter 5 (the seed, the three troubles of the plants, the sunny sky)
+  var CARE_SLOTS = { seed: 'card.grow-plant.seed', dry: 'card.grow-plant.dry-soil', dark: 'card.grow-plant.dark', bug: 'card.grow-plant.bug-leaf', wear: 'card.ch05.weather-sunny' };
   // slots with their own meaning (the numbered step slots are handled below)
   var SLOTS = { 'help-friend': { cry: 'cry', scrape: 'scrape', fine: 'ok-now' }, 'grow-plant': { dry: 'dry-soil', dark: 'dark', bug: 'bug-leaf' } };
   var GROUPS = { 'help-friend': { first: 'step-first', second: 'step-second' }, 'grow-plant': { first: 'cause', second: 'effect' } };
@@ -80,6 +86,7 @@
       if (role === 'item' && has(CROSS[t], o.id)) return CROSS[t][o.id];
       if (role === 'item' && has(ITEMS[t], o.id)) return C + t + '.' + ITEMS[t][o.id];
       if (role === 'item' && t === 'grow-plant' && o.id === 'g3-adult') return 'card.help-friend.adult-help';
+      if (role === 'slot' && t === 'care-life' && has(CARE_SLOTS, o.id)) return CARE_SLOTS[o.id];
       if (role === 'slot' && t === 'complete-stories' && o.id === 'door') return 'icon.slot-question';   // the door of the listening level: the empty place to fill
       if (role === 'slot') {
         var m = /^(?:step-|[ab])([1-6])$/.exec(o.id || '');
@@ -105,6 +112,7 @@
     var s = {};
     Object.keys(ITEMS).forEach(function (t) { Object.keys(ITEMS[t]).forEach(function (k) { s[C + t + '.' + ITEMS[t][k]] = 1; }); });
     Object.keys(CROSS).forEach(function (t) { Object.keys(CROSS[t]).forEach(function (k) { s[CROSS[t][k]] = 1; }); });
+    Object.keys(CARE_SLOTS).forEach(function (k) { s[CARE_SLOTS[k]] = 1; });
     Object.keys(SLOTS).forEach(function (t) { Object.keys(SLOTS[t]).forEach(function (k) { s[C + t + '.' + SLOTS[t][k]] = 1; }); });
     Object.keys(GROUPS).forEach(function (t) { Object.keys(GROUPS[t]).forEach(function (k) { s[C + t + '.' + GROUPS[t][k]] = 1; }); });
     Object.keys(GLYPHS_STORY).forEach(function (k) { s[C + GLYPHS_STORY[k]] = 1; });
