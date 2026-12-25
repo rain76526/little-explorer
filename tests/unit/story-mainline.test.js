@@ -130,3 +130,14 @@ test('two chapters owed their show: the earlier one first', () => {
     assert.equal(F.pendingCeremony(st), 'ch02');
   } finally { delete globalThis.LE; }
 });
+
+test('mapPieces: the pieces of the map that the released chapters add, in chapter order; a chapter not released adds nothing', () => {
+  const st = { levels: {}, gems: {} };
+  const PIECES = { ch03: 'storyMoved', ch04: 'garden', ch05: 'farm', final: 'cloudhouse' };
+  const want = () => E.filter((e) => PIECES[e.chapterId] && F.released(e) && (!e.needsAll || F.finaleReady(st))).map((e) => PIECES[e.chapterId]);
+  assert.deepEqual(F.mapPieces(st), want());
+  if (!F.released(S.mainlineEntry('ch04'))) release('ch04');
+  assert.ok(F.mapPieces(st).includes('garden'), 'ch04 released: the road to the garden');
+  assert.deepEqual(F.mapPieces(st), want());
+  assert.ok(!F.mapPieces(st).includes('cloudhouse'), 'the cloud house waits for the six gems');
+});
