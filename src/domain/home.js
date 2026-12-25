@@ -98,11 +98,16 @@
     });
   }
 
-  // Five fixed places, in task order; a place is filled when that task has its certificate.
+  // Fixed places, in this order: the five old tasks (the old three areas, in task order), then the six mainline tasks (chapters 2 to 6 and the
+  // finale). The old five never move or disappear; a mainline place shows up once tasks.js knows its task. A place is filled when that
+  // task has its certificate.
+  var MAINLINE_TASKS = Object.freeze(['story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends', 'story.farm.care-life', 'home.make-together', 'cloudhouse.restore-star']);
   function wallCertificates(state) {
     var got = {};
     (state.certificates || []).forEach(function (c) { got[c.taskId] = c; });
-    return ['math', 'logic', 'story'].reduce(function (all, a) { return all.concat(tasks.byArea(a)); }, []).map(function (d) { return { taskId: d.id, title: d.title, filled: !!got[d.id] }; });
+    var old = ['math', 'logic', 'story'].reduce(function (all, a) { return all.concat(tasks.byArea(a)); }, []);
+    var fresh = MAINLINE_TASKS.map(function (id) { return tasks.getDefinition(id); }).filter(function (d) { return d !== null; });
+    return old.concat(fresh).map(function (d) { return { taskId: d.id, title: d.title, filled: !!got[d.id] }; });
   }
 
   // Placements the save may hold: any position name and any id are allowed (unknown ones are kept, not drawn),
@@ -117,7 +122,7 @@
 
   return {
     SLOTS: SLOTS, CATALOG: CATALOG, DEFAULT_WALL: DEFAULT_WALL, get: get, isKnown: isKnown, owns: owns,
-    totalPrice: totalPrice, standing: standing, tap: tap, view: view, wallCertificates: wallCertificates,
+    MAINLINE_TASKS: MAINLINE_TASKS, totalPrice: totalPrice, standing: standing, tap: tap, view: view, wallCertificates: wallCertificates,
     placementsConsistent: placementsConsistent
   };
 });
