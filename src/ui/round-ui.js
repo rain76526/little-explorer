@@ -197,6 +197,18 @@ function unlockInput() {
   $('visual').inert = false;
   $('choices').inert = false;
 }
+// The pictures of a level that have not arrived yet (a slow line): the places and cards are not shown as empty frames; the whole block
+// is held invisible and fades in when every picture is there (or has failed: it is then drawn with its old drawing), at most 2.5 s.
+function waitPics() {
+  const boxes = [$('visual'), $('choices')].filter(Boolean);
+  const late = boxes.flatMap(b => [...b.querySelectorAll('img.art')]).filter(i => !i.complete);
+  if (!late.length) return;
+  boxes.forEach(b => b.classList.add('pics-wait'));
+  let n = late.length, ended = false;
+  const fin = () => { if (!ended) { ended = true; boxes.forEach(b => b.classList.remove('pics-wait')); } };
+  late.forEach(i => { const one = () => { if (--n <= 0) fin(); }; i.addEventListener('load', one, { once: true }); i.addEventListener('error', one, { once: true }); });
+  setTimeout(fin, 2500);
+}
 function renderRound(keepFeedback) {
   if (!keepFeedback) { fb = null; $('panel').removeAttribute('data-feedback'); }
   const v = round.view();
@@ -560,6 +572,7 @@ function play(levelId, seed) {
   LE.glyphs.preload(LE.artMap.forLevel(lvl));
   viewBefore = round.view();
   renderRound();
+  waitPics();
   if (!sty) say(spoken, false);   // in a story the character has just said it (story-ui.js tell)
   LE.coach.use(levelIdle);
 }
