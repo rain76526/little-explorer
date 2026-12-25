@@ -9,6 +9,7 @@
    - the three calls of an animal: sfx.call.owl (two slow low hoots), sfx.call.frog (three quick croaks, rough),
      sfx.call.dog (two sharp barks). A call is only a sound: it never says the animal's name (nothing here speaks), and
      the three differ in wave, pitch, count and rhythm (see SIGNATURES), so a child can tell them apart blindfold;
+   - sfx.train.chug (playTrain): four soft chugs and a little whistle, the little train of the story house;
    - playPattern(pattern, onBeat, opts): a row of beats ('drum' | 'bell' | 'clap', 4 or 6 of them), one every STEP_MS.
      onBeat(i, kind) fires as each beat sounds, in order, so the picture can light up with the sound. opts.busy() -> true
      holds the next beat while something (the voice) is still speaking; opts.stepMs changes the step. It returns
@@ -42,6 +43,9 @@
     'sfx.call.dog': [{ f: 340, f2: 230, t: 0, d: 0.15, type: 'sawtooth', g: 0.06 }, { noise: true, f: 900, q: 1, t: 0, d: 0.08, g: 0.08 },
       { f: 340, f2: 220, t: 0.28, d: 0.17, type: 'sawtooth', g: 0.06 }, { noise: true, f: 900, q: 1, t: 0.28, d: 0.08, g: 0.08 }]
   };
+  // the little train: four chugs (noise bursts) and a short whistle (two high notes)
+  SOUNDS['sfx.train.chug'] = [{ noise: true, f: 320, q: 0.7, t: 0, d: 0.13, g: 0.2 }, { noise: true, f: 320, q: 0.7, t: 0.3, d: 0.13, g: 0.2 }, { noise: true, f: 320, q: 0.7, t: 0.6, d: 0.13, g: 0.2 },
+    { noise: true, f: 320, q: 0.7, t: 0.9, d: 0.13, g: 0.2 }, { f: 880, f2: 940, t: 1.3, d: 0.18, g: 0.06 }, { f: 1175, f2: 1175, t: 1.55, d: 0.3, g: 0.06 }];
   var BEATS = { drum: 'sfx.beat.drum', bell: 'sfx.beat.bell', clap: 'sfx.beat.clap' };
   var CALLS = { owl: 'sfx.call.owl', frog: 'sfx.call.frog', dog: 'sfx.call.dog' };
 
@@ -104,6 +108,7 @@
     if (!id) { log.push('sfx.call.' + name); return false; }
     return play(id);
   }
+  function playTrain() { return play('sfx.train.chug'); }
   function playBeat(kind) {
     var id = Object.prototype.hasOwnProperty.call(BEATS, kind) ? BEATS[kind] : null;
     if (!id) { log.push('sfx.beat.' + kind); return false; }
@@ -154,7 +159,7 @@
   }
 
   return {
-    play: play, playCall: playCall, playBeat: playBeat, playPattern: playPattern, signature: signature,
+    play: play, playCall: playCall, playTrain: playTrain, playBeat: playBeat, playPattern: playPattern, signature: signature,
     log: log, ids: function () { return Object.keys(SOUNDS); }, CALLS: CALLS, BEATS: BEATS, STEP_MS: STEP_MS
   };
 });
