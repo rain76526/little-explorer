@@ -180,3 +180,23 @@ body.card-big .scene-stage .seq[data-look="plates"] .slot .dots{display:none}
 body.card-big .scene-stage .seq[data-look="plates"] .slot .g.hop{animation:guestHop .5s ease-out 1}
 @keyframes guestHop{0%{transform:translateY(0)}40%{transform:translateY(-9px)}100%{transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){body.card-big .scene-stage .seq[data-look="plates"] .slot .g.hop{animation:none}}
+
+/* ---- ordered places (a place that carries dots: step 1, 2, 3 / sound 1 to 4): ONE row, side by side, on every screen ----
+   Each place is just the frame a card goes into, with its dots small under it. The big round picture that says the same as the dots is not drawn.
+   --cell is the size of the frame: a card wide, but never so wide that the row does not fit (a 390 phone: 3 frames of 96 do not fit, they shrink, not under 72).
+   The row has no white panel of its own (the character and the scene stay visible); every frame is lightly white. Two places (chapter 4 level 1) sit just as well. */
+body.card-big .scene-stage .seq:has(> .slot > .stepdots){margin:0;flex-wrap:nowrap;justify-content:center;align-items:flex-start;gap:6px;background:none;box-shadow:none;padding:2px 4px;border-radius:0;--cell:min(var(--card),calc((100vw - 60px) / var(--n,3) - 18px))}
+body.card-big .scene-stage .seq:has(> .slot > .stepdots) > .slot{margin:0;min-height:0;flex:0 0 auto;flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:flex-start;min-width:0;gap:2px;padding:4px 4px 3px}
+body.card-big .scene-stage .seq:has(> .slot > .stepdots) > .slot > .g{display:none}
+body.card-big .scene-stage .seq:has(> .slot > .stepdots) > .slot > .stepdots{order:2;flex:none;font-size:11px;letter-spacing:2px}
+body.card-big .scene-stage .seq:has(> .slot > .stepdots) > .slot .empty,
+body.card-big .scene-stage .seq:has(> .slot > .stepdots) > .slot .item,
+body.card-big .scene-stage .seq:has(> .slot > .stepdots) > .slot .item img.art,
+body.card-big .scene-stage .seq:has(> .slot > .stepdots) > .slot .item svg{width:var(--cell);height:var(--cell)}
+body.card-big .scene-stage .seq:has(> .slot:nth-child(2):last-child > .stepdots){--n:2}
+body.card-big .scene-stage .seq:has(> .slot:nth-child(4) > .stepdots){--n:4}
+@media (max-height:450px){
+  body.card-big .scene-stage .seq:has(> .slot > .stepdots){padding:0;gap:4px}
+  body.card-big .scene-stage .seq:has(> .slot > .stepdots) > .slot{padding:2px 3px 1px;gap:1px}
+  body.card-big .scene-stage .seq:has(> .slot > .stepdots) > .slot > .stepdots{font-size:9px;letter-spacing:1px}
+}
