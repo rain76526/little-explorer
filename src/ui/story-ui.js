@@ -26,6 +26,8 @@
     const point = pick('point');
     return (point.length ? point : pick('request')).concat(pick('finish'));
   }
+  // the instruction as lines to say: one box, or (story.pages) one sentence to a page - two sentences in one box are three lines on a short screen
+  const instructionLines = (story) => (story.pages ? instructionOf(story).map((id) => ({ ids: [id], pose: 'talk' })) : [{ ids: instructionOf(story), pose: 'talk' }]);
   // Fetch the pictures of a level and of the one after it ahead of time, so a level opens with its pictures there: called when the character
   // starts to tell a story (this level and the next) and when a level is won (the next one). Nothing waits for it; a picture that fails just comes late.
   const nextLevelOf = (id) => { const m = /^(.*\.L)(\d+)$/.exec(id || ''); return m ? m[1] + (+m[2] + 1) : null; };
@@ -77,7 +79,7 @@
   function hintLines(story, level, hintId) {
     const by = level.voice.hintsBy || {};
     if (hintId && hintId === by.kind && story.hints.kind) return lines([story.hints.kind]);
-    if (hintId && hintId === level.voice.instruction) return instructionOf(story).map((id) => ({ ids: [id], pose: 'talk' }));   // one sentence to a page (two sentences in one box are three lines on a short screen)
+    if (hintId && hintId === level.voice.instruction) return instructionLines(story);
     if (story.hints.wrong) return lines([story.hints.wrong]);
     if (!hintId) return [{ ids: ['common.wrong'], pose: 'wonder' }];
     return [{ ids: [hintId], pose: 'wonder', speaker: LE.stories.chapter(story.chapterId).helper || undefined }];
@@ -187,7 +189,7 @@
       replayBusy = true; b.classList.add('on');
       let ended = false;
       const end = () => { if (!ended) { ended = true; replayBusy = false; b.classList.remove('on'); } };
-      LE.scene.say(instructionOf(story).map((id) => ({ ids: [id], pose: 'talk' })), () => { const f = replays[level.replay.key]; if (f) f({ story, level, done: end }); else end(); }, true);
+      LE.scene.say(instructionLines(story), () => { const f = replays[level.replay.key]; if (f) f({ story, level, done: end }); else end(); }, true);
     };
     $('visual').prepend(b);
     return b;
