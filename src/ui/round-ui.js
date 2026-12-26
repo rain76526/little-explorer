@@ -680,19 +680,21 @@ LE.placeSelect = LE.placeSelectFactory.create({
   // she walks the roads to the place's stop and, once there (and cheered), onArrive lets the place open
   walk: (id, onArrive) => {
     const stop = LE.mapPaths && LE.mapPaths.stop(id), here = LE.hero && LE.hero.pos ? LE.hero.pos() : null;
-    if (stop && here && LE.hero.walkPath) { LE.hero.walkPath(LE.mapPaths.route(here, id), { cheer: true, onArrive }); return; }
+    // the roads end at the stop; the last few steps take her to where she stands beside or below the plate (map-stand.js), never over it
+    const spot = stop && LE.mapStand ? LE.mapStand.stand(id) : stop;
+    if (stop && here && LE.hero.walkPath) { const road = LE.mapPaths.route(here, id); LE.hero.walkPath(road && spot ? road.concat([spot]) : road, { cheer: true, onArrive }); return; }
     // no road data or no walking pictures: she is simply put at the place, which still opens after a moment
-    if (stop) { $('hero').style.left = stop.x + '%'; $('hero').style.top = stop.y + '%'; }
+    if (spot) { $('hero').style.left = spot.x + '%'; $('hero').style.top = spot.y + '%'; }
     setTimeout(onArrive, 0);
   },
   // keyboard / screen reader: no trip, she just goes to the door (the place opens at once)
-  jump: id => { const stop = LE.mapPaths && LE.mapPaths.stop(id); if (stop) heroGo(stop.x, stop.y, true); },
+  jump: id => { const stop = LE.mapPaths && LE.mapPaths.stop(id), spot = stop && LE.mapStand ? LE.mapStand.stand(id) : stop; if (spot) heroGo(spot.x, spot.y, true); },
   stop: () => { if (LE.hero && LE.hero.halt) LE.hero.halt(); },
   skip: () => !!(LE.hero && LE.hero.finish && LE.hero.finish()),
   later: (f, ms) => setTimeout(f, ms),
   unlater: h => clearTimeout(h),
   whenQuiet: f => LE.gate.whenQuiet(f),   // the place opens after "我們去…" has been said (at most 6 s)
-  walkTo: (x, y) => heroGo(x, y, false),
+  walkTo: (x, y) => { if (LE.mapStand) LE.mapStand.forget(); heroGo(x, y, false); },   // (bare ground: she is her full size again)
   mark: (id, on) => {
     const b = placeButton(id); if (!b) return;
     const old = b.querySelector('.place-bubble'); if (old) old.remove();
