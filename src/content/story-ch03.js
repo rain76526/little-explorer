@@ -27,13 +27,14 @@
   }
   function replayOf(entry) { return entry.filter(function (l) { return l.role === 'request' || l.role === 'finish'; }).map(function (l) { return { id: l.id, text: l.text, pose: l.pose }; }); }
 
+  var CARDS = ['card.wash-hands.wash', 'card.ch03.frog', 'card.ch03.umbrella-home', 'card.ch03.train-arrive'];   // the picture of each level's card in the list
   function story(n, id, def) {
     var entry = [].concat(part(n, 'entry.problem', 'problem', 'wonder', def.problem), part(n, 'entry.request', 'request', 'talk', def.request),
       part(n, 'entry.point', 'point', 'talk', def.point), part(n, 'entry.finish', 'finish', 'talk', [def.finish]));
     var vars = VILLAGERS[id] ? { friendName: VILLAGERS[id] } : {};
     if (def.vars) Object.assign(vars, def.vars);
     return {
-      id: id, levelId: P + 'L' + n, vars: vars,
+      id: id, levelId: P + 'L' + n, vars: vars, card: CARDS[n - 1],
       entry: entry,
       replay: replayOf(entry),
       complete: part(n, 'complete', 'result', 'happy', def.complete),

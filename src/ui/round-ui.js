@@ -9,10 +9,20 @@ function levelNodeLabel(p, hasContent) {
   if (!p.unlocked) return '第 ' + p.order + ' 關 還沒解鎖，先完成上一關';
   return '第 ' + p.order + ' 關' + (p.bestStars ? '，最佳 ' + p.bestStars + ' 顆星' : '，還沒玩過');
 }
+// The picture of a level's card in the list (LE.stories.cardOf says what it is): a file from the art list, one picture or several, things on
+// a base (a shelf, a basket), a dashed empty place. '' when the art list does not know a picture (the card then shows the number only).
+function cardArtHtml(card) {
+  const files = (LE.art && LE.art.files) || {};
+  const im = (id, cls) => files[id] ? '<img class="art ' + cls + '" src="' + files[id].file + '" alt="" draggable="false">' : '';
+  if (!card) return '';
+  if (card.kind === 'one') return im(card.ids[0], 'c1');
+  if (card.kind === 'row') return card.ids.map(id => im(id, 'cr n' + card.ids.length)).join('');
+  return im(card.base, 'cbase') + '<span class="con n' + card.ids.length + (card.slot ? ' withslot' : '') + '">' + card.ids.map(id => im(id, 'cs')).join('') + (card.slot ? '<i class="cslot"></i>' : '') + '</span>';
+}
 function showArea(area) {
   active = area;
   if (LE.storyUi && LE.storyUi.enter(area)) return;   // a place with a story: its character tells it (story-ui.js); else the list of levels
-  clear(area === 'math' ? '兔子的水果商店' : area === 'logic' ? '狐狸的智慧森林' : '小熊故事屋', '選一關開始。完成前一關就會打開下一關。', ['ui.area.pick']);
+  clear({ math: '兔子的水果商店', logic: '狐狸的智慧森林', story: '小熊故事屋', garden: '小鳥的花園', farm: '山羊的農場' }[area] || '選一關', '選一關開始。完成前一關就會打開下一關。', ['ui.area.pick']);   // (the title is what a screen reader says: the place's own name)
   const oldStory = (def) => !/[?&](story|scene)=off(&|$)/.test(location.search) && !!(LE.storyFlow && LE.storyFlow.legacyHidden && LE.storyFlow.legacyHidden(def.id));   // a task that a released chapter replaces is not listed (its progress stays in the save)
   // the place's chapter comes first (its four levels, replayable: the forest and the story house do not list them among their old tasks), then the old tasks no chapter has replaced
   const chapterDef = (() => {
@@ -30,7 +40,11 @@ function showArea(area) {
       h.textContent = def.title;
       row.append(h);
     }
-    LE.unlock.taskProgress(state.levels, def.id).forEach(p => {
+    const progress = LE.unlock.taskProgress(state.levels, def.id);
+    const cardOf = (p) => { const st = LE.stories && LE.stories.storyOfLevel(p.levelId); return st && st.card && cardArtHtml(st.card) ? st.card : null; };
+    const cards = progress.length > 0 && progress.every(p => LE.levels.has(p.levelId) && cardOf(p));   // a chapter's four levels: big cards with the level's picture; an old task: the numbers
+    if (cards) row.classList.add('cards');
+    progress.forEach(p => {
       const has = LE.levels.has(p.levelId);
       const b = document.createElement('button');
       b.className = 'node' + (has && p.unlocked ? '' : ' off');
@@ -38,6 +52,13 @@ function showArea(area) {
       b.setAttribute('aria-label', levelNodeLabel(p, has));
       b.disabled = !(has && p.unlocked);
       const ico = (g, name) => LE.glyphs.html(g, LE.artMap.icon(name));
+      if (cards) {   // (the number small in a corner, the picture, the stars as the game's star pictures; a level not open yet: the picture faded and the coloured lock at the lower right)
+        b.classList.add('card');
+        b.innerHTML = '<span class="cn">' + p.order + '</span><span class="cart' + (p.unlocked ? '' : ' faded') + '">' + cardArtHtml(cardOf(p)) + '</span><small>' + ico('★', 'star').repeat(p.bestStars) + ico('☆', 'star-empty').repeat(3 - p.bestStars) + '</small>' + (p.unlocked ? '' : '<span class="clock">' + ico('🔒', 'lock') + '</span>');
+        b.onclick = () => play(p.levelId);
+        row.append(b);
+        return;
+      }
       b.innerHTML = '<span class="n">' + (has && !p.unlocked ? ico('🔒', 'lock') : p.order) + '</span><small>' + (has ? ico('★', 'star').repeat(p.bestStars) + ico('☆', 'star-empty').repeat(3 - p.bestStars) : '尚未開放') + '</small>';
       b.onclick = () => play(p.levelId);
       row.append(b);
@@ -46,7 +67,7 @@ function showArea(area) {
     row.addEventListener('click', e => {
       if (e.target.closest && e.target.closest('.node:not(:disabled)')) return;
       const hit = [...row.querySelectorAll('.node:disabled')].find(n => { const r = n.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
-      if (hit) say(['ui.area.locked'], false);
+      if (hit) { if (hit.classList.contains('card')) { hit.classList.remove('shake'); void hit.offsetWidth; hit.classList.add('shake'); } else say(['ui.area.locked'], false); }   // (a locked card only wobbles: no words)
     });
     $('visual').append(row);
   });

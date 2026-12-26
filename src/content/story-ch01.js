@@ -38,12 +38,14 @@
 
   // one story: the sentences said on coming in (problem, request, point, finish), after a win, the helper's two lines, and what is said when
   // a placement makes something true
+  // the picture of each level's card in the list (three apples / an apple and a banana the same size / two apples on the shelf and an empty dashed place / an apple and a banana in the basket)
+  var CARDS = [['card.fruit.apple', 'card.fruit.apple', 'card.fruit.apple'], ['card.fruit.apple', 'card.fruit.banana'], { base: 'card.fruit.shelf', on: ['card.fruit.apple', 'card.fruit.apple'], slot: true }, { base: 'card.fruit.basket', on: ['card.fruit.apple', 'card.fruit.banana'] }];
   function story(n, levelId, id, def) {
     var entry = [].concat(part(n, 'entry.problem', 'problem', 'wonder', def.problem), part(n, 'entry.request', 'request', 'talk', def.request),
       part(n, 'entry.point', 'point', 'talk', def.point), part(n, 'entry.finish', 'finish', 'talk', [def.finish]));
     var vars = Object.assign({}, counts.varsOf(levelId), VILLAGERS[id] ? { villagerName: VILLAGERS[id] } : {});
     return {
-      id: id, levelId: levelId, vars: vars, thumb: 'thumb.ch01.m0' + n,
+      id: id, levelId: levelId, vars: vars, thumb: 'thumb.ch01.m0' + n, card: CARDS[n - 1],
       entry: entry,
       replay: replayOf(entry),
       complete: part(n, 'complete', 'result', 'happy', def.complete),

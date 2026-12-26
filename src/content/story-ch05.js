@@ -23,11 +23,12 @@
   }
   function replayOf(entry) { return entry.filter(function (l) { return l.role === 'request' || l.role === 'finish'; }).map(function (l) { return { id: l.id, text: l.text, pose: l.pose }; }); }
 
+  var CARDS = ['card.ch05.watering-can', 'card.grow-plant.flower', 'card.ch05.care-leaf', 'card.ch05.sun-hat'];   // the picture of each level's card in the list
   function story(n, id, def) {
     var entry = [].concat(part(n, 'entry.problem', 'problem', 'wonder', def.problem), part(n, 'entry.request', 'request', 'talk', def.request),
       part(n, 'entry.point', 'point', 'talk', def.point), part(n, 'entry.finish', 'finish', 'talk', [def.finish]));
     return {
-      id: id, levelId: P + 'L' + n, vars: def.vars || {}, holdPose: def.holdPose,
+      id: id, levelId: P + 'L' + n, vars: def.vars || {}, holdPose: def.holdPose, card: CARDS[n - 1],
       entry: entry, replay: replayOf(entry),
       complete: part(n, 'complete', 'result', 'happy', def.complete),
       hints: { wrong: { id: 'npc.goat.c5m0' + n + '.hint.wrong', text: def.wrong, pose: 'wonder' } },

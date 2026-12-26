@@ -76,6 +76,7 @@
         place: Object.freeze((s.place || []).map(function (r) { return Object.freeze({ when: Object.freeze([].concat(r.when).map(function (c) { return Object.freeze(Object.assign({}, c)); })), beats: Object.freeze(r.lines.map(function (l) { return beat(l, null, vars); })) }); })),
         sceneResultId: result ? result.id : null,
         thumb: s.thumb || null,
+        card: cardOf(s.card || s.thumb),   // the picture on the level's card in the list of levels (see cardOf)
         holdPose: s.holdPose && POSES.indexOf(s.holdPose) !== -1 ? s.holdPose : null
       });
     });
@@ -132,10 +133,21 @@
     return out;
   }
 
+  // The picture of a level's card in the list: one art id (a single picture), an array of ids (side by side, same size), or
+  // { base, on: [ids], slot } (things sitting on a base picture - a shelf, a basket - and, with slot, a dashed empty place beside them).
+  // Returns a frozen { kind: 'one' | 'row' | 'on', ids, base, slot } or null (no picture: the list shows the number as before).
+  function cardOf(raw) {
+    if (typeof raw === 'string' && raw) return Object.freeze({ kind: 'one', ids: Object.freeze([raw]), base: null, slot: false });
+    if (Array.isArray(raw) && raw.length && raw.every(function (x) { return typeof x === 'string' && x; })) return Object.freeze({ kind: 'row', ids: Object.freeze(raw.slice()), base: null, slot: false });
+    if (raw && typeof raw === 'object' && typeof raw.base === 'string' && Array.isArray(raw.on)) return Object.freeze({ kind: 'on', ids: Object.freeze(raw.on.slice()), base: raw.base, slot: !!raw.slot });
+    return null;
+  }
+  function cardIds(card) { return card ? (card.base ? [card.base] : []).concat(card.ids) : []; }
+
   function mainline() { return MAINLINE.slice(); }
   function mainlineEntry(chapterId) { return MAINLINE.filter(function (e) { return e.chapterId === chapterId; })[0] || null; }
   function mainlineAt(placeId) { return MAINLINE.filter(function (e) { return e.placeId === placeId; }); }
 
   return { MAINLINE: MAINLINE, mainline: mainline, mainlineEntry: mainlineEntry, mainlineAt: mainlineAt, build: build, register: register, fill: fill, chapters: chapters, chapter: chapter, story: story, storyOfLevel: storyOfLevel,
-    chaptersOfArea: chaptersOfArea, chapterOfStory: chapterOfStory, voiceIds: voiceIds, imageIds: imageIds, speakerOf: speakerOf, POSES: POSES, PARTS: PARTS };
+    chaptersOfArea: chaptersOfArea, chapterOfStory: chapterOfStory, voiceIds: voiceIds, imageIds: imageIds, cardOf: cardOf, cardIds: cardIds, speakerOf: speakerOf, POSES: POSES, PARTS: PARTS };
 });
