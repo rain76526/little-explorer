@@ -41,7 +41,7 @@
         item('pattern-star', 'pattern-star', '⭐', '星星圖案', 'pattern'), item('pattern-rainbow', 'pattern-rainbow', '🌈', '彩虹圖案', 'pattern'), item('pattern-wood', 'pattern-wood', '🌿', '木紋圖案', 'pattern')],
       slots: [{ id: 'color', capacity: 1, min: 1, accepts: ['color'], glyph: '🏡', caption: '家門的顏色', silhouette: true }, { id: 'pattern', capacity: 1, min: 1, accepts: ['pattern'], glyph: '🌿', caption: '家門的圖案', silhouette: true }],
       answer: [{ type: 'one-of', slot: 'color', kinds: COLORS }, { type: 'one-of', slot: 'pattern', kinds: PATTERNS }],
-      afterWin: 'ch06-hold',   // the finished door stays 1.5 s before 奶油 speaks (src/ui/ch06-ui.js)
+      beforeResult: 'ch06-hold',   // the finished door stays 1.5 s before 奶油 speaks (src/ui/ch06-ui.js; round-ui win)
       noWrong: true,   // a colour only goes in the colour place and a pattern in the pattern place: no wrong answer exists, so none is needed in the script
       result: { slot: 'color' },   // the colour the child chose says which `completeBy` sentence 奶油 says
       voice: voice(1, false)

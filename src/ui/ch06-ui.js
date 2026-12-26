@@ -81,8 +81,8 @@
 
   // the box of a stage: the stage picture and the #visual that holds the places of the round have the SAME box (the places lie on the picture)
   var BOX = {
-    door: 'width:min(56vw,24vh,230px);aspect-ratio:1',
-    chime: 'width:100%;height:min(61vw,36vh,270px)',
+    door: 'width:min(50vw,22vh,230px);aspect-ratio:1',
+    chime: 'width:100%;height:min(61vw,30vh,270px)',
     room: 'width:min(100%,400px,50vh);aspect-ratio:10/9'
   };
   // where each place lies on the stage, in percent of the stage box (the chime's are worked out from its picture, see chimeRects)
@@ -94,10 +94,23 @@
   function build(doc, level) {
     var w = doc.createElement('div');
     w.className = 'ch06-stage ch06-' + level.stage; w.dataset.stage = level.stage; w.setAttribute('aria-hidden', 'true');
-    w.style.cssText = 'position:relative;margin:0 auto;pointer-events:none;' + BOX[level.stage] + (level.stage === 'chime' ? ';overflow:hidden' : '');
+    w.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;margin:0;pointer-events:none;z-index:0' + (level.stage === 'chime' ? ';overflow:hidden' : '');   // lies in the container (behind its places)
     return w;
   }
-  var CSS = '#visual.ch06-onstage{position:relative!important;display:block!important;padding:0!important;margin-left:auto!important;margin-right:auto!important;background:none!important;box-shadow:none!important;border:0!important;overflow:visible!important}' +
+  var CSS = 'body.card-big .scene-stage.ch06-s{overflow-x:clip!important}' +
+    'body.card-big .scene-stage #choices.ch06-tray[data-ch06=door],body.card-big .scene-stage #choices.ch06-tray[data-ch06=chime]{display:grid!important;grid-template-columns:repeat(3,calc(var(--card) + 8px));justify-content:center;justify-items:center;max-width:none!important;width:auto!important;gap:2px 8px}' +
+    'body.card-big .scene-stage #choices.ch06-tray[data-ch06=door] .opt:has([data-item^=door-]){order:1}body.card-big .scene-stage #choices.ch06-tray[data-ch06=door] .opt:has([data-item^=pattern-]){order:2}body.card-big .scene-stage #choices.ch06-tray #done{order:3}' +   // colours in the first row, patterns in the second
+    'body.card-big .scene-stage #choices.ch06-tray #done{grid-column:1/-1;justify-self:center;position:static!important}' +
+    'body.card-big .scene-stage #choices.ch06-tray[data-ch06=chime] #done{grid-column:auto}' +   // five cards and the done button are two rows of three
+    // a short wide screen: the picture is beside the cards, the cards in three columns and the done button in a column of its own
+    '@media (max-height:450px){body.card-big .scene-stage.ch06-s{flex-direction:row!important;flex-wrap:nowrap;align-items:center!important;justify-content:flex-start;padding-left:16px!important;gap:10px}' +
+    'body.card-big .scene-stage #choices.ch06-tray[data-ch06=door],body.card-big .scene-stage #choices.ch06-tray[data-ch06=chime]{grid-template-columns:repeat(3,calc(var(--card) + 8px)) auto;gap:2px 6px;width:auto!important;flex:none}' +
+    'body.card-big .scene-stage #choices.ch06-tray #done{grid-column:4;grid-row:1/3;align-self:center}' +
+    '#visual.ch06-onstage[data-stage=chime]{width:min(40vw,230px)!important;height:min(58vh,190px)!important}' +
+    '#visual.ch06-onstage{margin-left:12px!important}#visual.ch06-onstage[data-stage=door]{width:min(34vw,56vh)!important}' +
+    'body.card-big .scene-stage #choices.ch06-tray[data-ch06=chime] #done{grid-column:4;grid-row:1/3}' +
+    '#visual.ch06-onstage[data-stage=room]{width:min(50vw,62vh)!important}}' +
+    '#visual.ch06-onstage{position:relative!important;display:block!important;padding:0!important;margin-left:auto!important;margin-right:auto!important;background:none!important;box-shadow:none!important;border:0!important;overflow:visible!important}' +
     '#visual.ch06-onstage .seq{position:absolute!important;inset:0!important;margin:0!important;padding:0!important;display:block!important;background:none!important;box-shadow:none!important;border:0!important;gap:0!important}' +
     '#visual.ch06-onstage .slot{position:absolute!important;margin:0!important;padding:0!important;min-width:0!important;min-height:0!important;max-width:none!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:14px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:2px;overflow:visible}' +
     '#visual.ch06-onstage .slot>.g,#visual.ch06-onstage .slot>.cap,#visual.ch06-onstage .slot>.empty,#visual.ch06-onstage .slot>.stepdots{display:none!important}' +
@@ -166,7 +179,6 @@
   }
   function placeSlots(doc, level, container, w) {
     var sw = w.clientWidth, sh = w.clientHeight; if (!sw || !sh) return;
-    container.style.marginTop = (-sh) + 'px';
     var px = level.stage === 'chime' ? chimeRects(level, sw, sh) : null, pc = level.stage === 'chime' ? null : RECTS[level.stage];
     Array.prototype.forEach.call(container.querySelectorAll('[data-slot]'), function (el) {
       var id = el.dataset.slot, r = px ? px[id] : pc && pc[id]; if (!r) return;
@@ -188,21 +200,27 @@
       e.stopPropagation(); el.click();
     }, true);
   }
+  var currentStage = null;
   function stage(level, container, opts) {
     opts = opts || {};
+    if (currentStage) { currentStage.stop(); currentStage = null; }
     var doc = opts.doc || root.document;
     if (!doc || !container || !level || !BOX[level.stage]) return null;
     ensureCss(doc);
     var w = build(doc, level), seen = '';
-    // the round's screen rewrites the inside of `container` at every move, so the stage sits just before it (in its parent) and only watches it;
-    // the container has the stage's box and lies over it (its places are the places on the picture)
-    var host = container.parentNode || container;
-    host.insertBefore(w, host === container ? container.firstChild : container);
+    // the container has the stage's box and the stage fills it (the places are the places on the picture). The round's screen rewrites the inside of
+    // the container at every move: the watcher puts the stage back as the first thing in it (before the browser paints)
+    container.insertBefore(w, container.firstChild);
     container.classList.add('ch06-onstage'); container.dataset.stage = level.stage;
-    container.style.cssText += ';' + BOX[level.stage];
+    var oldStyle = container.getAttribute('style');
+    container.style.cssText += ';flex:none;' + BOX[level.stage];
+    var choices = doc.getElementById('choices'), st = doc.getElementById('scene-stage');
+    if (choices) { choices.classList.add('ch06-tray'); choices.dataset.ch06 = level.stage; }
+    if (st) st.classList.add('ch06-s'), st.dataset.ch06 = level.stage;
     redirect(doc, level, container);
     function refresh(force) {
-      if (!w.parentNode) { if (mo) mo.disconnect(); return; }   // the screen has changed: the stage is gone and so is its watcher
+      if (stopped) return;
+      if (w.parentNode !== container) container.insertBefore(w, container.firstChild);
       var m = stageModel(level, readPlacement(doc, level)), key = JSON.stringify(m) + '|' + w.clientWidth;
       if (force === true || key !== seen) {
         seen = key;
@@ -211,18 +229,24 @@
       }
       placeSlots(doc, level, container, w);
     }
-    var mo = null, gone = null, onResize = function () { refresh(true); };
+    var mo = null, gone = null, stopped = false, onResize = function () { refresh(true); };
     refresh(true);
     mo = root.MutationObserver ? new root.MutationObserver(function () { refresh(); }) : null;
     if (mo) mo.observe(container, { childList: true, subtree: true });
     if (root.addEventListener) root.addEventListener('resize', onResize);
     function stop() {
+      stopped = true;
       if (mo) mo.disconnect(); if (gone) root.clearInterval(gone); if (root.removeEventListener) root.removeEventListener('resize', onResize);
       if (w.parentNode) w.parentNode.removeChild(w);
-      container.classList.remove('ch06-onstage'); container.style.marginTop = '';
+      container.classList.remove('ch06-onstage'); delete container.dataset.stage;
+      if (oldStyle === null) container.removeAttribute('style'); else container.setAttribute('style', oldStyle);
+      var c2 = doc.getElementById('choices'), s2 = doc.getElementById('scene-stage');
+      if (c2) { c2.classList.remove('ch06-tray'); delete c2.dataset.ch06; }
+      if (s2) { s2.classList.remove('ch06-s'); delete s2.dataset.ch06; }
     }
-    gone = root.setInterval ? root.setInterval(function () { if (!w.parentNode || !doc.contains(container)) stop(); else if (container.dataset.stage !== level.stage) stop(); }, 500) : null;
-    return { el: w, refresh: refresh, stop: stop };
+    gone = root.setInterval ? root.setInterval(function () { var L = root.LE; if (!doc.contains(container) || !(L && L.scene && L.scene.active() && STORY_SCENES.indexOf(L.scene.area()) !== -1)) stop(); }, 500) : null;
+    currentStage = { el: w, refresh: refresh, stop: stop };
+    return currentStage;
   }
 
   // ---- after the win ----
@@ -237,8 +261,47 @@
     return { total: SWAY_MS };
   }
 
+  // ---- the way into my home and back into the story ----
+  // In the scenes of the chapter the top bar has a button "my home" (the room is one tap away, and the story goes on from the same level when the
+  // child comes back through the home place). In the room, once the chapter is done, a button plays the chapter again.
+  var STORY_SCENES = ['homedoor', 'homeroom'];
+  function iconButton(doc, id, label, picId, onclick) {
+    var b = doc.createElement('button'); b.type = 'button'; b.id = id; b.className = 'iconbtn ch06-topbtn'; b.setAttribute('aria-label', label);
+    b.style.cssText = 'min-width:48px;min-height:48px;padding:4px;border-radius:24px;background:#fff8e8;border:2px solid #e8c98a;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none';
+    var src = imgOf(picId);
+    if (src) { var i = doc.createElement('img'); i.src = src; i.alt = ''; i.setAttribute('aria-hidden', 'true'); i.draggable = false; i.style.cssText = 'width:36px;height:36px;display:block;object-fit:contain'; b.appendChild(i); }
+    else b.textContent = label;
+    b.onclick = onclick;
+    return b;
+  }
+  function chapterDoneNow() { var L = root.LE; try { return !!(L && L.storyFlow && L.stories.chapter('ch06') && L.storyFlow.chapterDone(typeof state !== 'undefined' ? state : null, 'ch06')); } catch (e) { return false; } }
+  function replayChapter() {
+    var L = root.LE, ch = L && L.stories && L.stories.chapter('ch06'); if (!ch) return;
+    L.storyUi.forget();
+    var first = ch.stories[0];
+    if (L.scene.active()) L.scene.leave();
+    if (L.scene.ensure(first.sceneArea || ch.area, null)) L.storyUi.tell(first.id);
+  }
+  function syncTopButtons(doc) {
+    var L = root.LE, top = doc.getElementById('scene-top'); if (!L || !L.scene || !top || !L.scene.active()) return;
+    var area = L.scene.area(), home = doc.getElementById('ch06-home-btn'), again = doc.getElementById('ch06-replay-btn');
+    if (STORY_SCENES.indexOf(area) !== -1) {
+      if (!home) { var b = iconButton(doc, 'ch06-home-btn', '我的家，去布置房間', 'icon.area-home', function () { if (root.showHome) root.showHome(); }); var map = top.querySelector('.ib-map'); top.insertBefore(b, map ? map.nextSibling : top.firstChild); }
+    } else if (home) home.remove();
+    if (area === 'home' && chapterDoneNow()) {
+      if (!again) { var r = iconButton(doc, 'ch06-replay-btn', '再玩一次第六章', 'icon.story-again', replayChapter); var m2 = top.querySelector('.ib-map'); top.insertBefore(r, m2 ? m2.nextSibling : top.firstChild); }
+    } else if (again) again.remove();
+  }
+
   function install(storyUi, sfx, later) {
     storyUi.registerReplay('ch06-rhythm', function (o) { playRhythm(o.level, { sfx: sfx, done: o.done }); });
+    storyUi.registerAfterWin('ch06-hold', function (container, done) { hold(container, done); });
+    storyUi.registerAfterWin('ch06-chime', function (container, done) { chime(container, done); });
+    var doc = root.document;
+    if (doc && doc.body && root.MutationObserver) {
+      var queued = false, run = function () { queued = false; syncTopButtons(doc); };
+      new root.MutationObserver(function () { if (!queued) { queued = true; root.setTimeout(run, 0); } }).observe(doc.body, { childList: true, attributes: true, attributeFilter: ['class'] });
+    }
   }
-  return { install: install, stage: stage, stageModel: stageModel, chimeWidth: chimeWidth, HOOK_X: HOOK_X, playRhythm: playRhythm, hold: hold, chime: chime, HOLD_MS: HOLD_MS, SWAY_MS: SWAY_MS };
+  return { install: install, replayChapter: replayChapter, syncTopButtons: syncTopButtons, stage: stage, stageModel: stageModel, chimeWidth: chimeWidth, HOOK_X: HOOK_X, playRhythm: playRhythm, hold: hold, chime: chime, HOLD_MS: HOLD_MS, SWAY_MS: SWAY_MS };
 });
