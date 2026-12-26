@@ -47,7 +47,8 @@ async function layout(p, T, fSel, aSel, workSel) {
     if (!f || !a) return null;
     const inner = (btn) => { const im = btn.querySelector('.ib img.art, .ib svg') || btn.querySelector('.ib'); const q = box(im), b = box(btn); return { fill: Math.min(q.width / b.width, q.height / b.height), dx: Math.abs((q.left + q.width / 2) - (b.left + b.width / 2)), dy: Math.abs((q.top + q.height / 2) - (b.top + b.height / 2)) }; };
     const hand = [...document.querySelectorAll('.hint-hand')].filter((e) => { const q = box(e); return q.width > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05; }).length;
-    const work = [...document.querySelectorAll(ws)].filter((e) => { const q = box(e); return q.width > 0 && q.height > 0 && getComputedStyle(e).display !== 'none'; }).map((e) => { const q = box(e), x = q.left + q.width / 2, y = q.top + q.height / 2; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false; const t = document.elementFromPoint(x, y); return !!t && (e.contains(t) || t.contains(e) && !t.closest('.storyend, .wsend')); });
+    // (chapter 6: the finished door or room is drawn over its cards by the page itself: there, what counts is that nothing but the picture is over them)
+    const work = [...document.querySelectorAll(ws)].filter((e) => { const q = box(e); return q.width > 0 && q.height > 0 && getComputedStyle(e).display !== 'none'; }).map((e) => { const q = box(e), x = q.left + q.width / 2, y = q.top + q.height / 2; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false; const t = document.elementFromPoint(x, y); const okk = !!t && (e.contains(t) || t.contains(e) && !t.closest('.storyend, .wsend') || (ws.indexOf('NV-OWN-PICTURE') !== -1 && !!t.closest('#visual'))); if (!okk && window.__nvdbg) console.log('NVMISS', e.tagName, e.className && e.className.baseVal === undefined ? e.className : '', e.parentNode.className, Math.round(x), Math.round(y), t && (t.id || t.className)); return okk; });
     return { aLeft: box(a).left < box(f).left, f: inner(f), a: inner(a), hand: hand, workN: work.length, workSeen: work.filter(Boolean).length };
   }, [fSel, aSel, workSel]);
   chk(T + ': the layout is there', !!r); if (!r) return;
@@ -149,8 +150,31 @@ async function realWin(p, id) {
   return true;
 }
 
+// chapter 6: the door and the room are drawn on a picture and the places lie on it. The picture's shape and the places' spots on it (as a fraction of
+// the picture) are taken before the win and after the panel has come: the picture must keep its proportions and the places must still lie on the same spots
+async function picGeo(p) {
+  return p.evaluate(() => {
+    document.getAnimations().forEach((x) => x.cancel());   // (the chime sways after a win: look at it at rest)
+    const vis = (e) => { const q = e.getBoundingClientRect(); return q.width > 20 && q.height > 20 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; };
+    const inSlot = (e) => !!e.closest('.slot');
+    const boxes = [...document.querySelectorAll('#visual > *, #visual > * > *')].filter((e) => vis(e) && !inSlot(e) && !e.matches('.slot') && (e.tagName === 'IMG' || e.querySelector('img:not(.slot img)') || /url\(/.test(getComputedStyle(e).backgroundImage)));
+    if (!boxes.length) return { none: true };   // (a level with no picture under its places, like the rhythm level: nothing to compare)
+    const pic = boxes.sort((x, y) => { const a = x.getBoundingClientRect(), c = y.getBoundingClientRect(); return c.width * c.height - a.width * a.height; })[0], q = pic.getBoundingClientRect();
+    const bad = [...document.querySelectorAll('#visual img')].filter((i) => vis(i) && i.naturalWidth > 0 && getComputedStyle(i).objectFit === 'fill').filter((i) => { const r = i.getBoundingClientRect(); return Math.abs(r.width / r.height - i.naturalWidth / i.naturalHeight) > 0.04 * (i.naturalWidth / i.naturalHeight); }).length;
+    const slots = [...document.querySelectorAll('#visual .slot')].filter(vis).map((e) => { const r = e.getBoundingClientRect(); return [(r.left + r.width / 2 - q.left) / q.width, (r.top + r.height / 2 - q.top) / q.height, r.width / q.width, r.height / q.height]; });
+    return { ratio: q.width / q.height, w: q.width, h: q.height, squeezed: bad, slots: slots };
+  });
+}
+function geoSame(T, before, after) {
+  chk(T + ': the picture is there before and after', !!before && !!after, { before: !!before, after: !!after });
+  if (!before || !after || before.none || after.none) return;
+  chk(T + ': no picture is squeezed out of its own shape (a picture that is stretched to fill its box)', after.squeezed === 0, after);
+  chk(T + ': the picture keeps its proportions when the panel comes (' + before.ratio.toFixed(3) + ' -> ' + after.ratio.toFixed(3) + ')', Math.abs(before.ratio - after.ratio) < 0.03, { before, after });
+  chk(T + ': the places lie on the same spots of the picture (across within 3 %, up and down within 10 %) and keep their size on it (' + before.slots.length + ' -> ' + after.slots.length + ')', before.slots.length === after.slots.length && before.slots.every((s, i) => s.every((v, k) => Math.abs(v - after.slots[i][k]) < (k === 1 ? 0.1 : 0.03)))   /* (the chime's pieces hang a little higher once they are on their hooks) */, { before: before.slots, after: after.slots });
+}
+
 async function story(b, w, h) {
-  const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true })).newPage(); p.setDefaultTimeout(25000);
+  const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true })).newPage(); p.setDefaultTimeout(25000); if (process.env.NVDBG) { await p.addInitScript(() => { window.__nvdbg = 1; }); p.on('console', (m) => { if (/^NVMISS/.test(m.text())) console.log(m.text()); }); }
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.addInitScript((v) => { window.__LE_NO_OPENING = true; if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', v); } }, SAVE);
   for (const c of CHAPTERS) {
@@ -158,25 +182,36 @@ async function story(b, w, h) {
     for (const id of stories.chapter(c).stories.map((s) => s.levelId)) {
       const T = w + 'x' + h + ' ' + id;
       try {
-        await p.goto(base, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('[data-place=' + place + ']', { state: 'attached' }); await p.waitForTimeout(500);
-        await p.evaluate((q) => document.querySelector('[data-place=' + q + ']').click(), place);
-        await p.waitForSelector('#visual .node'); await p.evaluate((i) => document.querySelector('#visual .node[data-level="' + i + '"]').click(), id);
+        if (c === 'ch06') {   // my home has no list of levels: the room's replay button starts the story at the door, and "go on" (pressed at the end of the one before) brings the next level
+          if (/\.L1$/.test(id)) {
+            await p.goto(base, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('[data-place=' + place + ']', { state: 'attached' }); await p.waitForTimeout(500);
+            await p.evaluate((q) => document.querySelector('[data-place=' + q + ']').click(), place);
+            await p.waitForSelector('#ch06-replay-btn'); await p.click('#ch06-replay-btn');
+          }
+        } else {
+          await p.goto(base, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('[data-place=' + place + ']', { state: 'attached' }); await p.waitForTimeout(500);
+          await p.evaluate((q) => document.querySelector('[data-place=' + q + ']').click(), place);
+          await p.waitForSelector('#visual .node'); await p.evaluate((i) => document.querySelector('#visual .node[data-level="' + i + '"]').click(), id);
+        }
         await p.waitForFunction((i) => typeof lvl !== 'undefined' && lvl && lvl.levelId === i, id); await p.waitForTimeout(1000);
-        const real = /\.L[14]$/.test(id);   // the first and the fourth level of every chapter are won for real; the others go straight to the end panel
+        const real = c === 'ch06' || /\.L[14]$/.test(id);   // the first and the fourth level of every chapter are won for real; the others go straight to the end panel
+        let geo0 = null;
         for (const round of ['first end', 'after again']) {
           if (real) {
             await p.waitForFunction(() => typeof round !== 'undefined' && round && round.view().tray.length > 0, null, { timeout: 20000 }).catch(() => {});
+            geo0 = c === 'ch06' ? await picGeo(p) : null;
             const won = await realWin(p, id); chk(T + ' ' + round + ': the level was won for real (a placement the answer accepts was found)', won);
             if (!won) break;
           } else await p.evaluate((i) => LE.storyUi.showChoices(LE.storyUi.storyOf(i)), id);
           await p.waitForSelector('#choices .ib-forward:not([disabled])', { timeout: 40000 }); await p.waitForTimeout(800);
-          if (process.env.SHOTS && real) await p.screenshot({ path: process.env.SHOTS + '/story-' + id.replace(/\W/g, '_') + '-' + round.replace(' ', '_') + '-' + w + 'x' + h + '.png' });
+          if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/story-' + id.replace(/\W/g, '_') + '-' + round.replace(' ', '_') + '-' + w + 'x' + h + '.png' });
           const f = await probe(p, '#choices .ib-forward'), a = await probe(p, '#choices .ib-again');
           judge(T + ' ' + round + ' forward', f, minFwd(h)); judge(T + ' ' + round + ' again', a, 48);
           if (real) {   // what is left of the level is put away (cards, their speakers, the green tick), the middle is at the top, and the layout of the panel and the work is right
             const left = await p.evaluate(() => { const vis = (e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; }; const st = document.getElementById('scene-stage'); return { cards: [...document.querySelectorAll('#choices .opt, #choices .card, .story-replay, #done')].filter(vis).length, top: st ? st.scrollTop : 0 }; });
             chk(T + ' ' + round + ': the leftover cards, speakers and green tick are put away, the middle is at the top (' + JSON.stringify(left) + ')', left.cards === 0 && left.top === 0, left);
-            await layout(p, T + ' ' + round, '#choices .ib-forward', '#choices .ib-again', '#visual .slot .item, #visual .slot .g, #visual .seq .slot img');
+            if (c === 'ch06') geoSame(T + ' ' + round, geo0, await picGeo(p));
+            await layout(p, T + ' ' + round, '#choices .ib-forward', '#choices .ib-again', '#visual .slot .item, #visual .slot .g, #visual .seq .slot img' + (CHAPTERS.length === 1 && CHAPTERS[0] === 'ch06' ? ', NV-OWN-PICTURE' : ''));
           }
           if (round === 'first end' && a) { await p.mouse.click(a.cx, a.cy); await p.waitForFunction(() => !document.querySelector('#choices .ib-forward'), null, { timeout: 8000 }).then(() => chk(T + ': a press on "again" takes the two pictures away (the level is told again)', true), () => chk(T + ': a press on "again" takes the two pictures away (the level is told again)', false)); await p.waitForFunction((i) => typeof lvl !== 'undefined' && lvl && lvl.levelId === i, id); await p.waitForTimeout(6000); }
           else if (f) { const before = await p.evaluate(() => [typeof lvl !== 'undefined' && lvl ? lvl.levelId : '', active, !!document.querySelector('#choices .ib-forward')]); await p.mouse.click(f.cx, f.cy); await p.waitForTimeout(3500); const after = await p.evaluate(() => [typeof lvl !== 'undefined' && lvl ? lvl.levelId : '', active, !!document.querySelector('#choices .ib-forward')]); chk(T + ': a press on the big one goes on', JSON.stringify(before) !== JSON.stringify(after), { before, after }); }
