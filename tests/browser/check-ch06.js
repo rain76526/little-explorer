@@ -30,7 +30,7 @@ const COUNT = { 1: 6, 2: 5, 3: 3, 4: 2 };   // level 3: the cards of one kind ar
       window.__LE_NO_OPENING = true; window.__said = [];
       window.__clip = [];
       setInterval(() => { const e = document.querySelector('.dlg-text'), d = document.querySelector('.scene-dialog'); if (!e || !d || !e.textContent.trim()) return; const r = d.getBoundingClientRect(), t = e.getBoundingClientRect();
-        const rg = document.createRange(); rg.selectNodeContents(e); const rr = rg.getClientRects(), lb = rr.length ? rr[rr.length - 1].bottom : t.bottom, tight = e.getClientRects().length && rr.length > 1 && r.bottom - lb < 12;   // two lines: the second ends 12 px above the box's edge (the stitched seam is 8 px in)
+        const rg = document.createRange(); rg.selectNodeContents(e); const rr = rg.getClientRects(), lb = rr.length ? rr[rr.length - 1].bottom : t.bottom, tight = !!document.querySelector('#visual[data-heard]') && rr.length > 1 && r.bottom - lb < 12;   // (level 3, the long sentence: the other levels' two-line sentences are the shared box's own)   // two lines: the second ends 12 px above the box's edge (the stitched seam is 8 px in)
         const cut = e.scrollHeight > e.clientHeight + 1 || t.bottom > r.bottom + 1 || r.bottom > innerHeight + 1 || tight; const m = e.textContent.slice(0, 24) + ' ' + e.scrollHeight + '>' + e.clientHeight + ' box ' + Math.round(r.top) + '-' + Math.round(r.bottom) + '/' + innerHeight;
         if (cut && !window.__clip.includes(m)) window.__clip.push(m); }, 80);
       Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 120); } } });
