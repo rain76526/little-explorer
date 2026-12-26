@@ -9,11 +9,13 @@ const VL = require('../../src/content/voice-lines.js');
 
 const P = 'math.count.fruit.';
 const lv = (n) => L.get(P + 'L' + n);
+// the fruit levels show only as many places as they need (3, 6, 5); these tests are about which hint a kind of mistake gets, so the single slot is made roomy
+const wide = (l) => { const c = JSON.parse(JSON.stringify(l)); c.slots[0].capacity = 10; return c; };
 // play: [[itemId, slotId?], ...] then press done once
 const play = (level, taps) => { const r = R.createRound(level, { seed: 3 }); taps.forEach((t) => r.place(t[0], t[1] || level.slots[0].id)); return r.complete(); };
 
 test('REPRO: level 1 with one apple only (right kind, not enough) no longer says "find apples that look the same" (hint.1)', () => {
-  const c = play(lv(1), [['apple-1']]);
+  const c = play(wide(lv(1)), [['apple-1']]);
   assert.equal(c.outcome, 'wrong');
   assert.notEqual(c.hintId, P + 'L1.hint.1');
   assert.equal(c.hintId, P + 'L1.hint.2');
@@ -34,9 +36,9 @@ test('the table: every fruit level maps the three kinds of mistake to an existin
 });
 
 test('level 1: kind (a banana) -> hint.1; short (one apple) -> hint.2; extra (four apples) -> hint.2', () => {
-  assert.equal(play(lv(1), [['banana-1']]).hintId, P + 'L1.hint.1');
-  assert.equal(play(lv(1), [['apple-1']]).hintId, P + 'L1.hint.2');
-  assert.equal(play(lv(1), [['apple-1'], ['apple-2'], ['apple-3'], ['apple-4']]).hintId, P + 'L1.hint.2');
+  assert.equal(play(wide(lv(1)), [['banana-1']]).hintId, P + 'L1.hint.1');
+  assert.equal(play(wide(lv(1)), [['apple-1']]).hintId, P + 'L1.hint.2');
+  assert.equal(play(wide(lv(1)), [['apple-1'], ['apple-2'], ['apple-3'], ['apple-4']]).hintId, P + 'L1.hint.2');
 });
 
 test('level 2: kind (an apple in the banana basket) -> hint.2; short (three apples) and extra -> the instruction again', () => {
@@ -48,7 +50,7 @@ test('level 2: kind (an apple in the banana basket) -> hint.2; short (three appl
 });
 
 test('level 3: kind (a banana on the shelf) -> hint.2; short (one apple) -> hint.2; extra (five apples) -> the instruction again', () => {
-  const l = lv(3);
+  const l = wide(lv(3));
   assert.equal(play(l, [['banana-1']]).hintId, P + 'L3.hint.2');
   assert.equal(play(l, [['apple-1']]).hintId, P + 'L3.hint.2');
   assert.equal(play(l, [['apple-1'], ['apple-2'], ['apple-3'], ['apple-4'], ['apple-5']]).hintId, P + 'L3.instruction');
@@ -62,7 +64,7 @@ test('level 4: kind / short / extra all say hint.2', () => {
 });
 
 test('several mistakes at once: kind first, then extra, then short', () => {
-  const level = JSON.parse(JSON.stringify(lv(1)));
+  const level = wide(lv(1));
   // a banana AND four apples (kind + extra) -> kind
   assert.equal(play(level, [['apple-1'], ['apple-2'], ['apple-3'], ['apple-4'], ['banana-1']]).hintId, P + 'L1.hint.1');
   level.voice.hintsBy = { kind: 'K', short: 'S', extra: 'E' };
@@ -101,7 +103,7 @@ test('a level WITHOUT hintsBy is exactly as before: the 1st new wrong answer say
 });
 
 test('level 3: apples already fixed on the shelf count towards the six - five more apples is "too many" (marked extra), not "not enough"', () => {
-  const c = play(lv(3), [['apple-1'], ['apple-2'], ['apple-3'], ['apple-4'], ['apple-5']]);
+  const c = play(wide(lv(3)), [['apple-1'], ['apple-2'], ['apple-3'], ['apple-4'], ['apple-5']]);
   const types = c.feedbackTargets.map((t) => t.type);
   assert.ok(types.includes('extra') && !types.includes('short'), types.join());
   const d = play(lv(3), [['apple-1'], ['apple-2'], ['apple-3']]);   // 2 + 3 = 5: one short
