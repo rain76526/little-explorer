@@ -143,7 +143,7 @@
 
   // The old tasks that a released chapter replaces: they leave the list of the story house (the "old stories"); their progress, stars, certificates and
   // gem sources stay exactly as they are in the save (nothing here touches the state).
-  var REPLACED_BY = { 'story.social.help-friend': 'ch04', 'story.cause-effect.grow-plant': 'ch05' };
+  var REPLACED_BY = { 'logic.pattern.abab': 'ch02', 'story.sequence.wash-hands': 'ch03', 'story.social.help-friend': 'ch04', 'story.cause-effect.grow-plant': 'ch05' };
   function legacyHidden(taskId) {
     if (!has(REPLACED_BY, taskId)) return false;
     var e = stories.mainlineEntry(REPLACED_BY[taskId]);

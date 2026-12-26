@@ -1,6 +1,6 @@
 'use strict';
 // Browser check: once chapter 4 is released the old social story is no longer listed in the story house; the save (its levels, stars, coins, the
-// certificate, the gem source) is read back exactly as it was; the other old stories are still listed; the old page (?story=off) lists it as before.
+// certificate, the gem source) is read back exactly as it was; the list of a chapter's place starts with the chapter's four levels (the old tasks that a chapter replaced are gone); the old page (?story=off) lists it as before.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-legacy-hidden.js <port>
 require('../helpers/answer-pick.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
@@ -31,7 +31,7 @@ const SAVE = JSON.stringify(seed);
   const before = await saved(p);
   const ids = await list(p);
   chk('the story house no longer lists the old social story (chapter 4 is released)', !ids.includes(S) && ids.length > 0, ids);
-  chk('the old plant story is hidden too (chapter 5 is released); the washing-hands story is still listed', ids.includes('story.sequence.wash-hands') && !ids.includes(GP), ids);
+  chk('the old plant story is hidden too (chapter 5), and the washing-hands story (chapter 3 replaces it): the list is chapter 3\'s four levels', !ids.includes('story.sequence.wash-hands') && !ids.includes(GP) && ids.join() === 'story.storyhouse.complete-stories', ids);
   const gpOf = (pg) => pg.evaluate((t) => { const v = JSON.parse(localStorage.getItem('explorer-v8')); const o = {}; Object.keys(v.levels).filter((k) => k.indexOf(t) === 0).forEach((k) => { o[k] = v.levels[k]; }); return JSON.stringify([o, v.certificates.filter((c) => c.taskId === t).length]); }, GP);
   const gpBefore = await gpOf(p);
   const after = await saved(p);
@@ -42,7 +42,7 @@ const SAVE = JSON.stringify(seed);
   chk('the old plant story progress (four levels with stars and coins, the certificate) is read back exactly as it was', (await gpOf(p)) === gpBefore && JSON.parse(gpBefore)[1] === 1 && Object.keys(JSON.parse(gpBefore)[0]).length === 4, gpBefore);
   const q = await open('?story=off');
   const old = await list(q);
-  chk('the old page (?story=off) lists them as before (the social story and the plant story)', old.includes(S) && old.includes(GP), old);
+  chk('the old page (?story=off) lists the old tasks as before (washing hands, the social story, the plant story) and no chapter', old.includes(S) && old.includes(GP) && old.includes('story.sequence.wash-hands') && !old.includes('story.storyhouse.complete-stories'), old);
   await b.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
 })();

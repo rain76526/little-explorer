@@ -14,11 +14,18 @@ function showArea(area) {
   if (LE.storyUi && LE.storyUi.enter(area)) return;   // a place with a story: its character tells it (story-ui.js); else the list of levels
   clear(area === 'math' ? '兔子的水果商店' : area === 'logic' ? '狐狸的智慧森林' : '小熊故事屋', '選一關開始。完成前一關就會打開下一關。', ['ui.area.pick']);
   const oldStory = (def) => !/[?&](story|scene)=off(&|$)/.test(location.search) && !!(LE.storyFlow && LE.storyFlow.legacyHidden && LE.storyFlow.legacyHidden(def.id));   // a task that a released chapter replaces is not listed (its progress stays in the save)
-  LE.tasks.byArea(area).filter(def => !oldStory(def)).forEach(def => {
+  // the place's chapter comes first (its four levels, replayable: the forest and the story house do not list them among their old tasks), then the old tasks no chapter has replaced
+  const chapterDef = (() => {
+    if (/[?&](story|scene)=off(&|$)/.test(location.search) || !LE.stories || !LE.storyFlow) return null;
+    const e = LE.stories.mainline().filter(m => m.placeId === area)[0];
+    return e && LE.stories.chapter(e.chapterId) && LE.storyFlow.released(e) ? LE.tasks.getDefinition(e.taskId) : null;
+  })();
+  const defs = (chapterDef ? [chapterDef] : []).concat(LE.tasks.byArea(area).filter(def => !oldStory(def) && !(chapterDef && def.id === chapterDef.id)));
+  defs.forEach((def, di) => {
     const row = document.createElement('div');
-    row.className = 'taskrow';
+    row.className = 'taskrow' + (chapterDef && di > 0 ? ' legacy' : '');   // (a stitched line sets the old tasks apart; no words)
     row.dataset.task = def.id;
-    if (LE.tasks.byArea(area).filter(d => !oldStory(d)).length > 1) {
+    if (defs.length > 1 && !chapterDef) {
       const h = document.createElement('strong');
       h.textContent = def.title;
       row.append(h);

@@ -35,6 +35,7 @@ body.in-scene{overflow:hidden}
 .scene-stage #done .ib,.scene-stage #done .ib img.art{width:44px;height:44px}
 .scene-stage #why{background:#fff9edf0;border-radius:12px;padding:2px 12px;box-shadow:0 2px 0 #c9b98a80}.scene-stage #why:empty{display:none}
 .scene-stage .node{background:#fffaf0;box-shadow:0 3px 0 #c9b98a;opacity:1}.scene-stage .node.off,.scene-stage .node:disabled{background:#eadfc6;opacity:1;color:#6b6250}
+.scene-stage .taskrow.legacy{margin-top:10px;padding-top:12px;border-top:3px dashed #d9a441}
 .scene-stage .taskrow{background:none}.scene-stage .taskrow>strong{display:inline-block;background:#fff9edf0;border-radius:12px;padding:2px 10px;margin-bottom:4px}
 .scene-stage #feedback{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* read aloud and by screen readers; what it says is shown in the box */
 .scene-npc{position:absolute;z-index:1;bottom:70px;height:min(27vh,210px);pointer-events:none;display:flex;align-items:flex-end}

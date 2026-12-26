@@ -64,9 +64,10 @@ const partSave = (c) => { const v = JSON.parse(seed.before(c)); v.levels[levelsO
       }
       if (kind === 'full') {
         await p.waitForSelector('#visual .node', { timeout: 15000 }).catch(() => {});
-        chk(T + 'the place opens on its list of levels', (await p.$$('#visual .node')).length >= 3);
-        // (the forest and the story house list their old tasks, not the chapter: a child has no way to its levels there, so the game's own call is used)
-        if (await p.$('#visual .node[data-level="' + L[0] + '"]')) await p.click('#visual .node[data-level="' + L[0] + '"]'); else await p.evaluate((id) => { play(id); }, L[0]);
+        chk(T + 'the place opens on its list of levels', (await p.$$('#visual .node')).length >= 4);
+        const rows = await p.$$eval('#visual .taskrow', (a) => a.map((r) => [r.dataset.task, [...r.querySelectorAll('.node')].map((n) => n.dataset.level)]));
+        chk(T + 'the list starts with the chapter\'s four levels, in order 1 to 4, each with its stars', rows.length > 0 && rows[0][0] === entry(c).taskId && rows[0][1].join() === L.join() && await p.$$eval('#visual .taskrow:first-child .node small img', (a) => a.length === 12), rows);
+        await p.click('#visual .node[data-level="' + L[0] + '"]');   // from the screen, as a child does
       } else {   // a half played chapter opens on its next level; the child goes back to level 1 by the game's own call for a level
         await p.waitForTimeout(1500);
         await p.evaluate((id) => { play(id); }, L[0]);

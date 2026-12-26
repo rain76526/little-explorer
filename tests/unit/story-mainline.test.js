@@ -142,9 +142,9 @@ test('mapPieces: the pieces of the map that the released chapters add, in chapte
   assert.ok(!F.mapPieces(st).includes('cloudhouse'), 'the cloud house waits for the six gems');
 });
 
-test('legacyHidden: the old social story leaves the story house once chapter 4 is released, the plant story once chapter 5 is; other tasks never', () => {
-  assert.equal(F.legacyHidden('story.sequence.wash-hands'), false);
+test('legacyHidden: each old task leaves its list once the chapter that replaces it is released (pattern: ch2, washing hands: ch3, social: ch4, plant: ch5); the fruit shop is chapter 1 itself and never', () => {
   assert.equal(F.legacyHidden('math.count.fruit'), false);
+  ['logic.pattern.abab:ch02', 'story.sequence.wash-hands:ch03'].forEach((x) => { const [t, c] = x.split(':'); assert.equal(F.legacyHidden(t), !!F.released(S.mainlineEntry(c)), t); });
   const before4 = F.released(S.mainlineEntry('ch04'));
   if (!before4) { assert.equal(F.legacyHidden('story.social.help-friend'), false); release('ch04'); }
   assert.equal(F.legacyHidden('story.social.help-friend'), true);
