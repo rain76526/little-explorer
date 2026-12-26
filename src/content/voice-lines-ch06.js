@@ -1,7 +1,7 @@
 /* The level sentences of chapter 6 (my home, 奶油): what a level says by itself on the pages that are not the story, and its card names.
    In the story the story's own lines (story-ch06.js) are said instead. 奶油's lines are the hints, word for word; level 1 has none (every
    door colour with every pattern is right, so nothing can be wrong). None is recorded yet (speech synthesis).
-   'npc.homedoor.intro' / 'npc.homedoor.pick' belong to the scene at the door (not in the script: the story never says them).
+   The scenes at the door and in the room have no greeting of their own (the script has none): intro null, the generic 'which level' line.
    Classic script: window.LE.voiceLinesCh06 and require() in node. */
 (function (root, factory) {
   var deps = (typeof module === 'object' && module.exports) ? { voiceLines: require('./voice-lines.js') } : root.LE;
@@ -21,7 +21,7 @@
   };
   var CORRECT = { 1: '家門變亮了！', 2: '風鈴組好了！', 3: '彩虹節奏做好了！', 4: '家裡整理好了！' };
 
-  var LINES = { 'npc.homedoor.intro': '歡迎回家！我是奶油。', 'npc.homedoor.pick': '今天做哪一件事？點一個。' };
+  var LINES = {};
   [1, 2, 3, 4].forEach(function (n) {
     LINES[P + 'L' + n + '.instruction'] = INSTRUCTION[n];
     LINES[P + 'L' + n + '.correct'] = CORRECT[n];

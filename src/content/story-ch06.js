@@ -103,8 +103,8 @@
   voiceLines.register(built.lines);
   var chapter = stories.register(built.chapter);
   // the two places of the chapter: the door of the house, and inside (a scene with 奶油; the pictures are the artists'; a missing one is a plain colour)
-  if (!scenes.get('homedoor')) scenes.register(scenes.make('homedoor', 'home-door', 'butter', '奶油', 'right', 'npc.butter.head.talk', 'npc.homedoor.intro', 'npc.homedoor.pick'));
-  if (!scenes.get('homeroom')) scenes.register(scenes.make('homeroom', 'home-room', 'butter', '奶油', 'right', 'npc.butter.head.talk', 'npc.homedoor.intro', 'npc.homedoor.pick'));
+  if (!scenes.get('homedoor')) scenes.register(scenes.make('homedoor', 'home-door', 'butter', '奶油', 'right', 'npc.butter.head.talk', null, 'npc.logic.pick'));   // no greeting of its own (the script has none): the generic 'which level' line, said once, as in the garden and the farm
+  if (!scenes.get('homeroom')) scenes.register(scenes.make('homeroom', 'home-room', 'butter', '奶油', 'right', 'npc.butter.head.talk', null, 'npc.logic.pick'));
 
   return { DEF: DEF, LINES: built.lines, chapter: chapter, COLOR_NAME: COLOR_NAME };
 });
