@@ -203,8 +203,35 @@ body.card-big .scene-stage .seq[data-look="rows"] .slot > .g img.art,body.card-b
 body.card-big .scene-stage .seq[data-look="rows"] .slot .empty,
 body.card-big .scene-stage .seq[data-look="rows"] .slot .item,
 body.card-big .scene-stage .seq[data-look="rows"] .slot .item img.art,
-body.card-big .scene-stage .seq[data-look="rows"] .slot .item svg{width:var(--cell);height:var(--cell);min-height:0;box-sizing:border-box}
+body.card-big .scene-stage .seq[data-look="rows"] .slot .item svg{width:var(--cell);height:var(--cell);min-width:0;min-height:0;box-sizing:border-box}
 body.card-big .scene-stage .seq[data-look="rows"] .slot .item{padding:0;background:#fffdf5;box-shadow:none}
 body.card-big .scene-stage .seq[data-look="rows"] .slot .item.fixed{opacity:1;background:#fffdf5}   /* the apples already on the shelf look like any apple; a tap just does nothing */
 body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="6"]{max-width:calc(3 * (var(--cell) + 6px) + 14px);align-self:center}
 body.card-big .scene-stage #choices[data-cards="7"],body.card-big .scene-stage #choices[data-cards="8"],body.card-big .scene-stage #choices[data-cards="9"]{--card:var(--card-many);gap:4px}
+/* the order pictures above the basket (levels 1 and 4): small enough that the frames, the cards and the tick all fit above the box */
+body.card-big .scene-stage #visual:has(.seq[data-look="rows"]) .goal{gap:6px;flex-wrap:nowrap;justify-content:center}
+body.card-big .scene-stage #visual:has(.seq[data-look="rows"]) .goal img.art{width:min(56px,9vh);height:min(56px,9vh);flex:0 0 auto}
+body.card-big .scene-stage .item small{display:none}
+
+/* ---- chapter 1 (rows look): sized by the height too, so that the frames, the cards and the tick all fit above the box without scrolling ---- */
+body.card-big:has(.seq[data-look="rows"]){--card:clamp(52px,min(calc(24vw - 16px),9.6vh),104px);--card-many:var(--card)}
+body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices{--card:clamp(52px,min(calc(24vw - 16px),9.6vh),104px);gap:3px}
+body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices .opt{width:calc(var(--card) + 6px);flex:0 0 calc(var(--card) + 6px)}
+@media (max-width:340px){body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices{--card:clamp(52px,min(calc(24vw - 16px),8.8vh),104px)}}
+body.card-big .scene-stage:has(.seq[data-look="rows"]){justify-content:flex-start}   /* the frames stay where they are when the box below them gets emptier */
+@media (max-width:340px) and (min-height:451px){body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="5"] > .g{display:none}body.card-big .scene-stage #visual:has(.seq[data-look="rows"]) .goal img.art{width:40px;height:40px}}
+body.card-big .scene-stage .seq[data-look="rows"]{--pic:clamp(30px,5.6vh,44px)}
+@media (max-height:450px){
+  body.card-big:has(.seq[data-look="rows"]){--card:40px;--card-many:40px}
+  body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices{--card:40px;gap:2px;justify-content:flex-start;flex:0 1 auto;width:auto;max-width:calc(4 * 50px)}
+  body.card-big .scene-stage:has(.seq[data-look="rows"]){flex-direction:row;align-items:flex-start;justify-content:flex-start;gap:8px}
+  body.card-big .scene-stage:has(.seq[data-look="rows"]) #visual{flex:0 0 auto;width:auto;max-width:none}
+  body.card-big .scene-stage .seq[data-look="rows"]{--pic:28px}
+  body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="4"],body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="2"],body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="3"]{flex-wrap:nowrap}
+  body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="4"] > .g,body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="2"] > .g,body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="3"] > .g{flex:0 0 auto}
+  body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="5"] > .g{display:none}
+  body.card-big .scene-stage .seq[data-look="rows"]{--cell:42px}
+  body.card-big .scene-stage .seq[data-look="rows"] .slot{--cell:42px;gap:4px;padding:2px 4px}
+  body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="6"]{max-width:calc(3 * 46px + 14px)}
+  body.card-big .scene-stage #visual:has(.seq[data-look="rows"]) .goal{display:none}
+}

@@ -4,7 +4,7 @@
    LE.hintHand.demoPlace(from, to, done)   the hand taps `from` (it lights), moves to `to`, taps, a copy of `from` flies in, and all goes back to where it was
    LE.hintHand.pointAt(el, done)            the hand taps `el` (the green tick) once or twice
    LE.hintHand.stop()                       stops and removes whatever is showing (called by any touch)
-   LE.hintHand.idle(key, ms, fn)            runs fn after ms without any touch; one waiting call per key; idle(key) with no fn cancels it
+   LE.hintHand.idle(key, ms, fn, again)     runs fn after ms without any touch (after a touch: `again` ms); one waiting call per key; idle(key) with no fn cancels it
    LE.hintHand.seen / mark(key)             what has been shown in this visit (memory only; nothing is saved)
    Classic script: window.LE.hintHand. */
 (function () {
@@ -28,7 +28,7 @@
     clones.forEach((c) => c.remove()); clones = [];
     lit.forEach((e) => e.classList.remove('demo-lit')); lit = [];
   }
-  document.addEventListener('pointerdown', () => { stop(); timers.forEach((t) => { if (t.fn) { clearTimeout(t.id); t.id = setTimeout(t.run, t.ms); } }); }, true);
+  document.addEventListener('pointerdown', () => { stop(); timers.forEach((t) => { if (t.fn) { clearTimeout(t.id); t.id = setTimeout(t.run, t.again || t.ms); } }); }, true);
   document.addEventListener('keydown', () => stop(), true);
 
   async function demoPlace(from, to, done) {
@@ -41,9 +41,9 @@
     const a = center(from), b = center(to);
     place({ x: a.x + 60, y: a.y + 70 }); await wait(60); if (!ok()) return;
     place(a); await wait(700); if (!ok()) return;
-    hand.style.transform = 'scale(.88)'; light(from, true); await wait(260); hand.style.transform = ''; await wait(300); if (!ok()) return;
+    hand.style.transform = 'scale(.88)'; light(from, true); await wait(260); if (!ok()) return; hand.style.transform = ''; await wait(300); if (!ok()) return;
     const t = center(to); place(t); light(to, true); await wait(800); if (!ok()) return;
-    hand.style.transform = 'scale(.88)'; await wait(220); hand.style.transform = '';
+    hand.style.transform = 'scale(.88)'; await wait(220); if (!ok()) return; hand.style.transform = '';
     const fr = from.getBoundingClientRect(), c = from.cloneNode(true);
     c.className = 'demo-fly'; c.style.cssText = 'position:fixed;left:' + fr.left + 'px;top:' + fr.top + 'px;width:' + fr.width + 'px;height:' + fr.height + 'px;margin:0;z-index:60;pointer-events:none;transition:left .6s ease,top .6s ease,transform .6s ease,opacity .3s .5s;';
     document.body.appendChild(c); clones.push(c);
@@ -63,16 +63,16 @@
     const p = center(el);
     place({ x: p.x + 50, y: p.y + 60 }); await wait(60); if (me.cancelled) return;
     place(p); await wait(750);
-    for (let i = 0; i < 2 && !me.cancelled; i++) { hand.style.transform = 'scale(.88)'; light(el, true); await wait(260); hand.style.transform = ''; await wait(420); }
+    for (let i = 0; i < 2 && !me.cancelled && hand; i++) { hand.style.transform = 'scale(.88)'; light(el, true); await wait(260); if (me.cancelled || !hand) return; hand.style.transform = ''; await wait(420); }
     if (!me.cancelled) stop();
     if (done) done();
   }
 
   // run fn after `ms` without any touch; a touch starts the wait again; the key keeps one waiting call
-  function idle(key, ms, fn) {
+  function idle(key, ms, fn, again) {
     const old = timers.get(key); if (old) { clearTimeout(old.id); timers.delete(key); }
     if (!fn) return;
-    const t = { fn, ms, id: 0, run: () => { if (timers.get(key) === t) fn(); } };
+    const t = { fn, ms, again, id: 0, run: () => { if (timers.get(key) === t) fn(); } };
     t.id = setTimeout(t.run, ms); timers.set(key, t);
   }
   LE.hintHand = { demoPlace, pointAt, stop, idle, mark: (k) => seen.add(k), seen: (k) => seen.has(k), clear: () => { timers.forEach((t) => clearTimeout(t.id)); timers.clear(); stop(); } };
