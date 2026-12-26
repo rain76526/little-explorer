@@ -230,3 +230,6 @@ html body.in-home .scene-plain .scene-stage #choices,html body.in-home .scene-pl
 /* a short wide window cannot shrink the room below its 264 px (six 44 px cells): when the wall has two rows the middle scrolls instead of hiding the top row */
 .scene-plain .scene-stage.many-certs{overflow-y:auto;-webkit-overflow-scrolling:touch}
 .scene-plain .scene-stage.many-certs #visual{align-self:flex-start}
+/* seven or eight places (two rows): no padding round the wall and no gap between the rows, so the wall stays as low as two rows of 48 px can be (the styles under the room keep their space) */
+html .scene-plain .room .wall:has(.certs[data-n="7"]),html .scene-plain .room .wall:has(.certs[data-n="8"]){padding:0}
+.scene-plain .certs[data-n="7"],.scene-plain .certs[data-n="8"]{gap:0}

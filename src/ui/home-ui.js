@@ -180,7 +180,7 @@ function homeFitRoom() {
   st.style.setProperty('--floorW', maxW + 'px');
   // the smallest room: the five certificates in one line (264 px); on a tall window also wide enough that the pieces' 48 px touch boxes do not overlap (330 px)
   const nCerts = room.querySelectorAll('.cert').length;   // six to eight places wrap in two rows of 3 or 4 (scene.css), so the room may be narrower than for one row of five
-  const minW = wide ? (nCerts === 6 ? 200 : nCerts <= 8 && nCerts > 6 ? 216 : 264) : Math.min(330, availW);
+  const minW = wide ? (nCerts === 6 ? 200 : nCerts <= 8 && nCerts > 6 ? 216 : 264) : Math.min(nCerts >= 7 ? 300 : 330, availW);   // upright: seven or eight places are two rows (taller), so the room may be a little narrower to leave the styles their row and a half
   const target = availH - rest - 6;   // the whole room (wall and floor) is this tall at most
   let w = maxW;
   for (let i = 0; i < 8; i++) {   // the wall's height does not follow the width exactly: scale by what is measured until it fits
@@ -200,7 +200,12 @@ function homePeek() {
   const avail = c.clientHeight, need = c.scrollHeight;
   if (need <= avail + 1) return;
   const step = rows.length > 1 ? rows[1].offsetTop - rows[0].offsetTop : rows[0].offsetHeight;
-  if (avail < step * 1.5) return;   // no room for more than about one row: what is there is shown, cut at the edge
+  if (avail < step * 1.5) {   // not even a row and a half: the list ends inside an item (the last one that has at least 24 px in sight), so a cut item always shows at the edge
+    const cr = c.getBoundingClientRect();
+    const its = [...c.querySelectorAll('.style')].map((e) => { const r = e.getBoundingClientRect(); return { t: r.top - cr.top + c.scrollTop, b: r.bottom - cr.top + c.scrollTop }; }).filter((i) => i.t + 24 <= avail && i.b - i.t > 52);
+    if (its.length) { const i = its[its.length - 1]; c.style.flex = '0 0 auto'; c.style.height = Math.round(Math.min(avail, i.b - 24)) + 'px'; }
+    return;
+  }
   const whole = Math.floor(avail / step - 0.5);
   c.style.flex = '0 0 auto'; c.style.height = Math.round((whole + 0.5) * step) + 'px';
 }
