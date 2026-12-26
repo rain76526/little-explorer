@@ -5,8 +5,8 @@ const VL = require('../../src/content/voice-lines.js');
 const MV = require('../../src/content/voice-lines-minigame.js');
 const fs = require('node:fs');
 
-test('the 15 mini-game lines are registered, have text, and are all marked pending recording', () => {
-  assert.equal(Object.keys(MV.LINES).length, 15);
+test('the 21 mini-game lines (water sort and puzzle) are registered, have text, and are all marked pending recording', () => {
+  assert.equal(Object.keys(MV.LINES).length, 21);
   assert.deepEqual(MV.PENDING.slice().sort(), Object.keys(MV.LINES).sort());
   for (const [id, text] of Object.entries(MV.LINES)) {
     assert.equal(VL.has(id), true, id); assert.equal(VL.textOf(id), text); assert.equal(VL.audioFile(id), null, id + ' has no recording yet');
