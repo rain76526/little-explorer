@@ -36,11 +36,17 @@
     fruitShop: { id: 'fruitShop', file: 'assets/audio/bgm/fruit-shop.mp3', seconds: 80.433923, lufs: -23.8 },
     forest: { id: 'forest', file: 'assets/audio/bgm/forest.mp3', seconds: 67.755828, lufs: -23.8 },
     storyHouse: { id: 'storyHouse', file: 'assets/audio/bgm/story-house.mp3', seconds: 89.303946, lufs: -23.8 },
+    garden: { id: 'garden', file: 'assets/audio/bgm/garden.mp3', seconds: 87.26059, lufs: -23.8 },
+    farm: { id: 'farm', file: 'assets/audio/bgm/farm.mp3', seconds: 85.820952, lufs: -23.8 },
+    home: { id: 'home', file: 'assets/audio/bgm/home.mp3', seconds: 89.582585, lufs: -23.8 },
+    cloudHouse: { id: 'cloudHouse', file: 'assets/audio/bgm/cloud-house.mp3', seconds: 82.430839, lufs: -23.8 },
+    // the ending: a loop with no natural end, so it leaves with a 2 s fade
+    ending: { id: 'ending', file: 'assets/audio/bgm/ending.mp3', seconds: 104.350476, lufs: -23.8, fadeOutS: 2 },
     // the gem song is played once (no loop, no padding in the file: its last seconds fade out by themselves)
     gem: { id: 'gem', file: 'assets/audio/bgm/gem.mp3', seconds: 26, lufs: -23.8, once: true }
   };
   // place (what the page tells us) -> track. A place that is not here has no music: it fades out to quiet (the last song does not carry on).
-  var PLACES = { map: 'village', 'area:math': 'fruitShop', 'area:logic': 'forest', 'area:story': 'storyHouse', ceremony: 'gem' };
+  var PLACES = { map: 'village', 'area:math': 'fruitShop', 'area:logic': 'forest', 'area:story': 'storyHouse', 'area:garden': 'garden', 'area:farm': 'farm', 'area:home': 'home', 'area:homedoor': 'home', 'area:homeroom': 'home', 'area:cloudhouse': 'cloudHouse', ending: 'ending', ceremony: 'gem' };
 
   function dbToLin(db) { return Math.pow(10, db / 20); }
   // linear gain that puts this track `below` dB under the voice

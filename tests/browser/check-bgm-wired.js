@@ -88,6 +88,21 @@ const SAVE = JSON.stringify({
       chk(tag + song + ' is fetched', mp3().some((u) => re.test(u)), mp3());
       await p.evaluate(() => { welcome(); }); await wait(2500);
     }
+    // the garden (a live chapter) and my home (the room) have their songs; the farm, the cloud house and the ending are fetched only when their place is told
+    await p.evaluate(() => showArea('garden')); await p.waitForFunction(() => document.body.classList.contains('in-scene'), null, { timeout: 15000 }); await wait(3500); s = await st();
+    chk(tag + 'inside the garden its own song plays', !!s && s.song === 'garden', s);
+    await p.evaluate(() => { welcome(); }); await wait(2500);
+    await p.evaluate(() => showHome()); await wait(3500); s = await st();
+    chk(tag + 'in my home the home song plays', !!s && s.song === 'home', s);
+    await p.evaluate(() => { welcome(); }); await wait(2500);
+    chk(tag + 'the farm, cloud house and ending songs were not fetched', !mp3().some((u) => /farm|cloud-house|ending/.test(u)), mp3());
+    for (const [place, song, re] of [['area:farm', 'farm', /farm/], ['area:cloudhouse', 'cloudHouse', /cloud-house/], ['ending', 'ending', /ending/]]) {
+      await p.evaluate((pl) => LE.bgm.screen({ place: pl, quiet: false }), place); await wait(3500); s = await st();
+      chk(tag + place + ' plays ' + song, !!s && s.song === song && mp3().some((u) => re.test(u)), s);
+    }
+    await p.evaluate(() => LE.bgm.screen({ place: 'map', quiet: false })); await wait(300);
+    chk(tag + 'the ending song leaves with a 2 s fade', await p.evaluate(() => { const i = LE.bgm.impl(); return !!i && i.memory().fading >= 1; }));
+    await wait(3000);
     // the gem ceremony box on screen: the gem song plays once, then the place's own song returns
     await p.evaluate(() => { const d = document.createElement('div'); d.id = 'gem-ceremony'; d.style.display = 'none'; document.body.append(d); }); await wait(3500); s = await st();
     chk(tag + 'while the gem ceremony is on screen the gem song plays', !!s && s.song === 'gem', s);

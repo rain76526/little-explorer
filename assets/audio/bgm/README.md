@@ -13,3 +13,8 @@ The songs themselves are already built to loop (the last 0.2 s fades into the fi
 | forest.mp3 | the forest | 67.8 s |
 | story-house.mp3 | the story house | 89.3 s |
 | gem.mp3 | the gem ceremony (played once, no loop, no padding; the last seconds fade out in the song) | 26.0 s |
+| garden.mp3 | the garden | 87.3 s |
+| farm.mp3 | the farm (plays when that chapter is live) | 85.8 s |
+| home.mp3 | my home: the room and chapter 6's door and living room | 89.6 s |
+| cloud-house.mp3 | the cloud house (plays when that chapter is live) | 82.4 s |
+| ending.mp3 | the ending (a loop with no natural end; it leaves with a 2 s fade) | 104.4 s |

@@ -62,7 +62,7 @@
 
     function apply(d, force) {
       if (disposed) return;
-      if (cur && d.track !== cur.id) { drop(cur, C.FADE_OUT_S); cur = null; }
+      if (cur && d.track !== cur.id) { drop(cur, (core.TRACKS[cur.id] && core.TRACKS[cur.id].fadeOutS) || C.FADE_OUT_S); cur = null; }
       if (d.track && !cur && d.play) { var tr = core.TRACKS[d.track]; if (tr) load(tr); }
       if (cur) {
         if (d.play) {

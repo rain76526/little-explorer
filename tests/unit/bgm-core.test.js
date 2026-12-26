@@ -71,7 +71,9 @@ test('the gem song is played once, from its first second, with no padding; place
   const g = B.trackFor('ceremony'); assert.equal(g.id, 'gem'); assert.equal(g.once, true);
   const p = B.loopPoints(g); assert.equal(p.once, true); assert.equal(p.offset, 0); assert.equal(p.fileSeconds, 26);
   assert.equal(B.trackFor('area:logic').id, 'forest'); assert.equal(B.trackFor('area:story').id, 'storyHouse');
-  ['area:garden', 'area:farm', 'area:home', 'area:cloudhouse', 'area:games'].forEach((x) => assert.equal(B.trackFor(x), null, x));
+  ['area:games', 'area:unknown'].forEach((x) => assert.equal(B.trackFor(x), null, x));
+  assert.deepEqual(['area:garden', 'area:farm', 'area:home', 'area:homedoor', 'area:homeroom', 'area:cloudhouse', 'ending'].map((x) => B.trackFor(x).id), ['garden', 'farm', 'home', 'home', 'home', 'cloudHouse', 'ending']);
+  assert.equal(B.TRACKS.ending.fadeOutS, 2);
 });
 
 test('the file lengths in the table are the real ones (read from the served mp3, within 60 ms)', () => {
