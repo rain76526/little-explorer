@@ -5,13 +5,12 @@
 // Uses chapter 4 (the garden) at 320x568. PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-pics-wait.js <port>
 require('../helpers/answer-pick.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
-const { SAVE: SAVE12 } = require('../helpers/seed-ch12.js');
+const SAVE12 = require('../helpers/seed-all.js').before('ch04');   // every released chapter before the garden is done (the shared save)
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const SAVE = (() => { const v = JSON.parse(SAVE12), D = '2026-12-20T00:00:00.000Z', F = 'math.count.fruit';
-  [1, 2, 3, 4].forEach((n) => { v.levels[F + '.L' + n] = { bestStars: 3, coinsEarned: 1 }; });
-  v.certificates.push({ taskId: F, date: D }); v.gems.math = { date: D, source: 'task:' + F }; return JSON.stringify(v); })();
+ return JSON.stringify(v); })();
 const P = 'story.garden.help-friends.';
 
 (async () => {
@@ -54,7 +53,7 @@ const P = 'story.garden.help-friends.';
     await p.waitForFunction(() => typeof round !== 'undefined' && round && lvl.levelId.endsWith('L1'), null, { timeout: 20000 });
     await p.waitForTimeout(300);
     const early = await state(p);
-    chk('B1 pictures still on the way: the cards and places are held back (invisible, not clickable), not drawn as empty frames', early.wait && early.op === 0 && early.imgs.some((x) => !x), early);
+    chk('B1 pictures still on the way: the cards and places are held back (invisible), not drawn as empty frames', early.wait && early.op === 0 && early.imgs.some((x) => !x), early);
     release(); await p.waitForTimeout(900);
     const late = await state(p);
     chk('B2 when the pictures are there everything shows (opacity 1), every card picture loaded', !late.wait && late.op === 1 && late.opV === 1 && late.imgs.every(Boolean), late);

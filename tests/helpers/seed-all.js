@@ -30,4 +30,24 @@ const SAVE = JSON.stringify({
 function install(page) {
   return page.addInitScript((raw) => { if (!sessionStorage.getItem('__seed')) { sessionStorage.setItem('__seed', '1'); localStorage.setItem('explorer-v8', raw); } }, SAVE);
 }
-module.exports = { SAVE, install, D, RELEASED: RELEASED.map((m) => m.chapterId) };
+// A save of a child who has finished every released chapter BEFORE the given one (chapter 1 with its fruit-shop stars, certificate and gem, so
+// that the next chapter is the one of the day): for the checks that play a chapter from its first level. before('ch04') -> the garden is next.
+function before(chapterId) {
+  const lv = {}, certs = [], gm = {}, ch = {}, order = stories.MAINLINE.map((m) => m.chapterId);
+  RELEASED.filter((m) => order.indexOf(m.chapterId) < order.indexOf(chapterId)).forEach((m) => {
+    if (m.chapterId === 'ch01') {
+      tasks.levelIdsOf(m.taskId).forEach((id) => { lv[id] = { bestStars: 3, coinsEarned: 1 }; });
+      certs.push({ taskId: m.taskId, date: D }); gm[m.gemId] = { date: D, source: 'task:' + m.taskId };
+      ch.ch01 = { ceremonyDone: D, mainlineCeremonyDone: null }; return;
+    }
+    tasks.levelIdsOf(m.taskId).forEach((id) => { lv[id] = { bestStars: 3, coinsEarned: 1 }; });
+    certs.push({ taskId: m.taskId, date: D }); gm[m.gemId] = { date: D, source: 'chapter:' + m.taskId };
+    ch[m.chapterId] = { ceremonyDone: null, mainlineCeremonyDone: D };
+  });
+  return JSON.stringify({
+    schemaVersion: 8, coins: 10, stars: 24, records: [], furniture: [], placements: {},
+    levels: lv, certificates: certs, hero: { gender: 'girl', outfits: [], worn: null }, gems: gm, tree: { restoredOn: null },
+    story: { prologueSeen: true, chapters: ch }, migration: null
+  });
+}
+module.exports = { SAVE, before, install, D, RELEASED: RELEASED.map((m) => m.chapterId) };

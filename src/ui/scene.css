@@ -242,5 +242,5 @@ html .scene-plain .room .wall:has(.certs[data-n="7"]),html .scene-plain .room .w
 
 /* a level whose pictures are still on their way: its places and cards are held back and fade in together (round-ui.js waitPics) */
 #visual,#choices{transition:opacity .35s ease}
-.pics-wait{opacity:0;pointer-events:none}
+.pics-wait{opacity:0}
 @media (prefers-reduced-motion:reduce){#visual,#choices{transition:none}}

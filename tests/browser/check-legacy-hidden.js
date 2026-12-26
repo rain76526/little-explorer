@@ -4,7 +4,7 @@
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-legacy-hidden.js <port>
 require('../helpers/answer-pick.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
-const { SAVE: SAVE12 } = require('../helpers/seed-ch12.js');
+const SAVE12 = require('../helpers/seed-all.js').before('ch04');   // every released chapter before the garden is done (the shared save)
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
