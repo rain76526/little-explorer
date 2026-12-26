@@ -32,8 +32,6 @@
     // level 2: the four cards keep their size when one has gone into its place (the page makes three cards bigger than four), so the buttons beside them stay
     'html body.fin-same.card-big .scene-stage #choices{--card:var(--card-many)}' +
     'html body.fin-same .slot>.item{max-width:100%;box-sizing:border-box}' +
-    'html body.fin-same.card-big .scene-stage #choices{position:relative;padding-bottom:72px}' +
-    'html body.fin-same.card-big .scene-stage #choices>#done{position:absolute;left:2px;bottom:0;margin:0}' +
     '.fin-vcard{box-shadow:0 0 0 4px var(--fc) inset,0 2px 0 rgba(0,0,0,.08)!important;position:relative}' +
     '.fin-vcard>.fin-sign{position:absolute;left:3px;top:3px;width:26px;height:26px;display:block;pointer-events:none;line-height:0}' +
     '.fin-vcard>.fin-sign svg,.fin-vcard>.fin-sign img{display:block;width:100%;height:100%}' +
@@ -61,9 +59,8 @@
     if (ch.style.minHeight !== pinAt.h + 'px') ch.style.minHeight = pinAt.h + 'px';
     if (ch.style.minWidth !== pinAt.w + 'px') ch.style.minWidth = pinAt.w + 'px';   // (the page draws the tray again after every card: the pin is put back)
     if (pinAt.sw) { var sl = document.querySelectorAll('#visual [data-slot]'); for (var i = 0; i < sl.length && i < pinAt.sw.length; i++) if (sl[i].style.width !== pinAt.sw[i] + 'px') { sl[i].style.boxSizing = 'border-box'; sl[i].style.width = pinAt.sw[i] + 'px'; } }   // (a card that goes into its place must not make the place wider)
-    if (dn && pinAt.x !== null && dn.style.position !== 'absolute') {
-      ch.style.position = 'relative';
-      dn.style.position = 'absolute'; dn.style.margin = '0'; dn.style.left = pinAt.x + 'px'; dn.style.top = pinAt.y + 'px';
+    if (dn && pinAt.x !== null && dn.style.position !== 'fixed') {
+      dn.style.position = 'fixed'; dn.style.margin = '0'; dn.style.left = pinAt.x + 'px'; dn.style.top = pinAt.y + 'px'; dn.style.zIndex = '5';   // (fixed to the screen: the cards that stay may grow and the row may move, the button does not)
     }
   }
   function pin() {
@@ -71,7 +68,7 @@
     if (pinned || !ch || !document.body.classList.contains('fin-lv') || !ch.querySelector('[data-item]')) return;
     var c = ch.getBoundingClientRect(), d = dn ? dn.getBoundingClientRect() : null;
     pinAt = { h: Math.round(c.height), w: Math.round(c.width), x: null, y: null };
-    if (d && !document.body.classList.contains('fin-same')) { pinAt.x = Math.round(d.left - c.left); pinAt.y = Math.round(d.top - c.top); }
+    if (d) { pinAt.x = Math.round(d.left); pinAt.y = Math.round(d.top); }
     if (document.body.classList.contains('fin-same')) pinAt.sw = Array.prototype.map.call(document.querySelectorAll('#visual [data-slot]'), function (e) { return Math.round(e.getBoundingClientRect().width); });
     pinned = true;
     applyPin();
