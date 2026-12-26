@@ -71,16 +71,27 @@ function showArea(area) {
     });
     $('visual').append(row);
   });
-  // the zhuyin book under the four cards of the story house: only when a group of it has all its recordings (a game with none shows no entry at all)
-  if (area === 'story' && !/[?&](story|scene)=off(&|$)/.test(location.search) && LE.scene && LE.minigame && LE.minigame.symbolsUI && LE.minigame.symbolsUI.hasGroups()) {
-    const book = document.createElement('button');
-    book.type = 'button'; book.className = 'zybook'; book.id = 'zybook'; book.setAttribute('aria-label', '注音小書');
-    const bookArt = LE.art && LE.art.files && LE.art.files['icon.zy-book'];
-    const cover = '<span class="zyb-cover" aria-hidden="true">ㄅㄆㄇ</span>';
-    book.innerHTML = bookArt ? '<img class="zyb-img" src="' + bookArt.file + '" alt="" draggable="false">' : cover;
-    const bi = book.querySelector('img.zyb-img'); if (bi) bi.onerror = () => { book.innerHTML = cover; };   // (a picture that will not load: the plain cover)
-    book.onclick = () => LE.minigame.symbolsUI.open({ back: () => showArea('story') });
-    $('visual').append(book);
+  // the little books under the four cards of the story house, side by side: the zhuyin book and the English letters book. Each shows only when a group of it has
+  // all its recordings (a book with none shows no entry at all), and each is its own screen, list and progress.
+  if (area === 'story' && !/[?&](story|scene)=off(&|$)/.test(location.search) && LE.scene && LE.minigame) {
+    const books = [
+      { id: 'zybook', ui: LE.minigame.symbolsUI, label: '注音小書', art: 'icon.zy-book', cover: 'ㄅㄆㄇ' },
+      { id: 'enbook', ui: LE.minigame.lettersUI, label: '字母小書', art: 'icon.en-book', cover: 'ABC' }
+    ].filter((b) => b.ui && b.ui.hasGroups());
+    if (books.length) {
+      const shelf = document.createElement('div'); shelf.className = 'zyshelf';
+      books.forEach((b) => {
+        const book = document.createElement('button');
+        book.type = 'button'; book.className = 'zybook'; book.id = b.id; book.setAttribute('aria-label', b.label);
+        const bookArt = LE.art && LE.art.files && LE.art.files[b.art];
+        const cover = '<span class="zyb-cover" aria-hidden="true">' + b.cover + '</span>';
+        book.innerHTML = bookArt ? '<img class="zyb-img" src="' + bookArt.file + '" alt="" draggable="false">' : cover;
+        const bi = book.querySelector('img.zyb-img'); if (bi) bi.onerror = () => { book.innerHTML = cover; };   // (a picture that will not load: the plain cover)
+        book.onclick = () => b.ui.open({ back: () => showArea('story') });
+        shelf.append(book);
+      });
+      $('visual').append(shelf);
+    }
   }
   iconButton('回村莊', 'map', 'svg:arrow-back', welcome, 'ib-map');
   if (LE.coach) LE.coach.calm();   // the list of levels is a choosing screen: said once, no reminder (the levels keep theirs)
