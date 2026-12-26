@@ -83,6 +83,8 @@
       stage: 'room',
       prompt: '請看門口和走道，把家具放到不會擋路的地方；最後找一件裝飾，放在你喜歡的位置。放好了，就碰一碰畫面上的綠色勾勾吧。',
       items: [item('table', 'table', '🖼', '桌子'), item('chair', 'chair', '▫', '椅子'), item('decor-1', 'decor', '🌸', '裝飾'), item('decor-2', 'decor', '🌻', '裝飾')],
+      startIn: { table: 'doorway', chair: 'walkway' },   // the room opens as the story says: the table stands in the doorway, the chair in the path (round.js startIn)
+      ready: { moved: 1, kind: 'decor', atLeast: 1 },   // done is ready once something was moved and a decoration was put somewhere (a wrong arrangement still gets its hint)
       // the mat at the door and the path are where people walk: nothing may stand there; the room is where the furniture and the decoration go
       slots: [{ id: 'doorway', capacity: 4, min: 0, glyph: '👣', caption: '門口' }, { id: 'walkway', capacity: 4, min: 0, glyph: '👣', caption: '走道' }, { id: 'room', capacity: 4, min: 0, glyph: '🌿', caption: '屋裡' }],
       answer: [{ type: 'count', slot: 'doorway', equals: 0 }, { type: 'count', slot: 'walkway', equals: 0 },

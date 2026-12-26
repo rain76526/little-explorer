@@ -211,6 +211,9 @@
     level.slots.forEach(function (s) { slotItems[s.id] = []; });
     // fixed items sit in their slot from the start, count toward its capacity and the answer, and cannot be moved
     level.items.forEach(function (it) { if (it.fixedIn !== undefined) slotItems[it.fixedIn].push(it.id); });
+    // level.startIn { itemId: slotId }: these items start in that slot (not fixed: the child can take them out and put them elsewhere)
+    var startIn = level.startIn || {};
+    Object.keys(startIn).forEach(function (id) { if (byId[id] && slotDef[startIn[id]] && slotItems[startIn[id]].length < slotDef[startIn[id]].capacity) slotItems[startIn[id]].push(id); });
     var status = 'playing'; // 'playing' | 'won' | 'failed'
     var seen = {}; // wrong arrangement signature -> hint index shown for it
     var wrong = 0;
@@ -240,6 +243,17 @@
         var placed = 0;
         level.slots.forEach(function (s) { slotItems[s.id].forEach(function (id) { if (!isFixed(id)) placed += 1; }); });
         need = Math.max(need, level.minPlaced - placed);
+      }
+      // level.ready { moved, kind, atLeast }: done is ready only after that many of the startIn items left their start slot and `atLeast` items of `kind` are in some slot
+      // (the answer is not checked here: a wrong arrangement still gets its hint)
+      if (level.ready) {
+        var left = Object.keys(startIn).filter(function (id) { return slotItems[startIn[id]].indexOf(id) === -1; }).length;
+        need += Math.max(0, (level.ready.moved || 0) - left);
+        if (level.ready.kind) {
+          var have = 0;
+          level.slots.forEach(function (s) { slotItems[s.id].forEach(function (id) { if (byId[id].kind === level.ready.kind) have += 1; }); });
+          need += Math.max(0, (level.ready.atLeast || 1) - have);
+        }
       }
       return need;
     }

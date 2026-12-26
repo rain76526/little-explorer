@@ -61,6 +61,7 @@ test('every wrong submission of every level: targets exist, point at what the ch
     let wrongHere = 0;
     for (let k = 0; k < 400 && wrongHere < 25; k++) {
       const r = R.createRound(level, { seed: k });
+      if (level.startIn && rnd() < 0.7) { const ids = Object.keys(level.startIn); r.tap(ids[Math.floor(rnd() * ids.length)]); }   // a level that starts with things in the way: the child takes one out
       for (let step = 0; step < 40 && !r.view().canComplete; step++) {
         const tray = r.view().tray;
         if (!tray.length) break;

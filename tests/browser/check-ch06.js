@@ -12,7 +12,7 @@ let pass = 0, fail = 0, pending = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const todo = chk;   // (these used to wait for the wiring; now every check is a real one)
 const D = '2026-12-20T00:00:00.000Z', TASK = 'home.make-together';
-const SIZES = [[320, 568], [390, 844], [568, 320], [1024, 768]];
+const SIZES = process.env.ONLY ? [process.env.ONLY.split('x').map(Number)] : [[320, 568], [390, 844], [568, 320], [1024, 768]];   // ONLY=WxH: one size (the four can run side by side)
 const lv = (t) => [1, 2, 3, 4].reduce((o, n) => Object.assign(o, { [t + '.L' + n]: { bestStars: 1, coinsEarned: 1 } }), {});
 const WRONG = { 2: '先看看輪廓，再找一樣的形狀放進去。', 3: '先聽一遍，再跟著聲音慢慢做。', 4: '先留出走路的地方，再把家具和裝飾放好。' };
 const RIGHT = { 1: ['door-blue', 'pattern-star'], 2: ['circle-1', 'triangle-1', 'line-1', 'circle-2', 'triangle-2'], 3: ['drum-1', 'bell-1', 'clap-1', 'bell-2'], 4: ['table', 'chair', 'decor-1'] };
@@ -32,6 +32,7 @@ const COUNT = { 1: 6, 2: 5, 3: 3, 4: 4 };   // level 3: the cards of one kind ar
     });
     await p.addInitScript((raw) => { if (!sessionStorage.getItem('__seed')) { sessionStorage.setItem('__seed', '1'); localStorage.setItem('explorer-v8', raw); } }, require('../helpers/seed-all.js').before('ch06'));   // chapters 1 to 5 are done: chapter 6 is the one of the day
     await p.goto(base); await p.waitForTimeout(1200);
+    let stopped = false;
     let blocked = 0;   // taps a real finger could not make (another layer covers the card): the layout is explorer's; the check goes on with a script click and reports it
     const covered = [];
     const tap = async (sel) => { try { await p.click(sel, { timeout: 2500 }); } catch (e) { blocked++; covered.push(sel + ' ' + String(e.message).split('\n').filter((x) => /intercepts/.test(x))[0]); await p.evaluate((q) => document.querySelector(q).click(), sel); } };
@@ -54,7 +55,11 @@ const COUNT = { 1: 6, 2: 5, 3: 3, 4: 4 };   // level 3: the cards of one kind ar
     async function clearSlots() { for (let i = 0; i < 8; i++) { const el = await p.$('#visual [data-slot] [data-item]'); if (!el) break; await hit(el, { x: 6, y: 6 }); await p.waitForTimeout(200); } }
     async function attempt(order, into) { await clear(); if (into) await fillInto(order, into); else await fill(order, true); await tap('#done'); await p.waitForTimeout(900); return said(); }
     async function fillInto(order, into) {   // level 4: each picture goes to the named slot
-      for (let k = 0; k < order.length; k++) { await tap(await cardSel(order[k])); await p.waitForTimeout(120); await tap('#visual [data-slot="' + into[k] + '"]'); await p.waitForTimeout(200); }
+      for (let k = 0; k < order.length; k++) {
+        const there = await p.$('#visual [data-item="' + order[k] + '"]');   // level 4: the table and the chair start in the way; one tap takes it out
+        if (there) { await hit(there, { x: 6, y: 6 }); await p.waitForTimeout(200); }
+        await tap(await cardSel(order[k])); await p.waitForTimeout(120); await tap('#visual [data-slot="' + into[k] + '"]'); await p.waitForTimeout(200);
+      }
     }
     const hook = async () => true;   // round-ui puts the stage up itself
 
@@ -66,6 +71,12 @@ const COUNT = { 1: 6, 2: 5, 3: 3, 4: 4 };   // level 3: the cards of one kind ar
       if (n === 1) chk(tag + 'L1: 奶油 tells the story first (' + entry.length + ' lines said)', entry.some((t) => /這是你和我的家/.test(t)), entry.slice(0, 3));
             await p.waitForTimeout(400);
       const hooked = await hook(n);
+      await shot(n, 'start');
+      {   // the words of the dialogue box are never cut (a second line is seen whole) while the level opens
+        const clipped = [];
+        for (let k = 0; k < 14; k++) { const c = await p.evaluate(() => { const e = document.querySelector('.dlg-text'); return e && e.textContent.trim() && e.scrollHeight > e.clientHeight + 1 ? e.textContent.slice(0, 40) + ' ' + e.scrollHeight + '>' + e.clientHeight : null; }); if (c && !clipped.includes(c)) clipped.push(c); await p.waitForTimeout(250); }
+        chk(tag + 'L' + n + ': no sentence in the dialogue box is cut off', clipped.length === 0, clipped);
+      }
       // the stage: what the child did is on the picture
       if (n === 1) {
         const door = await p.$('.ch06-stage.ch06-door');
@@ -116,6 +127,12 @@ const COUNT = { 1: 6, 2: 5, 3: 3, 4: 4 };   // level 3: the cards of one kind ar
       todo(tag + 'L' + n + ': every picture, slot and the done button is on the screen, 44 px or more', geo.items.concat(geo.slots, [geo.done]).every((g) => inside(g) && g.w >= 44 && g.h >= 44), geo.items.concat(geo.slots).filter((g) => !(inside(g) && g.w >= 44 && g.h >= 44)));
       chk(tag + 'L' + n + ': the cards are ' + COUNT[n] + ' pictures', geo.items.length === COUNT[n], geo.items.length);
       todo(tag + 'L' + n + ': the cards are big enough to see (three cards: picture 72 px wide at 320, 96 at 390, 150 at 1024, 60 at 568x320; four to six: 56, 72, 72, 56)', await p.evaluate((need) => { const w = innerWidth, many = document.querySelectorAll('#choices [data-item]').length > 3, min = innerHeight < 400 ? (many ? 56 : 60) : w >= 1000 ? (many ? 72 : 150) : w >= 380 ? (many ? 72 : 96) : (many ? 56 : 72); return [...document.querySelectorAll('#choices [data-item] img')].every((i) => i.getBoundingClientRect().width >= min); }));
+      if (SHOTS && n >= 2) {   // a card in hand: the places it can go to light up
+        const first = { 2: 'triangle-1', 3: 'drum-1', 4: 'decor-1' }[n];
+        await tap(await cardSel(first)); await p.waitForTimeout(500); await shot(n, 'held');
+        await tap(await cardSel(first)); await p.waitForTimeout(300);
+        if (await p.$('#choices .item.held')) { await tap('#choices .item.held'); await p.waitForTimeout(300); }
+      }
       // wrong answers (level 1 has none)
       if (n >= 2) {
         const bad = { 2: [['triangle-1', 'circle-1', 'line-1', 'circle-2', 'triangle-2'], ['circle-1', 'triangle-1', 'circle-2', 'line-1', 'triangle-2'], ['line-1', 'triangle-1', 'circle-1', 'circle-2', 'triangle-2']],
@@ -137,7 +154,8 @@ const COUNT = { 1: 6, 2: 5, 3: 3, 4: 4 };   // level 3: the cards of one kind ar
       // the right answer
       await clear();
       if (n === 4) await fillInto(RIGHT[4], ['room', 'room', 'room']); else await fill(RIGHT[n], true);
-      if (n === 1 || n === 2) { await p.waitForTimeout(400); await shot(n, 'done'); }
+      await p.waitForTimeout(400); await shot(n, 'placed');
+      if (+process.env.STOPAT === n) { stopped = true; break; }   // STOPAT=<level>: only the shots up to that level
       if (n === 1) {   // the door and the star keep their shape on every screen (a square picture is drawn square; 3% at most)
         const sh = await p.evaluate(() => ['.ch06-door-base', '.ch06-door-pattern'].map((q) => { const e = document.querySelector(q); const r = e && e.getBoundingClientRect(); return r ? r.width / r.height : null; }));
         chk(tag + 'L1: the door and the pattern are not stretched (width / height within 3% of 1)', sh.every((x) => x !== null && Math.abs(x - 1) < 0.03), sh);
@@ -165,6 +183,7 @@ const COUNT = { 1: 6, 2: 5, 3: 3, 4: 4 };   // level 3: the cards of one kind ar
         if (!ok) { const bt = await p.evaluate(() => [...document.querySelectorAll('button')].filter((x) => x.offsetParent).map((x) => x.id + '.' + x.className)); chk(tag + 'L' + n + ' -> L' + (n + 1) + ': the story goes on', false, bt); break; }
       }
     }
+    if (stopped) { await ctx.close(); continue; }
     // the end of the chapter: the ceremony of the purple gem
     const seen = []; const t0 = Date.now();
     while (Date.now() - t0 < 60000) { const x = await p.evaluate(() => { const e = document.getElementById('gem-ceremony'); return e ? e.dataset.beat : null; }); if (x && seen[seen.length - 1] !== x) seen.push(x); if (!x && seen.length) break; await p.waitForTimeout(250); }
