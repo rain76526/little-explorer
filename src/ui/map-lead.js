@@ -81,6 +81,20 @@
       if (b.dataset.movedAt) { const at = b.dataset.movedAt.split(','), moved = LE.storyFlow.mapPieces(state).indexOf('storyMoved') !== -1; if (!b.dataset.homeAt) b.dataset.homeAt = b.style.left + ',' + b.style.top; const to = moved ? at : b.dataset.homeAt.split(','); b.style.left = to[0]; b.style.top = to[1]; }   // a place that stands somewhere else once the map has the moved story house
       if (!b.hidden && typeof placeArt === 'function') placeArt(b, b.dataset.place);   // a place's picture is fetched when it first shows
     });
+    appeared();
+  }
+
+  // The cloud house has just come: Butter leads the way there, once in this visit, while its first story is still to be told.
+  let ledCloud = false;
+  function appeared() {
+    if (ledCloud || !LE.storyFlow.currentMainline) return;
+    const b = buttonOf('cloudhouse');
+    if (!b || b.hidden) return;
+    const cur = LE.storyFlow.currentMainline(state);
+    if (cur.mode !== 'story' || cur.placeId !== 'cloudhouse' || !cur.fresh) return;
+    ledCloud = true;
+    lead('cloudhouse');
+    if (LE.voiceLines.has('guide.follow.cloudhouse')) say(['guide.follow.cloudhouse'], false);
   }
 
   // a tap that is not on the glowing place lets the footprints go
