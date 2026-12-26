@@ -77,3 +77,4 @@ body.pz-on.pz-done .scene-npc{display:flex;animation:pzcheer 1.1s ease-in-out 3}
 }
 @keyframes pzin{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.pz-end{animation:none}}
+#choices .pz-end .ib-again.story-pic{opacity:1;filter:none;background:#fffaf0}   /* (the story's pale "again" rule is stronger than the one above: it made this one see-through) */
