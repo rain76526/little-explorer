@@ -46,10 +46,10 @@ function wire(html) {
   return html;
 }
 
-(async () => {
-  const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
-  const errs = [];
-  for (const [w, h] of SIZES) {
+const errs = [];
+// One window size, in a browser of its own: the sizes run side by side (see the end of the file), so the whole file takes as long as the slowest size.
+async function runSize(b, w, h) {
+  {
     const tag = w + 'x' + h + ' ';
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     const p = await ctx.newPage();
@@ -230,8 +230,15 @@ function wire(html) {
     chk(tag + 'the four levels are saved, no gem is added (six stay six)', [1, 2, 3, 4].every((n) => !!(fin.levels[TASK + '.L' + n])) && Object.keys(fin.gems).length === 6, Object.keys(fin.levels).filter((k) => /cloud/.test(k)));
     await ctx.close();
   }
+}
+
+(async () => {
+  await Promise.all(SIZES.map(async ([w, h]) => {
+    const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
+    try { await runSize(b, w, h); } catch (e) { chk(w + 'x' + h + ' ran to the end (' + String(e.message).replace(/\s+/g, ' ').slice(0, 200) + ')', false); }
+    await b.close();
+  }));
   chk('no console errors or page errors', errs.length === 0, errs.slice(0, 5));
-  await b.close();
   console.log('PASS ' + pass + ' FAIL ' + fail + ' PENDING ' + pending);
   process.exit(fail ? 1 : 0);
 })();
