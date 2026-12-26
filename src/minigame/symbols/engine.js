@@ -3,6 +3,7 @@
      content = { id, symbols: [{ id, glyph, word, head, art }], groups: [[symbolId, ...], ...], conflicts: [[symbolId, symbolId], ...] }
        word   the word the child hears after a right answer (its own recording); art the picture id of that word;
        head   true when the word BEGINS with the sound of the symbol (only those may be asked in the "which picture starts like this" round);
+       cases  true for letters: a pair of cards is a capital and its small letter (each card has face 'upper' or 'lower')
        prefix  the start of the recording file names (zhuyin: zy -> zy-b.mp3 for the symbol, zy-b-word.mp3 for its word)
        conflicts  two symbols whose pictures show the same thing (or nearly): never shown as choices of one question.
    Three rounds for a group:
@@ -40,6 +41,9 @@
       g.forEach(function (id) { if (!ids[id]) errors.push('group ' + i + ' names an unknown symbol ' + id); else if (seen[id]) errors.push('in two groups: ' + id); else seen[id] = 1; });
     });
     Object.keys(ids).forEach(function (id) { if (!seen[id]) errors.push('in no group: ' + id); });
+    (content.conflicts || []).forEach(function (p) {
+      (content.groups || []).forEach(function (g, i) { if (g.indexOf(p[0]) >= 0 && g.indexOf(p[1]) >= 0) errors.push('group ' + i + ' holds two that are easy to mix up: ' + p[0] + ' ' + p[1]); });
+    });
     return errors;
   }
   function create(content) {
@@ -82,7 +86,11 @@
       var ids = content.groups[g];
       if (kind === 'pairs') {
         var six = shuffled(rng, ids).slice(0, PAIRS), cards = [], n = 0;
-        six.forEach(function (id) { cards.push({ uid: ++n, symbol: id }); cards.push({ uid: ++n, symbol: id }); });
+        // content.cases (the letters): the two cards of a pair show the capital and the small letter (face 'upper' / 'lower'); they are still one symbol
+        six.forEach(function (id) {
+          cards.push(content.cases ? { uid: ++n, symbol: id, face: 'upper' } : { uid: ++n, symbol: id });
+          cards.push(content.cases ? { uid: ++n, symbol: id, face: 'lower' } : { uid: ++n, symbol: id });
+        });
         return { kind: kind, group: g, cards: shuffled(rng, cards) };
       }
       var pool = kind === 'picture' ? heads(ids, hasArt) : ids, wide = kind === 'picture' ? heads(upTo(g), hasArt) : upTo(g);

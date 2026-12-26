@@ -10,7 +10,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const LISTS = [{ name: 'zhuyin', dir: 'assets/audio/zh-TW/zhuyin', file: /^zy-[a-z]{1,3}(-word)?\.mp3$/ }];
+const LISTS = [
+  { name: 'zhuyin', dir: 'assets/audio/zh-TW/zhuyin', file: /^zy-[a-z]{1,3}(-word)?\.mp3$/ },
+  { name: 'english', dir: 'assets/audio/zh-TW/english', file: /^en-[a-z](-word)?\.mp3$/ }
+];
 
 function textOf(name, files) {
   return '/* The recordings of the ' + name + ' practice (made by tools/build-audio-manifest.js: do not edit by hand). */\n' +
