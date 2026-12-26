@@ -9,13 +9,14 @@
   else { root.LE = root.LE || {}; root.LE.minigame = root.LE.minigame || {}; root.LE.minigame.puzzleLayout = api; }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  var MIN = 44, GAP = 10, MAX_BOARD_W = 560;
+  var MIN = 44, GAP = 10, MAX_CELL = 160;   // a piece is never bigger than 160 px on a side
   function plan(o) {
     var w = Math.max(0, o.w), h = Math.max(0, o.h), a = o.aspect || 4 / 3, gap = o.gap === undefined ? GAP : o.gap;
     // stacked: board width bw, height bw / a; two of them plus a gap in the height
-    var stackedW = Math.min(w, (h - gap) / 2 * a, MAX_BOARD_W);
+    var cap = o.cols * (o.maxCell || MAX_CELL);
+    var stackedW = Math.min(w, (h - gap) / 2 * a, cap);
     // side by side: two boards plus a gap in the width, one in the height
-    var sideW = Math.min((w - gap) / 2, h * a, MAX_BOARD_W);
+    var sideW = Math.min((w - gap) / 2, h * a, cap);
     var mode = stackedW >= sideW ? 'stacked' : 'side', bw = Math.max(0, mode === 'stacked' ? stackedW : sideW);
     bw = Math.floor(bw / o.cols) * o.cols;   // whole pixels per cell
     var cw = bw / o.cols, bh = Math.round(bw / a), ch = Math.floor(bh / o.rows); bh = ch * o.rows;

@@ -14,10 +14,10 @@
   const C = LE.minigame.puzzleCatalog, M = LE.minigame.puzzle, L = LE.minigame.puzzleLayout, SH = LE.minigame.puzzleShape, PR = LE.minigame.puzzleProgress;
   const $ = (id) => document.getElementById(id);
   // the sentences are the editor's: these ids stay silent until the lines exist (nothing here waits for them)
-  const VOICE = { pick: 'minigame.puzzle.pick', count: 'minigame.puzzle.count', play: 'minigame.puzzle.play', done: 'minigame.puzzle.done' };
+  const VOICE = { pick: 'minigame.puzzle.pick', locked: 'minigame.puzzle.locked', count: 'minigame.puzzle.count', play: 'minigame.puzzle.play', done: 'minigame.puzzle.done' };
   const DRAG_AT = 8, SLIDE_MS = 260;
   const idleMs = () => (typeof window.__pzIdle === 'number' ? window.__pzIdle : 10000);   // (a check that plays fast sets it high so the hand does not walk over its clicks)
-  let games = 0, ctx = null, store = null, view = 'pick', picId = null, countN = null, game = null, selected = null, drag = null, timers = [], sizeKey = '', locked = false, fieldBox = null, shownDemo = false;
+  let games = 0, ctx = null, store = null, view = 'pick', picId = null, countN = null, game = null, selected = null, drag = null, timers = [], sizeKey = '', locked = false, fieldBox = null, shownDemo = false, wide = false;
 
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
   const reduced = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || (typeof motion !== 'undefined' && motion.motionOn && !motion.motionOn()); } catch (e) { return false; } };
@@ -32,14 +32,33 @@
   function openPictures() { return pictures().filter((p) => p.open).map((p) => p.id); }
 
   // ---- room ----
+  // The leather mat of the games house (scene.games-room): where its stitched inside lies in each picture, as fractions of the picture. The pictures cover the
+  // window from the middle, so the mat moves with the window; everything of the puzzle sits inside it, centred (a window too small for 44 px pieces on the mat
+  // uses the whole stage instead: `wide`).
+  const MAT = { land: { l: .225, t: .14, r: .915, b: .74, aw: 1536, ah: 1024 }, port: { l: .035, t: .135, r: .97, b: .795, aw: 1024, ah: 1536 } };
+  const MAT_GAP = 8;
+  function matBox(W, H) {
+    const m = H >= W ? MAT.port : MAT.land, k = Math.max(W / m.aw, H / m.ah), ox = (W - m.aw * k) / 2, oy = (H - m.ah * k) / 2;
+    return { l: ox + m.l * m.aw * k, t: oy + m.t * m.ah * k, r: ox + m.r * m.aw * k, b: oy + m.b * m.ah * k };
+  }
   function room() {
-    const st = $('scene-stage') && LE.scene && LE.scene.active() ? $('scene-stage') : $('panel');
-    const cs = getComputedStyle(st);
-    const w = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    return { w: Math.max(0, Math.floor(w)), h: Math.max(0, Math.floor(h)), scene: st === $('scene-stage') };
+    const inScene = !!($('scene-stage') && LE.scene && LE.scene.active());
+    const st = inScene ? $('scene-stage') : $('panel');
+    const cs = getComputedStyle(st), rc = st.getBoundingClientRect();
+    let box = { l: rc.left + parseFloat(cs.paddingLeft), t: rc.top + parseFloat(cs.paddingTop), r: rc.right - parseFloat(cs.paddingRight), b: rc.bottom - parseFloat(cs.paddingBottom) };
+    if (inScene && !wide) {
+      const m = matBox(window.innerWidth, window.innerHeight);
+      box = { l: Math.max(box.l, m.l + MAT_GAP), t: Math.max(box.t, m.t + MAT_GAP), r: Math.min(box.r, m.r - MAT_GAP), b: Math.min(box.b, m.b - MAT_GAP) };
+    }
+    return { w: Math.max(0, Math.floor(box.r - box.l)), h: Math.max(0, Math.floor(box.b - box.t)), left: Math.round(box.l), top: Math.round(box.t), scene: inScene };
   }
   function clearTimers() { timers.forEach(clearTimeout); timers = []; if (LE.hintHand) LE.hintHand.stop(); }
-  function mount() { const root = $('choices'); root.textContent = ''; const pz = el('div', 'pz pz-v-' + view + (usable().row ? ' row' : '')); pz.id = 'pz'; root.append(pz); return pz; }
+  function mount() {
+    const root = $('choices'); root.textContent = '';
+    const u = usable(), r = room(), pz = el('div', 'pz pz-v-' + view + (u.row ? ' row' : '') + (u.row && u.out ? ' out' : '')); pz.id = 'pz'; pz.dataset.fit = wide ? 'stage' : 'mat';
+    if (r.scene) pz.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.w + 'px;height:' + r.h + 'px';
+    root.append(pz); return pz;
+  }
   function navRow(onBack) {
     const row = el('div', 'pz-nav');
     const b = el('button', 'pz-back', '<img class="art" src="assets/art/icons/icon.ui-back.webp" alt="" draggable="false">');
@@ -49,21 +68,23 @@
   const NAV_H = 56, NAV_W = 56;
   // a wide short window puts the way back (and, at the end, the two buttons) in a column at the left, so the pictures get the whole height
   function usable() {
-    const r = room(), row = r.w > r.h * 1.5;
-    return row ? { w: Math.max(0, r.w - NAV_W - 8), h: r.h, row: true } : { w: r.w, h: Math.max(0, r.h - NAV_H - 6), row: false };
+    const r = room(), row = r.w > r.h * 1.5, out = row && r.scene && !wide && r.left >= NAV_W + 14;   // `out`: the column stands on the wall at the left of the mat
+    return row ? { w: Math.max(0, r.w - (out ? 0 : NAV_W + 8)), h: r.h, row: true, out: out } : { w: r.w, h: Math.max(0, r.h - NAV_H - 6), row: false, out: false };
   }
+  // (the two buttons at the end take a column at the right of the picture, or a row under it)
+  const END_W = 124, END_H = 104;
 
   // ---- screens ----
   function open(c) {
-    ctx = c; view = 'pick'; picId = null; countN = null; game = null; selected = null; locked = false; shownDemo = false;
+    wide = false; ctx = c; view = 'pick'; picId = null; countN = null; game = null; selected = null; locked = false; shownDemo = false;
     document.body.classList.add('pz-on');
     show('pick');
   }
   // any touch anywhere starts the waiting again (the hand itself goes away at a touch)
   function anyTouch() { if (view !== 'play' || !game || M.isDone(game) || locked) return; clearTimers(); timers.push(setTimeout(demo, idleMs())); }
-  function leave() { document.removeEventListener('pointerdown', anyTouch, true); clearTimers(); document.body.classList.remove('pz-on'); window.removeEventListener('resize', onResize); }
+  function leave() { document.body.classList.remove('pz-done'); document.removeEventListener('pointerdown', anyTouch, true); clearTimers(); document.body.classList.remove('pz-on'); window.removeEventListener('resize', onResize); }
   function show(v) {
-    clearTimers(); view = v; selected = null; drag = null;
+    clearTimers(); view = v; selected = null; drag = null; wide = false; document.body.classList.remove('pz-done');
     ctx.clear('拼圖', '', [VOICE[v === 'pick' ? 'pick' : v === 'count' ? 'count' : 'play']]);
     document.body.classList.add('pz-on');
     if (LE.scene) LE.scene.ensure('games', null);
@@ -85,16 +106,27 @@
     const pz = mount(); sizeKey = key();
     pz.append(navRow(() => { leave(); ctx.back(); }));
     const r = usable(), list = pictures();
-    const g = L.gridFit(list.length, r.w, r.h, C.ASPECT, 8, 150);
+    const g = L.gridFit(list.length, r.w, r.h, C.ASPECT, 10, 220);
     const wrap = el('div', 'pz-thumbs'); wrap.style.cssText = 'grid-template-columns:repeat(' + g.cols + ',' + g.tileW + 'px)';
     list.forEach((e) => {
       const done = progress().doneOf(e.id);
       const b = el('button', 'pz-thumb' + (e.open ? '' : ' locked'));
       b.type = 'button'; b.dataset.pic = e.id; b.dataset.state = e.open ? 'open' : 'locked'; b.setAttribute('aria-label', e.open ? '圖片' : '還沒打開的圖片');
-      b.style.cssText = 'width:' + g.tileW + 'px;height:' + g.tileH + 'px;' + thumbBg(e.picture, g.tileW, g.tileH);
+      b.style.cssText = 'width:' + g.tileW + 'px;height:' + g.tileH + 'px';
+      b.append(el('span', 'pz-img')); b.firstChild.style.cssText = thumbBg(e.picture, g.tileW, g.tileH);   // (the picture is its own layer: grey when locked, the lock stays in colour)
       if (!e.open) b.append(el('span', 'pz-lock', '<img class="art" src="assets/art/icons/icon.level-lock.webp" alt="" draggable="false">'));
-      else { const dots = el('span', 'pz-dots'); C.COUNTS.forEach((c) => dots.append(el('i', done.indexOf(c.n) >= 0 ? 'on' : ''))); b.append(dots); }
-      b.onclick = () => { if (!e.open) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; } picId = e.id; show('count'); };
+      else {   // one dot for each piece count: an empty white ring = not done yet, a gold one = done
+        const dots = el('span', 'pz-dots'); C.COUNTS.forEach((c) => dots.append(el('i', done.indexOf(c.n) >= 0 ? 'on' : '')));
+        b.append(dots);
+      }
+      b.onclick = () => {
+        if (!e.open) {   // a locked picture: it shakes a little and Butter says why
+          [b, b.querySelector('.pz-lock')].forEach((x) => { x.classList.remove('shake'); void x.offsetWidth; x.classList.add('shake'); });
+          if (ctx.say) ctx.say([VOICE.locked]);
+          return;
+        }
+        picId = e.id; show('count');
+      };
       wrap.append(b);
     });
     pz.append(wrap);
@@ -103,7 +135,7 @@
     const pz = mount(); sizeKey = key();
     pz.append(navRow(() => show('pick')));
     const p = C.picture(picId), r = usable(), done = progress().doneOf(picId);
-    const g = L.gridFit(4, r.w, r.h, C.ASPECT, 12, 190);
+    const g = L.gridFit(4, r.w, r.h, C.ASPECT, 12, 230);
     const wrap = el('div', 'pz-counts'); wrap.style.cssText = 'grid-template-columns:repeat(' + g.cols + ',' + g.tileW + 'px)';
     C.COUNTS.forEach((c) => {
       const b = el('button', 'pz-count'); b.type = 'button'; b.dataset.count = String(c.n); b.setAttribute('aria-label', c.n + ' 片');
@@ -127,10 +159,12 @@
   function startGame() { const c = C.count(countN); game = M.start(c.cols, c.rows, LE.minigame.prng.create(typeof window.__pzSeed === 'number' ? window.__pzSeed : (Date.now() + (++games) * 7919))); selected = null; locked = false; }
   function renderPlay(fresh) {
     if (fresh || !game) startGame();
+    const c = C.count(countN), p = C.picture(picId);
+    const planOf = () => { const r = usable(); return L.plan({ w: r.w, h: r.h, cols: c.cols, rows: c.rows, aspect: C.ASPECT }); };
+    wide = false; let plan = planOf();
+    if (!plan.ok) { wide = true; plan = planOf(); }   // (not even 44 px on the mat: the pieces use the whole stage)
     const pz = mount(); sizeKey = key();
     pz.append(navRow(() => show('count')));
-    const r = usable(), c = C.count(countN), p = C.picture(picId);
-    const plan = L.plan({ w: r.w, h: r.h, cols: c.cols, rows: c.rows, aspect: C.ASPECT });
     const field = el('div', 'pz-field'); field.id = 'pzfield';
     field.style.cssText = 'width:' + plan.totalW + 'px;height:' + plan.totalH + 'px';
     field.dataset.mode = plan.mode; field.dataset.min = String(plan.minEdge);
@@ -256,23 +290,37 @@
   }
 
   // ---- done ----
+  // The tray goes away, the finished picture grows to the middle of the mat, Butter cheers beside it (he does not move when motion is off), and two
+  // pictures after it, the same as after a story: "go on" (big, hops a little) to the pictures, "again" (smaller) for a new shuffle.
+  function endButton(id, label, cls, icon, fn) {
+    const b = el('button', 'iconbtn story-pic ' + cls, '<span class="ib" aria-hidden="true"><img class="art" src="assets/art/icons/' + icon + '.webp" alt="" draggable="false"></span>');
+    b.type = 'button'; b.id = id; b.setAttribute('aria-label', label); b.onclick = fn; return b;
+  }
   function showDone(already) {
     locked = true; clearTimers();
-    const f = $('pzfield'); if (f) f.classList.add('complete');
     if (!already) {
       progress().mark(picId, countN);
       try { if (LE.sfx && LE.sfx.play) LE.sfx.play('sfx.feedback.success'); } catch (e) { /* a sound that cannot play */ }
       if (LE.scene) LE.scene.pose('happy');
       if (ctx.say) ctx.say([VOICE.done]);
     }
-    const pz = $('pz'), nav = pz && pz.querySelector('.pz-nav'); if (!nav || nav.querySelector('.pz-end')) return;
-    const row = el('div', 'pz-end');
-    const again = el('button', 'pz-btn', '<img class="art" src="assets/art/icons/icon.story-again.webp" alt="" draggable="false">');
-    again.type = 'button'; again.id = 'pzagain'; again.setAttribute('aria-label', '再玩一次'); again.onclick = () => { renderPlay(true); };
-    const pics = el('button', 'pz-btn', '<img class="art" src="assets/art/icons/icon.story-forward.webp" alt="" draggable="false">');
-    pics.type = 'button'; pics.id = 'pzpics'; pics.setAttribute('aria-label', '選別張圖'); pics.onclick = () => show('pick');
-    row.append(again, pics); nav.append(row);
+    const pz = $('pz'), f = $('pzfield'), board = $('pzboard'); if (!pz || !f || !board) return;
+    document.body.classList.add('pz-done');
+    const instant = already || reduced();
+    f.classList.toggle('instant', instant);
+    f.classList.add('complete');
+    if (!pz.querySelector('.pz-end')) {
+      const row = el('div', 'pz-end');
+      row.append(
+        endButton('pzagain', '再玩一次', 'ib-retry ib-again', 'icon.story-again', () => { renderPlay(true); }),
+        endButton('pzpics', '往前走', 'ib-next ib-forward hop', 'icon.go-next', () => show('pick')));
+      pz.append(row);
+    }
+    const r = usable(), aw = Math.max(0, r.w - (r.row ? END_W : 0)), ah = Math.max(0, r.h - (r.row ? 0 : END_H));
+    const bw = Math.max(fieldBox.boardW, Math.floor(Math.min(aw, ah * C.ASPECT))), bh = Math.round(bw / C.ASPECT);
+    f.style.width = bw + 'px'; f.style.height = bh + 'px';
+    board.style.width = bw + 'px'; board.style.height = bh + 'px'; board.style.backgroundSize = '100% 100%'; board.style.backgroundPosition = '0 0';
   }
 
-  LE.minigame.puzzleUI = { open: open, leave: leave, openPictures: openPictures, _state: () => ({ view: view, picId: picId, countN: countN, game: game, plan: fieldBox, selected: selected, locked: locked }) };
+  LE.minigame.puzzleUI = { open: open, leave: leave, _mat: () => matBox(window.innerWidth, window.innerHeight), openPictures: openPictures, _state: () => ({ view: view, picId: picId, countN: countN, game: game, plan: fieldBox, selected: selected, locked: locked }) };
 })();
