@@ -22,7 +22,10 @@ test('catalog: every picture file exists, ids are unique, the village is free an
   C.PICTURES.forEach((p) => {
     assert.ok(!ids.has(p.id)); ids.add(p.id);
     assert.ok(fs.existsSync(path.join(root, p.src)), p.src);
+    assert.ok(fs.existsSync(path.join(root, p.thumb)), p.thumb);
     assert.ok(p.nat > 1);
+    if (!p.standIn) assert.ok(fs.statSync(path.join(root, p.thumb)).size <= 25 * 1024, 'thumb too big: ' + p.thumb);   // 25 KB at most, the list loads eight of them
+    if (p.girl) { assert.ok(fs.existsSync(path.join(root, p.girl.src)), p.girl.src); assert.ok(fs.existsSync(path.join(root, p.girl.thumb)), p.girl.thumb); }
     if (p.chapterId !== null) assert.ok(S2.MAINLINE.some((e) => e.chapterId === p.chapterId), p.chapterId);
   });
   assert.equal(C.picture('village').chapterId, null);
@@ -106,4 +109,17 @@ test('progress: marks are kept, sorted, de-duplicated; broken text reads as noth
   const w = P.create({ getItem: () => null, setItem() { throw new Error('full'); } });
   assert.equal(w.mark('ch02', 6), true); assert.deepEqual(w.doneOf('ch02'), [6]); assert.equal(w.saves(), false);
   assert.deepEqual(P.create(null).doneOf('x'), []);
+});
+test('layout.gridFit: eight pictures fit a short wide room and a tall narrow one, tiles 4:3', () => {
+  const a = L.gridFit(8, 540, 180, 4 / 3, 8), b = L.gridFit(8, 296, 330, 4 / 3, 8);
+  [a, b].forEach((g) => { assert.ok(g.cols * g.rows >= 8); assert.ok(Math.abs(g.tileW / g.tileH - 4 / 3) < 0.05); });
+  assert.ok(a.cols * a.tileW + (a.cols - 1) * 8 <= 540 && a.rows * a.tileH + (a.rows - 1) * 8 <= 180);
+  assert.ok(b.cols * b.tileW + (b.cols - 1) * 8 <= 296 && b.rows * b.tileH + (b.rows - 1) * 8 <= 330);
+  assert.ok(a.tileW >= 64 && b.tileW >= 64);
+  assert.deepEqual([L.gridFit(4, 300, 300, 4 / 3, 8).cols, L.gridFit(1, 300, 300, 4 / 3, 8).cols], [2, 1]);
+});
+test('catalog.srcFor: a girl explorer gets the girl picture where there is one, else the same one', () => {
+  const v = C.picture('village'); assert.match(C.srcFor(v, 'girl'), /village-girl/); assert.match(C.thumbFor(v, 'girl'), /village-girl\.thumb/); assert.equal(C.srcFor(v, 'boy'), v.src); assert.equal(C.thumbFor(v, 'boy'), v.thumb);
+  assert.equal(C.srcFor(C.picture('ch02'), 'girl'), C.picture('ch02').src);   // only the village shows the explorer
+  assert.equal(C.srcFor({ src: 'a', girl: { src: 'b', thumb: 't' } }, 'girl'), 'b'); assert.equal(C.srcFor({ src: 'a', girl: null }, 'girl'), 'a');
 });

@@ -22,9 +22,11 @@
     t = a[0]; a[0] = a[1]; a[1] = t;   // (an unlucky generator: swap two)
     return a;
   }
+  // (the page gives a seeded generator, LE.minigame.prng; without one the shuffle is the same every time)
+  function fixedRng() { var a = 12345; return function () { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296; }; }
   function start(cols, rows, rng) {
     var n = cols * rows;
-    return { cols: cols, rows: rows, n: n, tray: shuffle(n, rng || Math.random), board: new Array(n).fill(null), misses: {}, placed: 0 };
+    return { cols: cols, rows: rows, n: n, tray: shuffle(n, rng || fixedRng()), board: new Array(n).fill(null), misses: {}, placed: 0 };
   }
   function slotOf(s, piece) { return s.tray.indexOf(piece); }
   function isDone(s) { return s.placed === s.n; }
