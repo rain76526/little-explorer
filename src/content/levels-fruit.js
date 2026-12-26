@@ -44,19 +44,19 @@
 
   var LEVELS = [
     {
-      levelId: P + 'L1',
+      levelId: P + 'L1', cardLook: 'big',
       title: '兔子的水果商店',
       unit: '個',
       prompt: '兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。',
       goal: { glyphs: ['🍎', '🍎', '🍎'], label: '兔子要的蘋果' },
       items: pieces('apple', 4).concat(pieces('banana', 2), pieces('leaf', 2)),
-      slots: [{ id: 'basket', capacity: 8, min: 0, glyph: 'svg:basket', label: '籃子' }],
+      slots: [{ id: 'basket', capacity: 3, min: 0, glyph: 'svg:basket', label: '籃子' }],   // as many places as the order needs (three), so a child sees how many
       minPlaced: 1,
       answer: [{ type: 'count', slot: 'basket', equals: 3, kind: 'apple' }],
       voice: voice(1)
     },
     {
-      levelId: P + 'L2',
+      levelId: P + 'L2', cardLook: 'big',
       title: '兩種水果',
       unit: '個',
       prompt: '蘋果放蘋果籃，香蕉放香蕉籃。蘋果四顆，香蕉兩根，放好了就按綠色的勾勾。',
@@ -67,19 +67,19 @@
       voice: voice(2)
     },
     {
-      levelId: P + 'L3',
+      levelId: P + 'L3', cardLook: 'big',
       title: '補貨',
       unit: '個',
       prompt: '架上已經有兩顆紅蘋果，請補到六顆。',
       // two red apples are already on the shelf and cannot be taken out; five more apples and three bananas wait in the box
       items: redApples('shelf-apple-', 2, { fixedIn: 'shelf' }).concat(redApples('apple-', 5), pieces('banana', 3)),
-      slots: [{ id: 'shelf', capacity: 10, min: 0, glyph: '🗄️', label: '架子' }],
+      slots: [{ id: 'shelf', capacity: 6, min: 0, glyph: '🗄️', label: '架子' }],   // six places on the shelf: two are taken, four are free
       minPlaced: 1,
       answer: [{ type: 'count', slot: 'shelf', equals: 6, kind: 'apple' }],
       voice: voice(3)
     },
     {
-      levelId: P + 'L4',
+      levelId: P + 'L4', cardLook: 'big',
       title: '剛剛好的一籃',
       unit: '個',
       prompt: '籃子要五個水果：三顆蘋果、兩根香蕉。',

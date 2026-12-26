@@ -37,14 +37,14 @@ test('the four fruit levels exist and are playable descriptions with known voice
   });
 });
 
-test('spec 5.5: level 1 has 4 right states of 255 (exactly three apples and nothing else)', () => {
-  assert.deepEqual(subsets(lv(1)), [4, 255]);
-  assert.equal((100 * chance(4, 255)).toFixed(2), '4.71');
+test('level 1 has 4 right states of 92 (exactly three apples; the basket has the three places the order needs, so 255 states of the spec shrink to the 92 that fit)', () => {
+  assert.deepEqual(subsets(lv(1)), [4, 92]);
+  assert.equal((100 * chance(4, 92)).toFixed(2), '13.04');
 });
 
-test('spec 5.5: level 3 has 5 right states of 255 (four more red apples, no banana)', () => {
-  assert.deepEqual(subsets(lv(3)), [5, 255]);
-  assert.equal((100 * chance(5, 255)).toFixed(2), '5.88');
+test('level 3 has 5 right states of 162 (four more red apples, no banana; the shelf shows six places, four free)', () => {
+  assert.deepEqual(subsets(lv(3)), [5, 162]);
+  assert.equal((100 * chance(5, 162)).toFixed(2), '9.26');
 });
 
 test('spec 5.5: level 4 has 10 right states of 637 (three apples and two bananas, no leaf)', () => {
@@ -84,21 +84,23 @@ test('counting levels: done is blocked only when nothing has been put out; too f
   });
 });
 
-test('level 1: the table has 8 things, the basket takes all 8, and the goal is shown as three apple pictures', () => {
+test('level 1: the table has 8 things, the basket has three places (the order), and the goal is shown as three apple pictures', () => {
   const l = lv(1);
   assert.equal(l.items.length, 8);
-  assert.equal(l.slots[0].capacity, 8);
+  assert.equal(l.slots[0].capacity, 3);
   assert.deepEqual(l.goal.glyphs, ['🍎', '🍎', '🍎']);
   const r = R.createRound(l, { seed: 3 });
-  l.items.forEach((i) => assert.equal(r.tap(i.id).action, 'placed'));
-  assert.equal(r.complete().outcome, 'wrong', 'everything in the basket is wrong');
+  const acts = l.items.map((i) => r.tap(i.id).action);
+  assert.deepEqual(acts, ['placed', 'placed', 'placed', 'full', 'full', 'full', 'full', 'full'], 'three go in, then the basket is full');
+  assert.equal(r.complete().outcome, 'correct', 'the first three are apples (taking order apple-1 .. apple-3)');
 });
 
-test('level 1: three apples win; three apples plus a leaf do not; removing the leaf wins again (taking out is free)', () => {
+test('level 1: three apples win; two apples plus a leaf do not; taking the leaf out and an apple in wins (taking out is free); a fourth thing does not fit', () => {
   const r = R.createRound(lv(1), { seed: 4 });
-  ['apple-1', 'apple-2', 'apple-3', 'leaf-1'].forEach((id) => r.tap(id));
+  ['apple-1', 'apple-2', 'leaf-1'].forEach((id) => r.tap(id));
+  assert.equal(r.tap('apple-3').action, 'full');
   assert.equal(r.complete().outcome, 'wrong');
-  r.tap('leaf-1');
+  r.tap('leaf-1'); r.tap('apple-3');
   const c = r.complete();
   assert.deepEqual([c.outcome, c.wrongCount, c.stars], ['correct', 1, 2]);
 });
@@ -126,7 +128,7 @@ test('level 2: each basket says "enough" at its own size and the total is 6', ()
   assert.equal(r.view().slots[0].items.length + r.view().slots[1].items.length, 4);
 });
 
-test('level 3: two red apples stay on the shelf; the child adds four; bananas on the shelf are wrong; the shelf holds 8 more', () => {
+test('level 3: two red apples stay on the shelf; the child adds four; bananas on the shelf are wrong; the shelf shows six places in all', () => {
   const l = lv(3), r = R.createRound(l, { seed: 7 });
   const v = r.view();
   assert.deepEqual(v.slots[0].fixed, [true, true]);
@@ -139,9 +141,9 @@ test('level 3: two red apples stay on the shelf; the child adds four; bananas on
   r.tap('banana-1'); r.tap('apple-4');
   assert.equal(r.complete().outcome, 'correct');
   const all = R.createRound(l, { seed: 8 });
-  l.items.filter((i) => i.fixedIn === undefined).forEach((i) => assert.equal(all.tap(i.id).action, 'placed'));
-  assert.equal(all.view().slots[0].items.length, 10);
-  assert.equal(all.complete().outcome, 'wrong', 'all eight added is judged, not blocked');
+  l.items.filter((i) => i.fixedIn === undefined).forEach((i) => all.tap(i.id));
+  assert.equal(all.view().slots[0].items.length, 6, 'two fixed and four more: the shelf is full');
+  assert.equal(all.complete().outcome, 'correct', 'the first four added are the red apples');
 });
 
 test('level 4: the basket takes five; a sixth says enough; 3 apples + 2 bananas win, 4 apples + 1 banana and 3 apples + 1 banana + 1 leaf do not', () => {
