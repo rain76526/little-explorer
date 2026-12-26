@@ -4,8 +4,7 @@
 //  - when it is there: its picture, 44 px or more, inside the window, every point reaches it, no nameplate meets another, a tap picks it and says its name
 //  - it has just come: the guide leads the way (glowing footprints, the place glows) once, while the first story is still to be told
 //  - after the tree is restored it stays; no lead then
-// The finale itself (levels, story) is loaded by index.html when it goes live; until then this check pretends the finale is released:
-// the registry answers "yes" for its four levels and the chapter list gives a chapter of four stories. It tests the map, not the finale.
+// The finale itself (levels, story) is loaded by index.html, for real (nothing is pretended): the place comes when the story flow says so.
 // Six window sizes, one browser each, three at a time.   PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-cloudhouse.js <port>
 require('../helpers/answer-pick.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
@@ -25,13 +24,6 @@ async function open(b, w, h, save, pretend) {
     if (await p.evaluate(() => !!(window.LE && LE.levels && LE.stories && LE.mapLead && LE.storyFlow))) break;
     errs.length = 0;
   }
-  if (pretend) await p.evaluate(() => {
-    const L = LE.levels, has = L.has; L.has = (id) => has(id) || /^cloudhouse\.restore-star\.L[1-4]$/.test(id);
-    const S = LE.stories, chapter = S.chapter, ids = [1, 2, 3, 4].map((n) => 'cloudhouse.restore-star.L' + n);
-    if (!chapter('final')) S.chapter = (id) => id === 'final' ? { id: 'final', levelIds: ids, stories: ids.map((levelId, i) => ({ id: 'final.f' + (i + 1), levelId, order: i + 1 })) } : chapter(id);
-    LE.mapLead.sync();
-  });
-  if (pretend) await p.waitForTimeout(500);
   return { c, p, errs };
 }
 const info = (p) => p.evaluate(() => { const e = document.querySelector('[data-place=cloudhouse]'); if (!e) return null; const r = e.getBoundingClientRect(); return { hidden: e.hidden, shown: e.offsetParent !== null && r.width > 0, l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, art: !!e.querySelector('img.art'), lead: e.classList.contains('place-lead'), trail: document.querySelectorAll('.lead-step').length }; });
@@ -42,8 +34,8 @@ const restored = () => { const s = JSON.parse(seed.before('final')); s.tree = { 
 
 async function run(b, w, h) {
   const T = w + 'x' + h + ' ';
-  { const o = await open(b, w, h, seed.before('final'), false); const i = await info(o.p);
-    chk(T + 'the finale is not released: six chapters and six gems are not enough, the place is hidden and there is nothing to touch', !!i && i.hidden && !i.shown, i);
+  { const o = await open(b, w, h, seed.before('ch06'), false); const i = await info(o.p);
+    chk(T + 'chapter 6 is not done yet: five chapters and five gems are not enough, the place is hidden and there is nothing to touch', !!i && i.hidden && !i.shown, i);
     chk(T + 'nothing at the place answers a touch', await o.p.evaluate(() => { const m = document.getElementById('map').getBoundingClientRect(); const x = m.left + m.width * 0.5, y = m.top + m.height * 0.1; const t = document.elementFromPoint(x, y); return !t || !t.closest || !t.closest('[data-place=cloudhouse]'); }));
     chk(T + 'no page errors', o.errs.length === 0, o.errs.slice(0, 2)); await o.c.close(); }
   { const o = await open(b, w, h, seed.SAVE, true); const i = await info(o.p);
