@@ -56,6 +56,7 @@ async function run(b, w, h) {
   const others = await p.evaluate(() => ['.scene-npc', '.scene-dialog', '.dlg-name', '.dlg-ctl'].map((s) => document.querySelector(s)).filter(Boolean).map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, s: e.className }; }));
   const hit = (a, z) => !(a.r <= z.l || a.l >= z.r || a.b <= z.t || a.t >= z.b);
   chk(T + 'the entry is under the four cards, inside the window, at least 52 px high', !!bk && inside(bk, w, h) && bk.h >= 52 && bk.w >= 56 && cards.every((cd) => bk.t >= cd.b - 1), { bk, cards });
+  chk(T + 'the entry shows the artists\' book', await p.evaluate(() => !!document.querySelector('#zybook img.zyb-img') && document.querySelector('#zybook img.zyb-img').getBoundingClientRect().width >= 40));
   chk(T + 'the entry is not under the character, his name or the buttons, and a touch reaches it', !!bk && others.every((o) => !hit({ l: bk.l, t: bk.t, r: bk.r, b: bk.b }, o)) && (await reach(p, '#zybook')), { bk, others });
   await p.click('#zybook'); await p.waitForSelector('.zy-tile'); await p.waitForTimeout(900);
   // the scene is the games room with 奶油; the way back goes to the story house
@@ -118,6 +119,8 @@ async function run(b, w, h) {
   await p.waitForSelector('#zynext', { timeout: 10000 }); await p.waitForTimeout(1500);
   chk(T + 'sound: five questions, then the end screen', rightCount === 5);
   // the end screen
+  chk(T + 'end: neither button is over the character (his face stays clear)', await p.evaluate(() => { const n2 = document.querySelector('.scene-npc'); if (!n2 || getComputedStyle(n2).display === 'none') return true; const nr = n2.getBoundingClientRect(); return ['#zyagain', '#zynext'].every((s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.right <= nr.left || r.left >= nr.right || r.bottom <= nr.top || r.top >= nr.bottom; }); }));
+  chk(T + 'the dots are dark enough to see on the orange cloth (ring and fill)', await p.evaluate(() => { const rgb = (x) => x.match(/\d+/g).slice(0, 3).map(Number); const d = document.querySelector('.zy-donemark .zy-dot'), cs = getComputedStyle(d); return rgb(cs.borderTopColor).reduce((a, b) => a + b, 0) < 400 && rgb(cs.backgroundColor).reduce((a, b) => a + b, 0) < 520; }));
   const lc = await p.evaluate(() => [...document.querySelectorAll('.zy-lcard')].map((e) => ({ s: e.dataset.symbol, w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height })));
   chk(T + 'end: the four learned cards are big (60 px or more, the symbol 55 % or more), reachable', lc.length === 4 && lc.every((x) => x.w >= 59.5 && x.h >= 59.5) && (await bigGlyph(p, '.zy-lcard')) >= 0.55 && (await Promise.all(lc.map((x) => reach(p, '.zy-lcard[data-symbol="' + x.s + '"]')))).every(Boolean), lc);
   const n0 = f.asked.length; await p.click('.zy-lcard[data-symbol="' + lc[1].s + '"]'); await p.waitForTimeout(500);
@@ -134,6 +137,7 @@ async function run(b, w, h) {
   const pc = await p.evaluate(() => ({ n: document.querySelectorAll('.zy-choice').length, imgs: document.querySelectorAll('.zy-choice img.art').length, word: document.querySelectorAll('.zy-wordcard').length, prompt: !!document.getElementById('zyprompt') }));
   chk(T + 'picture: three picture cards, a symbol on top, and no card with a word written on it anywhere', pc.n === 3 && pc.imgs === 3 && pc.word === 0 && pc.prompt, pc);
   chk(T + 'picture: the cards are at least 72 px and all reached; the prompt symbol is 55 % or more of its card', (await Promise.all((await p.evaluate(() => [...document.querySelectorAll('.zy-choice')].map((e) => e.dataset.symbol))).map((s) => reach(p, '.zy-choice[data-symbol="' + s + '"]')))).every(Boolean) && (await p.evaluate(() => [...document.querySelectorAll('.zy-choice')].every((e) => e.getBoundingClientRect().width >= 71.5))) && (await bigGlyph(p, '#zyprompt')) >= 0.55);
+  chk(T + 'picture: each picture fills 70 % or more of its card (both ways)', await p.evaluate(() => [...document.querySelectorAll('.zy-choice')].every((c) => { const r = c.getBoundingClientRect(), i = c.querySelector('img.art').getBoundingClientRect(); return i.width / r.width >= 0.7 && i.height / r.height >= 0.7; })));
   const picAnswers = [];
   for (let qn = 0; qn < 5; qn++) {
     const st0 = await state(p); if (st0.view !== 'play') break; picAnswers.push(st0.answer);
@@ -192,7 +196,7 @@ async function run(b, w, h) {
     chk(T + 'the round does not start: back at the list, that group is gone for the visit, the others stay, no round screen', (await o.p.evaluate(() => [...document.querySelectorAll('.zy-tile')].map((e) => e.dataset.group))).join() === '0,2' && (await o.p.$('.zy-choice')) === null && (await state(o.p)).failed.join() === '1');
     chk(T + 'nothing stands in for the missing recording (no machine voice says a symbol or a word)', await o.p.evaluate(() => !window.__said.some((t) => /ㄉ|ㄊ|ㄋ|ㄌ|蛋糕|兔子|牛奶|老虎/.test(t))), await o.p.evaluate(() => window.__said));
     await o.c.close(); }
-  { const o = await open(b, w, h, [0, 1, 2]); await toHouse(o.p); await o.p.click('#zybook'); await o.p.waitForSelector('.zy-tile'); await o.p.click('.zy-tile[data-group="0"]'); await o.p.waitForSelector('.zy-round');
+  { const o = await open(b, w, h, [0, 1, 2], { noArt: true }); await toHouse(o.p); await o.p.click('#zybook'); await o.p.waitForSelector('.zy-tile'); await o.p.click('.zy-tile[data-group="0"]'); await o.p.waitForSelector('.zy-round');
     chk(T + 'no pictures: the picture round is not offered (sound and pairs only), and a round never shows a card with a word on it', (await o.p.evaluate(() => [...document.querySelectorAll('.zy-round')].map((e) => e.dataset.kind))).join() === 'sound,pairs');
     await o.p.click('.zy-round[data-kind=sound]'); await o.p.waitForSelector('.zy-choice'); await o.p.waitForTimeout(500);
     const st1 = await state(o.p); await o.p.click('.zy-choice[data-symbol="' + st1.answer + '"]', { force: true }); await o.p.waitForTimeout(300);

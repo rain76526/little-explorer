@@ -75,7 +75,8 @@ function showArea(area) {
   if (area === 'story' && !/[?&](story|scene)=off(&|$)/.test(location.search) && LE.scene && LE.minigame && LE.minigame.symbolsUI && LE.minigame.symbolsUI.hasGroups()) {
     const book = document.createElement('button');
     book.type = 'button'; book.className = 'zybook'; book.id = 'zybook'; book.setAttribute('aria-label', '注音小書');
-    book.innerHTML = '<span class="zyb-cover" aria-hidden="true">ㄅㄆㄇ</span>';
+    const bookArt = LE.art && LE.art.files && LE.art.files['icon.zy-book'];
+    book.innerHTML = bookArt ? '<img class="art zyb-img" src="' + bookArt.file + '" alt="" draggable="false">' : '<span class="zyb-cover" aria-hidden="true">ㄅㄆㄇ</span>';   // (the artists' book; the plain cover only while the picture is missing)
     book.onclick = () => LE.minigame.symbolsUI.open({ back: () => showArea('story') });
     $('visual').append(book);
   }
