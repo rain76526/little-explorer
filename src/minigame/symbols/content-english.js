@@ -28,13 +28,17 @@
   var symbols = ROWS.map(function (r) {
     return { id: r[0], glyph: r[0].toUpperCase(), lower: r[0], word: r[1], head: !!r[2], art: ART[r[0]] || 'card.en.' + r[0] };
   });
-  // eight groups of three or four, in the order of the alphabet as far as the letters that look alike allow (see conflicts)
+  // eight groups of three or four, in the order of the alphabet as far as the letters that look alike allow (see conflicts); a group holds at most two of the
+  // letters that SOUND alike (see alike), since a five-year-old hears B C D E G P T V Z as nearly one sound
   var groups = [
-    ['a', 'b', 'c'], ['d', 'e', 'g'], ['f', 'h', 'i', 'j'], ['k', 'l', 'm'],
+    ['a', 'b', 'f'], ['c', 'd', 'h', 'i'], ['e', 'j', 'k'], ['g', 'l', 'm'],
     ['n', 'o', 'p'], ['q', 'r', 's'], ['t', 'u', 'w', 'x'], ['v', 'y', 'z']
   ];
   // letters that are easy to mix up: never in one group and never two choices of one question
   var conflicts = [['b', 'd'], ['p', 'q'], ['m', 'n'], ['i', 'l'], ['u', 'v'], ['v', 'w'], ['o', 'q'], ['e', 'f'], ['c', 'g']];
 
-  return { id: 'english', prefix: 'en', dir: 'assets/audio/zh-TW/english/', cases: true, symbols: symbols, groups: groups, conflicts: conflicts };
+  // the names that all end in the same "ee": hard to tell apart by ear. Never more than two in a group, and a question avoids two of them as choices when it can.
+  var alike = ['b', 'c', 'd', 'e', 'g', 'p', 't', 'v', 'z'];
+
+  return { id: 'english', alike: alike, prefix: 'en', dir: 'assets/audio/zh-TW/english/', cases: true, symbols: symbols, groups: groups, conflicts: conflicts };
 });
