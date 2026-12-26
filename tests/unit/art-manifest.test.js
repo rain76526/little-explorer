@@ -50,17 +50,22 @@ test('the manifest on disk is what the folder says (run tools/build-art-manifest
   assert.equal(onDisk, T.render(now.files));
 });
 
-const BUDGET = { story: 320 * 1024, card: 160 * 1024, background: 450 * 1024, pattern: 40 * 1024, icon: 30 * 1024, cert: 40 * 1024, favicon: 12 * 1024, avatar: 40 * 1024, furn: 70 * 1024, sprite: 40 * 1024, npc: 160 * 1024, head: 40 * 1024, total: 14 * 1024 * 1024 };
-const kind = (id) => /^storyboard\./.test(id) ? 'story' : /^card\./.test(id) ? 'card' : /^pattern-/.test(id) ? 'pattern' : /^icon\./.test(id) ? 'icon' : /^cert-/.test(id) ? 'cert' : id === 'favicon' ? 'favicon' : /^place\./.test(id) ? 'avatar' : /^furn\./.test(id) ? 'furn' : /\.head\./.test(id) ? 'head' : /^hero\./.test(id) ? 'sprite' : /^npc\.[a-z]+\.(talk|happy|puzzled)$/.test(id) ? 'npc' : /\.head\./.test(id) ? 'head' : 'background';
+const BUDGET = { puzzle: 320 * 1024, thumb: 25 * 1024, story: 320 * 1024, card: 160 * 1024, background: 450 * 1024, pattern: 40 * 1024, icon: 30 * 1024, cert: 40 * 1024, favicon: 12 * 1024, avatar: 40 * 1024, furn: 70 * 1024, sprite: 40 * 1024, npc: 160 * 1024, head: 40 * 1024, total: 14 * 1024 * 1024 };
+const kind = (id) => /^puzzle\..*\.thumb$/.test(id) ? 'thumb' : /^puzzle\./.test(id) ? 'puzzle' : /^storyboard\./.test(id) ? 'story' : /^card\./.test(id) ? 'card' : /^pattern-/.test(id) ? 'pattern' : /^icon\./.test(id) ? 'icon' : /^cert-/.test(id) ? 'cert' : id === 'favicon' ? 'favicon' : /^place\./.test(id) ? 'avatar' : /^furn\./.test(id) ? 'furn' : /\.head\./.test(id) ? 'head' : /^hero\./.test(id) ? 'sprite' : /^npc\.[a-z]+\.(talk|happy|puzzled)$/.test(id) ? 'npc' : /\.head\./.test(id) ? 'head' : 'background';
 test('every picture is inside its weight budget, and all together under 14 MB; size is the size the page will be given', () => {
   const f = T.scan(ROOT).files; let total = 0; const over = [];
   // The story frames (storyboard.*, one picture per scene and per screen direction) are loaded one at a time, only the direction the
   // screen is in, so they are counted on their own: each one under 320 KB, 1536x1024 or 1024x1536, and all of them under 12 MB.
-  let storyTotal = 0;
-  Object.keys(f).forEach((id) => { if (kind(id) === 'story') storyTotal += f[id].bytes; else total += f[id].bytes; if (f[id].bytes > BUDGET[kind(id)]) over.push(id + ' ' + f[id].bytes); });
+  // The puzzle pictures (puzzle.<id>, 1200x900, 4:3) are loaded one at a time too, when the child has chosen one (the list and the piece counts use the
+  // 300x225 thumbnails, puzzle.<id>.thumb, under 25 KB each, which count in the total): each big one under 320 KB, all of them under 3 MB.
+  let storyTotal = 0, puzzleTotal = 0;
+  Object.keys(f).forEach((id) => { if (kind(id) === 'story') storyTotal += f[id].bytes; else if (kind(id) === 'puzzle') puzzleTotal += f[id].bytes; else total += f[id].bytes; if (f[id].bytes > BUDGET[kind(id)]) over.push(id + ' ' + f[id].bytes); });
   assert.deepEqual(over, []);
   assert.ok(total <= BUDGET.total, 'total ' + total);
   assert.ok(storyTotal <= 12 * 1024 * 1024, 'story total ' + storyTotal);
+  assert.ok(puzzleTotal <= 3 * 1024 * 1024, 'puzzle total ' + puzzleTotal);
+  Object.keys(f).filter((id) => kind(id) === 'puzzle').forEach((id) => assert.ok(f[id].w === 1200 && f[id].h === 900, id + ' is not 1200x900'));
+  Object.keys(f).filter((id) => kind(id) === 'thumb').forEach((id) => assert.ok(f[id].w === 300 && f[id].h === 225, id + ' is not 300x225'));
   Object.keys(f).filter((id) => kind(id) === 'story').forEach((id) => assert.ok((f[id].w === 1536 && f[id].h === 1024) || (f[id].w === 1024 && f[id].h === 1536), id + ' is not 1536x1024 or 1024x1536'));
   Object.keys(f).filter((id) => kind(id) === 'card').forEach((id) => assert.ok(f[id].w <= 512 && f[id].h <= 512, id + ' is larger than 512 px'));
   Object.keys(f).filter((id) => kind(id) === 'icon').forEach((id) => assert.ok(f[id].w <= 256 && f[id].h <= 256, id + ' is larger than 256 px'));
