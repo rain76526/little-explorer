@@ -10,3 +10,6 @@ The songs themselves are already built to loop (the last 0.2 s fades into the fi
 |---|---|---|
 | village.mp3 | the village map | 118.8 s |
 | fruit-shop.mp3 | the fruit shop | 80.4 s |
+| forest.mp3 | the forest | 67.8 s |
+| story-house.mp3 | the story house | 89.3 s |
+| gem.mp3 | the gem ceremony (played once, no loop, no padding; the last seconds fade out in the song) | 26.0 s |

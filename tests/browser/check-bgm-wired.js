@@ -82,6 +82,18 @@ const SAVE = JSON.stringify({
     await p.evaluate(() => { welcome(); }); await wait(3000);
     s = await st();
     chk(tag + 'back on the map the village song returns', !!s && s.song === 'village', s);
+    for (const [area, song, re] of [['logic', 'forest', /forest/], ['story', 'storyHouse', /story-house/]]) {
+      await p.evaluate((a) => showArea(a), area); await p.waitForFunction(() => document.body.classList.contains('in-scene'), null, { timeout: 15000 }); await wait(3500); s = await st();
+      chk(tag + 'inside the ' + area + ' scene its own song plays (' + song + ')', !!s && s.song === song, s);
+      chk(tag + song + ' is fetched', mp3().some((u) => re.test(u)), mp3());
+      await p.evaluate(() => { welcome(); }); await wait(2500);
+    }
+    // the gem ceremony box on screen: the gem song plays once, then the place's own song returns
+    await p.evaluate(() => { const d = document.createElement('div'); d.id = 'gem-ceremony'; d.style.display = 'none'; document.body.append(d); }); await wait(3500); s = await st();
+    chk(tag + 'while the gem ceremony is on screen the gem song plays', !!s && s.song === 'gem', s);
+    chk(tag + 'the gem song does not loop', await p.evaluate(() => { const i = LE.bgm.impl(); return !!i && i.state().looping === false; }), await st());
+    await p.evaluate(() => document.getElementById('gem-ceremony').remove()); await wait(3500); s = await st();
+    chk(tag + 'after the ceremony the village song is back', !!s && s.song === 'village', s);
     if (await p.evaluate(() => LE.levels.has('story.storyhouse.complete-stories.L2'))) {
       await p.evaluate(() => { LE.unlock.isUnlocked = () => true; play('story.storyhouse.complete-stories.L2'); }); await wait(2500); s = await st();
       chk(tag + 'a listening level (chapter 3 level 2) is played without the music', !!s && s.level === 'quiet', s);

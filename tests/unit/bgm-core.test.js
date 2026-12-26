@@ -59,12 +59,19 @@ test('a file that failed is not tried again for 60 s', () => {
 });
 
 test('loop points: loop runs from 0.25 s for exactly the length of the song; the first play starts at the true beginning (0.5 s in)', () => {
-  for (const t of Object.values(B.TRACKS)) {
+  for (const t of Object.values(B.TRACKS).filter((x) => !x.once)) {
     const p = B.loopPoints(t);
     assert.equal(p.start, 0.25); assert.ok(Math.abs(p.end - (0.25 + t.seconds)) < 1e-9); assert.equal(p.offset, 0.5);
     assert.ok(p.end <= p.fileSeconds - 0.25 + 1e-9, 'the loop ends inside the padding at the back');
     assert.ok(p.fileSeconds - p.end >= 0.25 - 1e-9, 'a quarter second of file is left behind the loop end, for a decoder that is late');
   }
+});
+
+test('the gem song is played once, from its first second, with no padding; places with no song have none', () => {
+  const g = B.trackFor('ceremony'); assert.equal(g.id, 'gem'); assert.equal(g.once, true);
+  const p = B.loopPoints(g); assert.equal(p.once, true); assert.equal(p.offset, 0); assert.equal(p.fileSeconds, 26);
+  assert.equal(B.trackFor('area:logic').id, 'forest'); assert.equal(B.trackFor('area:story').id, 'storyHouse');
+  ['area:garden', 'area:farm', 'area:home', 'area:cloudhouse', 'area:games'].forEach((x) => assert.equal(B.trackFor(x), null, x));
 });
 
 test('the file lengths in the table are the real ones (read from the served mp3, within 60 ms)', () => {
@@ -73,7 +80,7 @@ test('the file lengths in the table are the real ones (read from the served mp3,
     const f = path.join(__dirname, '../..', t.file), size = fs.statSync(f).size;
     assert.ok(size <= 1.5 * 1024 * 1024, t.id + ' size ' + size);
     // constant bit rate 80 kbps: seconds = bytes * 8 / 80000 (the header of the file says the rest)
-    assert.ok(Math.abs(size * 8 / 80000 - (t.seconds + 1)) < 1.5, t.id + ' length from size');
+    assert.ok(Math.abs(size * 8 / 80000 - (t.seconds + (t.once ? 0 : 1))) < 1.5, t.id + ' length from size');
   }
 });
 

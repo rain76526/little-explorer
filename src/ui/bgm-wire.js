@@ -17,7 +17,7 @@
   var quiet = false, started = false;
 
   // pure: the place the music is told about
-  function placeOf(sceneActive, area) { return sceneActive && area ? 'area:' + area : 'map'; }
+  function placeOf(sceneActive, area, ceremony) { return ceremony ? 'ceremony' : sceneActive && area ? 'area:' + area : 'map'; }
   // pure: a level that must be heard without music
   function quietOf(lvl) { return !!(lvl && (lvl.quiet === true || (lvl.replay && lvl.replay.kind === 'listen'))); }
 
@@ -25,7 +25,8 @@
   function send() {
     var L = LE(); if (!L.bgm || !L.bgm.screen) return;
     var s = L.scene, active = !!(s && s.active && s.active()), area = active && s.area ? s.area() : null;
-    L.bgm.screen({ place: placeOf(active, area), quiet: quiet });
+    var cer = !!(root.document && root.document.getElementById('gem-ceremony'));   // the gem ceremony is on screen: its own song
+    L.bgm.screen({ place: placeOf(active, area, cer), quiet: quiet });
   }
   function screen() { quiet = false; send(); }
   function level(lvl) { quiet = quietOf(lvl); send(); }
@@ -63,7 +64,7 @@
   // the parent page: note(text) is the page's own line writer
   function parentRow(note, host) {
     if (!LE().bgm) return;
-    note('背景音樂由 AI 產生，可以在這裡或畫面上方的音符按鈕開關。');
+    note('背景音樂由 AI 產生，可以在這裡，或用村莊地圖下方的音符按鈕開關。');
     var b = makeButton(null); b.style.marginBottom = '10px'; (host || root.document.getElementById('visual')).append(b);
   }
 
@@ -71,7 +72,7 @@
     if (started || !root.document) return; started = true;
     mount();
     var body = root.document.body;
-    if (body && root.MutationObserver) new root.MutationObserver(send).observe(body, { attributes: true, attributeFilter: ['class'] });
+    if (body && root.MutationObserver) new root.MutationObserver(send).observe(body, { attributes: true, attributeFilter: ['class'], childList: true });
     send();
   }
   return { placeOf: placeOf, quietOf: quietOf, screen: screen, level: level, mount: mount, parentRow: parentRow, start: start };

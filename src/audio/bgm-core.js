@@ -33,17 +33,21 @@
   // file: the served mp3 = PAD_S of the tail + the song (exact seconds) + PAD_S of the head, mono. lufs: measured on that file.
   var TRACKS = {
     village: { id: 'village', file: 'assets/audio/bgm/village.mp3', seconds: 118.793288, lufs: -23.7 },
-    fruitShop: { id: 'fruitShop', file: 'assets/audio/bgm/fruit-shop.mp3', seconds: 80.433923, lufs: -23.8 }
+    fruitShop: { id: 'fruitShop', file: 'assets/audio/bgm/fruit-shop.mp3', seconds: 80.433923, lufs: -23.8 },
+    forest: { id: 'forest', file: 'assets/audio/bgm/forest.mp3', seconds: 67.755828, lufs: -23.8 },
+    storyHouse: { id: 'storyHouse', file: 'assets/audio/bgm/story-house.mp3', seconds: 89.303946, lufs: -23.8 },
+    // the gem song is played once (no loop, no padding in the file: its last seconds fade out by themselves)
+    gem: { id: 'gem', file: 'assets/audio/bgm/gem.mp3', seconds: 26, lufs: -23.8, once: true }
   };
   // place (what the page tells us) -> track. A place that is not here has no music: it fades out to quiet (the last song does not carry on).
-  var PLACES = { map: 'village', 'area:math': 'fruitShop' };
+  var PLACES = { map: 'village', 'area:math': 'fruitShop', 'area:logic': 'forest', 'area:story': 'storyHouse', ceremony: 'gem' };
 
   function dbToLin(db) { return Math.pow(10, db / 20); }
   // linear gain that puts this track `below` dB under the voice
   function trackGain(track, belowDb) { return dbToLin(CONF.SPEECH_LUFS - belowDb - track.lufs); }
   function trackFor(place) { var id = Object.prototype.hasOwnProperty.call(PLACES, place) ? PLACES[place] : null; return id ? TRACKS[id] : null; }
   // where the loop runs inside the decoded buffer, and where the first play starts (the true beginning of the song)
-  function loopPoints(track) { return { start: CONF.LOOP_START_S, end: CONF.LOOP_START_S + track.seconds, offset: CONF.PAD_S, fileSeconds: track.seconds + 2 * CONF.PAD_S }; }
+  function loopPoints(track) { if (track.once) return { start: 0, end: track.seconds, offset: 0, fileSeconds: track.seconds, once: true }; return { start: CONF.LOOP_START_S, end: CONF.LOOP_START_S + track.seconds, offset: CONF.PAD_S, fileSeconds: track.seconds + 2 * CONF.PAD_S }; }
 
   function create(opts) {
     opts = opts || {};

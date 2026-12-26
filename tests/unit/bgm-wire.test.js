@@ -8,6 +8,7 @@ test('the place the music is told about: the village on the map, the place insid
   assert.equal(W.placeOf(false, null), 'map');
   assert.equal(W.placeOf(false, 'math'), 'map');
   assert.equal(W.placeOf(true, 'math'), 'area:math');
+  assert.equal(W.placeOf(true, 'math', true), 'ceremony'); assert.equal(W.placeOf(false, null, true), 'ceremony');
   assert.equal(W.placeOf(true, null), 'map');
 });
 

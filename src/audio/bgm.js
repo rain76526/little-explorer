@@ -35,7 +35,8 @@
     function startSong(track, buffer) {
       var pts = core.loopPoints(track);
       var src = ctx.createBufferSource(), fade = ctx.createGain(), lvl = ctx.createGain();
-      src.buffer = buffer; src.loop = true; src.loopStart = pts.start; src.loopEnd = Math.min(pts.end, buffer.duration);
+      src.buffer = buffer;
+      if (pts.once) src.loop = false; else { src.loop = true; src.loopStart = pts.start; src.loopEnd = Math.min(pts.end, buffer.duration); }
       fade.gain.value = 0; lvl.gain.value = 0;
       src.connect(fade); fade.connect(lvl); lvl.connect(ctx.destination);
       src.start(0, pts.offset);
@@ -99,7 +100,7 @@
       memory: function () { return { current: cur ? cur.id : null, fading: old.length, decodedSongs: (cur && cur.buffer ? 1 : 0) + old.filter(function (o) { return o.buffer; }).length }; },
       log: function () { return log.slice(); },
       // what is going on in the audio graph right now (tests, and the parent page may show it): the context, the song, the live gain values
-      state: function () { return { ctx: ctx.state, song: cur ? cur.id : null, level: cur ? cur.level : null, gain: cur ? cur.lvl.gain.value : null, fade: cur ? cur.fade.gain.value : null, loop: cur ? { start: cur.src.loopStart, end: cur.src.loopEnd, buffer: cur.buffer ? cur.buffer.duration : null } : null, timer: timer !== null }; },
+      state: function () { return { ctx: ctx.state, looping: cur ? cur.src.loop : null, song: cur ? cur.id : null, level: cur ? cur.level : null, gain: cur ? cur.lvl.gain.value : null, fade: cur ? cur.fade.gain.value : null, loop: cur ? { start: cur.src.loopStart, end: cur.src.loopEnd, buffer: cur.buffer ? cur.buffer.duration : null } : null, timer: timer !== null }; },
       dispose: function () { disposed = true; stopTimer(); apply({ track: null, play: false, seconds: 0.05 }); }
     };
     model.start();
