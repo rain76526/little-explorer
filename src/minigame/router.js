@@ -4,6 +4,7 @@
    #games                      the zone
    #games/watersort            tier and level list
    #games/watersort/<levelId>  one level (only when <levelId> is a real level)
+   #games/puzzle               the puzzle (its pictures, piece counts and the board are screens inside this one address)
    Classic script: window.LE.minigame.router and require() in node. */
 (function (root, factory) {
   var api = factory();
@@ -19,6 +20,7 @@
     if (!m) return hash === '#games' ? { view: 'zone' } : (/^#games\//.test(hash) ? { view: 'zone' } : null);
     var game = m[1], level = m[2];
     if (game === undefined || game === '') return { view: 'zone' };
+    if (game === 'puzzle') return { view: 'game', game: 'puzzle' };   // (the puzzle keeps its own screens inside the one address)
     if (game !== 'watersort') return { view: 'zone' };
     if (level === undefined || level === '') return { view: 'game', game: 'watersort' };
     var id;

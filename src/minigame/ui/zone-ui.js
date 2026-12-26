@@ -7,7 +7,7 @@ const MG = LE.minigame, WS = MG.watersort;
 const zoneRegistry = MG.registry.createRegistry();
 [
   { id: 'watersort', title: '色彩倒水', status: 'playable', listIcon: 'svg:game-water', voiceTitle: 'minigame.watersort.title' },
-  { id: 'puzzle', title: '拼圖', status: 'coming-soon', listIcon: 'svg:game-puzzle' },
+  { id: 'puzzle', title: '拼圖', status: 'playable', listIcon: 'svg:game-puzzle', voiceTitle: 'minigame.puzzle.title' },
   { id: 'tangram', title: '七巧板', status: 'coming-soon', listIcon: 'svg:game-tangram' }
 ].forEach((g) => zoneRegistry.register(g));
 
@@ -45,10 +45,11 @@ const zone = (function () {
     // how: 'push' (new place), 'replace', or 'none' (the address already says it)
     active = true; current = route;
     document.body.classList.add('in-games'); document.body.classList.remove('ws-play');
+    if (MG.puzzleUI && !(route.view === 'game' && route.game === 'puzzle')) MG.puzzleUI.leave();
     rendering = true;
     try {
       if (route.view === 'zone') renderZone();
-      else if (route.view === 'game') renderGame();
+      else if (route.view === 'game') { if (route.game === 'puzzle') renderPuzzle(); else renderGame(); }
       else renderLevel(route.levelId);
     } finally { rendering = false; }
     if (how === 'push') setHash(route, false); else if (how === 'replace') setHash(route, true);
@@ -56,6 +57,7 @@ const zone = (function () {
   function deactivate() {
     if (!active) return;
     active = false; current = null;
+    if (MG.puzzleUI) MG.puzzleUI.leave();
     document.body.classList.remove('in-games'); document.body.classList.remove('ws-play');
     clearHash();
   }
@@ -97,6 +99,13 @@ const zone = (function () {
     });
     $('choices').append(wrap);
     const n = notSavingNote(); if (n) $('choices').append(n);
+  }
+
+  // the puzzle draws its own screens (pictures, piece counts, the board); every screen of it is still the zone's, so its clear() must not end the zone
+  function renderPuzzle() {
+    if (!MG.puzzleUI) { clear('拼圖', '', []); return; }
+    const keep = (f) => (...a) => { const was = rendering; rendering = true; try { return f(...a); } finally { rendering = was; } };
+    MG.puzzleUI.open({ clear: keep(clear), say: (ids) => say(ids, false), back: () => show({ view: 'zone' }, 'push'), toMap: leaveToMap });
   }
 
   function renderGame() {

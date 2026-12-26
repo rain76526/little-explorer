@@ -19,7 +19,7 @@ test('router: the zone, the game list and a real level', () => {
   assert.deepEqual(R.parse('#games/watersort/' + first, known), { view: 'level', game: 'watersort', levelId: first });
 });
 test('router: anything else is either ours-but-unknown (back to the zone or game list) or not ours (null, ignored)', () => {
-  assert.deepEqual(R.parse('#games/puzzle', known), { view: 'zone' });
+  assert.deepEqual(R.parse('#games/puzzle', known), { view: 'game', game: 'puzzle' });   // (its screens live inside this one address)
   assert.deepEqual(R.parse('#games/watersort/nope', known), { view: 'game', game: 'watersort' });
   assert.deepEqual(R.parse('#games/watersort/%E0%A4%A', known), { view: 'game', game: 'watersort' });
   assert.deepEqual(R.parse('#games/watersort/a/b/c', known), { view: 'zone' });
