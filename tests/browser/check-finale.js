@@ -15,7 +15,7 @@ const WIRED = process.env.WIRED !== '0', SHOTS = process.env.SHOTS;
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const D = '2026-12-20T00:00:00.000Z', TASK = 'cloudhouse.restore-star';
-const SIZES = [[320, 568], [390, 844], [568, 320], [1024, 768]];
+const SIZES = [[320, 568], [390, 664], [390, 844], [568, 320], [844, 390], [1024, 768]];
 const OLD = { ch01: 'math.count.fruit', ch02: 'logic.pattern.abab', ch03: 'story.sequence.wash-hands', ch04: 'story.social.help-friend', ch05: 'story.cause-effect.grow-plant' };
 const lv = (t) => [1, 2, 3, 4].reduce((o, n) => Object.assign(o, { [t + '.L' + n]: { bestStars: 3, coinsEarned: 5 } }), {});
 const SRC = { math: 'task:math.count.fruit', cognition: 'task:logic.pattern.abab', language: 'task:story.sequence.wash-hands', social: 'task:story.social.help-friend', nature: 'task:story.cause-effect.grow-plant', creative: 'home' };
@@ -98,6 +98,8 @@ const texts = (p) => p.evaluate(() => window.__said.map((x) => x.text));
           await shot('friends-ring');
           const lv = await p.evaluate(() => { const q = document.querySelector('#finale-ceremony .fin-leave'); const g = q.getBoundingClientRect(); return { l: g.left, t: g.top, r: g.right, b: g.bottom, w: g.width, h: g.height, hidden: q.hidden, iw: innerWidth, ih: innerHeight }; });
           chk(tag + 'the arrow back to the village is there, on the screen, 48 px or more', !lv.hidden && lv.w >= 48 && lv.l >= 0 && lv.r <= lv.iw && lv.b <= lv.ih, lv);
+          const ov = await p.evaluate(() => { const lv = document.querySelector('#finale-ceremony .fin-leave').getBoundingClientRect(), t = document.querySelector('#finale-ceremony .cer-text'); if (!t || !t.firstChild) return { none: true }; const r = document.createRange(); r.selectNodeContents(t); const hit = [...r.getClientRects()].filter((q) => q.width > 0 && q.height > 0 && q.left < lv.right && q.right > lv.left && q.top < lv.bottom && q.bottom > lv.top).map((q) => [Math.round(q.left), Math.round(q.top), Math.round(q.right), Math.round(q.bottom)]); return { hit, lv: [Math.round(lv.left), Math.round(lv.top), Math.round(lv.right), Math.round(lv.bottom)], text: t.textContent.slice(0, 20), fs: getComputedStyle(t).fontSize }; });
+          chk(tag + 'the words of the board stay clear of the arrow back to the village (no line of text meets the button)', ov.none || ov.hit.length === 0, ov);
           geo.over = s;
           await p.click('#finale-ceremony .fin-leave');
         }

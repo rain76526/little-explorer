@@ -109,6 +109,7 @@
       gems.forEach((g, i) => { const s = P.slots[i], d = P.gem(i); g.style.left = (s.x - d / 2) + 'px'; g.style.top = (s.y - d / 2) + 'px'; g.style.width = d + 'px'; g.style.height = d + 'px'; });
       px(badge, phase === 'friends' || phase === 'over' ? P.badge.small : P.badge.big); px(ring, P.ring); px(skip, P.skip);
       boxEl.style.left = P.board.x + 'px'; boxEl.style.top = P.board.y + 'px'; boxEl.style.width = P.board.w + 'px'; boxEl.style.height = P.board.h + 'px';
+      boxEl.style.paddingRight = leave.hidden ? '' : (Math.ceil(leave.getBoundingClientRect().width) + 24 + Math.max(0, innerWidth - (P.board.x + P.board.w) - 12 < 0 ? 0 : 0)) + 'px';   // (the way back to the village stands over the right end of the speech board: the words keep clear of it)
       center(seed, P.seed.from, P.seed.size); fitText(); if (!keepFx) paintFx();
     }
     function fitText() {
