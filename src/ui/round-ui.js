@@ -521,7 +521,9 @@ function win(c) {
     const info = LE.storyFlow.afterWin(before, r.settled ? r.state : before, sty.id), ask = info.nextStoryId ? 'story.choose' : 'story.choose.end';
     let waited = false, asked = false, shown = false;
     const go = () => { if (shown || !waited || !asked) return; shown = true; afterReward(); };
-    LE.storyUi.sayResult(sty, c.stars, !!info.nextStoryId, () => { if (LE.scene && LE.scene.gen() !== seq) return; LE.storyUi.runAfterWin(lvl, $('visual'), () => { asked = true; go(); }); });   // level.afterWin: an action of the level (a picture, footprints) before the buttons
+    const pickedSlot = lvl.result && round.view().slots.filter((x) => x.id === lvl.result.slot)[0], choice = pickedSlot && pickedSlot.items[0] ? pickedSlot.items[0].kind : null;   // level.result: the card that tells which ending is said
+    const speakResult = () => LE.storyUi.sayResult(sty, c.stars, !!info.nextStoryId, () => { if (LE.scene && LE.scene.gen() !== seq) return; LE.storyUi.runAfterWin(lvl, $('visual'), () => { asked = true; go(); }); }, choice);
+    if (lvl.beforeResult) LE.storyUi.runAfterWin({ afterWin: lvl.beforeResult }, $('visual'), speakResult); else speakResult();   // level.beforeResult: a pause on the finished picture before the character speaks   // level.afterWin: an action of the level (a picture, footprints) before the buttons
     LE.coach.use(() => [ask]);
     buttonTimer = setTimeout(() => { waited = true; go(); buttonTimer = setTimeout(() => { buttonTimer = null; asked = true; go(); }, 23400); }, 1600);   // a voice that never ends cannot hide the pictures (25 s)
     return;
@@ -582,6 +584,7 @@ function play(levelId, seed) {
   LE.glyphs.preload(LE.artMap.forLevel(lvl));
   viewBefore = round.view();
   renderRound();
+  if (LE.ch06Ui) LE.ch06Ui.stage(lvl, $('visual'));   // the picture the places lie on (door, chime, room: ch06-ui.js)
   waitPics();
   if (!sty) say(spoken, false);   // in a story the character has just said it (story-ui.js tell)
   LE.coach.use(levelIdle);
@@ -599,7 +602,10 @@ function levelIdle() {
 function start(area) {
   active = area;
   if (store.mode() === 'blocked') { active = ''; clear('需要更新遊戲', '這份存檔來自較新版本，請家長先更新遊戲。'); return; }
-  if (area === 'home') { showHome(); return; }
+  if (area === 'home') {   // my home always opens: chapter 6's turn tells its story (the room is one tap away in the top bar), otherwise the room
+    if (LE.storyFlow && LE.stories && LE.stories.chapter('ch06') && LE.storyFlow.currentMainline(state).chapterId === 'ch06') { showArea('home'); return; }
+    showHome(); return;
+  }
   showArea(area);
 }
 // ---------- the map places: first tap picks (walk there, say the name), second tap goes in ----------

@@ -9,7 +9,7 @@
 (function () {
   'use strict';
   const told = new Set();   // stories already told in this visit (memory only: a reload tells them again in full)
-  const TITLE = { math: '兔子的水果商店', logic: '狐狸的智慧森林', story: '小熊故事屋' };
+  const TITLE = { math: '兔子的水果商店', logic: '狐狸的智慧森林', story: '小熊故事屋', home: '我的家' };
   const off = () => /[?&]story=off(&|$)/.test(location.search);
   const sceneOn = () => !!(LE.scene && LE.scene.active());
 
@@ -43,6 +43,8 @@
     LE.scene.hold(s.holdPose);   // her face is the clue of some levels: it stays until the level is won (sayResult)
     const beats = told.has(s.id) ? s.replay : s.entry;
     told.add(s.id);
+    const sa = s.sceneArea || c.area;   // a story told in a scene of its own (chapter 6: the door, then the room)
+    if (LE.scene.active() && LE.scene.area() !== sa) { LE.scene.leave(); LE.scene.ensure(sa, null); }
     clear(TITLE[c.area] || c.area, '', []);
     spoken = instructionOf(s);   // "listen again" and the reminder say what to do, whole (not the story's trouble)
     LE.scene.say(lines(beats), () => play(s.levelId));
@@ -54,7 +56,8 @@
     const cur = LE.storyFlow.current(state, area);
     if (cur.mode !== 'story') return false;
     clear(TITLE[area] || area, '', []);
-    if (!LE.scene.ensure(area, null)) return false;
+    const first = LE.stories.story(cur.storyId);
+    if (!LE.scene.ensure((first && first.sceneArea) || area, null)) return false;
     tell(cur.storyId);
     return true;
   }
@@ -81,10 +84,10 @@
   }
 
   // what is said after a win: the answer, the thanks and the result, the stars of this round, and the question (said by the character, happy)
-  function sayResult(story, stars, hasNext, done) {
+  function sayResult(story, stars, hasNext, done, choice) {
     LE.scene.hold(null);
     prefetch(story.levelId);   // the level just won is still on the screen: the next one's pictures come now
-    const mid = story.complete;   // the story's own words after a win; the level's own "correct" line is not said in a story
+    const mid = (choice && story.completeBy && story.completeBy[choice]) || story.complete;   // chapter 6: the ending depends on the door colour the child chose; else the story's own words after a win (the level's own "correct" line is not said in a story)
     const ask = hasNext ? 'story.choose' : 'story.choose.end';
     const list = lines(mid).concat(
       [{ ids: [LE.voiceLinesStory.starLine(stars)], pose: 'happy' }, { ids: [ask], pose: 'talk' }]);
