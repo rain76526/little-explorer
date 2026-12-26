@@ -17,7 +17,7 @@
   function build(cfg) {
   const Z = cfg.content, NAME = cfg.name, engine = S.create(Z), KIND_LABEL = cfg.kindLabel, V = cfg.voice, KIND_VOICE = { sound: V.sound, picture: V.picture, pairs: V.pairs };
   const txt = (id, face) => cfg.text(engine.symbol(id), face), both = (id) => cfg.both(engine.symbol(id));
-  let rounds = 0, ctx = null, store = null, view = 'list', grp = 0, kind = 'sound', rnd = null, qi = 0, qst = null, board = null, locked = false, timers = [], failed = new Set(), told = {}, rightN = 0, sizeKey = '', toldMismatch = false;
+  let rounds = 0, ctx = null, store = null, view = 'list', grp = 0, kind = 'sound', rnd = null, qi = 0, qst = null, board = null, locked = false, timers = [], failed = new Set(), rightN = 0, sizeKey = '', toldMismatch = false;
 
   // a picture exists when the art list knows it (the "which picture" round is only offered then: no stand-in card with a word on it)
   const hasArt = (id) => !!(LE.art && LE.art.files && LE.art.files[id]);
@@ -71,7 +71,7 @@
 
   // ---- opening and leaving ----
   function open(c) {
-    ctx = c; failed = new Set(); told = {}; toldMismatch = false; document.body.classList.add('pz-on', 'zy-on');
+    ctx = c; failed = new Set(); toldMismatch = false; document.body.classList.add('pz-on', 'zy-on');
     window.removeEventListener('resize', onResize); window.addEventListener('resize', onResize);
     show('list');
   }
@@ -85,7 +85,7 @@
     if (v === 'list') renderList(); else if (v === 'group') renderGroup(); else if (v === 'done') renderDone(); else renderPlay(opts);
     if (opts && opts.silent) return;
     if (v === 'list') say(V.pick); else if (v === 'group') say(V.group);
-    else if (v === 'play') { const k = kind; if (!told[k]) { told[k] = true; say(KIND_VOICE[k], () => startQuestionSound()); } else startQuestionSound(); }
+    else if (v === 'play') { const k = kind; say(KIND_VOICE[k], () => startQuestionSound()); }   // (every time a round is entered: the dialog shows its sentence and it is said)
   }
   function onResize() { if (!$('zy')) { leave(); return; } const r = room(); if (r.w + 'x' + r.h === sizeKey) return; if (view === 'play' || view === 'done') { relayout(); return; } show(view, { silent: true }); }
 
