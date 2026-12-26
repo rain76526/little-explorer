@@ -40,6 +40,7 @@
   function tell(storyId) {
     const s = LE.stories.story(storyId), c = LE.stories.chapter(s.chapterId);
     prefetch(s.levelId);
+    LE.scene.hold(s.holdPose);   // her face is the clue of some levels: it stays until the level is won (sayResult)
     const beats = told.has(s.id) ? s.replay : s.entry;
     told.add(s.id);
     clear(TITLE[c.area] || c.area, '', []);
@@ -81,6 +82,7 @@
 
   // what is said after a win: the answer, the thanks and the result, the stars of this round, and the question (said by the character, happy)
   function sayResult(story, stars, hasNext, done) {
+    LE.scene.hold(null);
     prefetch(story.levelId);   // the level just won is still on the screen: the next one's pictures come now
     const mid = story.complete;   // the story's own words after a win; the level's own "correct" line is not said in a story
     const ask = hasNext ? 'story.choose' : 'story.choose.end';

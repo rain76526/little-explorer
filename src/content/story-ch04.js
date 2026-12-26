@@ -41,7 +41,7 @@
       part(n, 'entry.point', 'point', 'talk', def.point), part(n, 'entry.finish', 'finish', 'talk', [def.finish]));
     var vars = Object.assign({}, FRIENDS[id] ? { friendName: FRIENDS[id] } : {}, def.vars || {});
     return {
-      id: id, levelId: levelId, vars: vars, thumb: def.thumb,
+      id: id, levelId: levelId, vars: vars, thumb: def.thumb, holdPose: def.holdPose,
       entry: entry,
       replay: replayOf(entry),
       complete: part(n, 'complete', 'result', 'happy', def.complete),
@@ -55,7 +55,7 @@
     stories: [
       story(1, P + 'L1', 'garden.help', {
         thumb: 'card.help-friend.adult-help',
-        problemPose: 'hurt',   // the bird sits holding her knee (the next sentences are said talking, so she does not go on hurting)
+        holdPose: 'hurt',   // the bird sits holding her knee until the level is won
         problem: ['我是小鳥小羽。', '我剛剛跌倒了，膝蓋碰到地上，現在痛痛的。', '我有點害怕，不知道該先請誰來幫我。'],
         request: ['可以請你陪我找出先後順序嗎？', '先有人陪著我，再請大人來看看膝蓋，我就安心了。'],
         point: ['請看這兩張幫忙圖，先找陪伴，再找可以幫忙的大人。'],
@@ -74,7 +74,7 @@
       }),
       story(3, P + 'L3', 'garden.feeling', {
         thumb: 'card.ch04.sad-company',
-        problemPose: 'sad',   // crying over the wet painting; the request and the thanks are talk / happy
+        holdPose: 'sad',   // crying over the wet painting: her face is the clue, so it does not change until the level is won
         problem: ['我的畫被風吹濕了，我看著它，心裡很難過。', '花園的朋友{friendName}問我怎麼了，可是我不知道怎麼說。'],
         request: ['可以請你看看我的表情，幫我找一張說出難過心情、也能陪陪我的圖嗎？'],
         point: ['請看我的臉和翅膀，找一張能說出我心情的圖。'],
@@ -113,7 +113,7 @@
   // the cards use the side away from her). The chapter's own lines are said by the story, so the place has no greeting of its own: the
   // plain 'which level' sentence stands in for both (scene.js only says them when a child comes to the list of levels).
   var made = scenes.make('garden', 'garden', 'bird', '小鳥小羽', 'right', 'npc.bird.head.talk', 'npc.logic.pick', 'npc.logic.pick');
-  var scene = scenes.register(Object.freeze(Object.assign({}, made, { npc: Object.freeze(Object.assign({}, made.npc, { poses: Object.freeze(Object.assign({}, made.npc.poses, { hurt: 'npc.bird.hurt', sad: 'npc.bird.sad' })) })) })));
+  var scene = scenes.register(Object.freeze(Object.assign({}, made, { npc: Object.freeze(Object.assign({}, made.npc, { poses: Object.freeze(Object.assign({}, made.npc.poses, { hurt: 'npc.bird.hurt', sad: 'npc.bird.sad' })), heads: Object.freeze(Object.assign({}, made.npc.heads, { hurt: 'npc.bird.head.puzzled', sad: 'npc.bird.head.puzzled' })) })) })));
 
   var built = stories.build(DEF);
   voiceLines.register(built.lines);
