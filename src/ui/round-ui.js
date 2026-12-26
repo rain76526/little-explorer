@@ -13,11 +13,12 @@ function showArea(area) {
   active = area;
   if (LE.storyUi && LE.storyUi.enter(area)) return;   // a place with a story: its character tells it (story-ui.js); else the list of levels
   clear(area === 'math' ? '兔子的水果商店' : area === 'logic' ? '狐狸的智慧森林' : '小熊故事屋', '選一關開始。完成前一關就會打開下一關。', ['ui.area.pick']);
-  LE.tasks.byArea(area).forEach(def => {
+  const oldStory = (def) => !/[?&](story|scene)=off(&|$)/.test(location.search) && !!(LE.storyFlow && LE.storyFlow.legacyHidden && LE.storyFlow.legacyHidden(def.id));   // a task that a released chapter replaces is not listed (its progress stays in the save)
+  LE.tasks.byArea(area).filter(def => !oldStory(def)).forEach(def => {
     const row = document.createElement('div');
     row.className = 'taskrow';
     row.dataset.task = def.id;
-    if (LE.tasks.byArea(area).length > 1) {
+    if (LE.tasks.byArea(area).filter(d => !oldStory(d)).length > 1) {
       const h = document.createElement('strong');
       h.textContent = def.title;
       row.append(h);
