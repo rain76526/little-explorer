@@ -56,7 +56,7 @@
       voice: voice(1)
     },
     {
-      levelId: P + 'L2', cardLook: 'big', slotLook: 'rows', itemSpeakers: false,
+      levelId: P + 'L2', cardLook: 'big', hintDemo: 'answer', slotLook: 'rows', itemSpeakers: false,
       title: '兩種水果',
       unit: '個',
       prompt: '蘋果放蘋果籃，香蕉放香蕉籃。蘋果四顆，香蕉兩根，放好了就按綠色的勾勾。',
