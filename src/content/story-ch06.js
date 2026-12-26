@@ -25,11 +25,13 @@
   }
   function replayOf(entry) { return entry.filter(function (l) { return l.role === 'request' || l.role === 'finish'; }).map(function (l) { return { id: l.id, text: l.text, pose: l.pose }; }); }
 
+  // the picture of each level's card (the list of levels has none in my home; the cards are made from it all the same): the blue star door, the chime's three pieces, the small drum, the table and the chair
+  var CARDS = ['card.ch06.door-blue', ['card.ch06.windchime-circle', 'card.ch06.windchime-line', 'card.ch06.windchime-triangle'], 'card.rhythm.drum', ['furn.table.wood', 'furn.chair.red']];
   function story(n, id, def) {
     var entry = [].concat(part(n, 'entry.problem', 'problem', 'wonder', def.problem), part(n, 'entry.request', 'request', 'talk', def.request),
       part(n, 'entry.point', 'point', 'talk', def.point), part(n, 'entry.finish', 'finish', 'talk', [def.finish]));
     var s = {
-      id: id, levelId: P + 'L' + n, vars: def.vars || {}, sceneArea: def.sceneArea, pages: !!def.pages,
+      id: id, levelId: P + 'L' + n, card: CARDS[n - 1], vars: def.vars || {}, sceneArea: def.sceneArea, pages: !!def.pages,
       entry: entry, replay: replayOf(entry),
       complete: part(n, 'complete', 'result', 'happy', def.complete),
       hints: def.wrong ? { wrong: { id: 'npc.butter.c6m0' + n + '.hint.wrong', text: def.wrong, pose: 'wonder' } } : {},

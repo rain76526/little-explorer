@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const S = require('../../src/content/stories.js');
-require('../../src/content/story-ch01.js'); require('../../src/content/story-ch02.js'); require('../../src/content/story-ch03.js'); require('../../src/content/story-ch04.js'); require('../../src/content/story-ch05.js');
+require('../../src/content/story-ch01.js'); require('../../src/content/story-ch02.js'); require('../../src/content/story-ch03.js'); require('../../src/content/story-ch04.js'); require('../../src/content/story-ch05.js'); require('../../src/content/story-ch06.js');
 const manifest = fs.readFileSync(path.join(__dirname, '..', '..', 'assets', 'art', 'manifest.js'), 'utf8');
 
 test('cardOf: one picture, a row, things on a base, nothing', () => {
@@ -17,8 +17,8 @@ test('cardOf: one picture, a row, things on a base, nothing', () => {
   assert.deepEqual(S.cardIds(S.cardOf({ base: 'card.s', on: ['card.a', 'card.b'] })), ['card.s', 'card.a', 'card.b']);
 });
 
-test('every level of chapters 1-5 has a card whose pictures are all in the art list', () => {
-  ['ch01', 'ch02', 'ch03', 'ch04', 'ch05'].forEach((c) => {
+test('every level of chapters 1-6 has a card whose pictures are all in the art list', () => {
+  ['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06'].forEach((c) => {
     const ch = S.chapter(c); assert.ok(ch, c);
     assert.equal(ch.stories.length, 4, c);
     ch.stories.forEach((st) => {
