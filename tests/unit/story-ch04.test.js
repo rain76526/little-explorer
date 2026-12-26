@@ -193,3 +193,7 @@ test('the pictures of chapter 4 are all used somewhere: the ten cards', () => {
   assert.equal(files.length, 10);
   files.forEach((f) => assert.ok(used.has(f), f + ' is not used'));
 });
+
+test('level 1 and level 3 hold the bird\'s face (hurt, sad) until the win; the other two hold none', () => {
+  assert.deepEqual(CH.chapter.stories.map((s) => s.holdPose), ['hurt', null, 'sad', null]);
+});
