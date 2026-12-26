@@ -22,7 +22,7 @@
   ];
   // pictures that already exist for the same word (the artists draw the others as card.en.<letter>)
   var ART = {
-    a: 'card.fruit.apple', c: 'card.ch04.guest-cat', d: 'card.ch03.dog', e: 'card.zy.j', f: 'card.zy.yu', h: 'card.ch05.sun-hat',
+    a: 'card.fruit.apple', d: 'card.ch03.dog', e: 'card.zy.j', f: 'card.zy.yu', h: 'card.ch05.sun-hat',
     l: 'card.zy.sh', r: 'card.ch02.animal-rabbit', w: 'card.grow-plant.water-drop'
   };
   var symbols = ROWS.map(function (r) {

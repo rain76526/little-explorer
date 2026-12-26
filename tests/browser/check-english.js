@@ -64,7 +64,7 @@ async function run(b, w, h) {
     chk(T + 'two books side by side, inside the window, each 52 px or more high, under the four cards', !!z && !!e && inside(z, w, h) && inside(e, w, h) && z.h >= 52 && e.h >= 52 && z.r <= e.l + 1 && Math.abs(z.t - e.t) < 2 && cards.every((cb) => z.t >= cb - 1), { z, e });
     chk(T + 'each book stands 8 px or more above the dialog\'s name and buttons', [z, e].every((k) => others.filter((x) => x.t >= k.t && x.l < k.r && x.r > k.l).every((x) => x.t - k.b >= 8)), { z, e, others });
     chk(T + 'both books are reached by a touch and neither is over the character', (await reach(o.p, '#zybook')) && (await reach(o.p, '#enbook')) && [z, e].every((k) => others.every((x) => k.r <= x.l || k.l >= x.r || k.b <= x.t || k.t >= x.b)));
-    chk(T + 'the letters book has its own cover (ABC) while its picture is not in', await o.p.evaluate(() => /ABC/.test(document.querySelector('#enbook').textContent) && document.querySelector('#enbook').getAttribute('aria-label') === '字母小書'));
+    chk(T + 'the letters book shows the artists\' book picture (40 px or more) and is named 字母小書', await o.p.evaluate(() => { const im = document.querySelector('#enbook img.zyb-img'); return !!im && im.getBoundingClientRect().width >= 40 && /icon\.en-book/.test(im.src) && document.querySelector('#enbook').getAttribute('aria-label') === '字母小書'; }));
     await o.c.close(); }
 
   // ---- English 1 only: the four groups A-M ----
@@ -79,8 +79,8 @@ async function run(b, w, h) {
   chk(T + 'the letters are drawn in the font named in one place (--letter-font)', await p.evaluate(() => { const v = getComputedStyle(document.documentElement).getPropertyValue('--letter-font').trim(), g = getComputedStyle(document.querySelector('.zy-glyphs')).fontFamily; return v.length > 10 && g.replace(/["'\s]/g, '') === v.replace(/["'\s]/g, ''); }));
   await p.click('.zy-tile[data-group="0"]'); await p.waitForSelector('.zy-round');
   const ks = await p.evaluate(() => [...document.querySelectorAll('.zy-round')].map((e) => ({ k: e.dataset.kind, w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height, t: e.textContent })));
-  chk(T + 'group 1: sound and pairs (not enough pictures yet), each 72 px or more, the pair icon is a capital and a small letter', ks.map((x) => x.k).join() === 'sound,pairs' && ks.every((x) => x.w >= 71.5 && x.h >= 71.5) && ks[1].t === 'Aa', ks);
-  chk(T + 'group 1: both ways to play are reached', (await reach(p, '.zy-round[data-kind=sound]')) && (await reach(p, '.zy-round[data-kind=pairs]')));
+  chk(T + 'group 1: sound, picture and pairs (every letter has its picture), each 72 px or more, the pair icon is a capital and a small letter', ks.map((x) => x.k).join() === 'sound,picture,pairs' && ks.every((x) => x.w >= 71.5 && x.h >= 71.5) && ks[2].t === 'Aa', ks);
+  chk(T + 'group 1: both ways to play are reached', (await reach(p, '.zy-round[data-kind=sound]')) && (await reach(p, '.zy-round[data-kind=picture]')) && (await reach(p, '.zy-round[data-kind=pairs]')));
   // ---- sound ----
   await p.click('.zy-round[data-kind=sound]'); await p.waitForSelector('.zy-choice'); await p.waitForTimeout(600);
   const cs = await p.evaluate(() => [...document.querySelectorAll('.zy-choice')].map((e) => ({ s: e.dataset.symbol, t: e.textContent, w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height })));
@@ -116,6 +116,14 @@ async function run(b, w, h) {
   chk(T + 'end: both buttons in the window, reached, not over the character', (await reach(p, '#zyagain')) && (await reach(p, '#zynext')) && await p.evaluate(() => { const nn = document.querySelector('.scene-npc'); if (!nn || getComputedStyle(nn).display === 'none') return true; const nr = nn.getBoundingClientRect(); return ['#zyagain', '#zynext'].every((s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.right <= nr.left + nr.width * 0.5 || r.left >= nr.right - nr.width * 0.15 || r.top >= nr.bottom - nr.height * 0.2 || r.bottom <= nr.top + 1; }); }));
   const sv1 = JSON.parse(await saveOf(p)).done;
   chk(T + 'what is remembered: the letters have "sound" for group 1; the zhuyin entry is word for word what it was', JSON.stringify(sv1.english) === JSON.stringify({ 0: ['sound'] }) && JSON.stringify(sv1.zhuyin) === JSON.stringify({ 0: ['sound', 'picture'], 3: ['pairs'] }), sv1);
+  // ---- picture (the pictures of A B F are the artists' own) ----
+  await p.click('#zynext'); await p.waitForSelector('.zy-choice'); await p.waitForTimeout(600);
+  for (let i = 0; i < 4; i++) { const st = await state(p); if (st.view !== 'play') break;
+    const pc = await p.evaluate(() => ({ pic: document.querySelectorAll('.zy-choice .zy-pic img').length, prompt: document.querySelector('#zyprompt .zy-glyph').textContent, words: document.querySelectorAll('.zy-wordcard').length }));
+    chk(T + 'picture q' + i + ' (A B F): a capital letter and three pictures, none with a word on it', pc.pic === 3 && pc.prompt === st.answer.toUpperCase() && pc.words === 0, pc);
+    await p.click('.zy-choice[data-symbol="' + st.answer + '"]', { force: true });
+    await p.waitForFunction((q0) => { const s2 = LE.minigame.lettersUI._state(); return s2.view !== 'play' || s2.q > q0; }, i, { timeout: 12000 }).catch(() => {}); }
+  await p.waitForSelector('#zynext', { timeout: 10000 }); await p.waitForTimeout(800);
   // ---- pairs ----
   await p.click('#zynext'); await p.waitForSelector('.zy-card'); await p.waitForTimeout(700);
   const cards = await p.evaluate(() => [...document.querySelectorAll('.zy-card')].map((e) => ({ u: e.dataset.uid, s: e.dataset.symbol, face: e.dataset.face, t: e.querySelector('.zy-glyph').textContent, w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height })));
@@ -137,7 +145,7 @@ async function run(b, w, h) {
   await p.waitForSelector('#zynext', { timeout: 10000 }); await p.waitForTimeout(800);
   chk(T + 'pairs: all matched, the end screen says the group is done (奶油\'s sentence)', (await said(p)).some((t) => /這一組字母，你都認識了/.test(t)));
   const sv2 = JSON.parse(await saveOf(p)).done;
-  chk(T + 'remembered: the letters group 1 has sound and pairs; the zhuyin entry is still word for word what it was', JSON.stringify(sv2.english) === JSON.stringify({ 0: ['sound', 'pairs'] }) && JSON.stringify(sv2.zhuyin) === JSON.stringify({ 0: ['sound', 'picture'], 3: ['pairs'] }), sv2);
+  chk(T + 'remembered: the letters group 1 has all three; the zhuyin entry is still word for word what it was', JSON.stringify(sv2.english) === JSON.stringify({ 0: ['sound', 'picture', 'pairs'] }) && JSON.stringify(sv2.zhuyin) === JSON.stringify({ 0: ['sound', 'picture'], 3: ['pairs'] }), sv2);
   chk(T + 'the main save, coins, stars and gems are not touched', (await p.evaluate(() => localStorage.getItem('explorer-v8'))) === mainBefore);
   chk(T + 'no page error in a whole visit', o.errs.length === 0, o.errs);
   // the way back from the list goes to the story house, with both books
