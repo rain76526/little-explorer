@@ -4,14 +4,13 @@
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-ch04-poses.js <port>
 require('../helpers/answer-pick.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
-const { SAVE: SAVE12 } = require('../helpers/seed-ch12.js');
+const SAVE12 = require('../helpers/seed-all.js').before('ch04');   // every released chapter before the garden is done (the shared save)
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const F = 'math.count.fruit', G = 'story.garden.help-friends.';
 const SAVE = (won) => (() => { const v = JSON.parse(SAVE12), D = '2026-12-20T00:00:00.000Z';
-  [1, 2, 3, 4].forEach((n) => { v.levels[F + '.L' + n] = { bestStars: 3, coinsEarned: 1 }; });
-  v.certificates.push({ taskId: F, date: D }); v.gems.math = { date: D, source: 'task:' + F };
+
   won.forEach((n) => { v.levels[G + 'L' + n] = { bestStars: 3, coinsEarned: 1 }; }); return JSON.stringify(v); })();
 async function run(won, lv, wrong, right, name, mood) {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });

@@ -7,11 +7,10 @@
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir>] [ONLY=WxH] node tests/browser/check-ch04.js <port>
 require('../helpers/answer-pick.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
-const { SAVE: SAVE12 } = require('../helpers/seed-ch12.js');
+const SAVE12 = require('../helpers/seed-all.js').before('ch04');   // every released chapter before the garden is done (the shared save)
 // chapters 1 and 2 played to their end: the red gem, the fruit shop's four levels and certificate, then the forest (seed-ch12 leaves the fruit shop alone for the older checks)
 const CH12 = (() => { const v = JSON.parse(SAVE12), D = '2026-12-20T00:00:00.000Z', F = 'math.count.fruit';
-  [1, 2, 3, 4].forEach((n) => { v.levels[F + '.L' + n] = { bestStars: 3, coinsEarned: 1 }; });
-  v.certificates.push({ taskId: F, date: D }); v.gems.math = { date: D, source: 'task:' + F }; return JSON.stringify(v); })();
+  return JSON.stringify(v); })();
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const OUT = process.env.SHOTS || '';
 let pass = 0, fail = 0;
