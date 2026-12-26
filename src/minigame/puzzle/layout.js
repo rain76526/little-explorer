@@ -29,5 +29,16 @@
     var ox = (iw - bw) / 2, oy = (ih - bh) / 2;
     return { size: iw + 'px ' + ih + 'px', pos: (-(ox + o.col * o.cellW)) + 'px ' + (-(oy + o.row * o.cellH)) + 'px' };
   }
-  return { MIN: MIN, GAP: GAP, plan: plan, cut: cut };
+  // the best grid of `count` equal tiles (aspect wide per 1 high) in a room w x h: { cols, rows, tileW, tileH } (tiles never bigger than maxW wide)
+  function gridFit(count, w, h, aspect, gap, maxW) {
+    var a = aspect || 4 / 3, g = gap === undefined ? 8 : gap, best = null;
+    for (var cols = 1; cols <= count; cols++) {
+      var rows = Math.ceil(count / cols);
+      var tw = Math.min((w - (cols - 1) * g) / cols, ((h - (rows - 1) * g) / rows) * a, maxW || 1e9);
+      tw = Math.floor(tw);
+      if (!best || tw > best.tileW) best = { cols: cols, rows: rows, tileW: tw, tileH: Math.floor(tw / a) };
+    }
+    return best;
+  }
+  return { MIN: MIN, GAP: GAP, plan: plan, cut: cut, gridFit: gridFit };
 });
