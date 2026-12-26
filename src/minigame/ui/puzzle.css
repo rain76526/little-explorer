@@ -1,0 +1,49 @@
+/* The puzzle (puzzle-ui.js): the picture list, the piece counts, the board and the tray. No words anywhere. */
+body.pz-on #balance{display:none}
+.pz{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;box-sizing:border-box}
+.pz-nav{display:flex;justify-content:space-between;align-items:center;width:100%;height:52px;flex:none}
+.pz-end{display:flex;gap:12px}
+.pz-back,.pz-btn{width:52px;height:52px;min-width:52px;min-height:52px;padding:0;border-radius:50%;background:#fffaf0;border:3px solid #e8a33d;box-shadow:0 3px 0 #c98f22;display:flex;align-items:center;justify-content:center}
+.pz-back img.art,.pz-btn img.art{width:34px;height:34px;object-fit:contain;pointer-events:none}
+.pz-thumbs,.pz-counts{display:grid;gap:8px;justify-content:center;align-content:start}
+.pz-thumb,.pz-count{position:relative;padding:0;border:3px solid #fff;border-radius:14px;box-shadow:0 3px 0 #c9b98a;background-color:#fffaf0;background-repeat:no-repeat;overflow:hidden;min-width:0;min-height:0}
+.pz-thumb.locked{filter:grayscale(1) brightness(.8);opacity:.9}
+.pz-lock{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.pz-lock img.art{width:42%;max-width:44px;height:auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+.pz-dots{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center;gap:4px;pointer-events:none}
+.pz-dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.55);border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(90,60,20,.35)}
+.pz-dots i.on{background:#ffc83a;border-color:#fff}
+.pz-count{display:flex;align-items:center;justify-content:center;background:#fffaf0}
+.pz-mini{display:grid;pointer-events:none}
+.pz-mini i{display:block;background-repeat:no-repeat;border-radius:3px}
+.pz-done-mark{position:absolute;right:3px;top:3px;width:24px;height:24px;pointer-events:none}
+.pz-done-mark img.art{width:24px;height:24px}
+.shake{animation:pzshake .35s}
+@keyframes pzshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.pz-field{position:relative;flex:none;touch-action:none;-webkit-user-select:none;user-select:none}
+.pz-board{position:absolute;box-sizing:border-box;border-radius:10px;overflow:hidden;background-repeat:no-repeat;box-shadow:0 0 0 3px #fff,0 3px 0 3px #c9b98a}
+.pz-ghost{position:absolute;inset:0;background:rgba(255,250,240,.8);transition:opacity .5s}
+.complete .pz-ghost{opacity:0}
+.pz-tray{position:absolute;box-sizing:border-box;border-radius:10px;background:rgba(255,250,240,.55);border:2px dashed #c9b98a}
+.pz-cell{position:absolute;box-sizing:border-box;padding:0;margin:0;min-width:0;min-height:0;background:transparent;border:1px dashed rgba(110,80,40,.5);border-radius:3px;z-index:1}
+.pz-cell.full{border-color:transparent}
+.pz-cell.glow{animation:pzglow 1.3s ease-in-out 2;background:rgba(255,226,120,.55);border:2px solid #ffc83a}
+@keyframes pzglow{0%,100%{box-shadow:0 0 0 0 rgba(255,200,60,0)}50%{box-shadow:0 0 14px 6px rgba(255,200,60,.9)}}
+.pz-piece{position:absolute;box-sizing:border-box;padding:0;margin:0;min-width:0;min-height:0;border:0;background-color:#fffaf0;background-repeat:no-repeat;cursor:grab;touch-action:none;z-index:3;-webkit-tap-highlight-color:transparent}
+.pz-piece.glide{transition:left .26s ease,top .26s ease}
+.pz-piece.drag{z-index:20;cursor:grabbing;transform:scale(1.06);filter:drop-shadow(0 6px 6px rgba(60,40,10,.4))}
+.pz-piece.sel{z-index:5;outline:3px solid #ffb300;outline-offset:1px;animation:pzhop .7s ease-in-out infinite}
+@keyframes pzhop{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.pz-piece.placed{cursor:default;z-index:2;pointer-events:none}   /* a piece that is in (or on its way in) never takes a touch from the cell under it */
+.pz-piece.placed:disabled{opacity:1}
+.complete .pz-piece{box-shadow:none !important;border-radius:0 !important;transition:box-shadow .5s,border-radius .5s}
+.complete .pz-board{animation:pzdone 1.1s ease-out 1}
+@keyframes pzdone{0%{filter:brightness(1)}35%{filter:brightness(1.25) saturate(1.2)}100%{filter:brightness(1)}}
+@media (prefers-reduced-motion:reduce){.pz-piece.sel,.pz-cell.glow,.complete .pz-board,.shake{animation:none}.pz-piece.glide{transition:none}}
+/* the character would stand over the tray's corner: the box with his words stays, he does not */
+body.pz-on .scene-npc{display:none}
+/* a wide short window: the nav is a column at the left, the pictures take the rest */
+.pz.row{flex-direction:row;align-items:flex-start;justify-content:center;gap:8px}
+.pz.row .pz-nav{flex-direction:column;justify-content:flex-start;gap:10px;width:52px;height:auto}
+.pz.row .pz-end{flex-direction:column;gap:10px}
+.pz.row .pz-field,.pz.row .pz-thumbs,.pz.row .pz-counts{align-self:center}
