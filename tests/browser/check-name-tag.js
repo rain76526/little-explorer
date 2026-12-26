@@ -1,6 +1,6 @@
 'use strict';
 // Browser check: the speaker's name tag (the plate on the dialogue box) never covers a card, a small speaker under a card, a button or a place.
-// Every level of the main story (chapters 1 to 5, whatever is released), at four window sizes, when the level has just opened and again after the
+// Every level of the main story (chapters 1 to 6, whatever is released), at four window sizes, when the level has just opened and again after the
 // first line has been said and the buttons are drawn.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir>] node tests/browser/check-name-tag.js <port>
 require('../helpers/answer-pick.js');
@@ -38,7 +38,7 @@ const MEASURE = () => {
   };
   let p = await open(390, 844);
   const levels = await p.evaluate(() => { const out = []; LE.stories.MAINLINE.forEach((e) => { const c = LE.stories.chapter(e.chapterId); if (c) c.stories.forEach((s) => out.push(s.levelId)); }); return out; });
-  chk('the main story has levels (chapters 1 to 5, at least 20)', levels.length >= 20, levels.length);
+  chk('the main story has levels (chapters 1 to 6, at least 24)', levels.length >= 24, levels.length);
   await p.context().close();
   for (const [w, h] of SIZES) {
     for (const id of levels) {

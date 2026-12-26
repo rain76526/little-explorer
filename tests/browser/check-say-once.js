@@ -13,7 +13,7 @@ let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const FULL = (() => { const v = JSON.parse(seed.SAVE); for (let k = 1; k <= 4; k++) v.levels['math.count.fruit.L' + k] = { bestStars: 3, coinsEarned: 1 }; return JSON.stringify(v); })();
 const HALF = seed.before('ch04');   // the chapters before the garden done, the garden and the farm not started
-const SAVES = [['all done', FULL], ['half done', HALF], ['new child', null]];
+const SAVES = [['all done', FULL], ['half done', HALF], ['chapter 6 is next', seed.before('ch06')], ['new child', null]];   // (chapter 6 is my home: its story opens at the door)
 const PLACES = [['math', '[data-place=math]'], ['logic', '[data-place=logic]'], ['story', '[data-place=story]'], ['garden', '[data-place=garden]'], ['farm', '[data-place=farm]'], ['home', '[data-place=home]'], ['games', '[data-games-place]']];
 const WAIT = 30000;
 
