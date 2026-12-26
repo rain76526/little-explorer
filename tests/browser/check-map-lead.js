@@ -1,8 +1,7 @@
 // Browser check: the guide on the map (src/ui/map-lead.js). A place whose chapter has not had its turn is not entered: the guide says
 // "我們先跟著發光腳印，去<the place that is next>。", glowing footprints lie on the road from the explorer to that place and it glows; a tap
 // elsewhere lets them go; the glowing place opens as usual; when its turn comes the place opens. A place that is not there yet is hidden.
-// Chapter 2 is released by the page (its files are loaded); a chapter that is not made yet is stood in for by a registered chapter (the levels of
-// the old forest) - what a released chapter 2 will look like to the map.
+// Every chapter, the finale included, is the real one that the page loads: nothing is registered or pretended here.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir>] node tests/browser/check-map-lead.js <port>
 require('../helpers/answer-pick.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
@@ -25,11 +24,6 @@ const GUIDE = '我們先跟著發光腳印，去水果店。';
     await p.goto(base); await p.waitForTimeout(900);
     return p;
   }
-  // a stand-in chapter n for the place of `taskId` (its four levels), registered the way a chapter file does
-  const release = (p, chapterId, area, levelTask) => p.evaluate(([id, a, t]) => {
-    const raw = { id, area: a, npcId: 'fox', gemId: 'cognition', stories: [1, 2, 3, 4].map((n) => ({ id: id + '.s' + n, levelId: t + '.L' + n, entry: [], replay: [], complete: [] })), transitions: {} };
-    LE.stories.register(LE.stories.build(raw).chapter);
-  }, [chapterId, area, levelTask]);
   const said = (p) => p.evaluate(() => window.__said.slice());
 
   for (const [w, h] of SIZES) {
@@ -74,12 +68,14 @@ const GUIDE = '我們先跟著發光腳印，去水果店。';
     await p.click('[data-place=home]'); await p.waitForFunction(() => document.body.classList.contains('in-scene'), null, { timeout: 15000 });
     chk(tag + 'my home (never held back) opens as always', true);
     await p.evaluate(() => welcome()); await p.waitForTimeout(300);
-    // a place that is not there yet is hidden until its chapter is released
-    await p.evaluate(() => { const g = document.createElement('button'); g.className = 'place'; g.dataset.place = 'cloudhouse'; g.style.cssText = 'left:50%;top:6%'; g.textContent = '雲屋'; document.getElementById('map').append(g); welcome(); });
-    chk(tag + 'a cloud house button is hidden while the last chapter is not released (the garden and the farm buttons are there: chapters 4 and 5 are)', await p.evaluate(() => document.querySelector('[data-place=cloudhouse]').hidden === true && document.querySelector('[data-place=garden]').hidden === false && document.querySelector('[data-place=farm]').hidden === false));
-    await release(p, 'final', 'cloudhouse', 'story.cause-effect.grow-plant');
-    await p.evaluate(() => welcome());
-    chk(tag + 'and shown when it is', await p.evaluate(() => document.querySelector('[data-place=farm]').hidden === false));
+    // a place that is not there yet is hidden until it can be reached: the cloud house (the real button) waits for six chapters, six gems and the finale
+    chk(tag + 'the cloud house button is hidden while the chapters are not all done (the garden and the farm buttons are there: chapters 4 and 5 are)', await p.evaluate(() => document.querySelector('[data-place=cloudhouse]').hidden === true && document.querySelector('[data-place=garden]').hidden === false && document.querySelector('[data-place=farm]').hidden === false));
+    { const ctx2 = await b.newContext({ viewport: { width: w, height: h } }), q = await ctx2.newPage();
+      q.on('pageerror', (e) => errs.push(e.message));
+      await q.addInitScript((raw) => { window.__LE_NO_OPENING = true; if (!sessionStorage.getItem('__seed')) { sessionStorage.setItem('__seed', '1'); localStorage.setItem('explorer-v8', raw); } }, require('../helpers/seed-all.js').before('final'));
+      await q.goto(base); await q.waitForTimeout(900);
+      chk(tag + 'and shown when it can be reached (the real finale, six chapters and six gems: nothing pretended)', await q.evaluate(() => document.querySelector('[data-place=cloudhouse]').hidden === false && !!LE.stories.chapter('final') && LE.stories.chapter('final').levelIds.every((id) => LE.levels.has(id))));
+      await ctx2.close(); }
     chk(tag + 'the games house and my home are never hidden', await p.evaluate(() => ['home'].every((id) => !document.querySelector('[data-place=' + id + ']').hidden)));
     await p.context().close();
   }
