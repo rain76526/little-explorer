@@ -62,7 +62,7 @@ async function run(b, w, h) {
     const others = await o.p.evaluate(() => ['.scene-npc', '.scene-dialog', '.dlg-name', '.dlg-ctl'].map((s) => document.querySelector(s)).filter(Boolean).map((x) => { const r = x.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }));
     const cards = await o.p.evaluate(() => [...document.querySelectorAll('.taskrow.cards .node.card')].map((x) => x.getBoundingClientRect().bottom));
     chk(T + 'two books side by side, inside the window, each 52 px or more high, under the four cards', !!z && !!e && inside(z, w, h) && inside(e, w, h) && z.h >= 52 && e.h >= 52 && z.r <= e.l + 1 && Math.abs(z.t - e.t) < 2 && cards.every((cb) => z.t >= cb - 1), { z, e });
-    chk(T + 'each book stands 8 px or more above the dialog\'s name and buttons', [z, e].every((k) => others.filter((x) => x.t >= k.t && x.l < k.r && x.r > k.l).every((x) => x.t - k.b >= 8)), { z, e, others });
+    chk(T + 'each book stands 10 px or more above the dialog\'s name and buttons', [z, e].every((k) => others.filter((x) => x.t >= k.t && x.l < k.r && x.r > k.l).every((x) => x.t - k.b >= 10)), { z, e, others });
     chk(T + 'both books are reached by a touch and neither is over the character', (await reach(o.p, '#zybook')) && (await reach(o.p, '#enbook')) && [z, e].every((k) => others.every((x) => k.r <= x.l || k.l >= x.r || k.b <= x.t || k.t >= x.b)));
     chk(T + 'the letters book shows the artists\' book picture (40 px or more) and is named 字母小書', await o.p.evaluate(() => { const im = document.querySelector('#enbook img.zyb-img'); return !!im && im.getBoundingClientRect().width >= 40 && /icon\.en-book/.test(im.src) && document.querySelector('#enbook').getAttribute('aria-label') === '字母小書'; }));
     await o.c.close(); }
