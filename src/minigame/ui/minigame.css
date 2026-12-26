@@ -56,22 +56,5 @@ body:not(.calm) .wsinner{transition:transform .15s}
 .gnav.primary{background:#245d99;color:#fff}
 .wsboard.finished .wsbottle{cursor:default}
 
-/* the end panels of the colour water sort (done / nothing can move): two big pictures fixed in the middle of the visible board, above the character's box.
-   The buttons are the story's: the footprints (big) and the round arrow (smaller); at least 64 px, on a short window at least 48 px. */
+/* the end panels of the colour water sort (done / nothing can move) are the story's: scene.css (#choices .wsend, #choices .storyend) */
 body.ws-over .wsnav{display:none}
-#choices .wsend{position:fixed;z-index:8;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;max-width:calc(100vw - 24px);padding:12px 18px;border-radius:26px;background:rgba(255,250,240,.94);box-shadow:0 4px 0 #c9b98a,0 8px 22px rgba(70,99,75,.35)}
-#choices .wsend .wsendrow{display:flex;align-items:center;justify-content:center;gap:18px}
-#choices .wsend .iconbtn{min-width:0;min-height:0;padding:6px;border-radius:20px;border:0}
-#choices .wsend .ib-forward{background:#dff3d4;box-shadow:0 0 0 4px rgba(245,166,35,.7),0 3px 0 #8fbf7a}
-#choices .wsend .ib-forward .ib,#choices .wsend .ib-forward .ib img.art,#choices .wsend .ib-forward .ib svg{width:88px;height:88px}
-#choices .wsend .ib-again{transform:none;opacity:.9;filter:none}
-#choices .wsend .ib-again .ib,#choices .wsend .ib-again .ib img.art,#choices .wsend .ib-again .ib svg{width:64px;height:64px}
-#choices .wsend .wstext{margin:0;font-size:16px;line-height:1.35;text-align:center;color:#5a3b1a}
-#choices .wsend .wsnote{margin:0;font-size:13px;text-align:center;color:#6b5a3a}
-@media (max-height:440px){
-  #choices .wsend{padding:8px 14px;gap:4px}
-  #choices .wsend .ib-forward .ib,#choices .wsend .ib-forward .ib img.art,#choices .wsend .ib-forward .ib svg{width:64px;height:64px}
-  #choices .wsend .ib-again .ib,#choices .wsend .ib-again .ib img.art,#choices .wsend .ib-again .ib svg{width:48px;height:48px}
-  #choices .wsend .wstext{font-size:14px}
-}
-@media (prefers-reduced-motion:reduce){#choices .wsend .ib-forward.hop .ib{animation:none}}

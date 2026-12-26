@@ -118,16 +118,16 @@ MG.watersortUI = (function () {
       x.innerHTML = '<div class="sr-only" role="status"><h3>做到了！</h3><p>全部的水都分好了，用了 ' + c.state.moves + ' 步。</p>' + (R.best !== null ? '<p>這一關最少 ' + R.best + ' 步' + (R.newRecord ? '，這次比以前更少！' : '。') + '</p>' : '') + '</div>' +
         (R.notSaved ? '<p class="soft wsnote">這次的進度沒有存下來，之後還是可以再玩。</p>' : '');
       const row = document.createElement('div'); row.className = 'wsendrow';
-      row.append(pic(next ? '下一關' : '回關卡', 'svg:arrow-back', 'go-next', 'next', 'ib-next ib-forward hop flip', 'wsnext', () => (next ? c.ctx.next(next) : c.ctx.back())));
       row.append(pic('再玩一次', 'svg:restart', 'story-again', 'retry', 'ib-retry ib-again', 'wsagain', () => act({ type: 'restart' })));
+      row.append(pic(next ? '下一關' : '回關卡', 'svg:arrow-back', 'go-next', 'next', 'ib-next ib-forward hop flip', 'wsnext', () => (next ? c.ctx.next(next) : c.ctx.back())));
       x.prepend(row);
       placeEnd();
     } else if (v.deadEnd) {
       x.className = 'wsend wsstuck';
       x.innerHTML = '<p class="wstext">現在沒有可以倒的水了。沒關係，退回一步，或是重新開始。</p>';
       const row = document.createElement('div'); row.className = 'wsendrow';
-      row.append(pic('退回一步', 'svg:undo', null, 'undo', 'ib-levels ib-forward', 'wsstuckundo', () => act({ type: 'undo' })));
       row.append(pic('重新開始', 'svg:restart', 'story-again', 'retry', 'ib-retry ib-again', 'wsstuckrestart', () => act({ type: 'restart' })));
+      row.append(pic('退回一步', 'svg:undo', null, 'undo', 'ib-levels ib-forward', 'wsstuckundo', () => act({ type: 'undo' })));
       x.prepend(row);
       placeEnd();
     }
@@ -137,16 +137,11 @@ MG.watersortUI = (function () {
     const art = artName && LE.glyphs.artFile && LE.glyphs.artFile('icon.' + artName) ? 'icon.' + artName : LE.artMap.icon(placeholder);
     return mk('button', 'iconbtn story-pic ' + cls, '<span class="ib" aria-hidden="true">' + LE.glyphs.html(fallback, art) + '</span>', { id: id, type: 'button', 'aria-label': label }, fn);
   }
-  // The end panel is fixed to the window, in the middle of the part of the board that can be seen: above the character's box and its name and
-  // buttons, below the top bar, and inside the window - however far the middle was scrolled and whatever the window's size.
+  // The end panel is the story's (LE.storyUi.endPanel): fixed in the window, the board scaled into the part that is left so that every bottle shows.
   function placeEnd() {
-    const e = $('wsextra'), b = $('wsboard'), st = $('scene-stage'), dg = document.querySelector('.scene-dialog');
+    const e = $('wsextra'), b = $('wsboard');
     if (!e || !b || !e.firstChild) return;
-    if (st) st.scrollTop = 0;
-    const W = window.innerWidth, H = window.innerHeight;
-    const floor = dg ? dg.getBoundingClientRect().top - 40 : H - 8, h = e.offsetHeight || 140;   // (the same place as after a story level: just above the character's box)
-    const top = Math.max(8, floor - h);
-    e.style.top = Math.round(top) + 'px'; e.style.left = Math.round(W / 2) + 'px';
+    if (LE.storyUi && LE.storyUi.endPanel) LE.storyUi.endPanel(e, b);
   }
   window.addEventListener('resize', () => { if (cur && document.body.classList.contains('ws-over')) placeEnd(); });
   window.addEventListener('orientationchange', () => setTimeout(() => { if (cur && document.body.classList.contains('ws-over')) placeEnd(); }, 300));
