@@ -51,7 +51,7 @@
   CROSS['restore-star'] = { fruit: 'npc.rabbit.head.talk', forest: 'npc.fox.head.talk', story: 'npc.bear.head.talk', garden: 'npc.bird.head.talk', farm: 'npc.goat.head.talk', home: 'npc.butter.head.talk',
     lonely: 'card.final.lonely', happy: 'card.final.happy', play: 'card.final.play', 'run-away': 'card.final.run-away',
     'drum-1': 'card.rhythm.drum', 'drum-2': 'card.rhythm.drum', 'drum-3': 'card.rhythm.drum', 'bell-1': 'card.rhythm.bell', 'bell-2': 'card.rhythm.bell', 'bell-3': 'card.rhythm.bell', 'clap-1': 'card.rhythm.clap', 'clap-2': 'card.rhythm.clap', 'clap-3': 'card.rhythm.clap' };   // level 4: the three instruments are the rhythm cards (one picture each)
-  var FINAL_SLOTS = { feeling: 'npc.mist.head.puzzled', company: 'icon.slot-question' };
+  var FINAL_SLOTS = {};   // level 2: both places are empty (a small hint of a face and of two friends in the corner is drawn by src/ui/finale-levels.js)
   // the pictures of the empty places of chapter 5 (the seed, the three troubles of the plants, the sunny sky)
   var CARE_SLOTS = { seed: 'card.ch05.thirsty-seed', dry: 'card.ch05.plant-dry', dark: 'card.ch05.plant-dark', bug: 'card.ch05.leaf-bitten', wear: 'card.ch05.weather-sunny' };
   // what a place shows once it was answered right: wet soil for the seed, a healthy plant for each trouble (role 'after'); the animals on their way home (level 4)
