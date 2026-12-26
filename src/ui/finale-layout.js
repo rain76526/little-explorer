@@ -28,7 +28,7 @@
     // portrait: the words move down into the blurred space under the picture (its own drawn board is given to the friends: they stand there, larger)
     var board = b.board;
     if (kind === 'port') {
-      var blank = H - (img.y + img.h), bh = clamp(blank + 24, 66, 132);
+      var blank = H - (img.y + img.h), bh = clamp(blank + 24, 112, 132);   // (at least as tall as the way-back button and its margins: the button then stands inside the board, not over the friends)
       board = { x: 8, y: H - 4 - bh, w: W - 16, h: bh };
       var low = Math.max.apply(null, b.slots.map(function (c) { return c.y + c.r; }));
       bottom = board.y - 4; mh = Math.min(img.h * 0.34, bottom - low - 8);
@@ -61,6 +61,9 @@
     var coreOf = function (r) { return { x: r.x + r.w * 0.2, y: r.y, w: r.w * 0.6, h: r.h }; };   // the middle of a figure: arms may overlap a neighbour, faces and bodies' middles may not
     var placed = [], crowd = {};
     var obstacles = avoid.filter(function (q) { return q !== mist; });
+    // the way back to the village stands over the lower right corner (finale-ui, .fin-leave): nobody stands under it
+    var LEAVE = { w: 104, h: 84, gap: 12 }, leave = { x: W - LEAVE.gap - LEAVE.w - 6, y: H - LEAVE.gap - LEAVE.h - 6, w: LEAVE.w + 12, h: LEAVE.h + 12 };
+    if (kind !== 'port') obstacles.push(leave);   // (on a tall window the button stands inside the board under the friends)
     var ORDER = ['mayor', 'mist', 'hero', 'butter', 'rabbit', 'fox', 'bear', 'bird', 'goat'];
     var okAt = function (r, back) {
       if (r.x < img.x || r.x + r.w > img.x + img.w) return false;
