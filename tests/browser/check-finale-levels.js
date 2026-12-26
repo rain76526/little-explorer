@@ -15,15 +15,17 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
 const todo = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { pending++; console.log('PENDING (waits for explorer)', n, x === undefined ? '' : JSON.stringify(x)); } };
 const D = '2026-12-20T00:00:00.000Z', TASK = 'cloudhouse.restore-star';
 const SIZES = [[320, 568], [390, 844], [568, 320], [1024, 768]].filter(([w, h]) => !process.env.SIZE || process.env.SIZE === w + 'x' + h);
-const OLD = ['math.count.fruit', 'logic.pattern.abab', 'story.storyhouse.complete-stories', 'story.social.help-friend', 'story.farm.care-life', 'story.cause-effect.grow-plant'];
-const lv = (t) => [1, 2, 3, 4].reduce((o, n) => Object.assign(o, { [t + '.L' + n]: { bestStars: 1, coinsEarned: 1 } }), {});
-const SRC = { math: 'task:math.count.fruit', cognition: 'task:logic.pattern.abab', language: 'chapter:story.storyhouse.complete-stories', social: 'task:story.social.help-friend', nature: 'chapter:story.farm.care-life', creative: 'home' };
+// a child who has finished chapters 1 to 5 (the real ones: tests/helpers/seed-all.js) and chapter 6, which is a stand-in on the old levels of grow-plant
 const SAVE = (() => {
-  const gems = {}, chapters = {};
-  Object.keys(SRC).forEach((g) => { gems[g] = { date: D, source: SRC[g] }; });
-  ['ch01', 'ch02', 'ch03', 'ch04', 'ch05'].forEach((c) => { chapters[c] = { ceremonyDone: D, mainlineCeremonyDone: D }; });
-  return JSON.stringify({ schemaVersion: 8, coins: 40, stars: 12, records: [], furniture: [], placements: {}, levels: Object.assign({}, ...OLD.map(lv)), certificates: [],
-    hero: { gender: 'girl', outfits: [], worn: null }, gems, tree: { restoredOn: null }, story: { prologueSeen: true, chapters }, migration: null });
+  const seed = JSON.parse(require('../helpers/seed-all.js').SAVE), tasks = require('../../src/domain/tasks.js');
+  tasks.levelIdsOf('math.count.fruit').forEach((id) => { seed.levels[id] = { bestStars: 1, coinsEarned: 1 }; });   // chapter 1 is the fruit shop's own levels
+  seed.gems.math = seed.gems.math || { date: D, source: 'task:math.count.fruit' };
+  tasks.levelIdsOf('story.cause-effect.grow-plant').forEach((id) => { seed.levels[id] = { bestStars: 3, coinsEarned: 1 }; });
+  seed.certificates.push({ taskId: 'story.cause-effect.grow-plant', date: D });
+  seed.gems.creative = { date: D, source: 'home' };
+  seed.story.chapters.ch01 = { ceremonyDone: D, mainlineCeremonyDone: D };
+  seed.story.chapters.ch06 = { ceremonyDone: null, mainlineCeremonyDone: D };
+  return JSON.stringify(seed);
 })();
 const WRONG = { 1: '先聽清楚村民遇到什麼事，再看看哪一道光能幫上忙。', 2: '請看看我的表情和動作，找出我現在的心情，再找一個可以一起做的事情。', 3: '先看看每道光的顏色，再把它送到相同顏色的樹枝。', 4: '先聽一遍，再跟著鼓、鈴鐺和拍手圖卡一起做。' };
 const SIX = ['red-star', 'blue-wave', 'yellow-leaf', 'pink-heart', 'green-seed', 'purple-cloud'];
@@ -37,9 +39,8 @@ const SLOTS = { 1: 6, 2: 2, 3: 6, 4: 6 };
 
 function wire(html) {
   const at = (needle, add, before) => { const tag = '<script src="' + needle + '"></script>'; const i = html.indexOf(tag); if (i < 0) throw new Error('no ' + needle); const k = before ? i : i + tag.length; html = html.slice(0, k) + add + html.slice(k); };
-  at('src/content/levels.js', '<script src="src/content/voice-lines-ch03.js"></script><script src="src/content/levels-ch03.js"></script><script src="src/content/voice-lines-ch05.js"></script><script src="src/content/levels-ch05.js"></script><script src="src/content/voice-lines-finale.js"></script><script src="src/content/levels-finale.js"></script>', true);
-  at('src/content/levels.js', '<script src="src/content/story-ch03.js"></script><script src="src/content/story-ch05.js"></script><script src="src/content/story-finale.js"></script>', false);
-  at('src/ui/story-ui.js', '<script src="src/ui/ch03-ui.js"></script><script src="src/ui/ch05-ui.js"></script>', false);
+  at('src/content/levels.js', '<script src="src/content/voice-lines-finale.js"></script><script src="src/content/levels-finale.js"></script>', true);
+  at('src/content/levels.js', '<script src="src/content/story-finale.js"></script>', false);
   at('src/ui/gems-ui.js', '<script src="src/ui/fx-layer.js"></script><script src="src/ui/finale-fx.js"></script><script src="src/ui/finale-core.js"></script><script src="src/ui/finale-layout.js"></script><script src="src/ui/finale-ui.js"></script>', false);
   return html;
 }
@@ -75,17 +76,17 @@ function wire(html) {
     }
     async function attempt(order) { await clear(); await fill(order); await p.click('#done'); await p.waitForTimeout(900); return said(); }
 
-    // chapters 2, 4, 6 are stand-ins (not made yet) so that the finale is ready; the real chapter 3 and 5 are loaded
+    // chapter 6 is a stand-in (it is not on develop yet) so that the finale is ready; chapters 1 to 5 are the real ones
     await p.evaluate(() => {
       const mk = (id, t, role) => ({ id: 'stub.' + id, text: t, pose: 'talk', role });
-      [['ch02', 'logic', 'cognition', 'logic.pattern.abab'], ['ch04', 'garden', 'social', 'story.social.help-friend'], ['ch06', 'home', 'creative', 'story.cause-effect.grow-plant']].forEach(([id, area, gem, task]) => {
+      [['ch06', 'home', 'creative', 'story.cause-effect.grow-plant']].forEach(([id, area, gem, task]) => {
         const raw = { id, area, npcId: 'fox', gemId: gem, helper: 'butter', stories: [1, 2, 3, 4].map((n) => ({ id: id + '.s' + n, levelId: task + '.L' + n,
           entry: [mk(id + 'e' + n, '測試。', 'problem')], replay: [], complete: [mk(id + 'c' + n, '測試完成。', 'result')], hints: {} })), transitions: {} };
         const built = LE.stories.build(raw); LE.voiceLines.register(built.lines); LE.stories.register(built.chapter);
       });
     });
     const ready = await p.evaluate(() => LE.storyFlow.finaleReady(state));
-    chk(tag + 'the finale is ready (six gems, every other chapter done: stand-ins for 2, 4, 6)', ready === true, ready);
+    chk(tag + 'the finale is ready (six gems, every other chapter done: a stand-in for 6)', ready === true, ready);
     const cur = await p.evaluate(() => JSON.stringify(LE.storyFlow.currentMainline(state)));
     chk(tag + 'the next place of the story is the cloud house (the finale)', /"chapterId":"final"/.test(cur), cur);
     if (WIRED) await p.click('[data-place=cloudhouse]'); else await p.evaluate(() => showArea('cloudhouse'));
