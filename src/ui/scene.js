@@ -12,7 +12,7 @@
   'use strict';
   const MOVED = ['roundhud', 'visual', 'choices', 'feedback'];   // in this order, after the top bar
   let controlsTold = false;
-  let root = null, current = null, area = '', dlg = null, mirroring = true, obs = [], homeOf = {}, onResize = null, lastPose = 'talk';
+  let root = null, current = null, area = '', dlg = null, mirroring = true, obs = [], homeOf = {}, onResize = null, lastPose = 'talk', held = null;
 
   const files = () => (window.LE && LE.art && LE.art.files) || {};
   const has = (id) => !!files()[id];
@@ -43,7 +43,7 @@
   let voiceOf = null;
   function drawNpc(pose) {
     if (!root || !current) return;
-    lastPose = pose || 'talk';
+    lastPose = (held && !voiceOf) ? held : (pose || 'talk');   // a held mood (hold) stays for the character's own words, a helper keeps his own
     if (!current.npc) return;   // a place without a character
     const who = voiceOf || current;
     const id = LE.scenes.npcPicture(who, lastPose, has);
@@ -248,7 +248,7 @@
     });
     homeOf = {};
     if (root) root.remove();
-    root = null; current = null; area = ''; mirroring = true; voiceOf = null;
+    root = null; current = null; area = ''; mirroring = true; voiceOf = null; held = null;
     ['header', 'main'].forEach((s) => { const e = document.querySelector(s); if (e) e.inert = false; });
     document.body.classList.remove('in-scene');
   }
@@ -260,8 +260,8 @@
     mirroring = false;
     ensureDialogue().start(lines, {
       onLine: (i, line) => { voiceOf = (current.npc && line.speaker && line.speaker !== current.npc.id && LE.scenes.byNpc(line.speaker)) || null; drawNpc(line.pose || lastPose); showText([].concat(line.ids || line.id).map(text).join('')); mark(); },
-      onEnd: () => { if (keep) { mirroring = false; } else { mirroring = true; drawNpc(lastPose); mirror(); } mark(); if (onEnd) onEnd(); },
-      onReplayEnd: () => { mirroring = false; drawNpc(lastPose); mark(); }   // a run again from the buttons: the last sentence stays, nothing else happens
+      onEnd: () => { if (held) voiceOf = null; if (keep) { mirroring = false; if (held) drawNpc(held); } else { mirroring = true; drawNpc(lastPose); mirror(); } mark(); if (onEnd) onEnd(); },
+      onReplayEnd: () => { mirroring = false; if (held) voiceOf = null; drawNpc(lastPose); mark(); }   // a run again from the buttons: the last sentence stays, nothing else happens
     });
   }
 
@@ -290,6 +290,8 @@
     return { via: 'scene' };
   }
   function pose(name) { drawNpc(name); }
+  // Keep a mood (a pose name) on the character until hold(null): while a child works on a puzzle whose clue is her face, it does not change. Draws it now.
+  function hold(name) { held = name || null; if (root && current) drawNpc(held || 'talk'); }
 
   // The screen changed (clear() in app.js): whatever the character was saying stops, the words follow the page again.
   let genCount = 0;
@@ -326,5 +328,5 @@
   // LE.sceneHooks.onTaskComplete = fn is set by whoever has a reward (gems-ui.js); hooked tells it that a scene calls it, so the old direct call is skipped
   LE.sceneHooks = LE.sceneHooks || {};
   Object.defineProperty(LE.sceneHooks, 'hooked', { get: () => !!root, configurable: true });
-  LE.scene = { enter, leave, ensure, say, sayIds, pose, said, screenChanged, taskComplete, gen: () => genCount, active: () => !!root, area: () => area };
+  LE.scene = { enter, leave, ensure, say, sayIds, pose, hold, said, screenChanged, taskComplete, gen: () => genCount, active: () => !!root, area: () => area };
 })();
