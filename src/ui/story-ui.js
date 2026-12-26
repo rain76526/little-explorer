@@ -112,10 +112,23 @@
     const c = LE.storyFlow.current(state, LE.stories.chapter(story.chapterId).area);
     if (c.mode === 'story') tell(c.storyId); else welcome();   // the last story of the chapter: the way back (the ceremony comes later)
   };
-  function showChoices(story) {
-    pictureButton('再玩一次', artOf('story-again', 'retry'), 'svg:restart', again(story), 'ib-retry ib-again');
+  // The two pictures after a win. `early`: they are drawn while the question is still being asked (so its words can light them), not yet pressable;
+  // the call without `early` (the question is over) makes them pressable. "go on" is the big one, with a big arrow after the footprints.
+  function showChoices(story, early) {
+    const have = $('choices').querySelector('.ib-forward');
+    if (have) {
+      if (!early) { $('choices').querySelectorAll('.ib-forward, .ib-again').forEach((b) => { b.disabled = false; }); have.focus(); if (LE.hintWire) LE.hintWire.choicesReady(); }
+      return;
+    }
+    const a = pictureButton('再玩一次', artOf('story-again', 'retry'), 'svg:restart', again(story), 'ib-retry ib-again');
     const f = pictureButton('往前走', artOf('story-forward', 'next'), 'svg:arrow-back', forward(story), 'ib-next ib-forward flip');
+    const arrow = document.createElement('span');
+    arrow.className = 'go-arrow'; arrow.setAttribute('aria-hidden', 'true');
+    arrow.innerHTML = '<svg viewBox="0 0 40 32" width="40" height="32"><path d="M4 11h20V3l12 13-12 13v-8H4z" fill="#e8872a" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
+    f.append(arrow);
+    if (early) { a.disabled = true; f.disabled = true; return; }
     f.focus();
+    if (LE.hintWire) LE.hintWire.choicesReady();
   }
 
   // "look again" / "listen again": a level may carry `replay: { key, kind: 'look' | 'listen' }`. The round shows a speaker button (48 px or more)
