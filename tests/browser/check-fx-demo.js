@@ -90,7 +90,20 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
   // nothing is left behind in the page and the game page does not load these files
   chk('no pictures left in the stage after stop', (await p.evaluate(() => document.querySelectorAll('#stage .fx').length)) === 0);
   const idx = await (await ctx.request.get(base + 'index.html')).text();
-  chk('the game page (index.html) does not load fx-layer / fx-presets (first download does not grow)', !/fx-layer|fx-presets/.test(idx));
+  // The ending of the game (finale-ui) needs fx-layer, so index.html loads it; fx-presets (the demo's other effects) is still not loaded by the game page, and the
+  // ending's pictures are fetched only when the ending plays: a village that opens does not download them.
+  chk('the game page (index.html) does not load fx-presets (the effects nothing in the game uses)', !/fx-presets/.test(idx));
+  {
+    const c2 = await b.newContext({ viewport: { width: 390, height: 844 } }), q = await c2.newPage(), seen = [];
+    q.on('request', (r) => seen.push(r.url()));
+    await q.addInitScript(() => { window.__LE_NO_OPENING = true; });
+    await q.goto(base + 'index.html'); await q.waitForTimeout(3000);
+    const files = await q.evaluate(() => ['scene.wisdom-tree.land', 'scene.wisdom-tree.port', 'fx.rainbow-wind', 'fx.star-seed', 'fx.star-leaf', 'badge.explorer'].map((id) => (LE.art.files[id] || {}).file).filter(Boolean));
+    const early = files.filter((f) => seen.some((u) => u.indexOf(f) !== -1));
+    chk('the ending\'s picture pack is not downloaded when the village opens (' + files.length + ' files looked at)', files.length >= 4 && early.length === 0, early);
+    chk('fx-presets.js is not requested by the game page', !seen.some((u) => /fx-presets/.test(u)));
+    await c2.close();
+  }
   const sizes = ['src/ui/fx-layer.js', 'src/ui/fx-presets.js'].map((f) => fs.statSync(f).size);
   console.log('INFO new script sizes (bytes, not in the first download):', sizes.join(', '));
   console.log('INFO fps table (CPU x' + SLOW + '):', rows.map((r) => r.n + '=' + r.fps + '/' + r.live).join(' '));

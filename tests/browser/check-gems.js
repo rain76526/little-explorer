@@ -108,14 +108,17 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
   const six = await p.evaluate(() => { const f = LE.home.CATALOG; let s = state; LE.gems.FLOOR_SLOTS.forEach((sl) => { const c = f.find((x) => x.slot === sl); s = Object.assign({}, s, { furniture: s.furniture.includes(c.id) ? s.furniture : s.furniture.concat([c.id]), placements: Object.assign({}, s.placements, { [sl]: c.id }) }); }); const g = LE.gems.afterHome(s, new Date().toISOString()); state = g.state; const sv = store.save(state); balance(); return { got: g.gem, n: LE.gems.count(state), sv }; });
   chk('D4 five tasks + the furnished room: six gems, the creative one came from the room', six.n === 6 && six.sv === 'saved' && six.got && six.got.id === 'creative', six);
   await p.click('#gemrow'); await p.waitForTimeout(300);
-  t = await p.evaluate(() => ({ go: !!document.getElementById('treego') }));
-  chk('D5 with six gems the glowing button appears', t.go, t);
-  await p.click('#treego');
-  await p.waitForFunction(() => LE.gems.restored(state), null, { timeout: 12000 }).catch(() => {});
-  await p.waitForTimeout(300);
-  const fin = await p.evaluate(() => ({ restored: LE.gems.restored(state), on: state.tree.restoredOn, stored: JSON.parse(localStorage.getItem('explorer-v8')).tree.restoredOn }));
+  // The finale is in the game: the tree is not lit by a button here. With six gems the page always has a next step: the cloud house when the six chapters are done,
+  // else the place that is next in the story (the cloud house is not on the map yet); and the way back to the village.
+  t = await p.evaluate(() => ({ go: !!document.getElementById('treego'), ready: LE.storyFlow.finaleReady(state), cur: LE.storyFlow.currentMainline(state), text: document.getElementById('visual').parentElement.innerText + document.getElementById('choices').innerText, back: [...document.querySelectorAll('#choices button')].length }));
+  const nextOk = t.ready ? /雲屋/.test(t.text) : (t.cur.mode === 'story' ? new RegExp('去' + (await p.evaluate((id) => LE.stories.mainlineEntry(id).placeName, t.cur.chapterId))).test(t.text) : true);
+  chk('D5 with six gems and the finale in the game: no glowing button, the page names where to go next (cloud house, or the place that is next), and has the way back', !t.go && nextOk && !/雲屋/.test(t.ready ? '' : t.text) && t.back >= 1, t);
   chk('D5b the tree is the real picture (stage 6 with six gems), whole inside the screen, not cropped', await p.evaluate(() => { const i = document.querySelector('#treebox .treepic img'); const r = i && i.getBoundingClientRect(); return !!i && i.complete && i.naturalWidth === 768 && i.dataset.stage === '6' && r.left >= 0 && r.right <= innerWidth; }));
-  chk('D6 the finale restores the tree once and saves it', fin.restored && fin.on && fin.stored === fin.on, fin);
+  // the ending (finale-ui) is what lights the tree; here the same call it makes, then the page shows the restored tree
+  await p.evaluate(() => { const r = LE.gems.restoreTree(state, new Date().toISOString()); if (r.ok) { state = r.state; save(); } LE.gemsUi.showTree(false); });
+  await p.waitForTimeout(500);
+  const fin = await p.evaluate(() => ({ restored: LE.gems.restored(state), on: state.tree.restoredOn, stored: JSON.parse(localStorage.getItem('explorer-v8')).tree.restoredOn }));
+  chk('D6 the tree is restored once and saved', fin.restored && fin.on && fin.stored === fin.on, fin);
   await p.waitForTimeout(1500);
   const after = await p.evaluate(() => ({ go: !!document.getElementById('treego'), cls: document.getElementById('treebox') && document.getElementById('treebox').className }));
   chk('D6b the restored picture is shown after the finale', await p.evaluate(() => { const i = document.querySelector('#treebox .treepic img'); return !!i && i.dataset.stage === 'restored' && i.complete && i.naturalWidth === 768; }));
