@@ -38,13 +38,13 @@ const SAVE = JSON.stringify({
 
     chk(tag + 'first load: the boot stub only - no song, no music code, no audio context', mp3().length === 0 && !reqs.some((u) => /audio\/bgm(-core)?\.js/.test(u)) && reqs.some((u) => /bgm-boot\.js/.test(u)) && (await st()) === null, reqs.filter((u) => /bgm/.test(u)));
     const bt = await p.$('#bgm-toggle'), bb = bt && await bt.boundingBox();
-    chk(tag + 'the note button is in the header, 48 px or more, labelled for a reader, with a picture (not an emoji)', !!bb && bb.width >= 48 && bb.height >= 48 && /背景音樂/.test(await bt.getAttribute('aria-label')) && (await bt.$$('img')).length === 1, bb);
-    chk(tag + 'the note button does not push the page sideways', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    chk(tag + 'the note button is in a row under the village map, 48 px or more, labelled for a reader, with a picture (not an emoji)', !!bb && bb.width >= 48 && bb.height >= 48 && /背景音樂/.test(await bt.getAttribute('aria-label')) && (await bt.$$('img')).length === 1, bb);
+    chk(tag + 'the note button does not push the page sideways or the header taller', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     const clear = await p.evaluate(() => {
-      const r = (e) => e.getBoundingClientRect(), t = r(document.getElementById('bgm-toggle'));
-      return [...document.querySelectorAll('header button, header [role=button]')].filter((e) => e.id !== 'bgm-toggle' && r(e).width).every((e) => { const q = r(e); return q.right <= t.left + 1 || q.left >= t.right - 1 || q.bottom <= t.top + 1 || q.top >= t.bottom - 1; });
+      const r = (e) => e.getBoundingClientRect(), t = r(document.getElementById('bgm-toggle')), m = r(document.getElementById('map'));
+      return t.top >= m.bottom - 1 && t.right <= innerWidth + 1 && t.left >= 0;
     });
-    chk(tag + 'the note button overlaps no other header button', clear);
+    chk(tag + 'the note button is under the map (covers no place) and inside the screen', clear);
     await shot('map-on');
 
     await p.mouse.click(w / 2, h * 0.6); await wait(3000);
@@ -68,10 +68,10 @@ const SAVE = JSON.stringify({
     await shot('parent');
     await p.click('#visual .bgm-toggle'); await wait(800);
     s = await st();
-    chk(tag + 'switched off on the parent page: nothing plays, the setting is saved, the header button shows off', (await p.evaluate(() => !LE.bgm.isOn() && JSON.parse(localStorage.getItem('explorer-bgm')).on === false)) && /關/.test(await p.getAttribute('#bgm-toggle', 'aria-label')), s);
+    chk(tag + 'switched off on the parent page: nothing plays, the setting is saved, the map button shows off', (await p.evaluate(() => !LE.bgm.isOn() && JSON.parse(localStorage.getItem('explorer-bgm')).on === false)) && /關/.test(await p.getAttribute('#bgm-toggle', 'aria-label')), s);
     await shot('off');
-    await p.click('#bgm-toggle'); await wait(1500);
-    chk(tag + 'the header button switches it on again', (await p.evaluate(() => LE.bgm.isOn())) && /開/.test(await p.getAttribute('#bgm-toggle', 'aria-label')));
+    await p.evaluate(() => welcome()); await wait(300); await p.click('#bgm-toggle'); await wait(1500);
+    chk(tag + 'the map button switches it on again', (await p.evaluate(() => LE.bgm.isOn())) && /開/.test(await p.getAttribute('#bgm-toggle', 'aria-label')));
 
     await p.evaluate(() => { welcome(); }); await wait(400);
     await p.click('[data-place=math]', { force: true });

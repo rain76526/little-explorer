@@ -2,7 +2,7 @@
    - screen(): called by every clear() of app.js: tells the music which place the child is in ('map' = the village, 'area:<area>' = inside a place's
      scene: the fruit shop has its own song) and that the screen is not a quiet one; level(lvl): called by round-ui when a level opens: a level that must be
      listened to (level.quiet === true, or its replay is kind 'listen') mutes the music for as long as the level stays;
-   - a small note button in the header (a picture, not an emoji, and not the speaker) that switches the music on and off; the setting is remembered
+   - a small note button in the a row under the village map (a picture, not an emoji, and not the speaker) that switches the music on and off; the setting is remembered
      by the music itself (localStorage 'explorer-bgm', not the save);
    - the parent page: one line "背景音樂由 AI 產生" and an on/off button.
    The place also follows the scene opening and closing (body.in-scene), because clear() runs just before the scene is made.
@@ -51,12 +51,13 @@
     var L = LE(); if (L.bgm && L.bgm.onChange) L.bgm.onChange(function () { paint(b); });
     return b;
   }
-  // the button in the header, before the parents' button
+  // the button on the village page, in a row of its own right under the map (the header has no room left on a 1024 window, and a corner of the map is covered by places)
   function mount() {
-    var doc = root.document, head = doc && doc.querySelector('header');
-    if (!head || doc.getElementById('bgm-toggle')) return null;
-    var b = makeButton('bgm-toggle'), p = doc.getElementById('parent');
-    head.insertBefore(b, p || null);
+    var doc = root.document, map = doc && doc.getElementById('map');
+    if (!map || !map.parentNode || doc.getElementById('bgm-toggle')) return null;
+    var row = doc.createElement('div'); row.id = 'bgm-row'; row.style.cssText = 'display:flex;justify-content:flex-end;margin:6px 4px 0';
+    var b = makeButton('bgm-toggle'); row.appendChild(b);
+    map.parentNode.insertBefore(row, map.nextSibling);
     return b;
   }
   // the parent page: note(text) is the page's own line writer
