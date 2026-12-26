@@ -29,7 +29,7 @@
     var entry = [].concat(part(n, 'entry.problem', 'problem', 'wonder', def.problem), part(n, 'entry.request', 'request', 'talk', def.request),
       part(n, 'entry.point', 'point', 'talk', def.point), part(n, 'entry.finish', 'finish', 'talk', [def.finish]));
     var s = {
-      id: id, levelId: P + 'L' + n, vars: def.vars || {}, sceneArea: def.sceneArea,
+      id: id, levelId: P + 'L' + n, vars: def.vars || {}, sceneArea: def.sceneArea, pages: !!def.pages,
       entry: entry, replay: replayOf(entry),
       complete: part(n, 'complete', 'result', 'happy', def.complete),
       hints: def.wrong ? { wrong: { id: 'npc.butter.c6m0' + n + '.hint.wrong', text: def.wrong, pose: 'wonder' } } : {},
@@ -69,7 +69,7 @@
         complete: ['風鈴組好了！', '叮叮的聲音回來了。', '真是感謝你。']
       }),
       story(3, 'home.rhythm', {
-        sceneArea: 'homedoor',
+        sceneArea: 'homedoor', pages: true,
         problem: ['風鈴回來了，可是門口還少一段歡迎大家回家的聲音。', '我想用小鼓、小鈴和拍手，做一段彩虹節奏。'],
         request: ['可以請你聽聽看，再陪我把這段聲音做出來嗎？', '聽清楚，就知道下一個聲音是誰。'],
         point: ['請聽這段節奏，再把小鼓、小鈴和拍手圖卡排成一樣的聲音。'],
