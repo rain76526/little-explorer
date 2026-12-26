@@ -31,7 +31,8 @@ async function run(b, w, h) {
   await p.goto(base); await p.waitForSelector('[data-place=story]', { state: 'attached' }); await p.waitForTimeout(900);
   const ids = await p.evaluate(() => [...document.querySelectorAll('#map .place')].filter((e) => !e.hidden && e.getBoundingClientRect().width > 0).map((e) => e.dataset.place || 'games'));
   chk(T + 'all eight places are on the map', ids.length === 8 && ids.includes('cloudhouse'), ids);
-  const before = await p.evaluate(() => [...document.querySelectorAll('#map .place')].map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.place || 'games', Math.round(r.left), Math.round(r.top)]; }));
+  const places = () => p.evaluate(() => { document.getAnimations().forEach((a) => a.cancel()); return [...document.querySelectorAll('#map .place')].map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.place || 'games', Math.round(r.left), Math.round(r.top)]; }); });   // (at rest: the picked place wiggles and glows)
+  const before = await places();
   const stand = async (id) => {   // tap the place, tap again to let her arrive, measure at rest
     await p.evaluate((i) => { LE.placeSelect.tap(i, () => {}); }, id); await p.waitForTimeout(400);
     await p.evaluate((i) => { LE.placeSelect.tap(i, () => {}); }, id); await p.waitForTimeout(500);
@@ -51,10 +52,11 @@ async function run(b, w, h) {
   chk(T + 'after the window changed (' + w2 + 'x' + h2 + ') she still covers a fifth or less of the cloud house and is inside the map', m2.plates.cloudhouse <= 0.2 && m2.inside, m2);
   await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(500);
   // bare ground: her full size again
-  await p.mouse.click(w * 0.5, Math.round(h * 0.5)); await p.waitForTimeout(300);
+  const bare = await p.evaluate(() => { const m = document.getElementById('map').getBoundingClientRect(); for (let y = m.bottom - 12; y > m.top + 12; y -= 6) for (let x = m.left + 12; x < m.right - 12; x += 6) { const t = document.elementFromPoint(x, y); if (t && t.id === 'map') return [x, y]; } return null; });   // (a point of the map itself: no place, no explorer)
+  await p.mouse.click(bare[0], bare[1]); await p.waitForTimeout(300);
   const free = await p.evaluate(() => getComputedStyle(document.getElementById('hero')).getPropertyValue('--hs').trim());
   chk(T + 'a tap on bare ground: she is her full size again', free === '' || free === '1', free);
-  const after = await p.evaluate(() => [...document.querySelectorAll('#map .place')].map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.place || 'games', Math.round(r.left), Math.round(r.top)]; }));
+  const after = await places();
   chk(T + 'the places did not move', JSON.stringify(before) === JSON.stringify(after), { before, after });
   chk(T + 'no page error', errs.length === 0, errs);
   await ctx.close();
