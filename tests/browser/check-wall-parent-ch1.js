@@ -22,7 +22,8 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
     await p.evaluate(() => document.querySelector('[data-place=home]').click()); await p.waitForTimeout(400);
     const certs = await p.evaluate(() => [...document.querySelectorAll('.certs .cert')].map((c) => c.dataset.cert));
     const made = await p.evaluate(() => ['story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends', 'story.farm.care-life', 'home.make-together', 'cloudhouse.restore-star'].filter((t) => [1, 2, 3, 4].every((k) => LE.levels.has(t + '.L' + k))));
-    chk(tag + 'A1 the home wall has the five old places and only the new places whose chapter is made', certs.length === 5 + made.length && certs[0] === 'math.count.fruit' && certs[4] === 'story.cause-effect.grow-plant' && certs.slice(5).join() === made.join(), { certs, made });
+    const oldN = await p.evaluate(() => LE.tasks.LEGACY_DEFINITIONS.filter(d=>!LE.storyFlow.legacyHidden(d.id)).length);   // old places that can still be earned (help-friend is replaced by chapter 4)
+    chk(tag + 'A1 the home wall has the old places that can still be earned and only the new places whose chapter is made', certs.length === oldN + made.length && certs[0] === 'math.count.fruit' && certs[oldN - 1] === 'story.cause-effect.grow-plant' && certs.slice(oldN).join() === made.join(), { certs, made });
     chk(tag + 'A2 no sideways scroll at home', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await p.evaluate(() => document.getElementById('parent').click()); await p.waitForTimeout(300);
     const txt = await p.evaluate(() => document.getElementById('visual').innerText);
@@ -42,8 +43,9 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
   });
   await p.evaluate(() => document.querySelector('[data-place=home]').click()); await p.waitForTimeout(400);
   const c2 = await p.evaluate(() => [...document.querySelectorAll('.certs .cert')].map((c) => c.dataset.cert + (c.classList.contains('filled') ? '*' : '')));
+  const oldN2 = await p.evaluate(() => LE.tasks.LEGACY_DEFINITIONS.filter(d=>!LE.storyFlow.legacyHidden(d.id)).length);
   const made2 = await p.evaluate(() => ['story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends', 'story.farm.care-life', 'home.make-together', 'cloudhouse.restore-star'].filter((t) => [1, 2, 3, 4].every((k) => LE.levels.has(t + '.L' + k))));
-  chk('C1 a held certificate of a later chapter shows its place, filled, after the five (one place for each chapter made, and one for this held certificate if its chapter is not made)', c2.length === 5 + new Set(made2.concat(['story.garden.help-friends'])).size && c2.filter((t) => t.endsWith('*')).join() === 'story.garden.help-friends*' && c2.slice(5).includes('story.garden.help-friends*'), c2);
+  chk('C1 a held certificate of a later chapter shows its place, filled, after the five (one place for each chapter made, and one for this held certificate if its chapter is not made)', c2.length === oldN2 + new Set(made2.concat(['story.garden.help-friends'])).size && c2.filter((t) => t.endsWith('*')).join() === 'story.garden.help-friends*' && c2.slice(oldN2).includes('story.garden.help-friends*'), c2);
   await p.evaluate(() => document.getElementById('parent').click()); await p.waitForTimeout(300);
   const txt2 = await p.evaluate(() => document.getElementById('visual').innerText);
   chk('C2 a record in the garden area makes the parent page list it', /花園：完成 1 次/.test(txt2), txt2.slice(0, 200));
