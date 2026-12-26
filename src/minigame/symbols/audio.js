@@ -2,7 +2,7 @@
    and playing them. Only Ryder's recordings play here: there is no machine voice behind this file. A file that is not on the list, or that cannot be
    loaded, simply means the group is not offered (the screen asks `ready` before it starts a round).
    LE.minigame.symbolAudio:
-     list(name)                      the file names the list of `name` ('zhuyin') holds
+     list(name)                      the file names the list of `name` ('zhuyin' or 'english') holds
      has(name)(file)                 a function: is this file on the list
      ready(name, files, cb(ok))      loads every file; ok is false when any is missing or broken (or slow: 6 s)
      play(name, files, onEnd)        plays the files one after another (a new play stops the old one); onEnd is called when the last one ends (or at once when nothing can play)
@@ -12,7 +12,7 @@
   'use strict';
   const LE = window.LE = window.LE || {};
   LE.minigame = LE.minigame || {};
-  const DIR = { zhuyin: 'assets/audio/zh-TW/zhuyin/' };
+  const DIR = { zhuyin: 'assets/audio/zh-TW/zhuyin/', english: 'assets/audio/zh-TW/english/' };
   const LOAD_MS = 6000;
   let el = null, gen = 0;
   const list = (name) => { const m = LE.audioManifest && LE.audioManifest[name]; return m && Array.isArray(m.files) ? m.files : []; };
