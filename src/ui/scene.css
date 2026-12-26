@@ -223,15 +223,17 @@ html body.in-home .scene-plain .scene-stage #choices,html body.in-home .scene-pl
 .scene-plain .certs[data-n="6"] .cert,.scene-plain .certs[data-n="7"] .cert,.scene-plain .certs[data-n="8"] .cert,.scene-plain .certs[data-n="9"] .cert,.scene-plain .certs[data-n="10"] .cert,.scene-plain .certs[data-n="11"] .cert{width:clamp(44px,calc(var(--floorW,100%) / 6),80px);height:clamp(44px,calc(var(--floorW,100%) / 6),80px)}
 /* six to eight places: two rows (3+3, 4+3, 4+4), each place at least 48 px, the wall as wide as its row needs */
 .scene-plain .certs{--cw:clamp(48px,calc(var(--floorW,100%) * .14),88px)}
-.scene-plain .certs[data-n="6"],.scene-plain .certs[data-n="7"],.scene-plain .certs[data-n="8"]{gap:2px;margin-left:auto;margin-right:auto}
+.scene-plain .certs[data-n="6"],.scene-plain .certs[data-n="7"],.scene-plain .certs[data-n="8"],.scene-plain .certs[data-n="9"]{gap:2px;margin-left:auto;margin-right:auto}
 @media (min-aspect-ratio:5/4){.scene-plain .certs[data-n="6"]{max-width:calc(var(--cw) * 3 + 8px)}}   /* a wide window: the room is narrow, two rows of three; a tall one has the width for one row */
 .scene-plain .certs[data-n="7"],.scene-plain .certs[data-n="8"]{max-width:calc(var(--cw) * 4 + 10px)}
-.scene-plain .certs[data-n="6"] .cert,.scene-plain .certs[data-n="7"] .cert,.scene-plain .certs[data-n="8"] .cert{width:var(--cw);height:var(--cw)}
+.scene-plain .certs[data-n="9"]{max-width:calc(var(--cw) * 5 + 12px)}
+@media (min-aspect-ratio:5/4){.scene-plain .certs[data-n="9"]{--cw:44px;max-width:calc(44px * 5 + 12px)}}   /* a wide window: 44 px cells (the smallest allowed) keep the room, which is as wide as the wall, low enough for the box under it */   /* nine places (chapter 5's certificate is the ninth): 5 + 4 */
+.scene-plain .certs[data-n="6"] .cert,.scene-plain .certs[data-n="7"] .cert,.scene-plain .certs[data-n="8"] .cert,.scene-plain .certs[data-n="9"] .cert{width:var(--cw);height:var(--cw)}
 /* a short wide window cannot shrink the room below its 264 px (six 44 px cells): when the wall has two rows the middle scrolls instead of hiding the top row */
 .scene-plain .scene-stage.many-certs{overflow-y:auto;-webkit-overflow-scrolling:touch}
 .scene-plain .scene-stage.many-certs #visual{align-self:flex-start}
 /* seven or eight places (two rows): no padding round the wall and no gap between the rows, so the wall stays as low as two rows of 48 px can be (the styles under the room keep their space) */
-html .scene-plain .room .wall:has(.certs[data-n="7"]),html .scene-plain .room .wall:has(.certs[data-n="8"]){padding:0}
+html .scene-plain .room .wall:has(.certs[data-n="7"]),html .scene-plain .room .wall:has(.certs[data-n="8"]),html .scene-plain .room .wall:has(.certs[data-n="9"]){padding:0}
 .scene-plain .certs[data-n="7"],.scene-plain .certs[data-n="8"]{gap:0}
 
 

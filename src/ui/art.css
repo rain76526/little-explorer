@@ -8,7 +8,7 @@
 .certs .cert.filled{background:transparent;border-color:transparent}
 .certs .cert img.art{width:100%;height:100%}
 /* the old page's framed wall (three wide, one high): six or more places get smaller, in a row that may wrap, so they all stay inside the frame */
-html[class*="art-wall"] body:not(.in-scene) .certs[data-n="6"] .cert,html[class*="art-wall"] body:not(.in-scene) .certs[data-n="7"] .cert,html[class*="art-wall"] body:not(.in-scene) .certs[data-n="8"] .cert{width:clamp(44px,12.5vw,72px);height:clamp(44px,12.5vw,72px)}
+html[class*="art-wall"] body:not(.in-scene) .certs[data-n="6"] .cert,html[class*="art-wall"] body:not(.in-scene) .certs[data-n="7"] .cert,html[class*="art-wall"] body:not(.in-scene) .certs[data-n="8"] .cert,html[class*="art-wall"] body:not(.in-scene) .certs[data-n="9"] .cert,html[class*="art-wall"] body:not(.in-scene) .certs[data-n="10"] .cert{width:clamp(44px,12.5vw,72px);height:clamp(44px,12.5vw,72px)}
 img.art{width:1em;height:1em;object-fit:contain;vertical-align:middle;display:inline-block;pointer-events:none;-webkit-user-drag:none;user-select:none}
 .art-fallback{display:inline}
 /* cards are detailed pictures: bigger than the emoji they replace, never so big that a row of them stops fitting */

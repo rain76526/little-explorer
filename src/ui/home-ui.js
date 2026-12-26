@@ -180,7 +180,7 @@ function homeFitRoom() {
   st.style.setProperty('--floorW', maxW + 'px');
   // the smallest room: the five certificates in one line (264 px); on a tall window also wide enough that the pieces' 48 px touch boxes do not overlap (330 px)
   const nCerts = room.querySelectorAll('.cert').length;   // six to eight places wrap in two rows of 3 or 4 (scene.css), so the room may be narrower than for one row of five
-  const minW = wide ? (nCerts === 6 ? 200 : nCerts <= 8 && nCerts > 6 ? 216 : 264) : Math.min(nCerts >= 7 ? 300 : 330, availW);   // upright: seven or eight places are two rows (taller), so the room may be a little narrower to leave the styles their row and a half
+  const minW = wide ? (nCerts === 6 ? 200 : nCerts <= 8 && nCerts > 6 ? 216 : nCerts === 9 ? 232 : 264) : Math.min(nCerts >= 7 ? 300 : 330, availW);   // upright: seven or eight places are two rows (taller), so the room may be a little narrower to leave the styles their row and a half
   const target = availH - rest - 6;   // the whole room (wall and floor) is this tall at most
   let w = maxW;
   for (let i = 0; i < 8; i++) {   // the wall's height does not follow the width exactly: scale by what is measured until it fits
