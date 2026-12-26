@@ -189,3 +189,22 @@ body.card-big .scene-stage .seq[data-look="plates"] .slot .g.hop{animation:guest
 /* a snack on a guest's plate has no blue ring (it would cover the plate); the keyboard focus ring stays */
 body.card-big .scene-stage .seq[data-look="plates"] .platebox .item.sel:not(.feedback-wrong){outline:none}
 body.card-big .scene-stage .seq[data-look="plates"] .platebox .item.sel:focus-visible{outline:3px solid #245d99;outline-offset:2px}
+
+/* ---- the counting levels of chapter 1 (slotLook 'rows'): the place is a small picture (the basket, the shelf) with exactly as many frames as it takes,
+   each frame as big as the cards; what is put in a frame is the same size, so nothing moves when a card goes in or comes out. Apples in one row, bananas in another;
+   six frames (the shelf) are two rows of three. ---- */
+body.card-big .scene-stage .seq[data-look="rows"]{--pic:44px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;max-width:100%}
+body.card-big .scene-stage .seq[data-look="rows"] .slot{--per:3;--cell:min(var(--card),calc((100vw - 64px) / var(--per) - 6px));flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;min-width:0;padding:4px 6px}
+body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="4"]{--per:4}
+body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="5"]{--per:5}
+body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="2"]{--per:3}
+body.card-big .scene-stage .seq[data-look="rows"] .slot > .g{flex:0 0 100%;display:flex;justify-content:center}
+body.card-big .scene-stage .seq[data-look="rows"] .slot > .g img.art,body.card-big .scene-stage .seq[data-look="rows"] .slot > .g svg{width:var(--pic);height:var(--pic)}
+body.card-big .scene-stage .seq[data-look="rows"] .slot .empty,
+body.card-big .scene-stage .seq[data-look="rows"] .slot .item,
+body.card-big .scene-stage .seq[data-look="rows"] .slot .item img.art,
+body.card-big .scene-stage .seq[data-look="rows"] .slot .item svg{width:var(--cell);height:var(--cell);min-height:0;box-sizing:border-box}
+body.card-big .scene-stage .seq[data-look="rows"] .slot .item{padding:0;background:#fffdf5;box-shadow:none}
+body.card-big .scene-stage .seq[data-look="rows"] .slot .item.fixed{opacity:1;background:#fffdf5}   /* the apples already on the shelf look like any apple; a tap just does nothing */
+body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="6"]{max-width:calc(3 * (var(--cell) + 6px) + 14px);align-self:center}
+body.card-big .scene-stage #choices[data-cards="7"],body.card-big .scene-stage #choices[data-cards="8"],body.card-big .scene-stage #choices[data-cards="9"]{--card:var(--card-many);gap:4px}
