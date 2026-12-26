@@ -44,7 +44,7 @@ const MEASURE = () => {
     for (const id of levels) {
       p = await open(w, h);
       const tag = w + 'x' + h + ' ' + id + ' ';
-      await p.evaluate((l) => { for (let k = 1; k <= 4; k++) state.levels['math.count.fruit.L' + k] = { bestStars: 3, coinsEarned: 1 }; const s = LE.stories.storyOfLevel(l); LE.scene.ensure(LE.stories.chapter(s.chapterId).area, null); LE.storyUi.tell(s.id); }, id);
+      await p.evaluate((l) => { for (let k = 1; k <= 4; k++) state.levels['math.count.fruit.L' + k] = { bestStars: 3, coinsEarned: 1 }; const ids = LE.tasks.levelIdsOf(l.replace(/\.L\d+$/, '')); ids.slice(0, ids.indexOf(l)).forEach((x) => { state.levels[x] = { bestStars: 3, coinsEarned: 1 }; });   /* (a level opens only when the ones before it in its task are done: the finale's) */ const s = LE.stories.storyOfLevel(l); LE.scene.ensure(LE.stories.chapter(s.chapterId).area, null); LE.storyUi.tell(s.id); }, id);
       await p.waitForFunction((l) => typeof lvl !== 'undefined' && lvl && lvl.levelId === l && !!document.querySelector('#choices [data-item]'), id, { timeout: 20000 });
       for (const [when, wait] of [['at entry', 150], ['a moment later', 1800]]) {
         await p.waitForTimeout(wait);

@@ -105,7 +105,8 @@ function wire(html) {
     chk(tag + 'the finale is ready (six gems, chapters 1 to 6 done)', ready === true, ready);
     const cur = await p.evaluate(() => JSON.stringify(LE.storyFlow.currentMainline(state)));
     chk(tag + 'the next place of the story is the cloud house (the finale)', /"chapterId":"final"/.test(cur), cur);
-    if (WIRED) await p.click('[data-place=cloudhouse]'); else await p.evaluate(() => showArea('cloudhouse'));
+    // (a real touch on the place: it glows and hops while the guide leads there, so a click that waits for it to be still would never come)
+    if (WIRED) { const c = await p.evaluate(() => { const r = document.querySelector('[data-place=cloudhouse]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await p.mouse.click(c[0], c[1]); } else await p.evaluate(() => showArea('cloudhouse'));
     for (let n = 1; n <= 4; n++) {
       await startedLevel(n);
       if (process.env.DUMP8 && n === 1) { await p.waitForTimeout(1500); console.log('CARD', await p.evaluate(() => document.querySelector('#choices [data-item]').outerHTML.slice(0, 1800))); process.exit(0); }
