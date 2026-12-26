@@ -31,7 +31,7 @@ const SAVE = JSON.stringify(seed);
   chk('the other old stories are still listed (the washing-hands story, the plant story)', ids.includes('story.sequence.wash-hands') && ids.includes('story.cause-effect.grow-plant'), ids);
   const after = await saved(p);
   chk('the save is read back as it was: four levels with stars and coins, the certificate, the gem and its source', JSON.stringify(before) === JSON.stringify(after) && Object.keys(after.lv).length === 4 && after.cert === 1 && after.gem && after.gem.source === 'task:' + S && after.lv[S + '.L4'].bestStars === 2 && after.lv[S + '.L3'].coinsEarned === 3, after);
-  chk('the progress itself is untouched in memory too (state)', await p.evaluate((t) => ['1', '2', '3', '4'].every((n) => state.levels[t + '.L' + n] && state.levels[t + '.L' + n].bestStars > 0) && state.gems.social.source === 'task:' + t, S)));
+  chk('the progress itself is untouched in memory too (state)', await p.evaluate((t) => ['1', '2', '3', '4'].every((n) => state.levels[t + '.L' + n] && state.levels[t + '.L' + n].bestStars > 0) && state.gems.social.source === 'task:' + t, S));
   chk('the old level can still be played by its id (an old link or a test)', await p.evaluate((t) => { play(t + '.L1'); return typeof lvl !== 'undefined' && lvl.levelId === t + '.L1'; }, S));
   const q = await open('?story=off');
   const old = await list(q);
