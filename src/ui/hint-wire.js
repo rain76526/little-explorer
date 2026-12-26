@@ -13,7 +13,8 @@
   let cur = null;            // { lvl, rnd } the round on the screen
 
   const taskOf = (id) => String(id).replace(/\.L\d+$/, '');
-  const untouched = (rnd) => rnd.view().slots.every((s) => s.items.every((i, k) => s.fixed && s.fixed[k]));
+  // nothing of the child's is on the table: fixed items, and things the level itself starts in a place (level.startIn) that are still there
+  const untouched = (rnd) => { const st = (cur && cur.rnd === rnd && cur.lvl.startIn) || {}; return rnd.view().slots.every((s) => s.items.every((i, k) => (s.fixed && s.fixed[k]) || st[i.id] === s.id)); };
   const textOf = (line) => [].concat(line && (line.ids || line.id) || []).map((i) => (LE.voiceLines && LE.voiceLines.has(i) ? LE.voiceLines.textOf(i) : '')).join('');
 
   // the card to lift and the frame it goes to, from the level's own answer: the first "this many of this kind in that place"
@@ -33,10 +34,12 @@
       if (from && to) H.demoPlace(from, to, again);
       return;
     }
-    const it = v.tray[0];
+    // a level that starts with things in the way (level.startIn: chapter 6 level 4): the hand takes one of them (touch the furniture, then the floor)
+    const inWay = lvl.startIn ? Object.keys(lvl.startIn).filter((id) => document.querySelector('#visual [data-slot="' + lvl.startIn[id] + '"] [data-item="' + id + '"]'))[0] : null;
+    const it = inWay ? { id: inWay } : v.tray[0];
     if (!it) return;
     const slots = (rnd.targetsFor(it.id) || []).map((id) => document.querySelector('[data-slot="' + id + '"]')).filter(Boolean);
-    const from = document.querySelector('#choices [data-item="' + it.id + '"]');
+    const from = document.querySelector((inWay ? '#visual' : '#choices') + ' [data-item="' + it.id + '"]');
     if (from && slots.length) H.demoSweep(from, slots, again);
   }
 
