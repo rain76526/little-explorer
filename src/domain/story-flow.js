@@ -131,6 +131,15 @@
     return out;
   }
 
+  // The old tasks that a released chapter replaces: they leave the list of the story house (the "old stories"); their progress, stars, certificates and
+  // gem sources stay exactly as they are in the save (nothing here touches the state).
+  var REPLACED_BY = { 'story.social.help-friend': 'ch04', 'story.cause-effect.grow-plant': 'ch05' };
+  function legacyHidden(taskId) {
+    if (!has(REPLACED_BY, taskId)) return false;
+    var e = stories.mainlineEntry(REPLACED_BY[taskId]);
+    return !!e && released(e);
+  }
+
   function placeGate(state, placeId) {
     var here = stories.mainlineAt(placeId);
     var out = { allowed: true, redirectPlaceId: null, spokenPlaceName: null, visible: true };
@@ -147,6 +156,6 @@
     return out;
   }
 
-  return { currentMainline: currentMainline, mapPieces: mapPieces, placeGate: placeGate, released: released, finaleReady: finaleReady, isDone: isDone, isOpen: isOpen, chapterDone: chapterDone, current: current, storyToTell: storyToTell, afterWin: afterWin,
+  return { currentMainline: currentMainline, mapPieces: mapPieces, legacyHidden: legacyHidden, placeGate: placeGate, released: released, finaleReady: finaleReady, isDone: isDone, isOpen: isOpen, chapterDone: chapterDone, current: current, storyToTell: storyToTell, afterWin: afterWin,
     pendingCeremony: pendingCeremony, storybook: storybook };
 });
