@@ -43,6 +43,11 @@ const IDLE = 400;
     await p.evaluate(() => document.querySelector('[data-place=home]').click()); await wait(p, 100);
     await p.evaluate(() => welcome()); await wait(p, 100);   // back on the map screen: its own entry sentence, then the quiet time starts
     await reset(p);
+    // the village map is a choosing screen: calm, it never reminds (check-calm-voice waits 31 s on it and on the other choosing screens)
+    await wait(p, IDLE * 3);
+    chk('A0 the map is calm: 3 quiet periods and nothing is said again', (await said(p)).length === 0, await said(p));
+    // the rule of the reminder itself is checked on a screen that has one: the same screen armed the ordinary way
+    await p.evaluate(() => LE.coach.arm(() => spoken)); await reset(p);
     await wait(p, IDLE * 2 + 300);
     const welcome = await T(p, 'common.welcome');
     chk('A1 on the map, 2 quiet periods give exactly 2 reminders, the map sentence', JSON.stringify(await said(p)) === JSON.stringify([welcome, welcome]), await said(p));
@@ -102,11 +107,12 @@ const IDLE = 400;
   // ---- a new screen cancels the old wait and never leaves the old sentence behind
   {
     const p = await open();
+    await p.evaluate(() => LE.coach.arm(() => spoken));   // (an ordinary wait is running when the new screen comes)
     await wait(p, IDLE - 150);
     await p.evaluate(() => start('math')); await wait(p, 100);   // the level list: its own sentence is said at once
     await reset(p);
     await wait(p, IDLE + 250);
-    chk('C1 on a new screen the reminder is that screen\'s sentence (not the old one)', JSON.stringify(await said(p)) === JSON.stringify([await T(p, 'ui.area.pick')]), await said(p));
+    chk('C1 on a new screen (a choosing one: calm) the old wait is gone and the old sentence is not said', (await said(p)).length === 0, await said(p));
     await p.context().close();
   }
 
@@ -114,7 +120,7 @@ const IDLE = 400;
   {
     const p = await open({ talk: 1000 });
     await p.evaluate(() => LE.coach.setIdleMs(700));
-    await p.evaluate(() => welcome());
+    await p.evaluate(() => { welcome(); LE.coach.arm(() => spoken); });   // (the map is calm: armed the ordinary way for this check of the timing)
     await wait(p, 4200);
     const raw = await p.evaluate(() => window.__said.slice());
     const starts = raw.filter((x) => x[1] === '點選地圖上的居民，開始探險！').map((x) => x[0]);

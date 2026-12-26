@@ -130,7 +130,7 @@ const SAVE = JSON.stringify({ schemaVersion: 8, gems: {}, tree: { restoredOn: nu
     const p = await open();
     await enter(p, 'math'); await p.waitForTimeout(1500); await p.evaluate(() => { window.__said.length = 0; });
     await p.waitForTimeout(8600);
-    chk('U1 8 seconds of quiet in the list: he asks again which level', (await said(p)).join('|') === '想做哪一關？點一個。', await said(p));
+    chk('U1 8 seconds of quiet in the list of levels: nothing is said again (a choosing screen is calm; check-calm-voice waits 31 s)', (await said(p)).length === 0, await said(p));
     const sizes = await p.evaluate(() => ['.dlg-prev', '.dlg-replay', '.dlg-next'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
     chk('U2 the three buttons (left arrow, speaker, next) are at least 48 x 48', sizes.length === 3 && sizes.every(([w, h]) => w >= 48 && h >= 48), sizes);
     await p.evaluate(() => welcome()); await p.waitForTimeout(300);
