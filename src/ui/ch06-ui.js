@@ -113,8 +113,9 @@
     '#visual.ch06-onstage{position:relative!important;display:block!important;padding:0!important;margin-left:auto!important;margin-right:auto!important;background:none!important;box-shadow:none!important;border:0!important;overflow:visible!important}' +
     '#visual.ch06-onstage .seq{position:absolute!important;inset:0!important;margin:0!important;padding:0!important;display:block!important;background:none!important;box-shadow:none!important;border:0!important;gap:0!important}' +
     '#visual.ch06-onstage .slot{position:absolute!important;margin:0!important;padding:0!important;min-width:0!important;min-height:0!important;max-width:none!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:14px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:2px;overflow:visible}' +
-    '#visual.ch06-onstage .slot>.g,#visual.ch06-onstage .slot>.cap,#visual.ch06-onstage .slot>.empty,#visual.ch06-onstage .slot>.stepdots{display:none!important}' +
-    '#visual.ch06-onstage[data-stage=door] .slot .item,#visual.ch06-onstage[data-stage=chime] .slot .item{opacity:0}' +
+    '#visual.ch06-onstage .slot>.cap,#visual.ch06-onstage .slot>.empty,#visual.ch06-onstage .slot>.stepdots{display:none!important}' +
+    '#visual.ch06-onstage .slot>.g{position:absolute!important;opacity:0!important;pointer-events:none!important}' +   // the place's own picture is not shown (the stage draws it), it only keeps its size
+    '#visual.ch06-onstage[data-stage=door] .slot .item,#visual.ch06-onstage[data-stage=chime] .slot .item{opacity:0;position:absolute!important;inset:0;width:100%!important;height:100%!important;min-height:0!important;margin:0!important}' +   // the card fills its place (a tap anywhere on the place takes it out)
     '#visual.ch06-onstage[data-stage=room] .slot .item{width:46%!important;min-width:0!important;min-height:48px!important;aspect-ratio:1;margin:0!important;padding:2px!important}' +
     '#visual.ch06-onstage .slot.target{animation:ch06glow 1.3s ease-in-out infinite;z-index:3}' +
     '@keyframes ch06glow{0%,100%{box-shadow:0 0 0 3px rgba(255,214,102,.8),0 0 10px 2px rgba(255,214,102,.45)!important}50%{box-shadow:0 0 0 5px rgba(255,214,102,1),0 0 24px 8px rgba(255,214,102,.7)!important}}' +

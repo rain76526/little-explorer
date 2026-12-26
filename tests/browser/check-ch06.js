@@ -35,7 +35,8 @@ const COUNT = { 1: 6, 2: 5, 3: 3, 4: 4 };   // level 3: the cards of one kind ar
     let blocked = 0;   // taps a real finger could not make (another layer covers the card): the layout is explorer's; the check goes on with a script click and reports it
     const covered = [];
     const tap = async (sel) => { try { await p.click(sel, { timeout: 2500 }); } catch (e) { blocked++; covered.push(sel + ' ' + String(e.message).split('\n').filter((x) => /intercepts/.test(x))[0]); await p.evaluate((q) => document.querySelector(q).click(), sel); } };
-    const hit = async (h, position) => { try { await h.click(Object.assign({ timeout: 2500 }, position ? { position } : {})); } catch (e) { blocked++; covered.push('hit ' + String(e.message).split('\n').filter((x) => /intercepts/.test(x))[0]); await h.evaluate((x) => x.click()); } };
+    const hit = async (h, position) => { if (!position && await h.evaluate((x) => !!(x.closest && x.closest('[data-slot]') && !x.closest('#choices')))) position = { x: 6, y: 6 };   // a card in a place: the corner (the door's middle belongs to another place)
+      try { await h.click(Object.assign({ timeout: 2500 }, position ? { position } : {})); } catch (e) { blocked++; covered.push('hit ' + String(e.message).split('\n').filter((x) => /intercepts/.test(x))[0]); await h.evaluate((x) => x.click()); } };
     const said = () => p.evaluate(() => window.__said.slice());
     const clear = () => p.evaluate(() => { window.__said.length = 0; LE.sfx.log.length = 0; });
     const shot = async (n, s) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + '/ch06-L' + n + (s ? '-' + s : '') + '-' + w + 'x' + h + '.png' }); } };
