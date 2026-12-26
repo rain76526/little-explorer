@@ -19,6 +19,14 @@ async function install(context, groups, opts) {
   const files = fileList(groups, opts.skip);
   const text = 'window.LE = window.LE || {}; window.LE.audioManifest = window.LE.audioManifest || {}; window.LE.audioManifest.zhuyin = ' + JSON.stringify({ files: files }) + ';';
   const asked = [];
+  // pictures: the ids (card.zy.<id>) the art list is told about, each shown with an existing card picture (the artists' own are not in yet)
+  if (opts.art) {
+    await context.route('**/assets/art/manifest.js', async (r) => {
+      const res = await r.fetch(); const body = await res.text();
+      const add = opts.art.map((id) => 'window.LE.art.files[' + JSON.stringify('card.zy.' + id) + '] = { file: "assets/art/cards/card.fruit.apple.webp", w: 512, h: 512, bytes: 1000 };').join('\n');
+      r.fulfill({ response: res, body: body + '\n' + add + '\n' });
+    });
+  }
   await context.route('**/assets/audio/zh-TW/zhuyin/manifest.js', (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: text }));
   await context.route('**/assets/audio/zh-TW/zhuyin/zy-*.mp3', (r) => {
     const f = decodeURIComponent(r.request().url().split('/').pop());
