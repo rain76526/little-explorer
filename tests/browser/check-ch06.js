@@ -156,7 +156,7 @@ const COUNT = { 1: 6, 2: 5, 3: 3, 4: 2 };   // level 3: the cards of one kind ar
         {   // the showing hand: after 10 s without a touch it takes the furniture in the way and slides over the other floor places, and stays at none
           const lit = await p.waitForFunction(() => document.querySelector('.hint-hand') && document.querySelector('#visual [data-item="table"].demo-lit') && document.querySelector('#visual .slot.demo-hop'), null, { timeout: 16000 }).then(() => true, () => false);
           const hop = lit ? await p.evaluate(() => [...document.querySelectorAll('#visual .slot.demo-hop')].map((e) => e.dataset.slot)) : [];
-          chk(tag + 'L4: with no touch the hand takes the table (touch the furniture) and the free floor places light and hop (the walkway and the room)', lit && hop.includes('room') && hop.includes('walkway') && !hop.includes('doorway'), { lit, hop });
+          chk(tag + 'L4: with no touch the hand takes the table (touch the furniture) and every floor place with room lights and hops', lit && hop.includes('room') && hop.includes('walkway') && hop.includes('doorway'), { lit, hop });
           await p.mouse.click(2, 2); await p.waitForTimeout(300);
         }
         // a card in hand: the doorway, the path and the room all light up and hop; the room is one big floor area
