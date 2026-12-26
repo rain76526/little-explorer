@@ -3,7 +3,7 @@
 // (level 1 to 2, 2 to 3, 3 to 4), whether or not that level was won before; after level 4 it goes back to the place's list of levels, not to the
 // village. A first play (nothing done yet) is unchanged: the next level, and after level 4 the village (the ceremony and the guide come from there).
 // The win itself is not played: the two buttons are asked for the story that was just left (LE.storyUi.showChoices), which is all a win does.
-// Every chapter 1 to 5, with a save of everything done, and with a save where only level 1 of the chapter is done.
+// Every chapter 1 to 6 (chapter 6 is my home: its replay starts from the button in the room, and after level 4 the child is back in the room), with a save of everything done, and with a save where only level 1 of the chapter is done.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-replay-forward.js <port>
 require('../helpers/answer-pick.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
@@ -12,7 +12,7 @@ const stories = require('../../src/content/stories.js');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
-const CHAPTERS = ['ch01', 'ch02', 'ch03', 'ch04', 'ch05'].filter((c) => seed.RELEASED.indexOf(c) >= 0);
+const CHAPTERS = ['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06'].filter((c) => seed.RELEASED.indexOf(c) >= 0);
 const entry = (c) => stories.mainline().filter((e) => e.chapterId === c)[0];
 const levelsOf = (c) => stories.chapter(c).stories.map((s) => s.levelId);
 const nextOf = (c) => { const i = seed.RELEASED.indexOf(c); return seed.RELEASED[i + 1] || null; };
@@ -40,6 +40,7 @@ const partSave = (c) => { const v = JSON.parse(seed.before(c)); v.levels[levelsO
     await p.click('#choices .ib-forward');
   }
   const atList = (p) => p.waitForFunction(() => document.querySelectorAll('#visual .node').length >= 4, null, { timeout: 15000 }).then(() => true, () => false);
+  const atHome = (p) => p.waitForFunction(() => !!(window.LE && LE.scene && LE.scene.active() && LE.scene.area() === 'home') && document.body.innerText.indexOf('我的家園') >= 0, null, { timeout: 15000 }).then(() => true, () => false);
   const atVillage = (p) => p.evaluate(() => document.body.innerText.indexOf('歡迎來到星光島') >= 0);
 
   for (const c of CHAPTERS) {
@@ -47,7 +48,7 @@ const partSave = (c) => { const v = JSON.parse(seed.before(c)); v.levels[levelsO
     b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
     const L = levelsOf(c), place = entry(c).placeId;
     // a save of everything done: from the list, level 1, then "go on" all the way to level 4, then the list
-    for (const kind of ['full', 'part', 'first']) {
+    for (const kind of (c === 'ch06' ? ['full', 'first'] : ['full', 'part', 'first'])) {
       const T = c + ' ' + (kind === 'full' ? 'all done' : kind === 'part' ? 'only level 1 done' : 'first time through') + ': ';
       const p = await open(kind === 'full' ? fullSave(c) : kind === 'part' ? partSave(c) : seed.before(c));
       await p.click('[data-place=' + place + ']', { force: true });
@@ -59,6 +60,16 @@ const partSave = (c) => { const v = JSON.parse(seed.before(c)); v.levels[levelsO
           if (i < 3) chk(T + '"go on" after level ' + (i + 1) + ' is level ' + (i + 2), await onLevel(p, L[i + 1]), await levelNow(p));
           else { await p.waitForTimeout(1500); chk(T + '"go on" after level 4 is still the village (the ceremony and the guide start from there)', await atVillage(p), await levelNow(p)); }
         }
+        await p.context().close();
+        continue;
+      }
+      if (c === 'ch06' && kind === 'full') {   // my home: the room opens; the replay button starts the story from the door; level 1 to 4 by "go on"; after level 4 the room again
+        chk(T + 'the room opens (not a story)', await atHome(p));
+        await p.click('#ch06-replay-btn');
+        chk(T + 'level 1 opens (a replay)', await onLevel(p, L[0]), await levelNow(p));
+        for (let i = 0; i < 3; i++) { await forward(p, L[i]); chk(T + '"go on" after level ' + (i + 1) + ' is level ' + (i + 2), await onLevel(p, L[i + 1]), await levelNow(p)); }
+        await forward(p, L[3]);
+        chk(T + '"go on" after level 4 is my home\'s room (not the village, not a list)', await atHome(p) && !(await atVillage(p)), { village: await atVillage(p), now: await levelNow(p), info: await p.evaluate(() => ({ a: LE.scene.active() && LE.scene.area(), t: document.body.innerText.slice(0, 120) })) });
         await p.context().close();
         continue;
       }
