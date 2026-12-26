@@ -54,10 +54,11 @@
     function groupIds(g) { return content.groups[g].slice(); }
     // every symbol of this group and of the groups before it (what a child may have met already)
     function upTo(g) { var out = []; for (var i = 0; i <= g; i++) out = out.concat(content.groups[i]); return out; }
-    function heads(ids) { return ids.filter(function (id) { return by[id].head; }); }
-    // the kinds a group offers: the "which picture" round needs three symbols of the group whose word begins with the sound
-    function kindsOf(g) { return heads(content.groups[g]).length >= 3 ? ['sound', 'picture', 'pairs'] : ['sound', 'pairs']; }
-    function countOf(g, kind) { var n = kind === 'picture' ? heads(content.groups[g]).length : content.groups[g].length; return n >= 4 ? 5 : 4; }
+    function heads(ids, hasArt) { return ids.filter(function (id) { return by[id].head && (!hasArt || hasArt(by[id].art)); }); }
+    // the kinds a group offers: the "which picture" round needs three symbols of the group whose word begins with the sound AND whose picture exists
+    // (hasArt(artId) says which pictures do; left out = all of them), and three pictures to choose from in all
+    function kindsOf(g, hasArt) { return heads(content.groups[g], hasArt).length >= 3 && heads(upTo(g), hasArt).length >= 3 ? ['sound', 'picture', 'pairs'] : ['sound', 'pairs']; }
+    function countOf(g, kind, hasArt) { var n = kind === 'picture' ? heads(content.groups[g], hasArt).length : content.groups[g].length; return n >= 4 ? 5 : 4; }
 
     // the answers of a round: every symbol of the group in a shuffled order, again and again, never the same one twice in a row
     function answers(rng, pool, n) {
@@ -77,15 +78,15 @@
       return shuffled(rng, picked);
     }
     // a round: { kind, group, questions: [{ answer, choices: [symbolId] }] } or, for pairs, { kind, group, cards: [{ uid, symbol }] }
-    function round(g, kind, rng) {
+    function round(g, kind, rng, hasArt) {
       var ids = content.groups[g];
       if (kind === 'pairs') {
         var six = shuffled(rng, ids).slice(0, PAIRS), cards = [], n = 0;
         six.forEach(function (id) { cards.push({ uid: ++n, symbol: id }); cards.push({ uid: ++n, symbol: id }); });
         return { kind: kind, group: g, cards: shuffled(rng, cards) };
       }
-      var pool = kind === 'picture' ? heads(ids) : ids, wide = kind === 'picture' ? heads(upTo(g)) : upTo(g);
-      var qs = answers(rng, pool, countOf(g, kind)).map(function (a) { return { answer: a, choices: choicesFor(rng, a, wide) }; });
+      var pool = kind === 'picture' ? heads(ids, hasArt) : ids, wide = kind === 'picture' ? heads(upTo(g), hasArt) : upTo(g);
+      var qs = answers(rng, pool, countOf(g, kind, hasArt)).map(function (a) { return { answer: a, choices: choicesFor(rng, a, wide) }; });
       return { kind: kind, group: g, questions: qs };
     }
 
