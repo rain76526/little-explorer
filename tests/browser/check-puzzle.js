@@ -21,7 +21,7 @@ const table = [];
 // every chapter done, the fruit shop too (the shared save leaves the fruit shop's old levels alone)
 const FULL = (() => { const v = JSON.parse(seedAll.SAVE); for (let k = 1; k <= 4; k++) v.levels['math.count.fruit.L' + k] = { bestStars: 3, coinsEarned: 1 }; return JSON.stringify(v); })();
 // a child of the old game: the ceremony flag of the old stories is there, the new main story was never played
-const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).filter((k) => /^story\.(forest|garden|farm|storyhouse)/.test(k)).forEach((k) => delete v.levels[k]); Object.keys(v.story.chapters).forEach((c) => { v.story.chapters[c] = { ceremonyDone: '2026-12-20T00:00:00.000Z', mainlineCeremonyDone: null }; }); return JSON.stringify(v); })();
+const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).filter((k) => /^story\.(forest|garden|farm|storyhouse)/.test(k)).forEach((k) => delete v.levels[k]); v.certificates = v.certificates.filter((c) => !/^story\.(forest|garden|farm|storyhouse)/.test(c.taskId)); ['cognition', 'language', 'social', 'nature'].forEach((g) => { delete v.gems[g]; }); Object.keys(v.story.chapters).forEach((c) => { v.story.chapters[c] = { ceremonyDone: '2026-12-20T00:00:00.000Z', mainlineCeremonyDone: null }; }); return JSON.stringify(v); })();
 
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
@@ -141,7 +141,8 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
     p = await open(w, h, OLD);
     await toPuzzle(p);
     const old = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.pz-thumb')].map((e) => [e.dataset.pic, e.dataset.state])));
-    chk(T + 'an old save with ceremonyDone and no new main story: the village is open, ch02 to ch05 are locked', old.village === 'open' && ['ch02', 'ch03', 'ch04', 'ch05'].filter((c) => c in old).every((c) => old[c] === 'locked'), old);
+    chk(T + 'the old save is a real one (it was accepted: the chapters keep their old ceremonyDone)', await p.evaluate(() => ['ch02', 'ch03', 'ch04', 'ch05'].every((c) => !!state.story.chapters[c] && !!state.story.chapters[c].ceremonyDone && !state.story.chapters[c].mainlineCeremonyDone)));
+    chk(T + 'an old save with ceremonyDone and no new main story: the village is open, ch02 to ch05 are locked', old.village === 'open' && ['ch02', 'ch03', 'ch04', 'ch05'].every((c) => old[c] === 'locked'), old);
     await p.click('.pz-thumb[data-pic=ch02]'); await p.waitForTimeout(400);
     chk(T + 'a locked picture does not open', await p.evaluate(() => !document.querySelector('.pz-count') && !!document.querySelector('.pz-thumb')));
     chk(T + 'a locked picture has a lock and no dots', await p.evaluate(() => !!document.querySelector('.pz-thumb[data-pic=ch02] .pz-lock') && !document.querySelector('.pz-thumb[data-pic=ch02] .pz-dots')));
