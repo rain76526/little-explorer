@@ -107,9 +107,13 @@ test('the villagers of level 1 say their own first words: the same words as in t
 test('the pictures: each villager, the four moods, the lights and the instruments, the six lights\' places, the mood places', () => {
   const l1 = L.get(TASK + '.L1');
   assert.deepEqual(l1.items.map((i) => M.artFor(l1.levelId, 'item', i)), ['npc.rabbit.head.talk', 'npc.fox.head.talk', 'npc.bear.head.talk', 'npc.bird.head.talk', 'npc.goat.head.talk', 'npc.butter.head.talk']);
-  assert.deepEqual(l1.slots.map((i) => M.artFor(l1.levelId, 'slot', i)), ['icon.gem-math', 'icon.gem-cognition', 'icon.gem-language', 'icon.gem-social', 'icon.gem-nature', 'icon.gem-creative']);
+  // the six places show their colour AND sign (the drawn branch of glyphs.js), not a gem: a villager's card carries the same colour and sign
+  assert.deepEqual(l1.slots.map((i) => M.artFor(l1.levelId, 'slot', i)), [null, null, null, null, null, null]);
+  assert.deepEqual(l1.slots.map((i) => i.glyph), ['red', 'blue', 'yellow', 'pink', 'green', 'purple'].map((c) => 'svg:branch-' + c));
   const l2 = L.get(TASK + '.L2');
   assert.deepEqual(l2.items.map((i) => M.artFor(l2.levelId, 'item', i)).sort(), ['card.final.happy', 'card.final.lonely', 'card.final.play', 'card.final.run-away']);
   assert.ok(M.artFor(l2.levelId, 'slot', l2.slots[0]));
-  [3, 4].forEach((n) => L.get(TASK + '.L' + n).items.forEach((i) => assert.match(i.glyph, /^svg:(light|drum|bell|clap)/)));
+  L.get(TASK + '.L3').items.forEach((i) => assert.match(i.glyph, /^svg:light/));
+  const l4 = L.get(TASK + '.L4');   // the instruments are the three rhythm cards, one picture for each kind
+  assert.deepEqual(l4.items.map((i) => M.artFor(l4.levelId, 'item', i)), [1, 2, 3].reduce((a, n) => a.concat(['card.rhythm.drum', 'card.rhythm.bell', 'card.rhythm.clap']), []));
 });

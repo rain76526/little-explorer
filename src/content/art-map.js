@@ -49,8 +49,9 @@
   // the finale: the helper of each chapter stands for the villager's trouble (level 1), the four pictures of the mood (level 2); the lights and
   // instruments of levels 3 and 4 are drawn tokens (glyphs.js) and need no picture
   CROSS['restore-star'] = { fruit: 'npc.rabbit.head.talk', forest: 'npc.fox.head.talk', story: 'npc.bear.head.talk', garden: 'npc.bird.head.talk', farm: 'npc.goat.head.talk', home: 'npc.butter.head.talk',
-    lonely: 'card.final.lonely', happy: 'card.final.happy', play: 'card.final.play', 'run-away': 'card.final.run-away' };
-  var FINAL_SLOTS = { red: 'icon.gem-math', blue: 'icon.gem-cognition', yellow: 'icon.gem-language', pink: 'icon.gem-social', green: 'icon.gem-nature', purple: 'icon.gem-creative', feeling: 'npc.mist.head.puzzled', company: 'icon.slot-question' };
+    lonely: 'card.final.lonely', happy: 'card.final.happy', play: 'card.final.play', 'run-away': 'card.final.run-away',
+    'drum-1': 'card.rhythm.drum', 'drum-2': 'card.rhythm.drum', 'drum-3': 'card.rhythm.drum', 'bell-1': 'card.rhythm.bell', 'bell-2': 'card.rhythm.bell', 'bell-3': 'card.rhythm.bell', 'clap-1': 'card.rhythm.clap', 'clap-2': 'card.rhythm.clap', 'clap-3': 'card.rhythm.clap' };   // level 4: the three instruments are the rhythm cards (one picture each)
+  var FINAL_SLOTS = { feeling: 'npc.mist.head.puzzled', company: 'icon.slot-question' };
   // the pictures of the empty places of chapter 5 (the seed, the three troubles of the plants, the sunny sky)
   var CARE_SLOTS = { seed: 'card.ch05.thirsty-seed', dry: 'card.ch05.plant-dry', dark: 'card.ch05.plant-dark', bug: 'card.ch05.leaf-bitten', wear: 'card.ch05.weather-sunny' };
   // what a place shows once it was answered right: wet soil for the seed, a healthy plant for each trouble (role 'after'); the animals on their way home (level 4)
