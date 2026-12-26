@@ -52,6 +52,13 @@
     };
   }
 
+  // two sentences added after the first play-test (a child did not know to touch a fruit first, then the frame; or how a red apple gets to the shelf).
+  // They are the one place to change the words.
+  var HOW_TO = {
+    sort: '先碰一顆蘋果，再碰上面的蘋果框框。',
+    restock: '碰一顆紅蘋果，它就會跳到空的位置。'
+  };
+
   var c3 = counts.countsOf(P + 'L3');
   // level 3: "找到紅蘋果了！架上有{currentCount}顆了！" for every number the shelf passes on its way to full
   var L3PLACE = [];
@@ -78,7 +85,7 @@
       story(2, P + 'L2', 'math.market.sort', {
         problem: ['風把水果牌吹歪了，蘋果和香蕉混在一起，{villagerName}找不到自己的水果。'],
         request: ['我有{basketCount}個籃子，可是每個籃子的水果圖案都看不清楚。', '可以請你先看籃子上的圖案，再陪我把水果送回自己的家嗎？'],
-        point: ['請看這些籃子的水果圖，水果要回到相同圖案旁。', '蘋果請放到蘋果的圖案旁邊，香蕉請放到香蕉的圖案旁邊。'],
+        point: ['請看這些籃子的水果圖，水果要回到相同圖案旁。', '蘋果請放到蘋果的圖案旁邊，香蕉請放到香蕉的圖案旁邊。', HOW_TO.sort],
         finish: '分好了，就碰一碰畫面上的綠色勾勾吧。',
         hints: ['我們一起看看籃子上的水果圖，好嗎？', '再看看籃子的圖案，慢慢想，跟著圖片。'],
         place: [{ when: { slot: 'basket-apple', kind: 'apple', op: 'gte', n: 1 }, lines: [{ id: 'npc.rabbit.m02.place.apple', text: '蘋果放進籃子了！', pose: 'happy' }] },
@@ -88,7 +95,7 @@
       story(3, P + 'L3', 'math.market.restock', {
         problem: ['風把架上的水果吹散了，原本整齊的一排蘋果空了幾個位置。'],
         request: ['客人走進店裡時，看不見完整的蘋果架，也不知道要挑哪一顆。', '可以請你先數一數，再陪我把{needCount}顆紅蘋果放回空的位置嗎？'],
-        point: ['請看架上的蘋果和空位置，紅蘋果要回到空的地方。', '每放一顆，就和我看看架子變完整了嗎？'],
+        point: ['請看架上的蘋果和空位置，紅蘋果要回到空的地方。', HOW_TO.restock, '每放一顆，就和我看看架子變完整了嗎？'],
         finish: '排好了，就碰一碰畫面上的綠色勾勾吧。',
         hints: ['我們一起數架上的水果，好嗎？', '再看看哪裡是空的，紅蘋果要回到那裡。'],
         place: L3PLACE,
@@ -122,5 +129,5 @@
   voiceLines.register(built.lines);
   var chapter = stories.register(built.chapter);
 
-  return { DEF: DEF, LINES: built.lines, chapter: chapter, VILLAGERS: VILLAGERS, PENDING: PENDING };
+  return { HOW_TO: HOW_TO, DEF: DEF, LINES: built.lines, chapter: chapter, VILLAGERS: VILLAGERS, PENDING: PENDING };
 });
