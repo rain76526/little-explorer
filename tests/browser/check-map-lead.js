@@ -71,8 +71,8 @@ const GUIDE = '我們先跟著發光腳印，去水果店。';
     // other places are never held back
     await p.evaluate(() => { welcome(); Object.keys(state.levels).forEach((k) => delete state.levels[k]); });
     await p.waitForTimeout(300);
-    await p.click('[data-place=story]'); await p.waitForFunction(() => document.body.classList.contains('in-scene'), null, { timeout: 15000 });
-    chk(tag + 'the story house (no chapter of its own yet) opens as always', true);
+    await p.click('[data-place=home]'); await p.waitForFunction(() => document.body.classList.contains('in-scene'), null, { timeout: 15000 });
+    chk(tag + 'my home (never held back) opens as always', true);
     await p.evaluate(() => welcome()); await p.waitForTimeout(300);
     // a place that is not there yet is hidden until its chapter is released
     await p.evaluate(() => { const g = document.createElement('button'); g.className = 'place'; g.dataset.place = 'garden'; g.style.cssText = 'left:27%;top:45%'; g.textContent = '花園'; document.getElementById('map').append(g); welcome(); });

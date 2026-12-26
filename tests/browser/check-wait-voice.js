@@ -28,7 +28,7 @@ const sel = (id) => id === 'games' ? '[data-games-place]' : '[data-place=' + id 
       Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true });
       window.SpeechSynthesisUtterance = function (t) { this.text = t; };
     }, speechMs);
-    await require('../helpers/seed-ch12.js').install(p);   // a child who finished chapters 1 and 2: every place opens as it did before the main story
+    await require('../helpers/seed-all.js').install(p);   // a child who finished chapters 1 and 2: every place opens as it did before the main story
     await p.goto(base);
     return p;
   }
@@ -69,7 +69,7 @@ const sel = (id) => id === 'games' ? '[data-games-place]' : '[data-place=' + id 
   // nothing is said (no speech in the browser): the place opens as before (no waiting)
   { const ctx = await b.newContext({ viewport: { width: 375, height: 667 } }); const p = await ctx.newPage();
     await p.addInitScript(() => { Object.defineProperty(window, 'speechSynthesis', { value: undefined, configurable: true }); });
-    await require('../helpers/seed-ch12.js').install(p);   // a child who finished chapters 1 and 2: every place opens as it did before the main story
+    await require('../helpers/seed-all.js').install(p);   // a child who finished chapters 1 and 2: every place opens as it did before the main story
     await p.goto(base);
     const t0 = Date.now(); await p.click(sel('logic'));
     await p.waitForFunction((w) => document.getElementById('title').textContent !== w, WELCOME, { timeout: 15000 });

@@ -1,15 +1,14 @@
 'use strict';
-// Browser check: chapter 3 (the story house), before it is wired into index.html. The page is fetched through a route that adds the chapter's
-// script tags (a stand-in for the wiring), and the save holds the first two chapters done. Plays all four levels: a right answer, a wrong
+// Browser check: chapter 3 (the story house) in the real index.html, and the save holds the first two chapters done. Plays all four levels: a right answer, a wrong
 // one (the helper's line, never "common.wrong"), three different wrong ones (the comfort sentence), the speaker button, the sound of the
-// call and of the train, and the yellow gem ceremony at the end. After the wiring this check opens the plain index.html (WIRED=1).
+// call and of the train, and the yellow gem ceremony at the end.
 // SHOTS=<dir> writes a screenshot of every level at every size.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-ch03.js <port>
 require('../helpers/answer-pick.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const fs = require('fs');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
-const WIRED = !!process.env.WIRED, SHOTS = process.env.SHOTS;
+const SHOTS = process.env.SHOTS;
 let pass = 0, fail = 0, pending = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const todo = (n, c, x) => {   // for what is still not made; all of chapter 3 is wired now, so nothing uses it
@@ -29,14 +28,6 @@ const WRONG = { 1: '先開水，再搓一搓，最後把泡泡沖乾淨。', 2: 
 const RIGHT = { 1: ['water', 'soap', 'rinse'], 2: ['owl'], 3: ['dark-sky', 'rain', 'umbrella-home'], 4: ['leave', 'move', 'arrive'] };
 const BAD = { 1: [['soap', 'water', 'rinse'], ['rinse', 'soap', 'water'], ['water', 'rinse', 'soap']], 2: [['frog'], ['dog']], 3: [['rain', 'dark-sky', 'umbrella-home'], ['umbrella-home', 'rain', 'dark-sky'], ['dark-sky', 'umbrella-home', 'rain']], 4: [['arrive', 'move', 'leave'], ['move', 'leave', 'arrive'], ['leave', 'arrive', 'move']] };
 
-function wire(html) {   // the script tags of the chapter, where the wiring will put them
-  const at = (needle, add, before) => { const i = html.indexOf(needle); if (i < 0) throw new Error('no ' + needle); const tag = '<script src="' + needle + '"></script>'; const j = html.indexOf(tag); const k = j >= 0 ? j : i; html = before ? html.slice(0, k) + add + html.slice(k) : html.slice(0, k + (j >= 0 ? tag.length : 0)) + add + html.slice(k + (j >= 0 ? tag.length : 0)); };
-  at('src/content/levels.js', '<script src="src/content/voice-lines-ch03.js"></script><script src="src/content/levels-ch03.js"></script>', true);
-  at('src/content/levels.js', '<script src="src/content/story-ch03.js"></script>', false);
-  at('src/ui/story-ui.js', '<script src="src/ui/ch03-ui.js"></script>', false);
-  return html;
-}
-
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
   const errs = [];
@@ -45,7 +36,6 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errs.push(tag + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(tag + m.text()); });
-    if (!WIRED) await p.route(/\/index\.html(\?.*)?$/, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: wire(await res.text()) }); });
     await p.addInitScript((raw) => {
       window.__LE_NO_OPENING = true; window.__said = [];
       Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 120); } } });
@@ -97,7 +87,7 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
     const place = await p.evaluate(() => (window.LE.storyFlow || LE.storyFlow) ? JSON.stringify(LE.storyFlow.currentMainline(state)) : null);
     chk(tag + 'the next place of the story is the story house (chapter 3)', /ch03/.test(place || ''), place);
     // the wiring (explorer's, round-ui / place-select) will send the place 'story' to the area 'storyhouse' when chapter 3 is next; until then the stand-in opens the area
-    if (WIRED) { await p.click('[data-place=story]'); await p.waitForFunction(() => document.body.classList.contains('in-scene'), null, { timeout: 15000 }); await p.screenshot({ path: 'C:/temp/le-polish/ch03r3-scene.png' }); } else await p.evaluate(() => showArea('story'));
+    { await p.click('[data-place=story]'); await p.waitForFunction(() => document.body.classList.contains('in-scene'), null, { timeout: 15000 }); }
     for (let n = 1; n <= 4; n++) {
       await startedLevel(n);
       const entry = await said();

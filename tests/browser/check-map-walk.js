@@ -17,7 +17,7 @@ const TITLE = { math: '兔子的水果商店', logic: '狐狸的智慧森林', s
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errs.push(e.message));
     p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-    await require('../helpers/seed-ch12.js').install(p);   // a child who finished chapters 1 and 2: every place opens as it did before the main story
+    await require('../helpers/seed-all.js').install(p);   // a child who finished chapters 1 and 2: every place opens as it did before the main story
     await p.goto(base); await p.waitForTimeout(500);
     await p.evaluate(() => {
       window.__starts = []; const o = window.start; window.start = function (a) { window.__starts.push([a, Math.round(performance.now())]); return o.apply(this, arguments); };

@@ -21,6 +21,7 @@ const WRONG = '測試用的提示句', ENTRY = ['測試問題一。', '測試請
     p.on('pageerror', (e) => errs.push(e.message));
     p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
     await p.addInitScript(() => { window.__LE_NO_OPENING = true; window.__said = []; Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); } }, configurable: true }); window.SpeechSynthesisUtterance = function (t) { this.text = t; }; });
+    await require('../helpers/seed-all.js').install(p);   // every released chapter is done, so the stand-in chapter on the story house is the one told
     await p.goto(base); await p.waitForTimeout(900);
     // a stand-in chapter for the forest: three entry lines, a wrong-answer line by the helper (butter), no other hints
     await p.evaluate(([entry, wrong]) => {

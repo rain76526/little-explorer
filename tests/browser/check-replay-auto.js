@@ -20,6 +20,7 @@ const WRONG = '測試用的提示句', ENTRY = ['測試問題一。', '測試請
     p.on('pageerror', (e) => errs.push(e.message));
     p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
     await p.addInitScript(() => { window.__LE_NO_OPENING = true; window.__said = []; window.__ev = []; Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 40); } }, configurable: true }); });
+    await require('../helpers/seed-all.js').install(p);   // every released chapter is done, so the test chapter below (on the story house) is the one told
     await p.goto(base); await p.waitForTimeout(900);
     await p.evaluate(([entry, wrong]) => {
       const mk = (id, t, role) => ({ id: 'ra.' + id, text: t, pose: 'talk', role });

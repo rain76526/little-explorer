@@ -11,7 +11,7 @@
 require('../helpers/answer-pick.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
-const seed = require('../helpers/seed-ch12.js');
+const seed = require('../helpers/seed-all.js');
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const L1 = 'story.forest.return-home.L1';
