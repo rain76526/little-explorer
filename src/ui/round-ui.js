@@ -42,7 +42,7 @@ function showArea(area) {
     }
     const progress = LE.unlock.taskProgress(state.levels, def.id);
     const cardOf = (p) => { const st = LE.stories && LE.stories.storyOfLevel(p.levelId); return st && st.card && cardArtHtml(st.card) ? st.card : null; };
-    const cards = progress.length > 0 && progress.every(p => LE.levels.has(p.levelId) && cardOf(p));   // a chapter's four levels: big cards with the level's picture; an old task: the numbers
+    const cards = !/[?&](story|scene)=off(&|$)/.test(location.search) && !!LE.scene && progress.length > 0 && progress.every(p => LE.levels.has(p.levelId) && cardOf(p));   // a chapter's four levels: big cards with the level's picture; an old task: the numbers
     if (cards) row.classList.add('cards');
     progress.forEach(p => {
       const has = LE.levels.has(p.levelId);
