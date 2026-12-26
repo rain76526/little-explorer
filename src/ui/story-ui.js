@@ -9,6 +9,7 @@
 (function () {
   'use strict';
   const told = new Set();   // stories already told in this visit (memory only: a reload tells them again in full)
+  const wonBefore = new Map();   // story id -> was it already won when it began (a replay)
   const TITLE = { math: '兔子的水果商店', logic: '狐狸的智慧森林', story: '小熊故事屋' };
   const off = () => /[?&]story=off(&|$)/.test(location.search);
   const sceneOn = () => !!(LE.scene && LE.scene.active());
@@ -43,6 +44,7 @@
     LE.scene.hold(s.holdPose);   // her face is the clue of some levels: it stays until the level is won (sayResult)
     const beats = told.has(s.id) ? s.replay : s.entry;
     told.add(s.id);
+    wonBefore.set(s.id, !!LE.storyFlow.isDone(state, s.id));   // a level that was won before is a replay: "go on" after it never sends the child back to the village
     clear(TITLE[c.area] || c.area, '', []);
     spoken = instructionOf(s);   // "listen again" and the reminder say what to do, whole (not the story's trouble)
     LE.scene.say(lines(beats), () => play(s.levelId));
@@ -108,9 +110,13 @@
     return b;
   }
   const again = (story) => () => tell(story.id);
+  // "go on": the next level of the chapter (a replay too, won before or not); after level 4 the first time through: the village (the ceremony comes
+  // from there); after level 4 in a replay: the place's own list of levels
   const forward = (story) => () => {
-    const c = LE.storyFlow.current(state, LE.stories.chapter(story.chapterId).area);
-    if (c.mode === 'story') tell(c.storyId); else welcome();   // the last story of the chapter: the way back (the ceremony comes later)
+    const nx = LE.storyFlow.nextStory(state, story.id);
+    if (nx) tell(nx);
+    else if (wonBefore.get(story.id)) showArea(LE.stories.chapter(story.chapterId).area);
+    else welcome();
   };
   // The two pictures after a win. `early`: they are drawn while the question is still being asked (so its words can light them), not yet pressable;
   // the call without `early` (the question is over) makes them pressable. "go on" is the big one, with a big arrow after the footprints.

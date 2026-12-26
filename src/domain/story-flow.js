@@ -70,12 +70,22 @@
     return c.mode === 'story' ? stories.story(c.storyId) : null;
   }
 
+  // the story after this one in the same chapter (level 1 to 2, 2 to 3, 3 to 4), whether or not it was won before: what "go on" does in a replay too.
+  // null after the last one, and when the next one is not open (the first time through it always is, a win opens it).
+  function nextStory(state, storyId) {
+    var s = stories.story(storyId);
+    if (!s) return null;
+    var n = stories.chapter(s.chapterId).stories[s.order];
+    return n && (isDone(state, n.id) || isOpen(state, n.id)) ? n.id : null;
+  }
+
   function afterWin(before, after, storyId) {
     var s = stories.story(storyId);
     if (!s) return { firstTime: false, nextStoryId: null, chapterDone: false };
     var c = stories.chapter(s.chapterId), next = null;
     var u = firstUndone(after, c);
     if (u && isOpen(after, u.id)) next = u.id;
+    next = nextStory(after, storyId) || next;   // a replay goes on to the next level of the chapter too
     return {
       firstTime: !isDone(before, storyId) && isDone(after, storyId),
       nextStoryId: next,
@@ -156,6 +166,6 @@
     return out;
   }
 
-  return { currentMainline: currentMainline, mapPieces: mapPieces, legacyHidden: legacyHidden, placeGate: placeGate, released: released, finaleReady: finaleReady, isDone: isDone, isOpen: isOpen, chapterDone: chapterDone, current: current, storyToTell: storyToTell, afterWin: afterWin,
+  return { currentMainline: currentMainline, mapPieces: mapPieces, legacyHidden: legacyHidden, placeGate: placeGate, released: released, finaleReady: finaleReady, isDone: isDone, nextStory: nextStory, isOpen: isOpen, chapterDone: chapterDone, current: current, storyToTell: storyToTell, afterWin: afterWin,
     pendingCeremony: pendingCeremony, storybook: storybook };
 });
