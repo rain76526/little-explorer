@@ -120,7 +120,7 @@
   const forward = (story) => () => {
     const nx = LE.storyFlow.nextStory(state, story.id);
     if (nx) tell(nx);
-    else if (wonBefore.get(story.id)) showArea(LE.stories.chapter(story.chapterId).area);
+    else if (wonBefore.get(story.id)) { const pl = LE.stories.chapter(story.chapterId).area; if (pl === 'home') showHome(); else showArea(pl); }   // my home has no list of levels: the room
     else welcome();
   };
   // The two pictures after a win. `early`: they are drawn while the question is still being asked (so its words can light them), not yet pressable;
