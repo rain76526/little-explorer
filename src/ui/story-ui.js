@@ -128,10 +128,30 @@
     }
     const a = pictureButton('再玩一次', artOf('story-again', 'retry'), 'svg:restart', again(story), 'ib-retry ib-again');
     const f = pictureButton('往前走', artOf('go-next', 'next'), 'svg:arrow-back', forward(story), 'ib-next ib-forward flip');
+    keepInView();
     if (early) { a.disabled = true; f.disabled = true; return; }
     f.focus();
     if (LE.hintWire) LE.hintWire.choicesReady();
   }
+  // The two pictures must be on the screen whatever the window: when the level's own pictures push them below the window or under the
+  // character's box (a short window), they are lifted into one panel fixed in the middle of the visible part of the middle. Where they
+  // already show they stay where they are. (Looked at again when the window changes.)
+  function keepInView() {
+    requestAnimationFrame(() => {
+      const f = $('choices') && ($('choices').querySelector('.ib-forward') || document.querySelector('.storyend .ib-forward')), a = document.querySelector('.ib-again.story-pic');
+      if (!f) return;
+      const dg = document.querySelector('.scene-dialog'), st = $('scene-stage');
+      const floor = dg ? dg.getBoundingClientRect().top - 40 : innerHeight - 8, ceil = Math.max(8, st ? st.getBoundingClientRect().top + 4 : 8);
+      const r = f.getBoundingClientRect();
+      const fine = r.top >= ceil && r.bottom <= floor && r.left >= 0 && r.right <= innerWidth;
+      let box = document.querySelector('.storyend');
+      if (fine && !box) return;
+      if (!box) { box = document.createElement('div'); box.className = 'storyend'; $('choices').append(box); box.append(a, f); }   // (the again picture first: the big one is the one at the right)
+      const h = box.offsetHeight || 130;
+      box.style.top = Math.round(Math.max(ceil, (ceil + floor) / 2 - h / 2)) + 'px'; box.style.left = Math.round(innerWidth / 2) + 'px';
+    });
+  }
+  window.addEventListener('resize', () => { if (document.querySelector('.storyend')) keepInView(); });
 
   // "look again" / "listen again": a level may carry `replay: { key, kind: 'look' | 'listen' }`. The round shows a speaker button (48 px or more)
   // that says the level's operation sentences again, then runs what the chapter registered for `key` (the lights of the fireflies, the
