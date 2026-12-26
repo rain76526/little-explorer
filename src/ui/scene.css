@@ -107,7 +107,7 @@ body.in-scene{overflow:hidden}
   .scene-top{padding:2px 8px}.scene-top .iconbtn{min-height:48px;min-width:48px;padding:2px 6px;font-size:11px}.scene-top .iconbtn .ib,.scene-top .iconbtn .ib img.art,.scene-top .iconbtn .ib svg{width:26px;height:26px}
   .scene-hud{padding:2px 8px;gap:6px;font-size:14px;flex-wrap:nowrap}.scene-hud img.art,.scene-hud svg{width:20px;height:20px}
   .scene-stage{padding-bottom:26px}
-  .scene-dialog.framed{min-height:60px;padding:16px 12px 8px 66px}.dlg-text{font-size:15px;min-height:2.6em}
+  .scene-dialog.framed{min-height:60px;padding:16px 12px 8px 66px}.dlg-text{font-size:15px;min-height:2.6em}.dlg-text.one{min-height:0;padding-top:5px}   /* one line (scene.js marks it): it sits half way between the stitched seams, which lie 17 px in from the top and the bottom of the box */
   .scene-npc{height:min(30vh,110px);bottom:50px}
   .scene-stage #done{width:56px;height:64px;bottom:76px}.scene-stage #done .ib,.scene-stage #done .ib img.art{width:30px;height:30px}
 }
