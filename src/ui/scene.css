@@ -314,3 +314,28 @@ body.calm .demo-hop .empty{animation:none}
 @media (prefers-reduced-motion:reduce){#choices .wsend .ib-forward.hop .ib{animation:none}}
 .won-hide{display:none!important}
 body.story-won #done,body.story-won .story-replay{display:none!important}
+
+/* ---------- the list of a chapter's four levels: big cards with the level's picture (two rows of two; one row of four on a wide short window) ---------- */
+.scene-stage .taskrow.cards{--cw:clamp(120px,min(calc((100vw - 56px)/2),calc((100vh - 300px)/2)),190px);display:grid;grid-template-columns:repeat(2,var(--cw));gap:12px;justify-content:center;align-content:start}
+.scene-stage .taskrow.cards .node.card{position:relative;width:var(--cw);height:var(--cw);min-width:0;min-height:0;padding:0;border-radius:20px;background:#fffaf0;box-shadow:0 4px 0 #c9b98a;overflow:visible;display:block}
+.scene-stage .taskrow.cards .node.card:disabled,.scene-stage .taskrow.cards .node.card.off{background:#fffaf0}
+.node.card .cn{position:absolute;left:7px;top:6px;min-width:24px;height:24px;border-radius:12px;background:#ffe9b0;color:#6b4a14;font:700 14px/24px sans-serif;text-align:center;z-index:2}
+.node.card .cart{position:absolute;left:7%;top:8%;width:86%;height:64%;display:flex;align-items:center;justify-content:center;transition:opacity .2s}
+.node.card .cart.faded{opacity:.35}
+.node.card .cart img.art{width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain}
+.node.card .cart img.c1{max-height:100%}
+.node.card .cart img.cr{max-width:33%}.node.card .cart img.cr.n2{max-width:48%}.node.card .cart img.cr.n3{margin:0 -3%}
+.node.card .cart{position:absolute}
+.node.card .cart .cbase{position:absolute;left:4%;bottom:0;width:92%;height:46%;object-fit:contain}
+.node.card .cart .con{position:absolute;left:0;right:0;top:0;bottom:30%;display:flex;align-items:flex-end;justify-content:center;gap:2%}
+.node.card .cart .con img.cs{width:36%;height:auto;max-height:100%}
+.node.card .cart .con.withslot{justify-content:flex-start;padding-left:8%}
+.node.card .cart .con .cslot{display:block;width:30%;aspect-ratio:1;border:3px dashed #b08a4a;border-radius:10px;margin-left:3%;margin-bottom:4%}
+.node.card small{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:3px}
+.node.card small img.art{width:clamp(18px,calc(var(--cw)*.15),28px);height:clamp(18px,calc(var(--cw)*.15),28px)}
+.node.card .clock{position:absolute;right:5px;bottom:5px;width:42px;height:42px;border-radius:50%;background:#fff;box-shadow:0 2px 0 rgba(120,80,20,.45);display:flex;align-items:center;justify-content:center;z-index:2;pointer-events:none}
+.node.card .clock img.art{width:34px;height:34px;object-fit:contain}
+.node.card.shake{animation:cardwobble .45s}
+@keyframes cardwobble{0%,100%{transform:rotate(0)}20%{transform:rotate(-5deg)}45%{transform:rotate(4deg)}70%{transform:rotate(-2deg)}}
+@media (prefers-reduced-motion:reduce){.node.card.shake{animation:none}}
+@media (orientation:landscape) and (max-height:480px){.scene-stage .taskrow.cards{grid-template-columns:repeat(4,var(--cw));gap:8px;--cw:clamp(100px,min(calc((100vw - 90px)/4),calc(100vh - 140px)),180px)}}
