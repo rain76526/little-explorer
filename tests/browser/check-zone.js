@@ -110,7 +110,7 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
   await q.goBack(); await q.goBack(); await q.click('.gamecard[data-game=tangram]'); await q.click('#gamesback');
   const st = await q.evaluate(() => window.__st.slice());
   chk('G browsing the zone, the list, a level and back touches the main save keys 0 times (get/set/remove)', st.filter((x) => x[1] && x[1].indexOf('explorer-v') === 0).length === 0, st);
-  chk('G the only key touched is explorer-minigames-v1, and only by reading (no write while just looking)', st.every((x) => x[1] === 'explorer-minigames-v1' && x[0] === 'getItem'), st);
+  chk('G the only keys touched are explorer-minigames-v1 and the keep-playing road\'s own key, and only by reading (no write while just looking)', st.every((x) => (x[1] === 'explorer-minigames-v1' || x[1] === 'explorer-water-endless-v1') && x[0] === 'getItem'), st);
   chk('G nothing was removed or cleared', st.every((x) => x[0] !== 'removeItem' && x[0] !== 'clear'));
 
   // --- progress shown, and readonly mode

@@ -129,15 +129,17 @@ const zone = (function () {
       b.onclick = () => { tier = t.tier; show({ view: 'game', game: 'watersort' }, 'none'); };
       tiers.append(b);
     });
+    let endlessCard = null;
     if (WS.endless && MG.watersortUI) {
       // the keep-playing road: a picture and the number of the level in hand (no words)
       const n = endless().level();
       const eb = el('button', 'endlessbtn', '<span class="gicon" aria-hidden="true">' + LE.glyphs.html('svg:game-water', 'icon.water-endless') + '</span>' + '<span class="lnum">' + n + '</span>');
       eb.type = 'button'; eb.id = 'endlessbtn'; eb.setAttribute('aria-label', '一直玩，第' + n + '關');
       eb.onclick = () => show({ view: 'level', game: 'watersort', levelId: 'endless' }, 'push');
-      tiers.append(eb);
+      endlessCard = eb;
     }
     $('choices').append(tiers);
+    if (endlessCard) $('choices').append(endlessCard);   // one big card between the four difficulties and the levels
     const grid = el('div', 'levelgrid'); grid.setAttribute('role', 'list');
     Z().levelCards(WS.catalog, snap, tier).forEach((c) => {
       const label = '第' + c.number + '關，' + (c.state === 'done' ? '已完成' + (c.best !== null ? '，最佳' + c.best + '步' : '') : c.state === 'open' ? '可以玩' : '還沒開，先完成前一關');
