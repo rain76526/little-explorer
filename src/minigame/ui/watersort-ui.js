@@ -143,10 +143,9 @@ MG.watersortUI = (function () {
     const e = $('wsextra'), b = $('wsboard'), st = $('scene-stage'), dg = document.querySelector('.scene-dialog');
     if (!e || !b || !e.firstChild) return;
     if (st) st.scrollTop = 0;
-    const H = window.innerHeight, W = window.innerWidth, bb = b.getBoundingClientRect(), sb = st ? st.getBoundingClientRect() : { top: 0 };
-    const floor = dg ? dg.getBoundingClientRect().top - 40 : H - 8, ceil = Math.max(8, sb.top + 4);
-    const h = e.offsetHeight || 140;
-    const top = Math.max(ceil, Math.min(floor - h, Math.max(ceil, Math.min(bb.bottom, floor) - (Math.min(bb.bottom, floor) - Math.max(bb.top, ceil)) / 2 - h / 2)));
+    const W = window.innerWidth, H = window.innerHeight;
+    const floor = dg ? dg.getBoundingClientRect().top - 40 : H - 8, h = e.offsetHeight || 140;   // (the same place as after a story level: just above the character's box)
+    const top = Math.max(8, floor - h);
     e.style.top = Math.round(top) + 'px'; e.style.left = Math.round(W / 2) + 'px';
   }
   window.addEventListener('resize', () => { if (cur && document.body.classList.contains('ws-over')) placeEnd(); });
