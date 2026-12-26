@@ -55,7 +55,12 @@ async function run(b, w, h) {
     if (i && i.shown) {
       await still(o.p);
       chk(T + 'it has its picture', i.art, i);
-      chk(T + 'it is 44 px or more each way and inside the window', i.w >= 44 && i.h >= 44 && i.l >= -0.5 && i.t >= -0.5 && i.r <= w + 0.5 && i.b <= h + 0.5, i);
+      // the part that answers a touch: measured with elementFromPoint down the middle (the plate may have an invisible strip above it, never below)
+      const hit = await o.p.evaluate(() => { const e = document.querySelector('[data-place=cloudhouse]'), r = e.getBoundingClientRect(), x = r.left + r.width / 2; let top = null, bot = null;
+        for (let y = r.top - 24; y <= r.bottom + 24; y += 0.5) { const t = document.elementFromPoint(x, y); if (t === e || (t && e.contains(t))) { if (top === null) top = y; bot = y; } }
+        const xs = []; for (let xx = r.left - 24; xx <= r.right + 24; xx += 0.5) { const t = document.elementFromPoint(xx, r.top + r.height / 2); if (t === e || (t && e.contains(t))) xs.push(xx); }
+        return { top, bot, h: top === null ? 0 : bot - top, w: xs.length ? xs[xs.length - 1] - xs[0] : 0, plateTop: r.top, plateBottom: r.bottom }; });
+      chk(T + 'the part that answers a touch is 44 px or more each way, reaches no lower than the plate, and the plate is inside the window', hit.w >= 43.5 && hit.h >= 43.5 && hit.bot <= hit.plateBottom + 0.5 && i.l >= -0.5 && i.t >= -0.5 && i.r <= w + 0.5 && i.b <= h + 0.5, { hit, i });
       chk(T + 'every point of it reaches it (nothing lies over it)', await reach(o.p));
       const frame = await o.p.evaluate(() => { const e = document.querySelector('[data-place=cloudhouse]'), m = document.getElementById('map'), r = e.getBoundingClientRect(), mr = m.getBoundingClientRect(); const inner = { t: mr.top + mr.height * 0.065, l: mr.left + mr.width * 0.04, r: mr.right - mr.width * 0.04 };   // (the wooden frame of the picture is about 6 % of its height thick)
         const clipped = []; for (let a = e.parentElement; a && a !== document.documentElement; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.overflow !== 'visible' || cs.overflowX !== 'visible' || cs.overflowY !== 'visible') { const q = a.getBoundingClientRect(); if (r.top < q.top - 0.5 || r.bottom > q.bottom + 0.5 || r.left < q.left - 0.5 || r.right > q.right + 0.5) clipped.push(a.id || a.className || a.tagName); } }
