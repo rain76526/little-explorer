@@ -18,7 +18,7 @@ const entry = (c) => stories.mainline().filter((e) => e.chapterId === c)[0];
 const levelsOf = (c) => stories.chapter(c).stories.map((s) => s.levelId);
 const nextOf = (c) => { const i = seed.RELEASED.indexOf(c); return seed.RELEASED[i + 1] || null; };
 // everything of the chapter and before it done (the next chapter and later: not)
-const finaleDone = () => { const v = JSON.parse(seed.before('final')); [1, 2, 3, 4].forEach((n) => { v.levels['cloudhouse.restore-star.L' + n] = { bestStars: 3, coinsEarned: 1 }; }); v.tree = { restoredOn: seed.D }; return JSON.stringify(v); };   // (the whole story played, the tree restored: the ending is not owed any more)
+const finaleDone = () => { const v = JSON.parse(seed.before('final')); [1, 2, 3, 4].forEach((n) => { v.levels['cloudhouse.restore-star.L' + n] = { bestStars: 3, coinsEarned: 1 }; }); v.tree = { restoredOn: seed.D }; v.story.chapters.ch07 = { ceremonyDone: null, mainlineCeremonyDone: seed.D }; return JSON.stringify(v); };   // (the whole story played, the tree restored and the ending seen: the ending is not owed any more)
 const fullSave = (c) => { if (c === 'final') return finaleDone(); const n = nextOf(c); return n ? seed.before(n) : seed.SAVE; };
 // before the chapter: done; of the chapter itself: level 1 only
 const partSave = (c) => { const v = JSON.parse(seed.before(c)); v.levels[levelsOf(c)[0]] = { bestStars: 3, coinsEarned: 1 }; return JSON.stringify(v); };

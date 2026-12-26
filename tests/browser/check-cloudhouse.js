@@ -34,7 +34,10 @@ const info = (p) => p.evaluate(() => { const e = document.querySelector('[data-p
 const reach = (p) => p.evaluate(() => { const e = document.querySelector('[data-place=cloudhouse]'), r = e.getBoundingClientRect(); return [[.5, .5], [.25, .25], [.75, .25], [.25, .75], [.75, .75]].every(([a, b]) => { const t = document.elementFromPoint(r.left + r.width * a, r.top + r.height * b); return t === e || (t && e.contains(t)); }); });
 const overlaps = (p) => p.evaluate(() => { const e = document.querySelector('[data-place=cloudhouse]'), q = e.getBoundingClientRect(), out = []; document.querySelectorAll('.place:not([hidden]), [data-games-place]:not([hidden])').forEach((x) => { if (x === e) return; const r = x.getBoundingClientRect(); if (r.width < 1) return; const ix = Math.min(q.right, r.right) - Math.max(q.left, r.left), iy = Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top); if (ix > 0 && iy > 0) out.push(x.dataset.place || 'games'); }); return out; });
 const withoutGem = (g) => { const s = JSON.parse(seed.before('final')); delete s.gems[g]; return JSON.stringify(s); };
-const restored = () => { const s = JSON.parse(seed.before('final')); s.tree = { restoredOn: seed.D }; return JSON.stringify(s); };
+// the whole story played: the four levels won, the ending seen (story.chapters.ch07), the tree lit
+const restored = () => { const s = JSON.parse(seed.before('final')); [1, 2, 3, 4].forEach((n) => { s.levels['cloudhouse.restore-star.L' + n] = { bestStars: 3, coinsEarned: 1 }; }); s.story.chapters.ch07 = { ceremonyDone: null, mainlineCeremonyDone: seed.D }; s.tree = { restoredOn: seed.D }; return JSON.stringify(s); };
+// a tree lit by the old button, the four levels never played: the story is not done, the guide still leads to the cloud house
+const litOnly = () => { const s = JSON.parse(seed.before('final')); s.tree = { restoredOn: seed.D }; return JSON.stringify(s); };
 
 async function run(b, w, h) {
   const T = w + 'x' + h + ' ';
@@ -70,7 +73,9 @@ async function run(b, w, h) {
     }
     chk(T + 'no page errors', o.errs.length === 0, o.errs.slice(0, 2)); await o.c.close(); }
   { const o = await open(b, w, h, restored(), true); const i = await info(o.p);
-    chk(T + 'after the tree is restored the place stays and nobody leads there any more', !!i && i.shown && !i.lead && i.trail === 0, i); await o.c.close(); }
+    chk(T + 'after the whole story is played (levels, ending, tree) the place stays and nobody leads there any more', !!i && i.shown && !i.lead && i.trail === 0, i); await o.c.close(); }
+  { const o = await open(b, w, h, litOnly(), true); const i = await info(o.p);
+    chk(T + 'a tree lit by the old button with the four levels not played: the place is there and the guide still leads to it', !!i && i.shown && i.lead && i.trail > 0, i); await o.c.close(); }
   // the lead is once per visit: after the child lets the footprints go, the map does not lead again by itself
   { const o = await open(b, w, h, seed.before('final'), true);
     chk(T + 'the lead is there at first', (await info(o.p)).trail > 0);
