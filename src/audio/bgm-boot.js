@@ -21,6 +21,7 @@
   }
   function boot() {
     if (booting || impl || !on) return;
+    if (root.location && root.location.protocol === 'file:') return;   // a page opened from a file cannot fetch the songs (the browser refuses): no music, no error
     var AC = root.AudioContext || root.webkitAudioContext;
     if (!AC || !doc) return;
     booting = true;

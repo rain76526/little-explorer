@@ -1,5 +1,5 @@
 'use strict';
-// Browser check of the background music. The game page is served with bgm-boot.js added (a stand-in for the wiring), headless Chrome, a real AudioContext.
+// Browser check of the background music in the real index.html (bgm-boot.js is in the page), headless Chrome, a real AudioContext.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-bgm.js <port>
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const fs = require('fs'), path = require('path');
@@ -13,7 +13,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const p = await ctx.newPage(), errs = [], reqs = [];
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   p.on('request', (r) => reqs.push(r.url().replace(base, '')));
-  const open = async () => { await p.goto(base + 'index.html'); await p.addScriptTag({ url: '/src/audio/bgm-boot.js' }); await wait(700); };   // the page, then the boot script (a stand-in for its tag in index.html)
+  const open = async () => { await p.goto(base + 'index.html'); await wait(700); };   // the real page: bgm-boot.js is in index.html
   await open();
   const mp3 = () => reqs.filter((u) => /\.mp3/.test(u) && /bgm\//.test(u));
   const st = () => p.evaluate(() => { const i = LE.bgm.impl(); return i ? i.state() : null; });
