@@ -175,6 +175,8 @@ const WRONG = { 1: '先陪小羽坐好，再去找大人。', 2: '一個人玩�
     chk(tag + 'L4 told: three villagers, three plates', (await said(p)).includes(HEAR[4][0]) && (await said(p)).includes(HEAR[4][1]), (await said(p)).slice(-4));
     const l4 = await p.evaluate(() => ({ piles: document.querySelectorAll('#choices .opt.stack').length, dots: (document.querySelector('#choices .stackdots') || {}).textContent, plates: document.querySelectorAll('#visual [data-slot]').length, speakers: document.querySelectorAll('#choices .replay').length }));
     chk(tag + 'L4 one pile of five (five dots), three plates, no speaker on the pile', l4.piles === 1 && l4.dots === '●●●●●' && l4.plates === 3 && l4.speakers === 0, l4);
+    const dr = await p.evaluate(() => { const d = document.querySelector('#choices .stackdots'), o = document.querySelector('#choices .opt.stack'); const a = d.getBoundingClientRect(), b = o.getBoundingClientRect(); return { dots: [a.left, a.right, a.top, a.bottom].map(Math.round), opt: [b.left, b.right].map(Math.round), W: innerWidth, sw: d.scrollWidth, cw: d.clientWidth }; });
+    chk(tag + 'L4 the five dots under the pile are whole on the screen and inside the pile\'s own width', dr.dots[0] >= 0 && dr.dots[1] <= dr.W && dr.dots[0] >= dr.opt[0] - 1 && dr.dots[1] <= dr.opt[1] + 1 && dr.sw <= dr.cw + 1, dr);
     await fits(p, tag + 'L4 ');
     if (OUT) await p.screenshot({ path: OUT + '/ch04-L4-' + w + 'x' + h + '.png' });
     await putSnack(p, 'plate-1'); await putSnack(p, 'plate-1'); await putSnack(p, 'plate-2'); await p.evaluate(() => { window.__said.length = 0; }); await done(p);
@@ -189,6 +191,8 @@ const WRONG = { 1: '先陪小羽坐好，再去找大人。', 2: '一個人玩�
       const cx = (r.left + r.width / 2 - g.left) / g.width * 100, cy = (r.top + r.height / 2 - g.top) / g.height * 100;
       return { id: s.dataset.slot, cx: Math.round(cx), cy: Math.round(cy), img: !!s.querySelector('.g img.art[data-art^="card.ch04.guest-"]'), w: Math.round(r.width) };
     }));
+    const ring = await p.evaluate(() => [...document.querySelectorAll('#visual .platebox .item')].map((e) => getComputedStyle(e).outlineStyle));
+    chk(tag + 'L4 a snack on a plate has no selection ring', ring.length === 3 && ring.every((o) => o === 'none'), ring);
     chk(tag + 'L4 a guest behind each plate, the snack\'s centre is inside the plate area (x 25-75 %, y 51.6-86.8 % of the picture)', onPlate.length === 3 && onPlate.every((o) => o.img && !o.none && o.cx >= 25 && o.cx <= 75.2 && o.cy >= 51.6 && o.cy <= 86.8), onPlate);
     if (OUT) await p.screenshot({ path: OUT + '/ch04-L4full-' + w + 'x' + h + '.png' });
     await done(p); await p.waitForSelector('.story-pic', { timeout: 15000 });
