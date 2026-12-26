@@ -44,7 +44,7 @@
 
   var LEVELS = [
     {
-      levelId: P + 'L1', cardLook: 'big', slotLook: 'rows', itemSpeakers: false,
+      levelId: P + 'L1', cardLook: 'big', slotLook: 'rows',
       title: '兔子的水果商店',
       unit: '個',
       prompt: '兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。',
@@ -56,7 +56,7 @@
       voice: voice(1)
     },
     {
-      levelId: P + 'L2', cardLook: 'big', hintDemo: 'answer', slotLook: 'rows', itemSpeakers: false,
+      levelId: P + 'L2', cardLook: 'big', hintDemo: 'answer', slotLook: 'rows',
       title: '兩種水果',
       unit: '個',
       prompt: '蘋果放蘋果籃，香蕉放香蕉籃。蘋果四顆，香蕉兩根，放好了就按綠色的勾勾。',
@@ -67,7 +67,7 @@
       voice: voice(2)
     },
     {
-      levelId: P + 'L3', cardLook: 'big', slotLook: 'rows', itemSpeakers: false,
+      levelId: P + 'L3', cardLook: 'big', slotLook: 'rows',
       title: '補貨',
       unit: '個',
       prompt: '架上已經有兩顆紅蘋果，請補到六顆。',
@@ -79,7 +79,7 @@
       voice: voice(3)
     },
     {
-      levelId: P + 'L4', cardLook: 'big', slotLook: 'rows', itemSpeakers: false,
+      levelId: P + 'L4', cardLook: 'big', slotLook: 'rows',
       title: '剛剛好的一籃',
       unit: '個',
       prompt: '籃子要五個水果：三顆蘋果、兩根香蕉。',

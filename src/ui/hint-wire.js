@@ -89,7 +89,8 @@
     if (!t) return;
     const at = (w) => t.indexOf(w);
     if (at('綠色勾勾') >= 0) setTimeout(() => flash($('done'), 1500), at('綠色勾勾') * MS_PER_CHAR);
-    if (at('圓箭頭') >= 0 && at('發光腳印') >= 0 && cur) {
+    // (a level with an afterWin action shows its picture first and the buttons only after it: no early buttons there)
+    if (at('圓箭頭') >= 0 && at('發光腳印') >= 0 && cur && !cur.lvl.afterWin) {
       const story = LE.storyUi && LE.storyUi.storyOf(cur.lvl.levelId);
       if (story) LE.storyUi.showChoices(story, true);   // the two buttons are there (not pressable yet) so the words can light them
       setTimeout(() => flash(document.querySelector('#choices .ib-again'), 1500), at('圓箭頭') * MS_PER_CHAR);
