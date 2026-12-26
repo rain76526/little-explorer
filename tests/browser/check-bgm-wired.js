@@ -95,8 +95,13 @@ const SAVE = JSON.stringify({
     await p.evaluate(() => showHome()); await wait(3500); s = await st();
     chk(tag + 'in my home the home song plays', !!s && s.song === 'home', s);
     await p.evaluate(() => { welcome(); }); await wait(2500);
-    chk(tag + 'the farm, cloud house and ending songs were not fetched', !mp3().some((u) => /farm|cloud-house|ending/.test(u)), mp3());
-    for (const [place, song, re] of [['area:farm', 'farm', /farm/], ['area:cloudhouse', 'cloudHouse', /cloud-house/], ['ending', 'ending', /ending/]]) {
+    chk(tag + 'the cloud house and ending songs were not fetched', !mp3().some((u) => /cloud-house|ending/.test(u)), mp3());
+    // the farm (chapter 5 is live): entering it plays its own song by itself, fetched only now
+    await p.evaluate(() => showArea('farm')); await p.waitForFunction(() => document.body.classList.contains('in-scene'), null, { timeout: 15000 }); await wait(3500); s = await st();
+    chk(tag + 'inside the farm its own song plays by itself', !!s && s.song === 'farm', s);
+    chk(tag + 'the farm song is fetched', mp3().some((u) => /farm/.test(u)), mp3());
+    await p.evaluate(() => { welcome(); }); await wait(2500);
+    for (const [place, song, re] of [['area:cloudhouse', 'cloudHouse', /cloud-house/], ['ending', 'ending', /ending/]]) {
       await p.evaluate((pl) => LE.bgm.screen({ place: pl, quiet: false }), place); await wait(3500); s = await st();
       chk(tag + place + ' plays ' + song, !!s && s.song === song && mp3().some((u) => re.test(u)), s);
     }
