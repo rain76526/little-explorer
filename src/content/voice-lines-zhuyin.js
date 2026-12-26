@@ -10,19 +10,19 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (voiceLines) {
   'use strict';
   var LINES = Object.freeze({
-    'zhuyin.pick': '我們來玩注音！選一組。',
-    'zhuyin.group': '選一種玩法。',
-    'zhuyin.sound': '聽一聽，是哪一個？',
-    'zhuyin.picture': '這個音，哪一張圖開頭一樣？',
-    'zhuyin.pairs': '找兩個一樣的。',
+    'zhuyin.pick': '想練習哪一組注音？碰一碰它。',
+    'zhuyin.group': '想怎麼玩？選一個。',
+    'zhuyin.sound': '聽一聽，碰出你聽到的注音。',
+    'zhuyin.picture': '聽聽這個音。哪一張圖，開頭也是這個音？',
+    'zhuyin.pairs': '翻開卡片，找出兩張一樣的注音。',
     'zhuyin.right.1': '對了！',
     'zhuyin.right.2': '就是它！',
     'zhuyin.right.3': '你聽出來了！',
-    'zhuyin.again': '再聽一次。',
-    'zhuyin.hand': '我們一個一個看。',
-    'zhuyin.mismatch': '不一樣喔，再找找。',
-    'zhuyin.round-done': '這一輪做完了！',
-    'zhuyin.group-done': '這一組都學會了！'
+    'zhuyin.again': '我們再聽一次。',
+    'zhuyin.hand': '慢慢來，我們一個一個看。',
+    'zhuyin.mismatch': '這兩張不一樣。再翻翻看。',
+    'zhuyin.round-done': '這一輪完成了！',
+    'zhuyin.group-done': '這一組注音，你都認識了！'
   });
   // every one of them is still waiting for Ryder
   var PENDING = Object.freeze(Object.keys(LINES));

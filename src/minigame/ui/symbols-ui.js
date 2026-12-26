@@ -15,10 +15,12 @@
   const MAT_GAP = 8, NAV = 56;
   const KIND_LABEL = { sound: '聽音找符號', picture: '看符號找圖', pairs: '找一樣的' };
   const KIND_VOICE = { sound: 'zhuyin.sound', picture: 'zhuyin.picture', pairs: 'zhuyin.pairs' };
-  let ctx = null, store = null, view = 'list', grp = 0, kind = 'sound', rnd = null, qi = 0, qst = null, board = null, locked = false, timers = [], failed = new Set(), told = {}, rightN = 0, sizeKey = '', toldMismatch = false;
+  let rounds = 0, ctx = null, store = null, view = 'list', grp = 0, kind = 'sound', rnd = null, qi = 0, qst = null, board = null, locked = false, timers = [], failed = new Set(), told = {}, rightN = 0, sizeKey = '', toldMismatch = false;
 
+  // a picture exists when the art list knows it (the "which picture" round is only offered then: no stand-in card with a word on it)
+  const hasArt = (id) => !!(LE.art && LE.art.files && LE.art.files[id]);
   const progress = () => store || (store = PR.create((() => { try { return window.localStorage; } catch (e) { return null; } })()));
-  const seed = () => (typeof window.__zySeed === 'number' ? window.__zySeed : (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
+  const seed = () => (typeof window.__zySeed === 'number' ? window.__zySeed : (Date.now() ^ Math.imul(++rounds, 2654435761)) >>> 0);
   const flipMs = () => Math.max(S.FLIP_BACK_MS, typeof window.__zyFlipMs === 'number' ? window.__zyFlipMs : 0);   // (never shorter than 1.2 s: a check may only make it longer)
   const reduced = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || (typeof motion !== 'undefined' && motion.motionOn && !motion.motionOn()); } catch (e) { return false; } };
   const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
@@ -92,7 +94,7 @@
     return { cols: pick.cols, side: Math.max(minSide, Math.min(maxSide, Math.floor(pick.side))) };
   }
   function dot(done) { return '<i class="zy-dot' + (done ? ' on' : '') + '" aria-hidden="true"></i>'; }
-  function offered(g) { return engine.kindsOf(g); }
+  function offered(g) { return engine.kindsOf(g, hasArt); }
   const groupDone = (g) => progress().groupDone(NAME, g, offered(g));
   function renderList() {
     const z = mount(), b = body(), gs = groups(); z.append(navRow(() => { leave(); if (LE.scene && LE.scene.active() && LE.scene.area() === 'games') LE.scene.leave(); ctx.back(); }));
@@ -137,12 +139,12 @@
     A.ready(NAME, files(g), (ok) => {
       locked = false;
       if (!ok) { failed.add(g); show('list', { silent: true }); return; }   // a recording that cannot be loaded: the group is not offered this visit, nothing else stands in for it
-      rnd = engine.round(g, k, prng.create(seed())); qi = 0; rightN = 0; board = k === 'pairs' ? engine.board(rnd) : null; qst = null;
+      rnd = engine.round(g, k, prng.create(seed()), hasArt); qi = 0; rightN = 0; board = k === 'pairs' ? engine.board(rnd) : null; qst = null;
       show('play');
     });
   }
   function chosenCard(id, cls) { return '<span class="zy-glyph">' + symOf(id).glyph + '</span>'; }
-  const pictureHtml = (id) => LE.glyphs.withFallback('<span class="zy-wordcard">' + symOf(id).word + '</span>', symOf(id).art);
+  const pictureHtml = (id) => (hasArt(symOf(id).art) ? LE.glyphs.html('', symOf(id).art) : '');   // (no picture yet: nothing, never a card with the word written on it)
   function dots() { const n = rnd.questions ? rnd.questions.length : 0; let h = ''; for (let i = 0; i < n; i++) h += '<i class="' + (i < qi ? 'on' : i === qi ? 'now' : '') + '"></i>'; return '<div class="zy-prog" aria-hidden="true">' + h + '</div>'; }
 
   function renderPlay(opts) {
@@ -189,7 +191,7 @@
   function right(q, btn) {
     locked = true; clearTimers(); btn.classList.add('right'); rightN++;
     const s = symOf(q.answer), wrap = document.querySelector('.zy-play'), head = document.querySelector('.zy-head');
-    if (head) head.innerHTML = '<span class="zy-reveal"><span class="zy-glyph">' + s.glyph + '</span><span class="zy-pic">' + pictureHtml(q.answer) + '</span></span>';
+    if (head) head.innerHTML = '<span class="zy-reveal"><span class="zy-glyph">' + s.glyph + '</span>' + (hasArt(s.art) ? '<span class="zy-pic">' + pictureHtml(q.answer) + '</span>' : '') + '</span>';
     if (wrap) wrap.classList.add('revealed');
     const line = LE.voiceLinesZhuyin ? LE.voiceLinesZhuyin.RIGHT[(rightN - 1) % LE.voiceLinesZhuyin.RIGHT.length] : null;
     const after = () => play([rec(q.answer), recWord(q.answer)], () => later(nextQuestion, 500));
@@ -244,7 +246,12 @@
   function renderDone() {
     const z = mount(); z.append(navRow(() => show('group')));
     document.body.classList.add('pz-done');
-    const wrap = el('div', 'zy-play zy-doneview'); wrap.append(el('div', 'zy-title', engine.groupIds(grp).map((id) => symOf(id).glyph).join('')), el('div', 'zy-donemark', dot(true)));
+    const wrap = el('div', 'zy-play zy-doneview'), learned = el('div', 'zy-learned'); learned.setAttribute('role', 'group'); learned.setAttribute('aria-label', '這一組的注音');
+    engine.groupIds(grp).forEach((id) => {
+      const c = el('button', 'zy-lcard', '<span class="zy-glyph">' + symOf(id).glyph + '</span>'); c.type = 'button'; c.dataset.symbol = id; c.setAttribute('aria-label', symOf(id).glyph);
+      c.onclick = () => play([rec(id), recWord(id)]); learned.append(c);
+    });
+    wrap.append(learned, el('div', 'zy-donemark', dot(true)));
     const ks = offered(grp), at = ks.indexOf(kind), nextKind = ks[at + 1] || null;
     const end = el('div', 'pz-end zy-end');
     end.append(
@@ -263,7 +270,9 @@
       const ph = Math.min(110, Math.floor(b.h * 0.3)), s = Math.max(72, Math.min(150, Math.floor(Math.min((b.w - gap * 2) / 3, b.h * 0.42))));
       z.style.setProperty('--ph', Math.max(64, ph) + 'px'); z.style.setProperty('--side', s + 'px');
     } else if (view === 'done') {
-      z.style.setProperty('--ph', Math.max(56, Math.min(110, Math.floor(b.h * 0.3))) + 'px');
+      const n = engine.groupIds(grp).length, aw = b.w - (b.row ? 128 : 0), ah = b.h - (b.row ? 0 : 118);
+      const s2 = Math.max(60, Math.min(140, Math.floor(Math.min((aw - gap * (n - 1)) / n, ah * 0.7))));
+      z.style.setProperty('--side', s2 + 'px');
     }
     sizeKey = z.style.width + 'x' + z.style.height;
   }
