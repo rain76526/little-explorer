@@ -55,6 +55,10 @@ async function run(b, w, h) {
       await p.waitForSelector('#pzagain', { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(1600);
       const a = await probe(p, '#pzagain'), f = await probe(p, '#pzpics');
       judge(T + ' done: other picture', f, h <= 400 ? 48 : 64); judge(T + ' done: again', a, 48);
+      {   // the same pictures and order as after a story level: again before on (left of it, or above it when they stand in a column), each picture centred in its button and filling 70 % or more
+        const L = await p.evaluate(() => { document.getAnimations().forEach((x) => x.cancel()); const box = (e) => e.getBoundingClientRect(), f = document.getElementById('pzpics'), a = document.getElementById('pzagain'); if (!f || !a) return null; const inner = (btn) => { const im = btn.querySelector('.ib img.art, .ib svg') || btn.querySelector('.ib'), q = box(im), b = box(btn); return { fill: Math.min(q.width / b.width, q.height / b.height), dx: Math.abs(q.left + q.width / 2 - (b.left + b.width / 2)), dy: Math.abs(q.top + q.height / 2 - (b.top + b.height / 2)) }; }; return { before: box(a).left < box(f).left || box(a).top < box(f).top, f: inner(f), a: inner(a) }; });
+        chk(T + ' done: again comes before on', !!L && L.before, L); if (L) chk(T + ' done: each picture is centred in its button (3 px) and fills 70 % or more', [L.f, L.a].every((x) => x.fill >= 0.7 && x.dx <= 3 && x.dy <= 3), L);
+      }
       if (f && n === 4 && pic === 'village') { await p.screenshot({ path: (process.env.SHOTS || 'C:/temp') + '/pznv-' + w + 'x' + h + '.png' }); }
       if (n < 12 && a) { await p.mouse.click(a.cx, a.cy); await p.waitForSelector('.pz-piece', { timeout: 8000 }).catch(() => {}); chk(T + ': a press on "again" starts the picture again', !!(await p.$('.pz-piece')) && !(await p.$('#pzagain'))); await p.evaluate(() => document.querySelector('#pzpics, .pz-nav-back') && 0); }
       const f2 = await probe(p, '#pzpics');
