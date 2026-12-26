@@ -112,10 +112,18 @@
   }
   function taskReleased(taskId) { return releasedEntry(function (e) { return e.taskId === taskId; }); }
   function areaReleased(area) { return releasedEntry(function (e) { return e.area === area; }); }
-  function wallCertificates(state, isReleased) {
+  // An old task that a released chapter replaces (story-flow.legacyHidden) can no longer be earned: a child who never got its certificate is not shown an empty
+  // place for it; a child who got it sees it as before. So a new player sees only the places they can still fill, and an old save at most five old + six chapter places.
+  function hiddenOld(taskId) {
+    var L = typeof globalThis !== 'undefined' ? globalThis.LE : null;
+    var f = L && L.storyFlow && L.storyFlow.legacyHidden;
+    return typeof f === 'function' ? !!f(taskId) : false;
+  }
+  function wallCertificates(state, isReleased, isHidden) {
     var got = {};
     (state.certificates || []).forEach(function (c) { got[c.taskId] = c; });
-    var old = tasks.LEGACY_DEFINITIONS, rel = typeof isReleased === 'function' ? isReleased : taskReleased;
+    var hid = typeof isHidden === 'function' ? isHidden : hiddenOld;
+    var old = tasks.LEGACY_DEFINITIONS.filter(function (d) { return !!got[d.id] || !hid(d.id); }), rel = typeof isReleased === 'function' ? isReleased : taskReleased;
     var fresh = MAINLINE_TASKS.map(function (id) { return tasks.getDefinition(id); }).filter(function (d) { return d !== null && (!!got[d.id] || rel(d.id)); });
     return old.concat(fresh).map(function (d) { return { taskId: d.id, title: d.title, filled: !!got[d.id] }; });
   }
