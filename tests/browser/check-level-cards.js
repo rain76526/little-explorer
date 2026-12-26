@@ -43,7 +43,7 @@ async function run(b, w, h) {
       chk(T + 'every card is inside the window and reached by a touch at its middle', r.boxes.every((x) => x.l >= 0 && x.r <= w && x.t >= 0 && x.b <= h) && r.hit.every((x, i) => x || r.disabled[i]), r.hit);   // (a card not open is a disabled button the touch falls through: the row wobbles it)
       chk(T + 'no card is under the character\'s box, name or buttons', r.boxes.every((x) => r.dlg.every((d) => x.r <= d.l || x.l >= d.r || x.b <= d.t || x.t >= d.b)), { boxes: r.boxes, dlg: r.dlg });
       chk(T + 'the number is small and in a corner', r.numbers.every(Boolean));
-      chk(T + 'three star pictures and one level picture on each card', r.stars.every((x) => x === 3) && r.pics.every((x) => x >= 1), r);
+      chk(T + 'three star pictures on an open card (none on a locked one: only the lock) and a level picture on each card', r.stars.every((x, i) => x === (r.locks[i] ? 0 : 3)) && r.pics.every((x) => x >= 1), r);
       if (tag === 'all done') chk(T + 'nothing is faded or locked', !r.faded.some(Boolean) && !r.locks.some(Boolean));
       if (tag === 'farm half' && place === 'farm') {
         chk(T + 'level 3 and 4 are faded with the coloured lock; 1 and 2 are not', JSON.stringify(r.faded) === '[false,false,true,true]' && JSON.stringify(r.locks) === '[false,false,true,true]', { f: r.faded, l: r.locks });
