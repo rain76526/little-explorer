@@ -28,7 +28,8 @@ function seed(n) {   // n = how many of the six new places the child holds a cer
       await p.evaluate(() => document.querySelector('[data-place=home]').click()); await p.waitForTimeout(600);
       // the wall shows the five old places and every new place that has content (a chapter that is made) or a certificate the child holds
       const content = await p.evaluate((all) => all.filter((t) => [1, 2, 3, 4].every((k) => LE.levels.has(t + '.L' + k))), NEW);
-      const exp = 5 + new Set(NEW.slice(0, n).concat(content)).size;
+      const hid = await p.evaluate(() => LE.tasks.LEGACY_DEFINITIONS.filter((d) => LE.storyFlow.legacyHidden(d.id) && !(state.certificates || []).some((c) => c.taskId === d.id)).length);   // an old task a released chapter replaces shows no empty place (unless its certificate was earned)
+      const exp = 5 - hid + new Set(NEW.slice(0, n).concat(content)).size;
       const g = await p.evaluate(() => {
         const cells = [...document.querySelectorAll('.certs .cert')].map((c) => { const r = c.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
         const rows = new Set(cells.map((c) => Math.round(c.y / 4)));
