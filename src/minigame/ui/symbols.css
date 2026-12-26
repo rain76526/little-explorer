@@ -61,7 +61,8 @@
 .zybook .zyb-cover{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;width:58px;height:42px;border-radius:6px 10px 10px 6px;background:#e8a33d;color:#fff;font-size:15px;letter-spacing:.02em;box-shadow:inset -4px 0 0 rgba(0,0,0,.15)}
 /* a short portrait window (320x568, 390x664): the book is 52 px high at the very top of what is left, so it never meets the dialog's buttons below it (with the picture or without) */
 @media (orientation:portrait) and (max-height:700px){.zybook{margin-top:0;height:52px;min-height:52px;padding:2px 8px}.zybook .zyb-img{width:40px;height:40px}.zybook .zyb-cover{height:36px}}
-@media (orientation:landscape) and (max-height:480px){.zybook{margin-top:0;height:52px;min-height:52px;padding:4px 12px 4px 6px}.zybook .zyb-cover{height:38px}}
+@media (orientation:landscape) and (max-height:480px){.zyshelf{margin-top:-10px}   /* (the dialog below may grow a line or two on another device: keep 10 px or more above it) */
+.zybook{margin-top:0;height:52px;min-height:52px;padding:4px 12px 4px 6px}.zybook .zyb-cover{height:38px}}
 /* the two little books stand side by side under the four cards of the story house */
 .zyshelf{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:6px}
 @media (orientation:portrait){.zyshelf{align-self:flex-start}}   /* (a tall window: from the left edge, so the second book never goes under the character on the right) */
