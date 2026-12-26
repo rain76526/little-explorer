@@ -110,6 +110,8 @@ body.in-scene{overflow:hidden}
   .scene-npc{height:min(30vh,110px);bottom:50px}
   .scene-stage #done{width:56px;height:64px;bottom:76px}.scene-stage #done .ib,.scene-stage #done .ib img.art{width:30px;height:30px}
 }
+/* a short wide window (a phone on its side): the name tag sticks up only a little over the box, so it does not cover the small speaker under the first cards */
+@media (max-height:340px){.dlg-name,.dlg-name.plated{top:-8px}}
 @media (max-height:300px){.scene-npc{display:none}.scene-hud #roundhud{display:none}.scene-hud .scene-balance .hud-n{font-size:13px}}
 /* a very big window (zoomed out to 50%): the middle and the character grow, so the child is not looking at a few small cards in a big room */
 @media (min-width:1300px) and (min-height:800px){
