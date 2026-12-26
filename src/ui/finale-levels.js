@@ -93,7 +93,7 @@
       if (!c || el.dataset.fin) continue;
       el.dataset.fin = c; el.classList.add('fin-vcard'); el.style.setProperty('--fc', HEX[c]);
       var s = document.createElement('span'); s.className = 'fin-sign'; s.setAttribute('aria-hidden', 'true');
-      s.innerHTML = LE.glyphs.html('svg:light-' + c, null);
+      s.innerHTML = LE.glyphs.html(['svg', 'light-' + c].join(':'), null);
       el.appendChild(s);
     }
   }
