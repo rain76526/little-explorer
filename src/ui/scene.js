@@ -11,7 +11,11 @@
 (function () {
   'use strict';
   const MOVED = ['roundhud', 'visual', 'choices', 'feedback'];   // in this order, after the top bar
-  let controlsTold = false;
+  // the three-button explanation is said once on a device: its own small key (the child's save is not touched); a device that cannot write it says it once for every load
+  const CONTROLS_KEY = 'explorer-controls-told-v1';
+  const readTold = () => { try { return window.localStorage.getItem(CONTROLS_KEY) === '1'; } catch (e) { return false; } };
+  const writeTold = () => { try { window.localStorage.setItem(CONTROLS_KEY, '1'); } catch (e) { /* not kept: said again next load */ } };
+  let controlsTold = readTold();
   let root = null, current = null, area = '', dlg = null, mirroring = true, obs = [], homeOf = {}, onResize = null, lastPose = 'talk', held = null;
 
   const files = () => (window.LE && LE.art && LE.art.files) || {};
@@ -278,7 +282,7 @@
     spoken = ids;   // what the replay button and the idle reminder say again on this page
     const ask = ids.map((id) => ({ ids: [id], pose: sc.npc.poses.offer ? 'offer' : undefined }));
     // the very first scene of the visit also says what the three buttons are (a child who cannot read cannot read them)
-    const first = fresh && !controlsTold; if (first) controlsTold = true;
+    const first = fresh && !controlsTold; if (first) { controlsTold = true; writeTold(); }
     const lines = (fresh && sc.lines.intro ? [{ ids: [sc.lines.intro] }] : [])   // (a place with no greeting of its own, the garden and the farm, goes straight to its question)
       .concat(ask, first ? [{ ids: ['npc.ui.controls'] }] : []);
     say(lines, () => { mirroring = false; if (ids.length) showText(text(ids[ids.length - 1])); });

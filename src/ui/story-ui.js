@@ -10,7 +10,7 @@
   'use strict';
   const told = new Set();   // stories already told in this visit (memory only: a reload tells them again in full)
   const wonBefore = new Map();   // story id -> was it already won when it began (a replay)
-  const TITLE = { math: '兔子的水果商店', logic: '狐狸的智慧森林', story: '小熊故事屋' };
+  const TITLE = { math: '兔子的水果商店', logic: '狐狸的智慧森林', story: '小熊故事屋', garden: '小鳥的花園', farm: '山羊的農場' };
   const off = () => /[?&]story=off(&|$)/.test(location.search);
   const sceneOn = () => !!(LE.scene && LE.scene.active());
 
