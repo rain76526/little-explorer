@@ -74,6 +74,27 @@ const FULL = (() => { const v = JSON.parse(seed.SAVE); for (let k = 1; k <= 4; k
     chk('chapter 6, a level: after 20 s without a touch the reminder still speaks (' + s.length + ' sentence(s))', s.length >= 1, s);
     await p.context().close();
   }
+  // the finale (not on the map yet: its scripts are added by the route and the place is opened by name): a level keeps its reminder, level 1 is told once
+  {
+    const F = require('../helpers/finale-wire.js');
+    const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    p.on('pageerror', (e) => errs.push(e.message));
+    await F.route(p);
+    await p.addInitScript((s) => {
+      window.__LE_NO_OPENING = true; window.__said = [];
+      try { Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 30); } }, configurable: true }); } catch (e) { /* the page's own */ }
+      if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', s); }
+    }, F.save());
+    await p.goto(base); await p.waitForFunction(() => typeof showArea === 'function' && window.LE && LE.finaleLevels); await p.waitForTimeout(1200);
+    await p.evaluate(() => showArea('cloudhouse'));
+    await p.waitForFunction(() => typeof lvl !== 'undefined' && lvl && lvl.levelId, null, { timeout: 30000 });
+    await settle(p);
+    await p.waitForTimeout(20000);
+    const s = await said(p);
+    chk('the finale, a level: after 20 s without a touch the reminder still speaks (' + s.length + ' sentence(s))', s.length >= 1, s);
+    chk('the finale, a level: the reminder is not the same sentence twice in a row', dup(s).length === 0 || s.length < 2 || s.every((t, i) => i === 0 || t !== s[i - 1]), s);
+    await p.context().close();
+  }
   chk('no page errors (' + errs.slice(0, 2).join(' | ') + ')', errs.length === 0);
   console.log(pass + ' passed, ' + fail + ' failed');
   await b.close(); process.exit(fail ? 1 : 0);

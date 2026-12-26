@@ -12,12 +12,21 @@ require('./answer-pick.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const seed = require('./seed-all.js');
 const stories = require('../../src/content/stories.js');
+require('../../src/content/story-finale.js');   // (the finale's chapter is registered too)
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const only = process.env.NV_PART || '', CHAPTERS = (process.env.NV_CHAPTERS || 'ch01,ch02,ch03,ch04,ch05').split(',');
 const SIZES = [[320, 568], [390, 664], [390, 844], [568, 320], [844, 390], [1024, 768]];
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; if (process.env.VERBOSE) console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
-const SAVE = (() => { const v = JSON.parse(seed.SAVE); [1, 2, 3, 4].forEach((n) => { v.levels['math.count.fruit.L' + n] = { bestStars: 3, coinsEarned: 1 }; }); return JSON.stringify(v); })();
+const SAVE = (() => {
+  const v = JSON.parse(seed.SAVE), D = '2026-12-20T00:00:00.000Z'; [1, 2, 3, 4].forEach((n) => { v.levels['math.count.fruit.L' + n] = { bestStars: 3, coinsEarned: 1 }; });
+  // the finale is open for a child who has finished chapters 1 to 6 (six gems; chapter 6 is my home's four levels)
+  [1, 2, 3, 4].forEach((n) => { v.levels['home.make-together.L' + n] = { bestStars: 3, coinsEarned: 1 }; });
+  require('../../src/domain/tasks.js').levelIdsOf('story.cause-effect.grow-plant').forEach((id) => { v.levels[id] = { bestStars: 3, coinsEarned: 1 }; }); v.certificates.push({ taskId: 'story.cause-effect.grow-plant', date: D });
+  v.gems.math = v.gems.math || { date: D, source: 'task:math.count.fruit' }; v.gems.creative = { date: D, source: 'home' };
+  v.story.chapters.ch01 = { ceremonyDone: D, mainlineCeremonyDone: D }; v.story.chapters.ch06 = { ceremonyDone: null, mainlineCeremonyDone: D };
+  return JSON.stringify(v);
+})();
 
 // where a button is and whether a finger there would reach it
 async function probe(p, sel) {
@@ -173,16 +182,30 @@ function geoSame(T, before, after) {
   chk(T + ': the places lie on the same spots of the picture (across within 3 %, up and down within 10 %) and keep their size on it (' + before.slots.length + ' -> ' + after.slots.length + ')', before.slots.length === after.slots.length && before.slots.every((s, i) => s.every((v, k) => Math.abs(v - after.slots[i][k]) < (k === 1 ? 0.1 : 0.03)))   /* (the chime's pieces hang a little higher once they are on their hooks) */, { before: before.slots, after: after.slots });
 }
 
+// the finale is not on the map yet (its place waits for the map's work): its scripts are added to the page the way tests/browser/check-finale-levels.js does,
+// and the place is opened by name; its first level opens by itself, "go on" brings the next ones
+function wireFinale(html) {
+  const at = (needle, add, before) => { const tag = '<script src="' + needle + '"></script>'; const i = html.indexOf(tag); if (i < 0) throw new Error('no ' + needle); const k = before ? i : i + tag.length; html = html.slice(0, k) + add + html.slice(k); };
+  if (html.indexOf('story-finale.js') !== -1) return html;
+  at('src/content/levels.js', '<script src="src/content/voice-lines-finale.js"></script><script src="src/content/levels-finale.js"></script>', true);
+  at('src/content/levels.js', '<script src="src/content/story-finale.js"></script>', false);
+  at('src/ui/gems-ui.js', '<script src="src/ui/fx-layer.js"></script><script src="src/ui/finale-fx.js"></script><script src="src/ui/finale-core.js"></script><script src="src/ui/finale-layout.js"></script><script src="src/ui/finale-ui.js"></script><script src="src/ui/finale-levels.js"></script>', false);
+  return html;
+}
+
 async function story(b, w, h) {
   const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true })).newPage(); p.setDefaultTimeout(25000); if (process.env.NVDBG) { await p.addInitScript(() => { window.__nvdbg = 1; }); p.on('console', (m) => { if (/^NVMISS/.test(m.text())) console.log(m.text()); }); }
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.addInitScript((v) => { window.__LE_NO_OPENING = true; if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', v); } }, SAVE);
+  if (CHAPTERS.indexOf('final') !== -1) await p.route(/\/index\.html(\?.*)?$/, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: wireFinale(await res.text()) }); });
   for (const c of CHAPTERS) {
     const place = stories.mainline().filter((x) => x.chapterId === c)[0].placeId;
     for (const id of stories.chapter(c).stories.map((s) => s.levelId)) {
       const T = w + 'x' + h + ' ' + id;
       try {
-        if (c === 'ch06') {   // my home has no list of levels: the room's replay button starts the story at the door, and "go on" (pressed at the end of the one before) brings the next level
+        if (c === 'final') {
+          if (/\.L1$/.test(id)) { await p.goto(base, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => typeof showArea === 'function' && window.LE && LE.finaleLevels); await p.waitForTimeout(800); await p.evaluate(() => showArea('cloudhouse')); }
+        } else if (c === 'ch06') {   // my home has no list of levels: the room's replay button starts the story at the door, and "go on" (pressed at the end of the one before) brings the next level
           if (/\.L1$/.test(id)) {
             await p.goto(base, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('[data-place=' + place + ']', { state: 'attached' }); await p.waitForTimeout(500);
             await p.evaluate((q) => document.querySelector('[data-place=' + q + ']').click(), place);
@@ -194,7 +217,7 @@ async function story(b, w, h) {
           await p.waitForSelector('#visual .node'); await p.evaluate((i) => document.querySelector('#visual .node[data-level="' + i + '"]').click(), id);
         }
         await p.waitForFunction((i) => typeof lvl !== 'undefined' && lvl && lvl.levelId === i, id); await p.waitForTimeout(1000);
-        const real = c === 'ch06' || /\.L[14]$/.test(id);   // the first and the fourth level of every chapter are won for real; the others go straight to the end panel
+        const real = c === 'ch06' || c === 'final' || /\.L[14]$/.test(id);   // the first and the fourth level of every chapter are won for real; the others go straight to the end panel
         let geo0 = null;
         for (const round of ['first end', 'after again']) {
           if (real) {
