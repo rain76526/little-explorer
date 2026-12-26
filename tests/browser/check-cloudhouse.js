@@ -20,10 +20,13 @@ async function open(b, w, h, save, pretend) {
   const p = await c.newPage(); p.setDefaultTimeout(15000);
   const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await p.addInitScript((s) => { window.__LE_NO_OPENING = true; const sp = { cancel() {}, speak(u) { setTimeout(() => u.onend && u.onend(), 20); } }; try { Object.defineProperty(window, 'speechSynthesis', { value: sp, configurable: true }); } catch (e) {} try { if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', s); } } catch (e) {} }, save);
-  for (let k = 0; k < 4; k++) {   // (a script that did not arrive because the machine is busy: load again)
-    await p.goto(base).catch(() => {}); await p.waitForSelector('[data-place=story]', { state: 'attached' }).catch(() => {}); await p.waitForTimeout(700);
-    if (await p.evaluate(() => !!(window.LE && LE.levels && LE.stories && LE.mapLead && LE.storyFlow))) break;
+  // a script that did not arrive because the machine is busy: load once more, and say so (a second failure is a failure: the page errors below stay)
+  const ready = () => p.evaluate(() => !!(window.LE && LE.levels && LE.stories && LE.mapLead && LE.storyFlow));
+  await p.goto(base); await p.waitForSelector('[data-place=story]', { state: 'attached' }).catch(() => {}); await p.waitForTimeout(700);
+  if (!(await ready())) {
+    console.log('RETRY ' + w + 'x' + h + ': the page did not finish loading (errors: ' + JSON.stringify(errs.slice(0, 2)).slice(0, 160) + '); loading it once more');
     errs.length = 0;
+    await p.goto(base); await p.waitForSelector('[data-place=story]', { state: 'attached' }).catch(() => {}); await p.waitForTimeout(700);
   }
   if (pretend) await p.evaluate(() => {
     const L = LE.levels, has = L.has; L.has = (id) => has(id) || /^cloudhouse\.restore-star\.L[1-4]$/.test(id);
@@ -34,6 +37,7 @@ async function open(b, w, h, save, pretend) {
   if (pretend) await p.waitForTimeout(500);
   return { c, p, errs };
 }
+const still = (p) => p.evaluate(() => { document.getAnimations().forEach((x) => x.cancel()); });   // (the glow pulses: measure the card at rest)
 const info = (p) => p.evaluate(() => { const e = document.querySelector('[data-place=cloudhouse]'); if (!e) return null; const r = e.getBoundingClientRect(); return { hidden: e.hidden, shown: e.offsetParent !== null && r.width > 0, l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, art: !!e.querySelector('img.art'), lead: e.classList.contains('place-lead'), trail: document.querySelectorAll('.lead-step').length }; });
 const reach = (p) => p.evaluate(() => { const e = document.querySelector('[data-place=cloudhouse]'), r = e.getBoundingClientRect(); return [[.5, .5], [.25, .25], [.75, .25], [.25, .75], [.75, .75]].every(([a, b]) => { const t = document.elementFromPoint(r.left + r.width * a, r.top + r.height * b); return t === e || (t && e.contains(t)); }); });
 const overlaps = (p) => p.evaluate(() => { const e = document.querySelector('[data-place=cloudhouse]'), q = e.getBoundingClientRect(), out = []; document.querySelectorAll('.place:not([hidden]), [data-games-place]:not([hidden])').forEach((x) => { if (x === e) return; const r = x.getBoundingClientRect(); if (r.width < 1) return; const ix = Math.min(q.right, r.right) - Math.max(q.left, r.left), iy = Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top); if (ix > 0 && iy > 0) out.push(x.dataset.place || 'games'); }); return out; });
@@ -54,9 +58,16 @@ async function run(b, w, h) {
   { const o = await open(b, w, h, seed.before('final'), true); const i = await info(o.p);
     chk(T + 'six chapters done, six gems, finale released: the place is there', !!i && !i.hidden && i.shown, i);
     if (i && i.shown) {
+      await still(o.p);
       chk(T + 'it has its picture', i.art, i);
       chk(T + 'it is 44 px or more each way and inside the window', i.w >= 44 && i.h >= 44 && i.l >= -0.5 && i.t >= -0.5 && i.r <= w + 0.5 && i.b <= h + 0.5, i);
       chk(T + 'every point of it reaches it (nothing lies over it)', await reach(o.p));
+      const frame = await o.p.evaluate(() => { const e = document.querySelector('[data-place=cloudhouse]'), m = document.getElementById('map'), r = e.getBoundingClientRect(), mr = m.getBoundingClientRect(); const inner = { t: mr.top + mr.height * 0.065, l: mr.left + mr.width * 0.04, r: mr.right - mr.width * 0.04 };   // (the wooden frame of the picture is about 6 % of its height thick)
+        const clipped = []; for (let a = e.parentElement; a && a !== document.documentElement; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.overflow !== 'visible' || cs.overflowX !== 'visible' || cs.overflowY !== 'visible') { const q = a.getBoundingClientRect(); if (r.top < q.top - 0.5 || r.bottom > q.bottom + 0.5 || r.left < q.left - 0.5 || r.right > q.right + 0.5) clipped.push(a.id || a.className || a.tagName); } }
+        const corners = [[.5, .02], [.1, .1], [.9, .1]].every(([a, b]) => { const t = document.elementFromPoint(r.left + r.width * a, r.top + r.height * b); return t === e || (t && e.contains(t)); });
+        return { top: r.top, innerTop: inner.t, left: r.left, innerLeft: inner.l, right: r.right, innerRight: inner.r, clipped, corners }; });
+      chk(T + 'the whole card is under the top of the wooden frame and between its sides (top ' + Math.round(frame.top) + ' >= ' + Math.round(frame.innerTop) + ')', frame.top >= frame.innerTop - 0.5 && frame.left >= frame.innerLeft - 0.5 && frame.right <= frame.innerRight + 0.5, frame);
+      chk(T + 'no outer box cuts the card (its rounded top corners show and answer a touch)', frame.clipped.length === 0 && frame.corners, frame);
       const ov = await overlaps(o.p); chk(T + 'its nameplate does not meet another place', ov.length === 0, ov);
       chk(T + 'the guide leads there: footprints on the road and the place glows', i.lead && i.trail > 0, i);
       const route = await o.p.evaluate(() => { const r = LE.mapPaths.route({ x: 50, y: 80 }, 'cloudhouse'), s = LE.mapPaths.stop('cloudhouse'); return r && r.length ? { last: r[r.length - 1], stop: s } : null; });
