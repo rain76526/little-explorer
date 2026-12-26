@@ -140,6 +140,7 @@
     '@media (prefers-reduced-motion:reduce){#visual[data-heard="0"]>.story-replay[data-replay="ch06-rhythm"]{animation:none}}' +
     // a short wide screen: the four places of the rhythm are a little lower in height (44 px pictures) so the small speakers under the cards stay clear of 奶油's name tag
     '@media (max-height:450px){body.card-big .scene-stage #visual:has(>.story-replay[data-replay="ch06-rhythm"]) .slot .empty,body.card-big .scene-stage #visual:has(>.story-replay[data-replay="ch06-rhythm"]) .slot .item,body.card-big .scene-stage #visual:has(>.story-replay[data-replay="ch06-rhythm"]) .slot .item img.art,body.card-big .scene-stage #visual:has(>.story-replay[data-replay="ch06-rhythm"]) .slot .item svg{width:44px!important;height:44px!important}body.card-big .scene-stage #visual:has(>.story-replay[data-replay="ch06-rhythm"]) .slot{min-width:56px!important;padding-top:0!important;padding-bottom:0!important}' +
+    '@media (max-height:450px){body:has(#visual[data-heard]) .scene-dialog.framed{padding-bottom:12px}}' +   // the long sentence of level 3 is two lines: its second line ends 12 px above the box's edge (not on the stitched seam)
     '#visual:has(>.story-replay[data-replay="ch06-rhythm"]){position:relative}#visual>.story-replay[data-replay="ch06-rhythm"]{position:absolute;left:4px;top:-3px}}';
   function ensureCss(doc) { if (doc.getElementById('ch06-css')) return; var st = doc.createElement('style'); st.id = 'ch06-css'; st.textContent = CSS; doc.head.appendChild(st); }
   function paintDoor(doc, w, level, m) {
@@ -245,7 +246,8 @@
       container.dataset.heard = '0';
       var heard = function (e) { if (e.target.closest && e.target.closest('.story-replay')) { container.dataset.heard = '1'; container.removeEventListener('click', heard, true); } };
       container.addEventListener('click', heard, true);
-      currentStage = { el: null, refresh: function () {}, stop: function () { container.removeEventListener('click', heard, true); delete container.dataset.heard; } };
+      var away = root.setInterval ? root.setInterval(function () { var L = root.LE; if (!doc.contains(container) || !(L && L.scene && L.scene.active() && STORY_SCENES.indexOf(L.scene.area()) !== -1)) currentStage && currentStage.stop(); }, 500) : null;
+      currentStage = { el: null, refresh: function () {}, stop: function () { if (away) root.clearInterval(away); container.removeEventListener('click', heard, true); delete container.dataset.heard; currentStage = null; } };
       return currentStage;
     }
     var w = build(doc, level), seen = '';
