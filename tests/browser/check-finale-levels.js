@@ -15,7 +15,7 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
 const todo = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { pending++; console.log('PENDING (waits for explorer)', n, x === undefined ? '' : JSON.stringify(x)); } };
 const D = '2026-12-20T00:00:00.000Z', TASK = 'cloudhouse.restore-star';
 const SIZES = [[320, 568], [390, 664], [390, 844], [568, 320], [1024, 768]].filter(([w, h]) => !process.env.SIZE || process.env.SIZE === w + 'x' + h);
-// a child who has finished chapters 1 to 5 (the real ones: tests/helpers/seed-all.js) and chapter 6, which is a stand-in on the old levels of grow-plant
+// a child who has finished chapters 1 to 5 (the real ones: tests/helpers/seed-all.js) and chapter 6 (also real)
 const SAVE = (() => {
   const seed = JSON.parse(require('../helpers/seed-all.js').SAVE), tasks = require('../../src/domain/tasks.js');
   tasks.levelIdsOf('math.count.fruit').forEach((id) => { seed.levels[id] = { bestStars: 1, coinsEarned: 1 }; });   // chapter 1 is the fruit shop's own levels
@@ -24,6 +24,7 @@ const SAVE = (() => {
   seed.certificates.push({ taskId: 'story.cause-effect.grow-plant', date: D });
   seed.gems.creative = { date: D, source: 'home' };
   seed.story.chapters.ch01 = { ceremonyDone: D, mainlineCeremonyDone: D };
+  [1, 2, 3, 4].forEach((n) => { seed.levels['home.make-together.L' + n] = { bestStars: 3, coinsEarned: 1 }; });   // chapter 6 (my home) is real too
   seed.story.chapters.ch06 = { ceremonyDone: null, mainlineCeremonyDone: D };
   return JSON.stringify(seed);
 })();
@@ -100,17 +101,8 @@ function wire(html) {
     }
     async function attempt(order) { await clear(); await fill(order); if (process.env.DUMP3) console.log('FILLED', order.join(), JSON.stringify(await p.evaluate(() => ({ placed: [...document.querySelectorAll('#visual [data-slot]')].map((e) => [...e.querySelectorAll('[data-item]')].map((x) => x.dataset.item).join()), tray: [...document.querySelectorAll('#choices [data-item]')].map((e) => e.dataset.item) })))); await tap('#done'); await p.waitForTimeout(900); return said(); }
 
-    // chapter 6 is a stand-in (it is not on develop yet) so that the finale is ready; chapters 1 to 5 are the real ones
-    await p.evaluate(() => {
-      const mk = (id, t, role) => ({ id: 'stub.' + id, text: t, pose: 'talk', role });
-      [['ch06', 'home', 'creative', 'story.cause-effect.grow-plant']].forEach(([id, area, gem, task]) => {
-        const raw = { id, area, npcId: 'fox', gemId: gem, helper: 'butter', stories: [1, 2, 3, 4].map((n) => ({ id: id + '.s' + n, levelId: task + '.L' + n,
-          entry: [mk(id + 'e' + n, '測試。', 'problem')], replay: [], complete: [mk(id + 'c' + n, '測試完成。', 'result')], hints: {} })), transitions: {} };
-        const built = LE.stories.build(raw); LE.voiceLines.register(built.lines); LE.stories.register(built.chapter);
-      });
-    });
     const ready = await p.evaluate(() => LE.storyFlow.finaleReady(state));
-    chk(tag + 'the finale is ready (six gems, every other chapter done: a stand-in for 6)', ready === true, ready);
+    chk(tag + 'the finale is ready (six gems, chapters 1 to 6 done)', ready === true, ready);
     const cur = await p.evaluate(() => JSON.stringify(LE.storyFlow.currentMainline(state)));
     chk(tag + 'the next place of the story is the cloud house (the finale)', /"chapterId":"final"/.test(cur), cur);
     if (WIRED) await p.click('[data-place=cloudhouse]'); else await p.evaluate(() => showArea('cloudhouse'));
