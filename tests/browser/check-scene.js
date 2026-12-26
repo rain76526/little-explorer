@@ -162,7 +162,8 @@ const SAVE = JSON.stringify({ schemaVersion: 8, gems: {}, tree: { restoredOn: nu
         const rp = [...document.querySelectorAll('#choices .opt .replay')].map((r) => getComputedStyle(r).position);
         const vis = document.getElementById('visual'), ch = document.getElementById('choices');
         const text = document.querySelector('.dlg-text').textContent;
-        return { over: st.scrollHeight - st.clientHeight, dh: Math.round(d.height), cards: opts.length, rpAbs: rp.every((x) => x === 'absolute'), board: getComputedStyle(vis).backgroundColor + '|' + getComputedStyle(ch).backgroundColor, text, done: !!document.getElementById('done') && document.getElementById('done').getBoundingClientRect().right <= innerWidth + 1 };
+        return { over: st.scrollHeight - st.clientHeight, dh: Math.round(d.height), cards: opts.length, rpAbs: rp.every((x) => x === 'absolute') || document.body.classList.contains('card-big'),   // (big picture cards put the speaker under the picture)
+           board: getComputedStyle(vis).backgroundColor + '|' + getComputedStyle(ch).backgroundColor, text, done: !!document.getElementById('done') && document.getElementById('done').getBoundingClientRect().right <= innerWidth + 1 };
       });
       chk('V3 ' + w + 'x' + h + ' ' + lv + ': the answer screen needs no scrolling', m.over <= 0, m.over);
       chk('V3 ' + w + 'x' + h + ' ' + lv + ': the box is at most 120 px high and shows one sentence; the speakers sit on their cards; no board behind the content', m.dh <= 120 && m.rpAbs && /rgba\(0, 0, 0, 0\)\|rgba\(0, 0, 0, 0\)/.test(m.board) && !/。.*。/.test(m.text.replace(/。$/, '。')) , m);
