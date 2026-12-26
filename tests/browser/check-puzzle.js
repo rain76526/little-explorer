@@ -20,6 +20,9 @@ const table = [];
 
 // every chapter done, the fruit shop too (the shared save leaves the fruit shop's old levels alone)
 const FULL = (() => { const v = JSON.parse(seedAll.SAVE); for (let k = 1; k <= 4; k++) v.levels['math.count.fruit.L' + k] = { bestStars: 3, coinsEarned: 1 }; return JSON.stringify(v); })();
+// the same child after the finale too: its four levels won (the shared save is a child who finished six chapters and has not played the finale yet)
+const FINALE_IDS = (() => { require('../../src/content/story-finale.js'); return require('../../src/content/stories.js').chapter('final').levelIds; })();
+const AFTER_FINALE = (() => { const v = JSON.parse(FULL); FINALE_IDS.forEach((id) => { v.levels[id] = { bestStars: 3, coinsEarned: 1 }; }); return JSON.stringify(v); })();
 // a child of the old game: the ceremony flag of the old stories is there, the new main story was never played
 const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).filter((k) => /^story\.(forest|garden|farm|storyhouse)/.test(k)).forEach((k) => delete v.levels[k]); v.certificates = v.certificates.filter((c) => !/^story\.(forest|garden|farm|storyhouse)/.test(c.taskId)); ['cognition', 'language', 'social', 'nature'].forEach((g) => { delete v.gems[g]; }); Object.keys(v.story.chapters).forEach((c) => { v.story.chapters[c] = { ceremonyDone: '2026-12-20T00:00:00.000Z', mainlineCeremonyDone: null }; }); return JSON.stringify(v); })();
 
@@ -164,7 +167,8 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
     const before = await p.evaluate(() => localStorage.getItem('explorer-v8'));
     await toPuzzle(p);
     const th = await p.evaluate(() => [...document.querySelectorAll('.pz-thumb')].map((e) => [e.dataset.pic, e.dataset.state, Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)]));
-    chk(T + 'pictures: the village and one for each released chapter, all open for a child who finished everything (' + th.map((t) => t[0] + ':' + t[1]).join(' ') + ')', th.length >= 6 && th.every((t) => t[1] === 'open' && t[2] >= 64 && t[3] >= 48) && th[0][0] === 'village', th);
+    // six chapters done but the finale not played yet: the finale's picture waits (it is the one picture that is locked); every other one is open
+    chk(T + 'pictures: the village and one for each released chapter; before the finale is played every picture is open but the finale\'s (' + th.map((t) => t[0] + ':' + t[1]).join(' ') + ')', th.length >= 6 && th.every((t) => (t[0] === 'final' ? t[1] === 'locked' : t[1] === 'open') && t[2] >= 64 && t[3] >= 48) && th[0][0] === 'village' && th.some((t) => t[0] === 'final'), th);
     chk(T + 'pictures: no unreleased chapter is listed (no lock for a chapter that does not exist yet)', await p.evaluate(() => [...document.querySelectorAll('.pz-thumb')].every((e) => { const c = LE.minigame.puzzleCatalog.picture(e.dataset.pic).chapterId; return c === null || LE.stories.chapter(c); })));
     await p.click('.pz-thumb[data-pic=ch02]'); await p.waitForSelector('.pz-count');
     const cs = await p.evaluate(() => [...document.querySelectorAll('.pz-count')].map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.count, Math.round(r.width), Math.round(r.height)]; }));
@@ -196,6 +200,19 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
     // the way back
     await p.click('#pzback'); await p.waitForSelector('.gamecard[data-game=puzzle]');
     chk(T + 'the back button of the pictures goes to the games house', true);
+    await p.context().close();
+
+    // after the finale (its four levels won): the finale's picture is open too, and it really can be put together
+    p = await open(w, h, AFTER_FINALE);
+    await toPuzzle(p);
+    const th2 = await p.evaluate(() => [...document.querySelectorAll('.pz-thumb')].map((e) => [e.dataset.pic, e.dataset.state]));
+    chk(T + 'after the finale is played every picture is open, the finale\'s too (' + th2.map((t) => t[0] + ':' + t[1]).join(' ') + ')', th2.length >= 8 && th2.every((t) => t[1] === 'open') && th2.some((t) => t[0] === 'final'), th2);
+    await toPlay(p, 'final', 4);
+    for (let q = 0; q < 4; q++) { const s2 = await st(p); if (s2.board[q] === null) await tapTap(p, q, q); await p.waitForTimeout(150); }
+    await p.waitForSelector('#pzagain', { timeout: 8000 });
+    chk(T + 'the finale\'s puzzle is put together: the mark is under its own key and the main save is untouched', await p.evaluate(() => JSON.parse(localStorage.getItem('le-puzzle-v1')).done.final.join() === '4'));
+    await p.click('#pzpics'); await p.waitForSelector('.pz-thumb');
+    chk(T + 'back on the pictures the finale\'s picture shows a lit dot', await p.evaluate(() => document.querySelectorAll('.pz-thumb[data-pic=final] .pz-dots i.on').length === 1));
     await p.context().close();
 
     // an old child: the ceremony flag of the old stories is there but the new main story was not played: those pictures stay locked
