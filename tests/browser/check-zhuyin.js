@@ -23,6 +23,7 @@ const chk = (n, c, x) => { if (c) { pass++; } else { fail++; console.log('FAIL',
 async function open(b, w, h, groups, opts) {
   const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true });
   const f = groups ? await fake.install(c, groups, opts) : null;
+  if (opts && opts.abort) await c.route(opts.abort, (r) => r.abort());   // a picture that will not load
   const p = await c.newPage(); p.setDefaultTimeout(15000);
   const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await p.addInitScript((s) => { window.__LE_NO_OPENING = true; window.__zySeed = 11; window.__said = []; const sp = { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 20); } }; try { Object.defineProperty(window, 'speechSynthesis', { value: sp, configurable: true }); } catch (e) { /* the page's own */ } try { if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', s); } } catch (e) { /* none */ } }, seed.SAVE);
@@ -47,6 +48,12 @@ async function run(b, w, h) {
     chk(T + 'no recordings: the games zone does not list it', await p.evaluate(() => { welcome(); return true; }) && !(await p.evaluate(() => /注音/.test(document.body.innerText))));
     chk(T + 'no recordings: no page error', errs.length === 0, errs); await c.close(); }
 
+  // ---- the book's picture will not load: the plain cover stands in, and it keeps its room too ----
+  { const o = await open(b, w, h, ALL, { art: HEADS, abort: '**/icon.zy-book.webp' }); await toHouse(o.p); await o.p.waitForTimeout(500);
+    const bk0 = await box(o.p, '#zybook'), cv = await o.p.evaluate(() => !!document.querySelector('#zybook .zyb-cover') && !document.querySelector('#zybook img.zyb-img'));
+    const oth = await o.p.evaluate(() => ['.scene-dialog', '.dlg-name', '.dlg-ctl'].map((s) => document.querySelector(s)).filter(Boolean).map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }));
+    chk(T + 'the book picture fails to load: the plain cover shows, at least 52 px high, and 8 px or more above the dialog', cv && !!bk0 && bk0.h >= 52 && oth.filter((x) => x.t >= bk0.t && x.l < bk0.r && x.r > bk0.l).every((x) => x.t - bk0.b >= 8), [cv, bk0, await o.p.evaluate(() => document.querySelector('#zybook').innerHTML.slice(0, 160))]);
+    await o.c.close(); }
   // ---- all ten groups, pictures for every word that begins with its sound ----
   const { c, p, f, errs } = await open(b, w, h, ALL, { art: HEADS });
   await toHouse(p);
@@ -57,6 +64,8 @@ async function run(b, w, h) {
   const hit = (a, z) => !(a.r <= z.l || a.l >= z.r || a.b <= z.t || a.t >= z.b);
   chk(T + 'the entry is under the four cards, inside the window, at least 52 px high', !!bk && inside(bk, w, h) && bk.h >= 52 && bk.w >= 56 && cards.every((cd) => bk.t >= cd.b - 1), { bk, cards });
   chk(T + 'the entry shows the artists\' book', await p.evaluate(() => !!document.querySelector('#zybook img.zyb-img') && document.querySelector('#zybook img.zyb-img').getBoundingClientRect().width >= 40));
+  const gapBelow = (bkx, list) => list.filter((o) => o.t >= bkx.t && o.l < bkx.r && o.r > bkx.l).map((o) => o.t - bkx.b);
+  chk(T + 'the entry stands 8 px or more above the dialog\'s name and buttons', gapBelow(bk, others).every((g) => g >= 8), [bk, others]);
   chk(T + 'the entry is not under the character, his name or the buttons, and a touch reaches it', !!bk && others.every((o) => !hit({ l: bk.l, t: bk.t, r: bk.r, b: bk.b }, o)) && (await reach(p, '#zybook')), { bk, others });
   await p.click('#zybook'); await p.waitForSelector('.zy-tile'); await p.waitForTimeout(900);
   // the scene is the games room with 奶油; the way back goes to the story house
