@@ -9,16 +9,17 @@ const fileUrl = 'file:///' + path.resolve(__dirname, '..', '..', 'index.html').r
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 // where each place should sit on the 1536 x 1024 picture (centre, as a fraction of the picture): the landmark it stands on
-const SPOT = { logic: [0.16, 0.20, '森林'], story: [0.67, 0.25, '黃色田野左邊（農場開了，故事屋往左讓位）'], math: [0.66, 0.60, '水果攤旁'], home: [0.88, 0.64, '河邊'], games: [0.45, 0.44, '村莊中心'], garden: [0.263, 0.50, '粉紅屋頂小屋'], farm: [0.85, 0.19, '紅穀倉與風車'] };   // (the garden: its chapter 4 is released, so its place is on the map)
+const SPOT = { logic: [0.16, 0.20, '森林'], story: [0.67, 0.25, '黃色田野左邊（農場開了，故事屋往左讓位）'], math: [0.66, 0.60, '水果攤旁'], home: [0.88, 0.64, '河邊'], games: [0.45, 0.44, '村莊中心'], garden: [0.263, 0.50, '粉紅屋頂小屋'], farm: [0.85, 0.19, '紅穀倉與風車'], cloudhouse: [0.50, 0.18, '天空（雲屋：六章完成、六顆寶石、終章開放後才出現）'] };   // (the garden: its chapter 4 is released, so its place is on the map)
 
 async function geometry(p) {
   return p.evaluate(() => {
     const m = document.getElementById('map').getBoundingClientRect();
     const btn = (e) => { const r = e.getBoundingClientRect(); return { x: r.left - m.left, y: r.top - m.top, w: r.width, h: r.height, cx: r.left - m.left + r.width / 2, cy: r.top - m.top + r.height / 2 }; };
     const places = {};
-    document.querySelectorAll('#map .place').forEach((e) => { places[e.dataset.place || 'games'] = btn(e); });
+    const hidden = [];   // the cloud house is in the page from the start but hidden until the finale is reachable: it is not a place to touch yet
+    document.querySelectorAll('#map .place').forEach((e) => { const id = e.dataset.place || 'games', r = e.getBoundingClientRect(); if (e.hidden || r.width < 1 || getComputedStyle(e).display === 'none') hidden.push(id); else places[id] = btn(e); });
     const h = document.getElementById('hero').getBoundingClientRect();
-    return { map: { w: m.width, h: m.height }, places, hero: { x: h.left - m.left, y: h.top - m.top, w: h.width, h: h.height }, sw: document.documentElement.scrollWidth, iw: innerWidth,
+    return { map: { w: m.width, h: m.height }, places, hidden, hero: { x: h.left - m.left, y: h.top - m.top, w: h.width, h: h.height }, sw: document.documentElement.scrollWidth, iw: innerWidth,
       bg: getComputedStyle(document.getElementById('map')).backgroundImage };
   });
 }
@@ -42,7 +43,7 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
     const p = await open(base, w, h);
     const g = await geometry(p);
     const ids = Object.keys(g.places);
-    chk(w + ' the five places, the garden and the farm on the map, picture is the new one, map is 3:2', ids.length === 7 && ids.includes('garden') && ids.includes('farm') && /map-village\.webp/.test(g.bg) && Math.abs(g.map.w / g.map.h - 1.5) < 0.02, { ids, bg: g.bg.slice(-60), r: g.map.w / g.map.h });
+    chk(w + ' the five places, the garden and the farm on the map (the cloud house is hidden for a new player), picture is the new one, map is 3:2', ids.length === 7 && ids.includes('garden') && ids.includes('farm') && !ids.includes('cloudhouse') && g.hidden.join() === 'cloudhouse' && /map-village\.webp/.test(g.bg) && Math.abs(g.map.w / g.map.h - 1.5) < 0.02, { ids, bg: g.bg.slice(-60), r: g.map.w / g.map.h });
     const off = ids.filter((id) => { const s = SPOT[id], c = g.places[id]; return Math.abs(c.cx / g.map.w - s[0]) > 0.012 || Math.abs(c.cy / g.map.h - s[1]) > 0.012; });
     chk(w + ' each place is centred on its landmark spot (within 1.2 % of the picture)', off.length === 0, off);
     const inside = ids.filter((id) => { const c = g.places[id]; return c.x < 0 || c.y < 0 || c.x + c.w > g.map.w + 0.5 || c.y + c.h > g.map.h + 0.5; });
@@ -70,6 +71,26 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
     await enterPlace(p, '[data-games-place]'); titles.games = await p.textContent('#title');
     chk(w + ' every button opens its own screen', titles.math !== titles.logic && titles.home === '我的家園' && titles.games === '小遊戲專區' && Object.values(titles).every((t) => t.length > 0), titles);
     await p.context().close();
+  }
+  // the cloud house: not there until six chapters are done and the finale can be played; then it sits in the sky, whole inside the map, touching nothing
+  const seed = require('../helpers/seed-all.js');
+  for (const [w, h] of [[320, 568], [375, 667], [768, 1024], [1280, 800]]) for (const when of ['ch06', 'final']) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h } }), p = await ctx.newPage();
+    p.on('pageerror', (e) => errs.push(e.message));
+    const save = seed.before(when);
+    await p.addInitScript((raw) => { if (!sessionStorage.getItem('__seed')) { sessionStorage.setItem('__seed', '1'); localStorage.setItem('explorer-v8', raw); } }, save);
+    await p.goto(base); await p.waitForTimeout(500);
+    await p.evaluate(() => document.getAnimations().forEach((x) => x.cancel()));   // (the places bob and glow: measure them at rest)
+    const g = await geometry(p);
+    if (when === 'ch06') {
+      chk(w + ' five chapters done: the cloud house is hidden and nothing of it can be touched', g.hidden.includes('cloudhouse') && !g.places.cloudhouse && await p.evaluate(() => { const e = document.querySelector('[data-place=cloudhouse]'); return !!e && (e.hidden || getComputedStyle(e).display === 'none'); }));
+    } else {
+      const ids = Object.keys(g.places), c = g.places.cloudhouse, s0 = SPOT.cloudhouse;
+      chk(w + ' six chapters done, six gems: the cloud house is on the map (8 places)', !!c && ids.length === 8 && g.hidden.length === 0, { ids, hidden: g.hidden });
+      chk(w + ' the cloud house is centred on its spot in the sky (within 1.2 %)', !!c && Math.abs(c.cx / g.map.w - s0[0]) <= 0.012 && Math.abs(c.cy / g.map.h - s0[1]) <= 0.012, c);
+      chk(w + ' the cloud house is wholly inside the map, 44 px or more each way, and no other button touches it', !!c && c.x >= 0 && c.y >= 0 && c.x + c.w <= g.map.w + 0.5 && c.w >= 44 && c.h >= 44 && ids.filter((id) => id !== 'cloudhouse').every((id) => { const a = g.places[id]; return a.x + a.w <= c.x || a.x >= c.x + c.w || a.y + a.h <= c.y || a.y >= c.y + c.h; }), { c, near: ids.filter((id) => { const a = g.places[id]; return id !== 'cloudhouse' && !(a.x + a.w <= c.x || a.x >= c.x + c.w || a.y + a.h <= c.y || a.y >= c.y + c.h); }).map((id) => [id, g.places[id]]) });
+    }
+    await ctx.close();
   }
   // the picture fails: the old drawing and old positions' look come back
   const q = await open(base, 375, 667, /map-village\.webp$/);
