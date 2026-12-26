@@ -53,7 +53,7 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
         out.litCards = Math.max(out.litCards, lit.filter((e) => e.dataset.item).length);
         const f = document.querySelector('.demo-fly');
         if (f) { out.fly++; out.flyText = out.flyText || !!f.textContent.trim() || f.tagName !== 'IMG'; if (!out.flyW) out.flyW = Math.round(f.getBoundingClientRect().width); }
-        if (++n >= 45) { clearInterval(t); res(out); }
+        if (++n >= Math.max(45, 22 + 6 * out.freeSlots.length)) { clearInterval(t); res(out); }   // (about 0.55 s for each place the hand passes: a level with five places needs more than 4.5 s)
       }, 100);
     }));
     if (info.slots >= 2) {
