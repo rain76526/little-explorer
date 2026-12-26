@@ -66,7 +66,7 @@ body.pz-on.pz-done .scene-npc{display:flex;animation:pzcheer 1.1s ease-in-out 3}
 /* the same pictures and sizes as after a story level (scene.css #choices .storyend): again at the left, the footprints at the right, each picture centred in its button */
 .pz-end .story-pic{margin:0;padding:0;border:0;border-radius:20px;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;transform:none;filter:none;position:relative;overflow:hidden}
 .pz-end .ib-forward{width:104px;height:104px;background:#dff3d4;box-shadow:0 0 0 4px rgba(245,166,35,.7),0 3px 0 #8fbf7a}
-.pz-end .ib-again{width:72px;height:72px;opacity:.95}
+.pz-end .ib-again{width:72px;height:72px;opacity:1;background:#fffaf0;box-shadow:0 3px 0 #c9b98a}   /* (a solid cream base, not see-through: it can stand over the character) */
 .pz-end .ib-forward .ib{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;margin:0}
 .pz-end .ib-forward .ib img.art,.pz-end .ib-forward .ib svg{width:122px;height:122px;max-width:none;flex:none;transform:none}
 .pz-end .ib-again .ib,.pz-end .ib-again .ib img.art,.pz-end .ib-again .ib svg{width:56px;height:56px;display:block}
