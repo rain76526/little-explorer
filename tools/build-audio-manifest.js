@@ -26,7 +26,7 @@ function run(check) {
   LISTS.forEach((l) => {
     const want = textOf(l.name, scan(l)), target = path.join(ROOT, l.dir, 'manifest.js');
     const have = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
-    if (check) { if (have !== want) { bad++; console.log('out of date: ' + l.dir + '/manifest.js'); } }
+    if (check) { if (have === null || have.replace(/\r\n/g, '\n') !== want) { bad++; console.log('out of date: ' + l.dir + '/manifest.js'); } }
     else { fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, want); console.log(l.name + ': ' + scan(l).length + ' files'); }
   });
   return bad;
