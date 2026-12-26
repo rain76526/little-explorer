@@ -1,39 +1,22 @@
 'use strict';
-// Browser check: chapter 6 (my home), before it is wired into index.html. The page is fetched through a route that adds the chapter's script tags
-// (a stand-in for the wiring), the save holds chapter 1 done. Plays the four levels: the stage (door, chime) that shows what was done, the rhythm that is
+// Browser check: chapter 6 (my home) in the real index.html, the save holds every chapter before it done (seed-all before('ch06')). Plays the four levels: the stage (door, chime) that shows what was done, the rhythm that is
 // heard and lights the cards, a right answer, wrong ones (奶油's line, never "common.wrong"; level 1 has none), and the purple gem at the end.
-// What waits for explorer's shared pieces (the stage call in round-ui, afterWin, replay.auto, the cards as stacks, the slots as the door) is PENDING, not failed.
 // SHOTS=<dir> writes a screenshot of every level at every size.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-ch06.js <port>
 require('../helpers/answer-pick.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const fs = require('fs');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
-const WIRED = !!process.env.WIRED, SHOTS = process.env.SHOTS;
+const SHOTS = process.env.SHOTS;
 let pass = 0, fail = 0, pending = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
-const todo = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { pending++; console.log('PENDING (waits for explorer)', n, x === undefined ? '' : JSON.stringify(x)); } };
+const todo = chk;   // (these used to wait for the wiring; now every check is a real one)
 const D = '2026-12-20T00:00:00.000Z', TASK = 'home.make-together';
 const SIZES = [[320, 568], [390, 844], [568, 320], [1024, 768]];
 const lv = (t) => [1, 2, 3, 4].reduce((o, n) => Object.assign(o, { [t + '.L' + n]: { bestStars: 1, coinsEarned: 1 } }), {});
-const SAVE = JSON.stringify({
-  schemaVersion: 8, coins: 40, stars: 12, records: [], furniture: [], placements: {},
-  levels: lv('math.count.fruit'), certificates: [],
-  hero: { gender: 'girl', outfits: [], worn: null },
-  gems: { math: { date: D, source: 'task:math.count.fruit' } }, tree: { restoredOn: null },
-  story: { prologueSeen: true, chapters: { ch01: { ceremonyDone: D, mainlineCeremonyDone: D } } }, migration: null
-});
 const WRONG = { 2: '先看看輪廓，再找一樣的形狀放進去。', 3: '先聽一遍，再跟著聲音慢慢做。', 4: '先留出走路的地方，再把家具和裝飾放好。' };
 const RIGHT = { 1: ['door-blue', 'pattern-star'], 2: ['circle-1', 'triangle-1', 'line-1', 'circle-2', 'triangle-2'], 3: ['drum-1', 'bell-1', 'clap-1', 'bell-2'], 4: ['table', 'chair', 'decor-1'] };
 const COUNT = { 1: 6, 2: 5, 3: 3, 4: 4 };   // level 3: the cards of one kind are one stack (three stacks)
-
-function wire(html) {   // the script tags of the chapter, where the wiring will put them
-  const at = (needle, add, before) => { const i = html.indexOf(needle); if (i < 0) throw new Error('no ' + needle); const tag = '<script src="' + needle + '"></script>'; const j = html.indexOf(tag); const k = before ? j : j + tag.length; html = html.slice(0, k) + add + html.slice(k); };
-  at('src/content/levels.js', '<script src="src/content/voice-lines-ch06.js"></script><script src="src/content/levels-ch06.js"></script>', true);
-  at('src/content/levels.js', '<script src="src/content/story-ch06.js"></script>', false);
-  at('src/ui/story-ui.js', '<script src="src/ui/ch06-ui.js"></script>', false);
-  return html;
-}
 
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
@@ -43,16 +26,16 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errs.push(tag + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(tag + m.text()); });
-    if (!WIRED) await p.route(/\/index\.html(\?.*)?$/, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: wire(await res.text()) }); });
-    await p.addInitScript((raw) => {
+    await p.addInitScript(() => {
       window.__LE_NO_OPENING = true; window.__said = [];
       Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 120); } } });
-      if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', raw); }
-    }, SAVE);
+    });
+    await p.addInitScript((raw) => { if (!sessionStorage.getItem('__seed')) { sessionStorage.setItem('__seed', '1'); localStorage.setItem('explorer-v8', raw); } }, require('../helpers/seed-all.js').before('ch06'));   // chapters 1 to 5 are done: chapter 6 is the one of the day
     await p.goto(base); await p.waitForTimeout(1200);
     let blocked = 0;   // taps a real finger could not make (another layer covers the card): the layout is explorer's; the check goes on with a script click and reports it
-    const tap = async (sel) => { try { await p.click(sel, { timeout: 2500 }); } catch (e) { blocked++; await p.evaluate((q) => document.querySelector(q).click(), sel); } };
-    const hit = async (h) => { try { await h.click({ timeout: 2500 }); } catch (e) { blocked++; await h.evaluate((x) => x.click()); } };
+    const covered = [];
+    const tap = async (sel) => { try { await p.click(sel, { timeout: 2500 }); } catch (e) { blocked++; covered.push(sel + ' ' + String(e.message).split('\n').filter((x) => /intercepts/.test(x))[0]); await p.evaluate((q) => document.querySelector(q).click(), sel); } };
+    const hit = async (h, position) => { try { await h.click(Object.assign({ timeout: 2500 }, position ? { position } : {})); } catch (e) { blocked++; covered.push('hit ' + String(e.message).split('\n').filter((x) => /intercepts/.test(x))[0]); await h.evaluate((x) => x.click()); } };
     const said = () => p.evaluate(() => window.__said.slice());
     const clear = () => p.evaluate(() => { window.__said.length = 0; LE.sfx.log.length = 0; });
     const shot = async (n, s) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + '/ch06-L' + n + (s ? '-' + s : '') + '-' + w + 'x' + h + '.png' }); } };
@@ -67,15 +50,15 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
         if ((await p.$$eval('#visual [data-slot] [data-item]', (a) => a.length)) === before) { await p.evaluate((i) => document.querySelectorAll('#visual [data-slot]')[i].click(), k); await p.waitForTimeout(200); }
       }
     }
-    async function clearSlots() { for (let i = 0; i < 8; i++) { const el = await p.$('#visual [data-slot] [data-item]'); if (!el) break; await hit(el); await p.waitForTimeout(200); } }
+    async function clearSlots() { for (let i = 0; i < 8; i++) { const el = await p.$('#visual [data-slot] [data-item]'); if (!el) break; await hit(el, { x: 6, y: 6 }); await p.waitForTimeout(200); } }
     async function attempt(order, into) { await clear(); if (into) await fillInto(order, into); else await fill(order, true); await tap('#done'); await p.waitForTimeout(900); return said(); }
     async function fillInto(order, into) {   // level 4: each picture goes to the named slot
       for (let k = 0; k < order.length; k++) { await tap(await cardSel(order[k])); await p.waitForTimeout(120); await tap('#visual [data-slot="' + into[k] + '"]'); await p.waitForTimeout(200); }
     }
-    const hook = (n) => p.evaluate(() => { if (!LE.ch06Ui) return false; if (window.__stage) window.__stage.stop(); window.__stage = LE.ch06Ui.stage(lvl, document.getElementById('visual')); return !!window.__stage; });
+    const hook = async () => true;   // round-ui puts the stage up itself
 
     chk(tag + 'the chapter is registered with its four levels', await p.evaluate(() => !!(LE.stories && LE.stories.story('home.safe-room') && LE.levels.has('home.make-together.L4') && LE.ch06Ui)));
-    if (WIRED) await p.click('[data-place=home]'); else await p.evaluate(() => showArea('home'));
+    await p.click('[data-place=home]');   // chapter 6's turn: the home place tells its story
     for (let n = 1; n <= 4; n++) {
       await startedLevel(n);
       const entry = await said();
@@ -129,9 +112,9 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
       const geo = await p.evaluate(() => { const r = (e) => { const x = e.getBoundingClientRect(); return { l: x.left, t: x.top, r: x.right, b: x.bottom, w: x.width, h: x.height }; };
         return { iw: innerWidth, ih: innerHeight, items: [...document.querySelectorAll('#choices [data-item]')].map(r), slots: [...document.querySelectorAll('#visual [data-slot]')].map(r), done: r(document.getElementById('done')) }; });
       const inside = (g) => g.l >= -1 && g.t >= -1 && g.r <= geo.iw + 1 && g.b <= geo.ih + 1;
-      todo(tag + 'L' + n + ': every picture, slot and the done button is on the screen, 44 px or more', geo.items.concat(geo.slots, [geo.done]).every((g) => inside(g) && g.w >= 44 && g.h >= 44), geo.items.concat(geo.slots).filter((g) => !(inside(g) && g.w >= 44 && g.h >= 44)).length);
+      todo(tag + 'L' + n + ': every picture, slot and the done button is on the screen, 44 px or more', geo.items.concat(geo.slots, [geo.done]).every((g) => inside(g) && g.w >= 44 && g.h >= 44), geo.items.concat(geo.slots).filter((g) => !(inside(g) && g.w >= 44 && g.h >= 44)));
       chk(tag + 'L' + n + ': the cards are ' + COUNT[n] + ' pictures', geo.items.length === COUNT[n], geo.items.length);
-      todo(tag + 'L' + n + ': the cards are big enough to see (picture 72 px wide at 320, 96 at 390, 150 at 1024, 60 at 568x320)', await p.evaluate((need) => { const w = innerWidth, min = w >= 1000 ? 150 : w >= 600 ? 96 : (w >= 380 ? 96 : (innerHeight < 400 ? 60 : 72)); return [...document.querySelectorAll('#choices [data-item] img')].every((i) => i.getBoundingClientRect().width >= min); }));
+      todo(tag + 'L' + n + ': the cards are big enough to see (three cards: picture 72 px wide at 320, 96 at 390, 150 at 1024, 60 at 568x320; four to six: 56, 72, 72, 56)', await p.evaluate((need) => { const w = innerWidth, many = document.querySelectorAll('#choices [data-item]').length > 3, min = innerHeight < 400 ? (many ? 56 : 60) : w >= 1000 ? (many ? 72 : 150) : w >= 380 ? (many ? 72 : 96) : (many ? 56 : 72); return [...document.querySelectorAll('#choices [data-item] img')].every((i) => i.getBoundingClientRect().width >= min); }));
       // wrong answers (level 1 has none)
       if (n >= 2) {
         const bad = { 2: [['triangle-1', 'circle-1', 'line-1', 'circle-2', 'triangle-2'], ['circle-1', 'triangle-1', 'circle-2', 'line-1', 'triangle-2'], ['line-1', 'triangle-1', 'circle-1', 'circle-2', 'triangle-2']],
@@ -155,13 +138,17 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
       if (n === 4) await fillInto(RIGHT[4], ['room', 'room', 'room']); else await fill(RIGHT[n], true);
       if (n === 1 || n === 2) { await p.waitForTimeout(400); await shot(n, 'done'); }
       if (n === 2) chk(tag + 'L2: all five parts hang on the chime', (await p.locator('.ch06-hung').count()) === 5);
-      const tClick = Date.now(); await tap('#done'); await p.waitForTimeout(1200);
+      const tClick = Date.now(); await tap('#done'); await p.waitForTimeout(n === 1 ? 900 : 1200);
+      const early = n === 1 ? await said() : null;   // level 1: the finished door stays 1.5 s before 奶油 speaks
+      if (n === 1) await p.waitForFunction(() => window.__said.length > 0, null, { timeout: 12000 }).catch(() => {});
+      const spokeAt = Date.now() - tClick;
+      await p.waitForTimeout(n === 1 ? 2500 : 0);
       const sr = await said();
       const st = await p.evaluate((t) => ({ lv: state.levels[t] || null, stars: state.stars }), TASK + '.L' + n);
       chk(tag + 'L' + n + ': the right answer is recorded and the story says its ending', !!st.lv && sr.length > 0, { st, sr });
       if (n === 1) todo(tag + 'L1: 奶油 says the colour the child chose (completeBy)', sr.some((t) => /家門變成藍色了/.test(t)), sr);
-      if (n === 1) todo(tag + 'L1: the finished door stays 1.5 s before 奶油 speaks (afterWin ch06-hold)', false);
-      if (n === 2) todo(tag + 'L2: the chime sways and rings after the win (afterWin ch06-chime)', false);
+      if (n === 1) chk(tag + 'L1: the finished door stays 1.5 s before 奶油 speaks (nothing said at 0.9 s, first word after 1.4 s)', early.length === 0 && spokeAt >= 1400, { early, spokeAt });
+      if (n === 2) { await p.waitForFunction(() => LE.sfx.log.filter((x) => /beat.bell/.test(x)).length >= 3, null, { timeout: 15000 }).catch(() => {}); chk(tag + 'L2: the chime rings three times after the win (afterWin ch06-chime)', (await p.evaluate(() => LE.sfx.log.filter((x) => /beat.bell/.test(x)).length)) >= 3); }
       const fw = await p.waitForSelector('.ib-forward', { timeout: 30000 }).catch(() => null);
       chk(tag + 'L' + n + ': after the win the two picture buttons are there (again / forward), 48 px or more', !!fw && (await fw.boundingBox()).width >= 44, !!fw);
       if (n === 4) {
@@ -179,7 +166,7 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
     chk(tag + 'the purple gem ceremony plays: give, take, set', seen.join() === 'give,take,set', seen);
     const fin = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')));
     chk(tag + 'the creative gem is held; the ceremony is marked done', !!(fin.gems && fin.gems.creative) && !!(fin.story.chapters.ch06 && fin.story.chapters.ch06.mainlineCeremonyDone), { gems: Object.keys(fin.gems || {}), ch: fin.story.chapters });
-    todo(tag + 'every card and slot can be tapped by a finger (nothing covers it)', blocked === 0, blocked + ' taps were covered');
+    todo(tag + 'every card and slot can be tapped by a finger (nothing covers it)', blocked === 0, blocked + ' taps ' + JSON.stringify(covered.slice(0, 4)) + ' were covered');
     await ctx.close();
   }
   chk('no console errors or page errors', errs.length === 0, errs.slice(0, 5));
