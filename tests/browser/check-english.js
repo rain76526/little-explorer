@@ -168,6 +168,19 @@ async function run(b, w, h) {
     chk(T + 'picture: Fox (X) is never asked', !asked.includes('x'), asked);
     chk(T + 'no page error with the second file', q.errs.length === 0, q.errs); await q.c.close(); }
 
+  // ---- every time a round is entered, its sentence is in the dialog and is said (the second visit too) ----
+  { const q = await open(b, w, h, { en: ALL }); await toHouse(q.p); await q.p.click('#enbook'); await q.p.waitForSelector('.zy-tile'); await q.p.waitForTimeout(500);
+    const SENT = { sound: /碰出你聽到的字母/, picture: /它的圖是哪一張/, pairs: /大字母和小字母是一家人/ };
+    for (const g of [0, 6]) for (let visit = 1; visit <= 2; visit++) for (const k of ['sound', 'picture', 'pairs']) {
+      await q.p.evaluate((i) => document.querySelector('.zy-tile[data-group="' + i + '"]').scrollIntoView({ block: 'center' }), g);
+      await q.p.click('.zy-tile[data-group="' + g + '"]'); await q.p.waitForSelector('.zy-round'); await clearSaid(q.p);
+      await q.p.click('.zy-round[data-kind=' + k + ']'); await q.p.waitForSelector(k === 'pairs' ? '.zy-card' : '.zy-choice'); await q.p.waitForTimeout(700);
+      const t = await q.p.evaluate(() => document.querySelector('.dlg-text').textContent), sd = await said(q.p);
+      chk(T + 'group ' + (g + 1) + ' ' + k + ', visit ' + visit + ': the dialog shows the sentence of the round and it is said', SENT[k].test(t) && sd.some((x) => SENT[k].test(x)), { t, sd });
+      await q.p.click('#zyback'); await q.p.waitForSelector('.zy-round'); await q.p.click('#zyback'); await q.p.waitForSelector('.zy-tile'); await q.p.waitForTimeout(200);
+    }
+    await q.c.close(); }
+
   // ---- a missing file takes its group away; a file that will not load takes it for the visit; no picture, no picture round ----
   { const q = await open(b, w, h, { en: [0, 1, 2], skipEn: ['en-e-word.mp3'] }); await toHouse(q.p); await q.p.click('#enbook'); await q.p.waitForSelector('.zy-tile');
     chk(T + 'one word recording missing: its whole group (E J K) is not in the list', (await tiles(q.p)).join() === '0,1', await tiles(q.p)); await q.c.close(); }

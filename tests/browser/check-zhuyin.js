@@ -194,6 +194,17 @@ async function run(b, w, h) {
   chk(T + 'no page error in the whole visit', errs.length === 0, errs);
   await c.close();
 
+  // ---- every time a round is entered, its sentence is in the dialog and is said (the second visit too) ----
+  { const o2 = await open(b, w, h, ALL, { art: HEADS }); await toHouse(o2.p); await o2.p.click('#zybook'); await o2.p.waitForSelector('.zy-tile'); await o2.p.waitForTimeout(500);
+    const SENT = { sound: /碰出你聽到的注音/, picture: /哪一張圖，開頭也是這個音/, pairs: /找出兩張一樣的注音/ };
+    for (let visit = 1; visit <= 2; visit++) for (const k of ['sound', 'picture', 'pairs']) {
+      await o2.p.click('.zy-tile[data-group="0"]'); await o2.p.waitForSelector('.zy-round'); await o2.p.evaluate(() => { window.__said.length = 0; });
+      await o2.p.click('.zy-round[data-kind=' + k + ']'); await o2.p.waitForSelector(k === 'pairs' ? '.zy-card' : '.zy-choice'); await o2.p.waitForTimeout(700);
+      const t = await o2.p.evaluate(() => document.querySelector('.dlg-text').textContent), sd = await o2.p.evaluate(() => window.__said.slice());
+      chk(T + 'zhuyin ' + k + ', visit ' + visit + ': the dialog shows the sentence of the round and it is said', SENT[k].test(t) && sd.some((x) => SENT[k].test(x)), { t, sd });
+      await o2.p.click('#zyback'); await o2.p.waitForSelector('.zy-round'); await o2.p.click('#zyback'); await o2.p.waitForSelector('.zy-tile'); await o2.p.waitForTimeout(200);
+    }
+    await o2.c.close(); }
   // ---- a missing file takes its group away; a file that will not load takes it away for the visit; no picture, no picture round ----
   { const o = await open(b, w, h, [0, 1, 2], { skip: ['zy-p-word.mp3'] }); await toHouse(o.p); await o.p.click('#zybook'); await o.p.waitForSelector('.zy-tile');
     chk(T + 'one word recording missing: its whole group is not in the list (two groups are)', (await o.p.evaluate(() => [...document.querySelectorAll('.zy-tile')].map((e) => e.dataset.group))).join() === '1,2');
