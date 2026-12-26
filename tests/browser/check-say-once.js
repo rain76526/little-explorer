@@ -34,9 +34,9 @@ const WAIT = 30000;
   }
   const cases = [];
   for (const [sn, save] of SAVES) for (const [pn, sel] of PLACES.concat([['watersort list', null]])) cases.push({ sn, pn, sel, save });
-  // eight at a time
-  for (let i = 0; i < cases.length; i += 8) {
-    const batch = cases.slice(i, i + 8);
+  // four at a time (eight crashed a page on a busy machine)
+  for (let i = 0; i < cases.length; i += 4) {
+    const batch = cases.slice(i, i + 4);
     await Promise.all(batch.map(async (c) => {
       c.p = await open(c.save);
       await c.p.waitForTimeout(2500);
@@ -58,6 +58,23 @@ const WAIT = 30000;
       chk(T + 'no sentence twice in 30 s (' + said.length + ' said)', dups.length === 0 && said.length > 0, { dups, said });
       await c.p.context().close();
     }
+  }
+  // the three-button explanation: once on a device (its own key, not the save). A reload does not say it again; a device that cannot keep the key says it once for every load.
+  for (const [blocked, label] of [[false, 'a device that keeps it'], [true, 'a device that cannot write it']]) {
+    const p = await open(FULL);
+    if (blocked) await p.addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'explorer-controls-told-v1') throw new Error('full'); return set.call(this, k, v); }; });
+    if (blocked) { await p.reload(); await p.waitForTimeout(1500); }
+    const told = async () => (await p.evaluate(() => window.__ev.filter((e) => e[1] === 'SAY' && /橘色左箭頭/.test(e[2])).length));
+    await p.evaluate(() => { window.__ev.length = 0; });
+    await p.click('[data-place=math]', { force: true }); await p.waitForTimeout(6000);
+    chk('controls once: ' + label + ': said at the first place', (await told()) === 1, await told());
+    await p.evaluate(() => { welcome(); window.__ev.length = 0; }); await p.waitForTimeout(800);
+    await p.evaluate(() => showArea('logic')); await p.waitForTimeout(5000);
+    chk('controls once: ' + label + ': not said again at the next place', (await told()) === 0, await told());
+    await p.reload(); await p.waitForTimeout(1500); await p.evaluate(() => { window.__ev.length = 0; });
+    await p.evaluate(() => showArea('story')); await p.waitForTimeout(5000);
+    chk('controls once: ' + label + ': after a reload ' + (blocked ? 'said again (it could not be kept)' : 'not said again'), (await told()) === (blocked ? 1 : 0), await told());
+    await p.context().close();
   }
   chk('no page errors (' + errs.slice(0, 2).join(' | ') + ')', errs.length === 0);
   console.log(pass + ' passed, ' + fail + ' failed');
