@@ -82,7 +82,7 @@ const SAVE = JSON.stringify({ schemaVersion: 8, gems: {}, tree: { restoredOn: nu
     }
     await p.waitForTimeout(600);
     chk('W1 solved: the done panel shows, he is happy (pose and picture)', await p.evaluate(() => !!document.querySelector('.wsdone') && document.querySelector('.scene-npc').dataset.pose === 'happy'), await p.evaluate(() => document.querySelector('.scene-npc').dataset.pose));
-    chk('W2 the done panel and its buttons are reachable in the scene (>= 48 px)', await p.evaluate(() => ['wsagain', 'wslist'].every((id) => { const e = document.getElementById(id); if (!e) return false; const r = e.getBoundingClientRect(); return r.width >= 48 && r.height >= 48; })));
+    chk('W2 the two end pictures (again left, on right) are reachable in the scene without scrolling (48 px or more)', await p.evaluate(() => { const pressable = (id, min) => { const e = document.getElementById(id); if (!e) return false; const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.height >= min && r.width >= min && r.top >= 0 && r.bottom <= innerHeight && !!t && e.contains(t); }; const a = document.getElementById('wsagain'), n = document.getElementById('wsnext'); return pressable('wsagain', 48) && pressable('wsnext', 48) && a.getBoundingClientRect().left < n.getBoundingClientRect().left; }));
     await p.click('#wsagain'); await p.waitForTimeout(500);
     chk('W3 play again: the panel goes, he is back to talking', await p.evaluate(() => !document.querySelector('.wsdone') && document.querySelector('.scene-npc').dataset.pose === 'talk'));
     await p.context().close();
