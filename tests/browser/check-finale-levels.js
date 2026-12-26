@@ -14,7 +14,7 @@ let pass = 0, fail = 0, pending = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const todo = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { pending++; console.log('PENDING (waits for explorer)', n, x === undefined ? '' : JSON.stringify(x)); } };
 const D = '2026-12-20T00:00:00.000Z', TASK = 'cloudhouse.restore-star';
-const SIZES = [[320, 568], [390, 664], [390, 844], [568, 320], [1024, 768]].filter(([w, h]) => !process.env.SIZE || process.env.SIZE === w + 'x' + h);
+const SIZES = [[320, 568], [390, 664], [390, 844], [568, 320], [844, 390], [1024, 768]].filter(([w, h]) => !process.env.SIZE || process.env.SIZE === w + 'x' + h);
 // a child who has finished chapters 1 to 5 (the real ones: tests/helpers/seed-all.js) and chapter 6 (also real)
 const SAVE = (() => {
   const seed = JSON.parse(require('../helpers/seed-all.js').SAVE), tasks = require('../../src/domain/tasks.js');
@@ -108,6 +108,7 @@ function wire(html) {
     if (WIRED) await p.click('[data-place=cloudhouse]'); else await p.evaluate(() => showArea('cloudhouse'));
     for (let n = 1; n <= 4; n++) {
       await startedLevel(n);
+      if (process.env.DUMP8 && n === 1) { await p.waitForTimeout(1500); console.log('CARD', await p.evaluate(() => document.querySelector('#choices [data-item]').outerHTML.slice(0, 1800))); process.exit(0); }
       const entry = await said();
       if (n === 1) chk(tag + 'L1: 栗栗 tells the story first (' + entry.length + ' lines said)', entry.some((t) => /六顆寶石回來了/.test(t)), entry.slice(0, 3));
       if (n === 2) chk(tag + 'L2: 霧絨 tells the story first', entry.some((t) => /我是霧絨/.test(t)), entry.slice(0, 3));
@@ -116,7 +117,27 @@ function wire(html) {
       const geo = await p.evaluate(() => { const r = (e) => { const x = e.getBoundingClientRect(); return { l: x.left, t: x.top, r: x.right, b: x.bottom, w: x.width, h: x.height }; };
         return { iw: innerWidth, ih: innerHeight, items: [...document.querySelectorAll('#choices [data-item]')].map(r), slots: [...document.querySelectorAll('#visual [data-slot]')].map(r), done: r(document.getElementById('done')) }; });
       const inside = (g) => g.l >= -1 && g.t >= -1 && g.r <= geo.iw + 1 && g.b <= geo.ih + 1;
-      (n === 4 && Math.min(w, h) <= 320 ? todo : chk)(tag + 'L' + n + ': every picture, slot and the done button is on the screen, 44 px or more', geo.items.concat(geo.slots, [geo.done]).every((g) => inside(g) && g.w >= 44 && g.h >= 44), geo);
+      chk(tag + 'L' + n + ': every picture, slot and the done button is on the screen, 44 px or more', geo.items.concat(geo.slots, [geo.done]).every((g) => inside(g) && g.w >= 44 && g.h >= 44), geo);
+      // every card, every speaker, every place and the done button: the middle and the four corners (6 px in, the corners of a card are round) are on the screen and are what a finger would touch (nothing laid over)
+      const covered = await p.evaluate(() => {
+        const out = [], W = innerWidth, H = innerHeight;
+        const things = [['card', '#choices [data-item]'], ['speaker', '#choices .replay'], ['place', '#visual [data-slot]'], ['done', '#done']];
+        things.forEach(([name, sel]) => document.querySelectorAll(sel).forEach((e, i) => {
+          const q = e.getBoundingClientRect(); if (q.width === 0 || q.height === 0) return;
+          [[.5, .5], [0, 0], [1, 0], [0, 1], [1, 1]].forEach(([fx, fy], k) => {
+            const x = q.left + q.width * fx + (fx === 0 ? 6 : fx === 1 ? -6 : 0), y = q.top + q.height * fy + (fy === 0 ? 6 : fy === 1 ? -6 : 0);
+            if (x < 0 || y < 0 || x > W || y > H) { out.push(name + i + ' point ' + k + ' is off the screen'); return; }
+            const t = document.elementFromPoint(x, y);
+            if (!t || !(e.contains(t) || t.contains(e) && !t.closest('#scene-stage, #scene') ) && !(e.contains(t))) {
+              if (!(t && (e.contains(t) || (t.contains(e) && t !== document.body && t.id !== 'scene' && t.id !== 'scene-stage' && !/scene-(top|npc|dialogue)/.test(t.className || '')))))
+                out.push(name + i + ' point ' + k + ' is under ' + (t ? (t.id || t.className || t.tagName) : 'nothing'));
+            }
+          });
+        }));
+        return out;
+      });
+      if (process.env.DUMP9 && n === 3) { console.log('RECTS', await p.evaluate(() => JSON.stringify([...document.querySelectorAll('#choices .opt')].slice(0, 3).map((o) => [o.getBoundingClientRect().left, o.getBoundingClientRect().width, o.querySelector('[data-item]').getBoundingClientRect().left, o.querySelector('[data-item]').getBoundingClientRect().width, getComputedStyle(o.querySelector('[data-item]')).padding, getComputedStyle(o.querySelector('[data-item]')).boxSizing, getComputedStyle(document.getElementById('choices')).gap, document.getElementById('choices').getBoundingClientRect().width]))));  process.exit(0); }
+      chk(tag + 'L' + n + ': no card, speaker, place or done button is covered or off the screen (middle and four corners)', covered.length === 0, covered.slice(0, 8));
       const entryScroll = await p.evaluate(() => { const sc = document.getElementById('scene'), st = document.getElementById('scene-stage'); return { sh: sc.scrollHeight, ch: sc.clientHeight, stage: [st.scrollHeight, st.clientHeight], ih: innerHeight, sy: scrollY, sw: sc.scrollWidth, iw: innerWidth }; });   // (the scene covers the page: it is the scene that must not scroll; what sticks out of the stage is drawn over the speech box, and every touch is checked to land)
       if (process.env.DUMP5) console.log('TALL', JSON.stringify(await p.evaluate(() => { const st = document.getElementById('scene-stage'), b = st.getBoundingClientRect().bottom; return [getComputedStyle(st).overflowY, Math.round(b)].concat([...st.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().bottom > b + 1 && e.getBoundingClientRect().height > 0).slice(0, 6).map((e) => (e.id || e.className || e.tagName).toString().slice(0, 40) + ' ' + Math.round(e.getBoundingClientRect().top) + '-' + Math.round(e.getBoundingClientRect().bottom))); })));
 //.map((e) => (e.id || e.className || e.tagName).toString().slice(0, 40) + ' ' + Math.round(e.getBoundingClientRect().top) + '-' + Math.round(e.getBoundingClientRect().bottom)))));
@@ -139,9 +160,9 @@ function wire(html) {
       const lay0 = await lay();
       const snap = () => p.evaluate(() => { const c = document.getElementById('choices'), d = document.getElementById('done'); const r = (e) => { const x = e.getBoundingClientRect(); return [Math.round(x.left), Math.round(x.top), Math.round(x.width), Math.round(x.height)].join(); }; return { choices: r(c), minH: c.style.minHeight, done: r(d), doneParent: d.parentNode.id || d.parentNode.className, kids: [...c.children].map((k) => k.className + ':' + r(k)) }; });
       if (process.env.DUMP4 && (n === 2 || process.env.DUMP4 === 'all')) console.log('SNAP0', JSON.stringify(await snap()));
-      if (process.env.DUMP7 && n === 2) console.log('SLOTS0', await p.evaluate(() => JSON.stringify([...document.querySelectorAll('#visual [data-slot]')].map((e) => { const c = getComputedStyle(e); return [e.className, c.width, c.padding, c.borderLeftWidth + c.borderLeftStyle, c.animationName, c.transform]; }))));
+      if (process.env.DUMP7 && n === 2) console.log('SLOTS0', await p.evaluate(() => JSON.stringify([...document.querySelectorAll('#visual [data-slot]')].map((e) => { const c = getComputedStyle(e); return [e.className, c.width, c.height, c.minHeight, c.padding, c.borderLeftWidth + c.borderLeftStyle, c.animationName, c.transform, c.display, c.alignSelf]; }))));
       await tap('#choices [data-item]'); await p.waitForTimeout(250);
-      if (process.env.DUMP7 && n === 2) console.log('SLOTS', await p.evaluate(() => JSON.stringify([...document.querySelectorAll('#visual [data-slot]')].map((e) => { const c = getComputedStyle(e); return [e.className, c.width, c.padding, c.borderLeftWidth + c.borderLeftStyle, c.animationName, c.transform]; }))));
+      if (process.env.DUMP7 && n === 2) console.log('SLOTS', await p.evaluate(() => JSON.stringify([...document.querySelectorAll('#visual [data-slot]')].map((e) => { const c = getComputedStyle(e); return [e.className, c.width, c.height, c.minHeight, c.padding, c.borderLeftWidth + c.borderLeftStyle, c.animationName, c.transform, c.display, c.alignSelf]; }))));
       if (process.env.DUMP4 && (n === 2 || process.env.DUMP4 === 'all')) console.log('SNAP1', JSON.stringify(await snap()));
       const held = await p.evaluate(() => [...document.querySelectorAll('#visual .slot.target')].map((e) => { const a = getComputedStyle(e, '::after'); return { id: e.dataset.slot, fill: a.backgroundColor, bgi: a.backgroundImage, border: parseFloat(a.borderTopWidth) }; }));
       (n === 2 ? todo : chk)(tag + 'L' + n + ': holding a card, every place with room shows a frame (a line, nothing filling it; level 2: a card goes in at once)', n === 2 || held.length === SLOTS[n] && held.every((x) => /rgba\(0, 0, 0, 0\)|transparent/.test(x.fill) && x.bgi === 'none' && x.border >= 3), held);
