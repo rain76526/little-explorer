@@ -70,7 +70,7 @@ body.card-big .scene-stage .seq[data-look="baskets"] .slot{padding:2px 1px;gap:0
 body.card-big .scene-stage .seq[data-look="baskets"] .slot .g img.art{width:clamp(56px,min(22vw,18vh),100px);height:clamp(56px,min(22vw,18vh),100px)}
 
 /* ---- a pile of cards of one kind (level.stackSame): a tap takes one, the dots tell how many are left ---- */
-body.card-big .scene-stage .opt.stack .stackdots{font-size:14px;line-height:1;letter-spacing:3px;color:#8a6a3a;min-height:14px}
+body.card-big .scene-stage .opt.stack .stackdots{font-size:min(14px,calc(var(--card) / 7.5));line-height:1;letter-spacing:.2em;white-space:nowrap;max-width:100%;overflow:hidden;color:#8a6a3a;min-height:14px}
 body.card-big .scene-stage .opt.stack .item{box-shadow:0 3px 0 #c9b98a,5px 5px 0 -1px #fffaf0,5px 8px 0 -1px #c9b98a}
 body.card-big .scene-stage .opt.stack.spent{opacity:.35}
 body.card-big .scene-stage .opt.stack.spent .item{box-shadow:none}
@@ -203,3 +203,6 @@ body.card-big .scene-stage .seq:has(> .slot:nth-child(4) > .stepdots){--n:4}
   body.card-big .scene-stage .seq:has(> .slot > .stepdots) > .slot{padding:2px 3px 1px;gap:1px}
   body.card-big .scene-stage .seq:has(> .slot > .stepdots) > .slot > .stepdots{font-size:9px;letter-spacing:1px}
 }
+/* a snack on a guest's plate has no blue ring (it would cover the plate); the keyboard focus ring stays */
+body.card-big .scene-stage .seq[data-look="plates"] .platebox .item.sel:not(.feedback-wrong){outline:none}
+body.card-big .scene-stage .seq[data-look="plates"] .platebox .item.sel:focus-visible{outline:3px solid #245d99;outline-offset:2px}
