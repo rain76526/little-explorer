@@ -263,3 +263,8 @@ body.card-big .scene-stage .seq[data-look="rows"]{--pic:clamp(26px,4.4vh,40px)}
 @media (max-height:700px) and (min-height:451px){body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="5"] > .g{display:none}}
 
 body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices .opt .item{min-width:0}
+/* ---- five ordered places (chapter 5 level 2): one row, each frame 48 px or more even on a 320 phone; the five cards below are never smaller than 72 (two rows) ---- */
+body.card-big .scene-stage .seq:has(> .slot:nth-child(5) > .stepdots){--n:5;gap:3px;padding:2px 2px;--cell:min(var(--card),calc((100vw - 72px) / 5))}
+body.card-big .scene-stage .seq:has(> .slot:nth-child(5) > .stepdots) > .slot{padding:4px 2px 3px;width:calc(var(--cell) + 10px);overflow:hidden}
+body.card-big .scene-stage .seq:has(> .slot:nth-child(5) > .stepdots) > .slot > .stepdots{font-size:8px;letter-spacing:0;white-space:nowrap}
+@media (min-height:451px){body.card-big .scene-stage #choices[data-cards="5"]{--card:clamp(72px,var(--card-many),112px)}}

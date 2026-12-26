@@ -27,7 +27,7 @@
     var entry = [].concat(part(n, 'entry.problem', 'problem', 'wonder', def.problem), part(n, 'entry.request', 'request', 'talk', def.request),
       part(n, 'entry.point', 'point', 'talk', def.point), part(n, 'entry.finish', 'finish', 'talk', [def.finish]));
     return {
-      id: id, levelId: P + 'L' + n, vars: def.vars || {},
+      id: id, levelId: P + 'L' + n, vars: def.vars || {}, holdPose: def.holdPose,
       entry: entry, replay: replayOf(entry),
       complete: part(n, 'complete', 'result', 'happy', def.complete),
       hints: { wrong: { id: 'npc.goat.c5m0' + n + '.hint.wrong', text: def.wrong, pose: 'wonder' } },
@@ -39,6 +39,7 @@
     id: 'ch05', area: 'farm', npcId: 'goat', gemId: 'nature', helper: 'butter',
     stories: [
       story(1, 'farm.thirsty-seed', {
+        holdPose: 'wonder',   // the goat looks puzzled at the dry seed until the level is won (the sad faces are the bird's)
         vars: { seedName: SEED },
         problem: ['我是山羊阿禾。', '農場的風把水壺吹到一邊，{seedName}躺在乾乾的土裡，好像在等水喝。'],
         request: ['如果土一直乾著，小種子就醒不來。', '可以請你幫我找到水壺，陪我替它澆水嗎？'],
@@ -48,6 +49,7 @@
         complete: ['土變濕了，{seedName}可以安心睡在土裡了。', '真是感謝你。']
       }),
       story(2, 'farm.seed-to-flower', {
+        holdPose: 'wonder',
         vars: { seedName: SEED },
         problem: ['風把{seedName}長大的圖卡吹散了，我記不起來它先喝水，還是先長出花。'],
         request: ['可以請你陪我把小種子長大的圖排回去嗎？', '排好以後，我們就知道它怎麼慢慢長大了。'],

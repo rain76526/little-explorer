@@ -95,7 +95,7 @@
   // one certificate picture per task (the task ids of tasks.js); a place without a certificate yet shows cert-empty
   var CERTS = { 'math.count.fruit': 'cert-fruit', 'logic.pattern.abab': 'cert-pattern', 'story.sequence.wash-hands': 'cert-wash-hands', 'story.social.help-friend': 'cert-help-friend', 'story.cause-effect.grow-plant': 'cert-grow-plant' };
   // the character picture of each map place (data-place value, or 'games')
-  var PLACES = { logic: 'place.forest-fox', story: 'place.story-bear', math: 'place.fruit-rabbit', games: 'place.games-bulldog', home: 'place.home-house', garden: 'npc.bird.head.talk' };
+  var PLACES = { logic: 'place.forest-fox', story: 'place.story-bear', math: 'place.fruit-rabbit', games: 'place.games-bulldog', home: 'place.home-house', garden: 'npc.bird.head.talk', farm: 'npc.goat.head.talk' };
   // the picture of each piece of furniture: 'furn.' + the item id (chair.red -> furn.chair.red); only the 15 sold pieces have one
   var FURN = ['rug.rainbow', 'rug.star', 'rug.cloud', 'table.wood', 'table.round', 'table.picnic', 'chair.red', 'chair.blue', 'chair.yellow', 'lamp.sun', 'lamp.moon', 'lamp.star', 'plant.sprout', 'plant.sunflower', 'plant.flower'];
   function furniture(id) { return FURN.indexOf(id) >= 0 ? 'furn.' + id : null; }

@@ -27,17 +27,18 @@
 
   var LEVELS = [
     {
-      levelId: P + 'L1',
+      levelId: P + 'L1', cardLook: 'big',
       title: '種子口渴了',
       unit: '個',
       prompt: '請看水壺和小種子，把水壺放到小種子旁邊，讓水流進土裡。澆好了，就碰一碰畫面上的綠色勾勾吧。',
       items: [item('stone', '⚪', '石頭'), item('watering-can', '🚿', '水壺'), item('sun-hat', '☀', '草帽')],
       slots: [{ id: 'seed', capacity: 1, min: 1, glyph: '🌱', caption: '小種子' }],
       answer: [{ type: 'one-of', slot: 'seed', kinds: ['watering-can'] }],
+      afterWin: 'ch05-after',
       voice: voice(1)
     },
     {
-      levelId: P + 'L2',
+      levelId: P + 'L2', cardLook: 'big', trayNeverSolved: true,
       title: '種子長成花',
       unit: '張',
       prompt: '請看五張圖，先找小種子躺在土裡，再接上澆水、泥土變濕、發芽，最後找到開花的那一張。排好了，就碰一碰畫面上的綠色勾勾吧。',
@@ -47,7 +48,7 @@
       voice: voice(2)
     },
     {
-      levelId: P + 'L3',
+      levelId: P + 'L3', cardLook: 'big', slotLook: 'baskets', afterWin: 'ch05-after',
       title: '植物需要什麼',
       unit: '個',
       prompt: '請看植物的樣子，把水、陽光和照顧葉子的圖放到對的地方。選好了，就碰一碰畫面上的綠色勾勾吧。',
@@ -57,14 +58,14 @@
       voice: voice(3)
     },
     {
-      levelId: P + 'L4',
+      levelId: P + 'L4', cardLook: 'big',
       title: '安全的農場日',
       unit: '件',
       prompt: '請看天空的樣子，找能保護身體的衣物。選好了，就碰一碰畫面上的綠色勾勾吧。',
       items: [item('thick-coat', '👕', '厚外套'), item('sun-hat', '☀', '草帽'), item('rain-boots', '🌧', '雨鞋')],
       slots: [{ id: 'wear', capacity: 1, min: 1, glyph: '☀', caption: '今天的天氣' }],
       answer: [{ type: 'one-of', slot: 'wear', kinds: ['sun-hat'] }],
-      afterWin: 'ch05-footprints',
+      afterWin: 'ch05-footprints',   // the animals picture replaces the sunny sky, then the footprints
       voice: voice(4)
     }
   ];

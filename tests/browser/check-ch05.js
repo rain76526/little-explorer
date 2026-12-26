@@ -15,13 +15,15 @@ const todo = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { pe
 const D = '2026-12-20T00:00:00.000Z', TASK = 'story.farm.care-life';
 const SIZES = [[320, 568], [390, 844], [568, 320], [1024, 768]];
 const lv = (t) => [1, 2, 3, 4].reduce((o, n) => Object.assign(o, { [t + '.L' + n]: { bestStars: 3, coinsEarned: 5 } }), {});
-const SAVE = JSON.stringify({
-  schemaVersion: 8, coins: 40, stars: 12, records: [], furniture: [], placements: {},
-  levels: lv('math.count.fruit'), certificates: [{ taskId: 'math.count.fruit', date: D }],
-  hero: { gender: 'girl', outfits: [], worn: null },
-  gems: { math: { date: D, source: 'task:math.count.fruit' } }, tree: { restoredOn: null },
-  story: { prologueSeen: true, chapters: { ch01: { ceremonyDone: D, mainlineCeremonyDone: D } } }, migration: null
-});
+// chapter 1, 2 and 4 are done (chapter 3 is not released in this branch), so the farm is the chapter of the day
+const SAVE = (() => {
+  const v = JSON.parse(require('../helpers/seed-ch12.js').SAVE), F = 'math.count.fruit', G = 'story.garden.help-friends';
+  [1, 2, 3, 4].forEach((n) => { v.levels[F + '.L' + n] = { bestStars: 3, coinsEarned: 1 }; v.levels[G + '.L' + n] = { bestStars: 3, coinsEarned: 1 }; });
+  v.certificates.push({ taskId: F, date: D }, { taskId: G, date: D });
+  v.gems.math = { date: D, source: 'task:' + F }; v.gems.social = { date: D, source: 'chapter:' + G };
+  v.story.chapters.ch04 = { ceremonyDone: D, mainlineCeremonyDone: D };
+  return JSON.stringify(v);
+})();
 const WRONG = { 1: '慢慢看，乾乾的土需要水唷。', 2: '先看看哪一張是最早發生的事，再往後排。', 3: '先看植物哪裡不舒服，再找能幫忙的圖。', 4: '先看今天的天氣，再找能保護身體的衣物。' };
 const RIGHT = { 1: ['watering-can'], 2: ['seed', 'water', 'wet-soil', 'sprout', 'flower'], 3: ['water', 'sun', 'adult'], 4: ['sun-hat'] };
 const BAD = { 1: [['stone'], ['sun-hat']], 2: [['water', 'seed', 'wet-soil', 'sprout', 'flower'], ['seed', 'water', 'wet-soil', 'flower', 'sprout'], ['flower', 'sprout', 'wet-soil', 'water', 'seed']],

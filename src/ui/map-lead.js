@@ -78,6 +78,7 @@
     if (old()) { document.querySelectorAll('[data-place]').forEach((b) => { b.hidden = b.hasAttribute('data-new-place'); }); return; }
     document.querySelectorAll('[data-place]').forEach((b) => {
       b.hidden = !LE.storyFlow.placeGate(state, b.dataset.place).visible;
+      if (b.dataset.movedAt) { const at = b.dataset.movedAt.split(','), moved = LE.storyFlow.mapPieces(state).indexOf('storyMoved') !== -1; if (!b.dataset.homeAt) b.dataset.homeAt = b.style.left + ',' + b.style.top; const to = moved ? at : b.dataset.homeAt.split(','); b.style.left = to[0]; b.style.top = to[1]; }   // a place that stands somewhere else once the map has the moved story house
       if (!b.hidden && typeof placeArt === 'function') placeArt(b, b.dataset.place);   // a place's picture is fetched when it first shows
     });
   }

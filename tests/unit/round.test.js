@@ -5,7 +5,8 @@ const R = require('../../src/game/round.js');
 const Rw = require('../../src/domain/rewards.js');
 const L = require('../../src/content/levels.js');
 require('../../src/content/voice-lines-ch02.js'); require('../../src/content/story-ch02.js');   // chapter 2's levels say the story's own lines
-require('../../src/content/voice-lines-ch04.js'); require('../../src/content/story-ch04.js');   // chapter 4's levels say the bird's own lines require('../../src/content/voice-lines-ch05.js'); require('../../src/content/story-ch05.js');   // chapter 5's levels say the goat's own lines
+require('../../src/content/voice-lines-ch04.js'); require('../../src/content/story-ch04.js');   // chapter 4's levels say the bird's own lines
+require('../../src/content/voice-lines-ch05.js'); require('../../src/content/story-ch05.js');   // chapter 5's levels say the goat's own lines
 const VL = require('../../src/content/voice-lines.js');
 const T = require('../../src/domain/tasks.js');
 
