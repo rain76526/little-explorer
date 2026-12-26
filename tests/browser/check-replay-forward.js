@@ -9,15 +9,17 @@ require('../helpers/answer-pick.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const seed = require('../helpers/seed-all.js');
 const stories = require('../../src/content/stories.js');
+require('../../src/content/story-finale.js');   // (the finale's chapter is registered here too)
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
-const CHAPTERS = ['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06'].filter((c) => seed.RELEASED.indexOf(c) >= 0);
+const CHAPTERS = ['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06'].filter((c) => seed.RELEASED.indexOf(c) >= 0).concat(['final']);   // (the finale is the cloud house on the map: its four levels, then the ending)
 const entry = (c) => stories.mainline().filter((e) => e.chapterId === c)[0];
 const levelsOf = (c) => stories.chapter(c).stories.map((s) => s.levelId);
 const nextOf = (c) => { const i = seed.RELEASED.indexOf(c); return seed.RELEASED[i + 1] || null; };
 // everything of the chapter and before it done (the next chapter and later: not)
-const fullSave = (c) => { const n = nextOf(c); return n ? seed.before(n) : seed.SAVE; };
+const finaleDone = () => { const v = JSON.parse(seed.before('final')); [1, 2, 3, 4].forEach((n) => { v.levels['cloudhouse.restore-star.L' + n] = { bestStars: 3, coinsEarned: 1 }; }); v.tree = { restoredOn: seed.D }; return JSON.stringify(v); };   // (the whole story played, the tree restored: the ending is not owed any more)
+const fullSave = (c) => { if (c === 'final') return finaleDone(); const n = nextOf(c); return n ? seed.before(n) : seed.SAVE; };
 // before the chapter: done; of the chapter itself: level 1 only
 const partSave = (c) => { const v = JSON.parse(seed.before(c)); v.levels[levelsOf(c)[0]] = { bestStars: 3, coinsEarned: 1 }; return JSON.stringify(v); };
 
@@ -48,7 +50,7 @@ const partSave = (c) => { const v = JSON.parse(seed.before(c)); v.levels[levelsO
     b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
     const L = levelsOf(c), place = entry(c).placeId;
     // a save of everything done: from the list, level 1, then "go on" all the way to level 4, then the list
-    for (const kind of (c === 'ch06' ? ['full', 'first'] : ['full', 'part', 'first'])) {
+    for (const kind of (c === 'ch06' || c === 'final' ? ['full', 'first'] : ['full', 'part', 'first'])) {
       const T = c + ' ' + (kind === 'full' ? 'all done' : kind === 'part' ? 'only level 1 done' : 'first time through') + ': ';
       const p = await open(kind === 'full' ? fullSave(c) : kind === 'part' ? partSave(c) : seed.before(c));
       await p.click('[data-place=' + place + ']', { force: true });
@@ -58,6 +60,7 @@ const partSave = (c) => { const v = JSON.parse(seed.before(c)); v.levels[levelsO
           await p.evaluate((id) => { state.levels[id] = { bestStars: 3, coinsEarned: 1 }; }, L[i]);
           await forward(p, L[i]);
           if (i < 3) chk(T + '"go on" after level ' + (i + 1) + ' is level ' + (i + 2), await onLevel(p, L[i + 1]), await levelNow(p));
+          else if (c === 'final') { const end = await p.waitForSelector('#finale-ceremony', { timeout: 40000 }).catch(() => null); chk(T + '"go on" after level 4 the ending of the game plays (the first time only)', !!end, await levelNow(p)); }
           else { await p.waitForTimeout(1500); chk(T + '"go on" after level 4 is still the village (the ceremony and the guide start from there)', await atVillage(p), await levelNow(p)); }
         }
         await p.context().close();

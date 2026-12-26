@@ -9,7 +9,7 @@
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const fs = require('fs');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
-const WIRED = !!process.env.WIRED, SHOTS = process.env.SHOTS;
+const WIRED = process.env.WIRED !== '0', SHOTS = process.env.SHOTS;
 let pass = 0, fail = 0, pending = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const todo = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { pending++; console.log('PENDING (waits for explorer)', n, x === undefined ? '' : JSON.stringify(x)); } };
