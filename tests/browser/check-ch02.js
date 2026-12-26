@@ -275,7 +275,7 @@ const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另
     await p.waitForTimeout(800);
     await p.evaluate(() => { window.__said.length = 0; });
     await p.click('[data-place=logic]', { force: true }); await p.waitForTimeout(800);
-    chk(tag + '10 after chapter 2 the forest is free: the old levels of the forest are there to play', await p.evaluate(() => !!document.querySelector('[data-level="logic.pattern.abab.L1"]')) && !(await said(p)).includes('我們先跟著發光腳印，去水果店。'));
+    chk(tag + '10 after chapter 2 the forest is free: its list shows the four levels of chapter 2 (the old pattern levels are no longer listed) and the first one plays', await p.evaluate(() => [...document.querySelectorAll('#visual .node')].map((n) => n.dataset.level).join() === 'story.forest.return-home.L1,story.forest.return-home.L2,story.forest.return-home.L3,story.forest.return-home.L4') && !!(await p.click('#visual .node[data-level="story.forest.return-home.L1"]').then(() => 1)) && await p.waitForFunction(() => typeof lvl !== 'undefined' && lvl && lvl.levelId === 'story.forest.return-home.L1', null, { timeout: 15000 }).then(() => true, () => false) && !(await said(p)).includes('我們先跟著發光腳印，去水果店。'));
     await p.context().close();
   }
 
