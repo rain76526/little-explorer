@@ -15,6 +15,15 @@
   // draws its colour and its sign (levels 1 and 3) or its dots (level 4); a card put in it shrinks to the place and keeps its picture.
   css.textContent =
     'body.fin-lv{--fcell:clamp(44px,calc((100vw - 24px) / 6 - 3px),72px)}' +
+    // a short window (a phone on its side): everything in one band between the top bar and the speech box, and clear of the three round buttons
+    '@media (max-height:450px){body.fin-lv{--fcell:52px}' +
+    'html body.fin-lv.card-big .scene-stage #choices[data-cards="6"]{max-width:none!important;flex-wrap:nowrap!important;gap:3px!important;--card:44px}' +
+    'html body.fin-lv.card-big .scene-stage #choices[data-cards="3"]{--card:48px}' +
+    'html body.fin-lv.card-big .scene-stage #choices .opt .item{width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}' +
+    'html body.fin-lv.card-big .scene-stage #choices .opt .item img.art{width:100%!important;height:auto!important;aspect-ratio:1/1}' +
+    'html body.fin-lv.card-big .scene-stage #choices .opt .item>.g svg.gsvg{width:var(--card)!important;height:var(--card)!important}' +
+    'html body.fin-lv.card-big .scene-stage #choices .opt .replay{width:28px;height:28px}' +
+    'html body.fin-lv.card-big .scene-stage #choices .opt .replay img.art,html body.fin-lv.card-big .scene-stage #choices .opt .replay svg{width:18px;height:18px}}' +
     'html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]{display:flex;flex-wrap:nowrap;justify-content:center;align-items:flex-start;gap:3px;max-width:none;padding:2px 4px;--card:var(--fcell);--cell:var(--fcell)}' +
     'html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot{flex:0 0 auto;min-width:0!important;width:var(--fcell)!important;box-sizing:border-box!important;padding:0!important;gap:1px;position:relative;flex-direction:column;align-items:center}' +
     'html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot{min-height:calc(var(--fcell) + 6px)}' +
@@ -33,9 +42,15 @@
     'html body.fin-same.card-big .scene-stage #choices{--card:var(--card-many)}' +
     'html body.fin-same .slot>.item{max-width:100%;box-sizing:border-box}' +
     '.fin-vcard{box-shadow:0 0 0 4px var(--fc) inset,0 2px 0 rgba(0,0,0,.08)!important;position:relative}' +
-    '.fin-vcard>.fin-sign{position:absolute;left:3px;top:3px;width:26px;height:26px;display:block;pointer-events:none;line-height:0}' +
-    '.fin-vcard>.fin-sign svg,.fin-vcard>.fin-sign img{display:block;width:100%;height:100%}' +
-    '.slot .fin-vcard>.fin-sign{width:16px;height:16px;left:1px;top:1px}';
+    // level 2: the two places start empty; a small hint sits in the corner of each (a face; two friends), gone when a card is in
+    'html body.fin-same .slot[data-slot]{position:relative}' +
+    'html body.fin-same .slot>.fin-hint{position:absolute;right:4px;top:4px;width:34%;max-width:44px;aspect-ratio:1/1;opacity:.9;pointer-events:none;line-height:0}' +
+    'html body.fin-same .slot.filled>.fin-hint{display:none}' +
+    'html body.fin-same .slot>.fin-hint svg{display:block;width:100%;height:100%}' +
+    // the colour sign is a small badge at the lower right (about a third of the card); the villager (his picture) is the card
+    'html body .fin-vcard>.fin-sign{position:absolute!important;right:3px!important;bottom:3px!important;left:auto!important;top:auto!important;width:32%!important;height:auto!important;aspect-ratio:1/1;display:block!important;pointer-events:none;line-height:0;z-index:2;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}' +
+    'html body .fin-vcard>.fin-sign svg,html body .fin-vcard>.fin-sign img{display:block!important;width:100%!important;height:100%!important;max-width:none!important}' +
+    'html body .slot .fin-vcard>.fin-sign{width:34%!important;right:1px!important;bottom:1px!important}';
   document.head.appendChild(css);
 
   function onLevel1() { return typeof lvl !== 'undefined' && lvl && lvl.levelId === 'cloudhouse.restore-star.L1'; }
@@ -58,7 +73,7 @@
     if (!pinned || !pinAt || !ch) return;
     if (ch.style.minHeight !== pinAt.h + 'px') ch.style.minHeight = pinAt.h + 'px';
     if (ch.style.minWidth !== pinAt.w + 'px') ch.style.minWidth = pinAt.w + 'px';   // (the page draws the tray again after every card: the pin is put back)
-    if (pinAt.sw) { var sl = document.querySelectorAll('#visual [data-slot]'); for (var i = 0; i < sl.length && i < pinAt.sw.length; i++) if (sl[i].style.width !== pinAt.sw[i] + 'px') { sl[i].style.boxSizing = 'border-box'; sl[i].style.width = pinAt.sw[i] + 'px'; } }   // (a card that goes into its place must not make the place wider)
+    if (pinAt.sw) { var sl = document.querySelectorAll('#visual [data-slot]'); for (var i = 0; i < sl.length && i < pinAt.sw.length; i++) if (sl[i].style.width !== pinAt.sw[i] + 'px') { sl[i].style.boxSizing = 'border-box'; sl[i].style.width = pinAt.sw[i] + 'px'; sl[i].style.height = pinAt.sh[i] + 'px'; } }   // (a card that goes into its place must not make the place wider)
     if (dn && pinAt.x !== null && dn.style.position !== 'fixed') {
       dn.style.position = 'fixed'; dn.style.margin = '0'; dn.style.left = pinAt.x + 'px'; dn.style.top = pinAt.y + 'px'; dn.style.zIndex = '5';   // (fixed to the screen: the cards that stay may grow and the row may move, the button does not)
     }
@@ -69,7 +84,7 @@
     var c = ch.getBoundingClientRect(), d = dn ? dn.getBoundingClientRect() : null;
     pinAt = { h: Math.round(c.height), w: Math.round(c.width), x: null, y: null };
     if (d) { pinAt.x = Math.round(d.left); pinAt.y = Math.round(d.top); }
-    if (document.body.classList.contains('fin-same')) pinAt.sw = Array.prototype.map.call(document.querySelectorAll('#visual [data-slot]'), function (e) { return Math.round(e.getBoundingClientRect().width); });
+    if (document.body.classList.contains('fin-same')) { var sls = document.querySelectorAll('#visual [data-slot]'); pinAt.sw = Array.prototype.map.call(sls, function (e) { return Math.round(e.getBoundingClientRect().width); }); pinAt.sh = Array.prototype.map.call(sls, function (e) { return Math.round(e.getBoundingClientRect().height); }); }
     pinned = true;
     applyPin();
   }
@@ -86,6 +101,17 @@
     document.body.classList.toggle('fin-same', typeof lvl !== 'undefined' && !!lvl && lvl.levelId === 'cloudhouse.restore-star.L2');
     holdTray();
     applyPin();
+    if (document.body.classList.contains('fin-same')) {
+      var HINT = {
+        feeling: '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#fff6d8" stroke="#8a6a3a" stroke-width="2.5"/><circle cx="14" cy="17" r="2.4" fill="#5a4326"/><circle cx="26" cy="17" r="2.4" fill="#5a4326"/><path d="M12 25 Q20 31 28 25" fill="none" stroke="#5a4326" stroke-width="2.5" stroke-linecap="round"/></svg>',
+        company: '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="13" cy="12" r="5" fill="#f4c7a0" stroke="#8a6a3a" stroke-width="2"/><path d="M4 32 C4 21 22 21 22 32 Z" fill="#8fc7e8" stroke="#8a6a3a" stroke-width="2"/><circle cx="28" cy="15" r="4" fill="#f4c7a0" stroke="#8a6a3a" stroke-width="2"/><path d="M20 34 C20 25 36 25 36 34 Z" fill="#f2a6b8" stroke="#8a6a3a" stroke-width="2"/></svg>'
+      };
+      var sl = document.querySelectorAll('#visual .slot[data-slot]');
+      for (var k = 0; k < sl.length; k++) {
+        var h = HINT[sl[k].dataset.slot];
+        if (h && !sl[k].querySelector(':scope>.fin-hint')) { var d = document.createElement('span'); d.className = 'fin-hint'; d.innerHTML = h; sl[k].appendChild(d); }
+      }
+    }
     if (!onLevel1()) return;
     var cards = document.querySelectorAll('#choices [data-item], #visual [data-slot] [data-item]');
     for (var i = 0; i < cards.length; i++) {
