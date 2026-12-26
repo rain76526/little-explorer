@@ -55,8 +55,8 @@
         it('run-away', 'run-away', '🏃', '跑開', 'finale.f2.run-away', 'company'), it('play', 'play', '🤝', '一起玩', 'finale.f2.play', 'company')
       ],
       slots: [
-        { id: 'feeling', capacity: 1, min: 1, glyph: '❓', label: '霧絨的心情', accepts: ['feeling'] },
-        { id: 'company', capacity: 1, min: 1, glyph: '❓', label: '一起做的事', accepts: ['company'] }
+        { id: 'feeling', capacity: 1, min: 1, glyph: '', label: '霧絨的心情', accepts: ['feeling'] },
+        { id: 'company', capacity: 1, min: 1, glyph: '', label: '一起做的事', accepts: ['company'] }
       ],
       answer: [{ type: 'one-of', slot: 'feeling', kinds: ['lonely'] }, { type: 'one-of', slot: 'company', kinds: ['play'] }],
       voice: voice(2)
