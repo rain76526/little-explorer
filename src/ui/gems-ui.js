@@ -78,9 +78,14 @@
     token++;
     const n = G.count(state), full = G.complete(state), done = G.restored(state);
     // once the finale is in the game (the cloud house), the tree is lit by its ending and not by a button here: she is sent to the cloud house
-    const cloud = full && !done && !!(LE.stories && LE.stories.chapter('final'));
-    const ids = ['ui.tree.title'].concat(done ? ['ui.tree.again'] : cloud ? ['ui.tree.cloud'] : full ? ['ui.tree.ready'] : ['ui.tree.locked']);
-    clear('智慧之樹', done ? '智慧之樹亮起來了！' : cloud ? '六顆寶石都找到了！去雲屋看看。' : full ? '寶石都找到了！按發光的按鈕。' : '去玩遊戲，找齊六顆寶石。', fromRow ? [] : ids);
+    // (the cloud house is only there once the six chapters are done: six gems from the old way, with chapters still to play, are sent to the place that is next)
+    const hasFinale = full && !done && !!(LE.stories && LE.stories.chapter('final')) && !!LE.storyFlow;
+    const cloud = hasFinale && LE.storyFlow.finaleReady(state);
+    const cur = hasFinale && !cloud ? LE.storyFlow.currentMainline(state) : null;
+    const follow = cur && cur.mode === 'story' && LE.voiceLines.has('guide.follow.' + cur.placeId) ? cur : null;
+    const nextText = follow ? LE.voiceLines.textOf('guide.follow.' + follow.placeId) : '';
+    const ids = ['ui.tree.title'].concat(done ? ['ui.tree.again'] : cloud ? ['ui.tree.cloud'] : follow ? ['guide.follow.' + follow.placeId] : full ? ['ui.tree.ready'] : ['ui.tree.locked']);
+    clear('智慧之樹', done ? '智慧之樹亮起來了！' : cloud ? '六顆寶石都找到了！去雲屋看看。' : follow ? nextText : full ? '寶石都找到了！按發光的按鈕。' : '去玩遊戲，找齊六顆寶石。', fromRow ? [] : ids);
     const lit = G.GEM_IDS.filter((id) => G.owned(state, id));
     const box = document.createElement('div');
     box.id = 'treebox'; box.className = 'treebox' + (done ? ' restored' : '');
@@ -99,7 +104,7 @@
     $('visual').append(box);
     try { box.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) { /* stays where it is */ }
     if (fromRow) say(ids, false); // after what she has found (said by the row)
-    if (full && !done && !cloud) {
+    if (full && !done && !cloud && !follow) {
       const go = document.createElement('button');
       go.className = 'treego'; go.id = 'treego';
       go.setAttribute('aria-label', '讓智慧之樹亮起來');
