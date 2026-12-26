@@ -74,7 +74,7 @@ async function run(b, w, h) {
   const sc = await p.evaluate(() => ({ area: LE.scene.area(), npc: document.querySelector('.dlg-name').textContent, title: document.getElementById('title') && document.getElementById('title').textContent }));
   chk(T + 'the letters book stands in the games room with 奶油', sc.area === 'games' && sc.npc === '奶油', sc);
   const tl = await p.evaluate(() => [...document.querySelectorAll('.zy-tile')].map((e) => ({ g: e.dataset.group, t: e.querySelector('.zy-glyphs').textContent, w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height })));
-  chk(T + 'English 1 opens the four groups A-M alone (ABC, DEG, FHIJ, KLM), tiles 56 px or more; only letters, no zhuyin on the screen', tl.length === 4 && tl.map((x) => x.t).join() === 'ABC,DEG,FHIJ,KLM' && tl.every((x) => x.w >= 55.5 && x.h >= 55.5) && await p.evaluate(() => !/[ㄅ-ㄩ]/.test(document.getElementById('zy').innerText)), tl);
+  chk(T + 'English 1 opens the four groups A-M alone (ABF, CDHI, EJK, GLM), tiles 56 px or more; only letters, no zhuyin on the screen', tl.length === 4 && tl.map((x) => x.t).join() === 'ABF,CDHI,EJK,GLM' && tl.every((x) => x.w >= 55.5 && x.h >= 55.5) && await p.evaluate(() => !/[ㄅ-ㄩ]/.test(document.getElementById('zy').innerText)), tl);
   chk(T + 'the way back is reached', await reach(p, '#zyback'));
   chk(T + 'the letters are drawn in the font named in one place (--letter-font)', await p.evaluate(() => { const v = getComputedStyle(document.documentElement).getPropertyValue('--letter-font').trim(), g = getComputedStyle(document.querySelector('.zy-glyphs')).fontFamily; return v.length > 10 && g.replace(/["'\s]/g, '') === v.replace(/["'\s]/g, ''); }));
   await p.click('.zy-tile[data-group="0"]'); await p.waitForSelector('.zy-round');
@@ -162,7 +162,7 @@ async function run(b, w, h) {
 
   // ---- a missing file takes its group away; a file that will not load takes it for the visit; no picture, no picture round ----
   { const q = await open(b, w, h, { en: [0, 1, 2], skipEn: ['en-e-word.mp3'] }); await toHouse(q.p); await q.p.click('#enbook'); await q.p.waitForSelector('.zy-tile');
-    chk(T + 'one word recording missing: its whole group (D E G) is not in the list', (await tiles(q.p)).join() === '0,2', await tiles(q.p)); await q.c.close(); }
+    chk(T + 'one word recording missing: its whole group (E J K) is not in the list', (await tiles(q.p)).join() === '0,1', await tiles(q.p)); await q.c.close(); }
   { const q = await open(b, w, h, { en: [0, 1, 2], brokenEn: ['en-d.mp3'] }); await toHouse(q.p); await q.p.click('#enbook'); await q.p.waitForSelector('.zy-tile');
     await clearSaid(q.p); await q.p.click('.zy-tile[data-group="1"]'); await q.p.waitForSelector('.zy-round'); await q.p.click('.zy-round[data-kind=sound]');
     await q.p.waitForSelector('.zy-tile', { timeout: 10000 }); await q.p.waitForTimeout(500);
