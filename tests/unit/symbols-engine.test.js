@@ -42,6 +42,9 @@ test('ids are the file name parts: ascii, unique, one symbol file and one word f
   assert.deepEqual(eng.files('b'), ['zy-b.mp3', 'zy-b-word.mp3']);
   assert.deepEqual(eng.files('zh'), ['zy-zh.mp3', 'zy-zh-word.mp3']);
   assert.equal(Z.symbols.find((s) => s.id === 'yu').art, 'card.zy.yu');
+  const art = (id) => Z.symbols.find((s) => s.id === id).art;
+  assert.equal(art('p'), 'card.fruit.apple'); assert.equal(art('t'), 'card.ch02.animal-rabbit'); assert.equal(art('g'), 'card.ch03.dog');
+  assert.equal(art('s'), 'card.ch02.animal-squirrel'); assert.equal(art('ao'), 'card.ch04.guest-cat'); assert.equal(art('ei'), art('b'));   // (one cup for both)
 });
 test('kinds a group offers: the picture round needs three symbols whose word begins with the sound', () => {
   const k = Z.groups.map((_, i) => eng.kindsOf(i).join());
@@ -54,9 +57,9 @@ test('the picture round is offered only for pictures that exist: three of the gr
   const none = () => false, all = () => true;
   Z.groups.forEach((_, g) => assert.deepEqual(eng.kindsOf(g, none), ['sound', 'pairs']));
   assert.deepEqual(eng.kindsOf(0, all), ['sound', 'picture', 'pairs']);
-  const some = (id) => ['card.zy.b', 'card.zy.p'].includes(id);   // two pictures: not enough
+  const some = (id) => ['card.zy.b', 'card.fruit.apple'].includes(id);   // two pictures: not enough
   assert.deepEqual(eng.kindsOf(0, some), ['sound', 'pairs']);
-  const three = (id) => ['card.zy.b', 'card.zy.p', 'card.zy.m'].includes(id);
+  const three = (id) => ['card.zy.b', 'card.fruit.apple', 'card.zy.m'].includes(id);
   assert.deepEqual(eng.kindsOf(0, three), ['sound', 'picture', 'pairs']);
   assert.deepEqual(eng.kindsOf(1, three), ['sound', 'pairs']);   // group 2 has none of its own
   for (let seed = 1; seed <= 50; seed++) eng.round(0, 'picture', rng(seed), three).questions.forEach((q) => {
@@ -191,4 +194,13 @@ test('the list on disk is what its folder says; with no recordings in the public
   const text = fs.readFileSync(path.join(root, 'assets', 'audio', 'zh-TW', 'zhuyin', 'manifest.js'), 'utf8').replace(/\r\n/g, '\n');
   assert.equal(text, T.textOf('zhuyin', T.scan(T.LISTS[0])));
   assert.deepEqual(T.scan(T.LISTS[0]), [], 'no recording is in the public folder until Ryder\'s files are approved to go in');
+});
+
+test('the pictures the table names that are already drawn are in the art list; the groups that have all theirs can have the picture round', () => {
+  const fs2 = require('node:fs'), root = path.join(__dirname, '..', '..');
+  const text = fs2.readFileSync(path.join(root, 'assets', 'art', 'manifest.js'), 'utf8');
+  ['card.fruit.apple', 'card.ch02.animal-rabbit', 'card.ch03.dog', 'card.ch02.animal-squirrel', 'card.ch04.guest-cat', 'card.zy.b'].forEach((id) => assert.ok(text.includes('"' + id + '"'), id));
+  const has = (id) => text.includes('"' + id + '"');
+  // the first batches (ㄅ to ㄏ, ㄐ to ㄙ) are in: those six groups have their picture round
+  [0, 1, 2, 3, 4, 5].forEach((g) => assert.ok(eng.kindsOf(g, has).includes('picture'), 'group ' + g));
 });

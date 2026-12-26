@@ -20,10 +20,13 @@ async function install(context, groups, opts) {
   const text = 'window.LE = window.LE || {}; window.LE.audioManifest = window.LE.audioManifest || {}; window.LE.audioManifest.zhuyin = ' + JSON.stringify({ files: files }) + ';';
   const asked = [];
   // pictures: the ids (card.zy.<id>) the art list is told about, each shown with an existing card picture (the artists' own are not in yet)
-  if (opts.art) {
+  // opts.art: symbol ids whose picture is shown as an apple when the art list does not have it yet; opts.noArt: no picture of any symbol at all
+  if (opts.art || opts.noArt) {
     await context.route('**/assets/art/manifest.js', async (r) => {
       const res = await r.fetch(); const body = await res.text();
-      const add = opts.art.map((id) => 'window.LE.art.files[' + JSON.stringify('card.zy.' + id) + '] = { file: "assets/art/cards/card.fruit.apple.webp", w: 512, h: 512, bytes: 1000 };').join('\n');
+      const ids = Z.symbols.filter((s) => opts.noArt || opts.art.includes(s.id)).map((s) => s.art);
+      const add = opts.noArt ? ids.map((id) => 'delete window.LE.art.files[' + JSON.stringify(id) + '];').join('\n')
+        : ids.filter((id) => !body.includes('"' + id + '"')).map((id) => 'window.LE.art.files[' + JSON.stringify(id) + '] = { file: "assets/art/cards/card.fruit.apple.webp", w: 512, h: 512, bytes: 1000 };').join('\n');
       r.fulfill({ response: res, body: body + '\n' + add + '\n' });
     });
   }

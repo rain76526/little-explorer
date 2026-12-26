@@ -2,7 +2,7 @@
    One symbol = one recording of the symbol (zy-<id>.mp3) and one of its word (zy-<id>-word.mp3), in assets/audio/zh-TW/zhuyin/.
    id    the ASCII name used in the file names (b p m f ... yu a o e eh ai ei ao ou an en ang eng er)
    word  the word of the recording script; head: the word BEGINS with this sound (the "which picture" round asks only these)
-   art   card.zy.<id>: the picture of the word, drawn by the artists; until it arrives the screen shows the word itself on the card.
+   art   the picture of the word: card.zy.<id> drawn by the artists, or an existing picture of the same thing; while it is not in the art list the picture round is not offered.
    Classic script: window.LE.minigame.zhuyin and require() in node. */
 (function (root, factory) {
   var api = factory();
@@ -24,7 +24,9 @@
     ['ai', 'ㄞ', '愛心', 1], ['ei', 'ㄟ', '杯子', 0], ['ao', 'ㄠ', '貓咪', 0], ['ou', 'ㄡ', '海鷗', 0],
     ['an', 'ㄢ', '安全帽', 1], ['en', 'ㄣ', '門', 0], ['ang', 'ㄤ', '糖果', 0], ['eng', 'ㄥ', '燈', 0]
   ];
-  var symbols = ROWS.map(function (r) { return { id: r[0], glyph: r[1], word: r[2], head: !!r[3], art: 'card.zy.' + r[0] }; });
+  // pictures that already exist for the same word (the artists draw the others as card.zy.<id>); the cup is one picture for both ㄅ and ㄟ
+  var ART = { p: 'card.fruit.apple', t: 'card.ch02.animal-rabbit', g: 'card.ch03.dog', s: 'card.ch02.animal-squirrel', ao: 'card.ch04.guest-cat', ei: 'card.zy.b' };
+  var symbols = ROWS.map(function (r) { return { id: r[0], glyph: r[1], word: r[2], head: !!r[3], art: ART[r[0]] || 'card.zy.' + r[0] }; });
   // the ten groups: a small family of sounds is never split (three to a group is fine)
   var groups = [
     ['b', 'p', 'm', 'f'], ['d', 't', 'n', 'l'], ['g', 'k', 'h'], ['j', 'q', 'x'], ['zh', 'ch', 'sh', 'r'], ['z', 'c', 's'],
