@@ -254,18 +254,27 @@ html .scene-plain .room .wall:has(.certs[data-n="7"]),html .scene-plain .room .w
 .demo-lit{outline:4px solid #f5a623;outline-offset:2px;border-radius:14px;box-shadow:0 0 14px 4px rgba(255,200,60,.85)}
 body.card-big .scene-stage .seq .slot.target .empty{animation:frameHop 1.1s ease-in-out infinite}   /* (the frames hop, the place itself stays: a button that moves cannot be pressed by a test, and a small hand may miss it) */   /* a card is in the hand: the frames that take it hop gently */
 @keyframes frameHop{0%,100%{transform:translateY(0)}45%{transform:translateY(-5px)}}
-body.card-big .scene-stage #done:not(:disabled) .ib{animation:doneHop 1.3s ease-in-out infinite}
-body.card-big .scene-stage #done:not(:disabled){box-shadow:0 0 0 4px rgba(120,200,90,.65),0 0 16px 4px rgba(150,230,110,.8);background:#e3f8c9}
+body.card-big .scene-stage #done.done-ready .ib{animation:doneHop 1.3s ease-in-out infinite}
+body.card-big .scene-stage #done.done-ready{box-shadow:0 0 0 4px rgba(120,200,90,.65),0 0 16px 4px rgba(150,230,110,.8);background:#e3f8c9}
 body.card-big .scene-stage #done.call{box-shadow:0 0 0 6px rgba(245,166,35,.9),0 0 20px 8px rgba(255,210,80,.9)}
 @keyframes doneHop{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
-@media (prefers-reduced-motion:reduce){body.card-big .scene-stage .seq .slot.target .empty,body.card-big .scene-stage #done:not(:disabled) .ib{animation:none}.demo-fly{transition:none!important}}
+@media (prefers-reduced-motion:reduce){body.card-big .scene-stage .seq .slot.target .empty,body.card-big .scene-stage #done.done-ready .ib{animation:none}.demo-fly{transition:none!important}}
 
 /* the two pictures after a win: "go on" is the big one with a big arrow after the footprints; "again" is smaller and paler */
 #choices .ib-forward.story-pic{position:relative;min-width:108px;min-height:92px;box-shadow:0 0 0 4px rgba(245,166,35,.7)}
-#choices .ib-forward .ib img.art{transform:scale(1.3)}   /* the picture (footprints and a green arrow) fills 73 % of its file: it fills the button */
 #choices .ib-again.story-pic{transform:scale(.85);opacity:.7;filter:saturate(.7)}
 #choices .ib-forward.hop .ib{animation:doneHop 1.3s ease-in-out infinite}
 #choices .story-pic.call{opacity:1;filter:none;box-shadow:0 0 0 6px rgba(245,166,35,.95),0 0 22px 8px rgba(255,210,80,.9)}
 #choices .ib-again.story-pic.call{transform:scale(.95)}
 @media (prefers-reduced-motion:reduce){#choices .ib-forward.hop{animation:none}}
 body.calm #choices .ib-forward.hop{animation:none}
+
+/* the places the showing hand slides over hop together */
+.demo-hop .empty{animation:frameHop 1.1s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.demo-hop .empty{animation:none}}
+body.calm .demo-hop .empty{animation:none}
+
+/* go on: the footprints and green arrow fill at least 80 % of the button's width (the drawing is 73 % of its file, so the file is drawn 1.12 x as wide as the button) */
+#choices .ib-forward.story-pic{overflow:hidden;padding:0}
+#choices .ib-forward .ib{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;margin:0}
+#choices .ib-forward .ib img.art{width:122px;height:122px;max-width:none;flex:none;transform:none}

@@ -17,44 +17,27 @@
   const textOf = (line) => [].concat(line && (line.ids || line.id) || []).map((i) => (LE.voiceLines && LE.voiceLines.has(i) ? LE.voiceLines.textOf(i) : '')).join('');
 
   // the card to lift and the frame it goes to, from the level's own answer: the first "this many of this kind in that place"
-  // level.hintDemo === 'answer': the sentence of the level already says where it goes (the fruit), so the hand may show the right one.
-  // Anything else ('neutral', the default): the hand only shows HOW (touch a card, touch a frame) and never a right answer: it takes a card and a
-  // frame that do NOT belong together (none such: no showing). The card is not put down; it flies there and comes back.
-  function rightPairs(lvl) {
-    const out = [];
-    (lvl.answer || []).forEach((a) => {
-      if (a.type === 'sequence' && a.slots && a.expect) a.slots.forEach((s, i) => out.push([s, a.expect[i]]));
-      else if (a.type === 'match' && a.pairs) a.pairs.forEach((p) => out.push([p.slot, p.kind]));
-      else if (a.slot && a.kind) out.push([a.slot, a.kind]);
-      else if (a.slot && a.kinds) a.kinds.forEach((k) => out.push([a.slot, k]));
-    });
-    return out;
-  }
-  function pair(lvl, rnd) {
-    const v = rnd.view();
-    let it, slotId;
-    if (lvl.hintDemo === 'answer') {
-      const rule = (lvl.answer || []).filter((a) => a.slot && a.kind)[0];
-      it = (rule && v.tray.filter((t) => t.kind === rule.kind)[0]) || v.tray[0];
-      if (!it) return null;
-      slotId = rule && v.slots.some((s) => s.id === rule.slot) ? rule.slot : (rnd.targetsFor(it.id) || [])[0];
-    } else {
-      const right = rightPairs(lvl), isRight = (t, s) => right.some((r) => r[0] === s && r[1] === t.kind);
-      for (let i = 0; i < v.tray.length && !it; i++) {
-        const open = (rnd.targetsFor(v.tray[i].id) || []).filter((s) => !isRight(v.tray[i], s));
-        if (open.length) { it = v.tray[i]; slotId = open[0]; }
-      }
-      if (!it) return null;
-    }
-    const from = document.querySelector('#choices [data-item="' + it.id + '"]'), to = document.querySelector('[data-slot="' + slotId + '"]');
-    return from && to ? { from, to } : null;
-  }
+  // level.hintDemo === 'answer' (the fruit level 2: its own sentence names where each fruit goes): the hand shows the right card going into its frame.
+  // Every other level: the hand only shows HOW and teaches nothing wrong: it takes a card, every free place lights and hops, the hand slides over
+  // them one after the other, and the card goes nowhere (a child copying it can only touch a card and then a place of their own choosing).
   function demo(lvl, rnd) {
     const H = LE.hintHand;
     if (!H || !cur || cur.rnd !== rnd || !untouched(rnd)) return;
-    const p = pair(lvl, rnd);
-    if (!p) return;
-    H.demoPlace(p.from, p.to, () => { if (cur && cur.rnd === rnd) H.idle('demo', DEMO_AGAIN_MS, () => demo(lvl, rnd)); });
+    const v = rnd.view(), again = () => { if (cur && cur.rnd === rnd) H.idle('demo', DEMO_AGAIN_MS, () => demo(lvl, rnd)); };
+    if (lvl.hintDemo === 'answer') {
+      const rule = (lvl.answer || []).filter((a) => a.slot && a.kind)[0];
+      const it = (rule && v.tray.filter((t) => t.kind === rule.kind)[0]) || v.tray[0];
+      if (!it) return;
+      const slotId = rule && v.slots.some((x) => x.id === rule.slot) ? rule.slot : (rnd.targetsFor(it.id) || [])[0];
+      const from = document.querySelector('#choices [data-item="' + it.id + '"]'), to = document.querySelector('[data-slot="' + slotId + '"]');
+      if (from && to) H.demoPlace(from, to, again);
+      return;
+    }
+    const it = v.tray[0];
+    if (!it) return;
+    const slots = (rnd.targetsFor(it.id) || []).map((id) => document.querySelector('[data-slot="' + id + '"]')).filter(Boolean);
+    const from = document.querySelector('#choices [data-item="' + it.id + '"]');
+    if (from && slots.length) H.demoSweep(from, slots, again);
   }
 
   // a round has begun (round-ui play): the first time a task has two places, the hand shows what to do
@@ -70,11 +53,15 @@
     else H.idle('demo', DEMO_AGAIN_MS, () => demo(lvl, rnd));
   }
 
-  // the round drew itself again: the green tick waits for a touch; the hand taps it when nothing happens for a while
+  // the round drew itself again. The green tick is normal while it can be pressed; only when every place is full does it light and hop (class
+  // done-ready) and the hand taps it after 6 s without a touch. A level with no fixed number to fill (a place left over) never gets the hop.
+  const allFull = (rnd) => { const v = rnd.view(); return v.slots.length > 0 && v.slots.every((x) => x.items.length >= x.capacity); };
   function sync(lvl, rnd) {
     const H = LE.hintHand;
     if (!H || !cur || cur.rnd !== rnd) return;
-    if (rnd.view().canComplete) H.idle('done', DONE_MS, () => { const d = $('done'); if (cur && cur.rnd === rnd && d && !d.disabled) H.pointAt(d); });
+    const d = $('done'), ready = !!d && rnd.view().canComplete && allFull(rnd);
+    if (d) d.classList.toggle('done-ready', ready);
+    if (ready) H.idle('done', DONE_MS, () => { const e = $('done'); if (cur && cur.rnd === rnd && e && !e.disabled && allFull(rnd)) H.pointAt(e); });
     else H.idle('done');
   }
 

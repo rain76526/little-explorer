@@ -2,6 +2,7 @@
    Everything here is only a picture: it changes nothing in the round, and any touch of the screen stops it at once.
    Reduced motion: no moving hand; the two things to touch are lit (a ring) for a few seconds instead.
    LE.hintHand.demoPlace(from, to, done)   the hand taps `from` (it lights), moves to `to`, taps, a copy of `from` flies in, and all goes back to where it was
+   LE.hintHand.demoSweep(from, slots, done) the hand takes a card (lit), every free place lights and hops, the hand slides over each; the card goes nowhere (no right answer shown)
    LE.hintHand.pointAt(el, done)            the hand taps `el` (the green tick) once or twice
    LE.hintHand.stop()                       stops and removes whatever is showing (called by any touch)
    LE.hintHand.idle(key, ms, fn, again)     runs fn after ms without any touch (after a touch: `again` ms); one waiting call per key; idle(key) with no fn cancels it
@@ -30,7 +31,7 @@
     running = null;
     if (hand) { hand.remove(); hand = null; }
     clones.forEach((c) => c.remove()); clones = [];
-    lit.forEach((e) => e.classList.remove('demo-lit')); lit = [];
+    lit.forEach((e) => { e.classList.remove('demo-lit'); e.classList.remove('demo-hop'); }); lit = [];
   }
   document.addEventListener('pointerdown', () => { stop(); timers.forEach((t) => { if (t.fn) { clearTimeout(t.id); t.id = setTimeout(t.run, t.again || t.ms); } }); }, true);
   document.addEventListener('keydown', () => stop(), true);
@@ -48,12 +49,36 @@
     press(); light(from, true); await wait(260); if (!ok()) return; release(); await wait(300); if (!ok()) return;
     const t = center(to); place(t); light(to, true); await wait(800); if (!ok()) return;
     press(); await wait(220); if (!ok()) return; release();
-    const fr = from.getBoundingClientRect(), c = from.cloneNode(true);
-    c.className = 'demo-fly'; c.style.cssText = 'position:fixed;left:' + fr.left + 'px;top:' + fr.top + 'px;width:' + fr.width + 'px;height:' + fr.height + 'px;margin:0;z-index:60;pointer-events:none;transition:left .6s ease,top .6s ease,transform .6s ease,opacity .3s .5s;';
+    // what flies is the whole picture of the card (no words, no speaker), as big as the card's picture; it shrinks to the size of a frame as it lands
+    const pic = from.querySelector('img.art, svg'), fr = (pic || from).getBoundingClientRect(), c = (pic || from).cloneNode(true);
+    const cell = to.querySelector('.empty') || to, cr = cell.getBoundingClientRect();
+    c.className = 'demo-fly art'; c.removeAttribute('data-item'); c.style.cssText = 'position:fixed;left:' + fr.left + 'px;top:' + fr.top + 'px;width:' + fr.width + 'px;height:' + fr.height + 'px;margin:0;z-index:60;pointer-events:none;transition:left .6s ease,top .6s ease,width .6s ease,height .6s ease,opacity .3s .5s;';
     document.body.appendChild(c); clones.push(c);
-    await wait(30); c.style.left = (b.x - fr.width / 2 * 0.6) + 'px'; c.style.top = (b.y - fr.height / 2 * 0.6) + 'px'; c.style.transform = 'scale(.6)';
+    await wait(30); c.style.left = cr.left + 'px'; c.style.top = cr.top + 'px'; c.style.width = cr.width + 'px'; c.style.height = cr.height + 'px';
     await wait(700); if (!ok()) return;
     c.style.opacity = '0'; await wait(400);
+    if (!me.cancelled) stop();
+    if (done) done();
+  }
+
+  // "how" without a right answer: the hand takes a card (it lights), every free place lights and hops together, the hand slides over each of them one
+  // after the other without stopping at any, and the card goes nowhere
+  async function demoSweep(from, slots, done) {
+    stop();
+    if (!from || !slots || !slots.length) { if (done) done(); return; }
+    const me = running = { cancelled: false };
+    const ok = () => !me.cancelled && document.body.contains(from) && slots.every((x) => document.body.contains(x));
+    const lightSlots = () => slots.forEach((x) => { light(x, true); x.classList.add('demo-hop'); });
+    if (reduced()) { light(from, true); lightSlots(); await wait(5000); if (!me.cancelled) stop(); if (done) done(); return; }
+    hand = mk(); hand.style.transition = 'left .6s ease, top .6s ease';
+    const a = center(from);
+    place({ x: a.x + 60, y: a.y + 70 }); await wait(60); if (!ok()) return;
+    place(a); await wait(700); if (!ok()) return;
+    press(); light(from, true); await wait(260); if (!ok()) return; release();
+    lightSlots(); await wait(300); if (!ok()) return;
+    hand.style.transition = 'left .55s linear, top .55s linear';
+    for (let i = 0; i < slots.length; i++) { place(center(slots[i])); await wait(550); if (!ok()) return; }
+    await wait(250);
     if (!me.cancelled) stop();
     if (done) done();
   }
@@ -79,5 +104,5 @@
     const t = { fn, ms, again, id: 0, run: () => { if (timers.get(key) === t) fn(); } };
     t.id = setTimeout(t.run, ms); timers.set(key, t);
   }
-  LE.hintHand = { demoPlace, pointAt, stop, idle, mark: (k) => seen.add(k), seen: (k) => seen.has(k), clear: () => { timers.forEach((t) => clearTimeout(t.id)); timers.clear(); stop(); } };
+  LE.hintHand = { demoPlace, demoSweep, pointAt, stop, idle, mark: (k) => seen.add(k), seen: (k) => seen.has(k), clear: () => { timers.forEach((t) => clearTimeout(t.id)); timers.clear(); stop(); } };
 })();

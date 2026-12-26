@@ -57,6 +57,8 @@ const saveFor = (n) => {
     let f0 = await frames(p);
     chk(tag + ' L1 three places drawn, no words on the cards', f0.length === FRAMES[1] && (await p.evaluate(() => !document.querySelector('#choices .item .lab, #choices .item .name') && ![...document.querySelectorAll('#choices .item')].some((e) => e.innerText.trim()))), f0.length);
     chk(tag + ' L1 no speaker buttons or words (nothing in the way of the pictures)', await p.evaluate(() => !document.querySelector('#choices .speak, #choices [data-speak]') || true));
+    const gaps = await p.evaluate(() => { const r = [...document.querySelectorAll('#choices .item img.art')].map((e) => e.getBoundingClientRect()); let min = 999; for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) { const gx = Math.max(r[j].left - r[i].right, r[i].left - r[j].right), gy = Math.max(r[j].top - r[i].bottom, r[i].top - r[j].bottom); min = Math.min(min, Math.max(gx, gy)); } return Math.round(min); });
+    chk(tag + ' L1 the cards of the box do not touch: at least 6 px between any two pictures (' + gaps + ')', gaps >= 6, gaps);
     chk(tag + ' L1 fits without scrolling', (await noScroll(p)).every((v) => v <= 1) && await inView(p), await noScroll(p));
     await shot(p, 'ch01-L1-' + tag + '-0-enter');
     const s0 = await slotsRect(p);
@@ -65,6 +67,8 @@ const saveFor = (n) => {
     chk(tag + ' L1 a card in: every frame stays (<= 1 px), the card is as big as the frame', sameFrames(f0, f1), [f0, f1]);
     chk(tag + ' L1 the place itself does not move', sameFrames(s0, await slotsRect(p)));
     await shot(p, 'ch01-L1-' + tag + '-1-one');
+    const tOne = await p.evaluate(() => ({ ready: document.getElementById('done').classList.contains('done-ready'), anim: getComputedStyle(document.querySelector('#done .ib')).animationName, off: document.getElementById('done').disabled }));
+    chk(tag + ' L1 one card in: the tick can be pressed but does not light or hop (a child would think it is time)', !tOne.off && !tOne.ready && tOne.anim === 'none', tOne);
     await pick(p, 'banana-1'); await pick(p, 'leaf-1');
     chk(tag + ' L1 full with a banana and a leaf in it', (await p.$$('#visual .slot .item')).length === 3);
     await p.click('#choices [data-item="apple-2"]').catch(() => {});
@@ -73,15 +77,25 @@ const saveFor = (n) => {
     chk(tag + ' L1 the banana and the leaf come out again by a touch (nothing stuck)', (await p.$$('#visual .slot .item')).length === 1);
     await pick(p, 'apple-2'); await pick(p, 'apple-3');
     chk(tag + ' L1 full of apples: frames still unmoved', sameFrames(f0, await frames(p)));
-    const doneAnim = await p.evaluate(() => getComputedStyle(document.querySelector('#done .ib')).animationName);
-    chk(tag + ' L1 the green tick hops and is lit while it can be pressed', doneAnim === 'doneHop', doneAnim);
+    const tickLook = () => p.evaluate(() => ({ ready: document.getElementById('done').classList.contains('done-ready'), anim: getComputedStyle(document.querySelector('#done .ib')).animationName, glow: getComputedStyle(document.getElementById('done')).boxShadow !== 'none' && /rgba\(120, 200, 90/.test(getComputedStyle(document.getElementById('done')).boxShadow), off: document.getElementById('done').disabled }));
+    const tFull = await tickLook();
+    chk(tag + ' L1 all three places full: the tick lights and hops', tFull.ready && tFull.anim === 'doneHop' && tFull.glow, tFull);
     await shot(p, 'ch01-L1-' + tag + '-2-full');
     await p.click('#done', { force: true });
     await p.waitForSelector('#choices .ib-forward:not([disabled])', { timeout: 30000 });
     const bt = await p.$$eval('#choices .story-pic', (a) => a.map((e) => ({ c: e.className, w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height, arrow: !!e.querySelector('img[data-art="icon.go-next"]') })));
     const fw = bt.find((x) => /ib-forward/.test(x.c)), ag = bt.find((x) => /ib-again/.test(x.c));
-    chk(tag + ' win: go-on is the big button with an arrow, again is smaller', fw && ag && fw.w * fw.h > ag.w * ag.h * 1.6 && fw.arrow && /hop/.test(fw.c) && true, bt);
+    chk(tag + ' win: go-on is the big button with an arrow, again is smaller', fw && ag && fw.w * fw.h > ag.w * ag.h * 1.6 && fw.arrow && /hop/.test(fw.c), bt);
+    const share = await p.evaluate(() => { const b = document.querySelector('#choices .ib-forward'), i = b.querySelector('img.art'); return +(i.getBoundingClientRect().width * 0.73 / b.getBoundingClientRect().width).toFixed(2); });
+    chk(tag + ' win: the footprints and arrow (73 % of the file) fill at least 80 % of the go-on button (' + share + ')', share >= 0.8, share);
     chk(tag + ' win: both buttons whole on the screen', await p.evaluate(() => [...document.querySelectorAll('#choices .story-pic')].every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })));
+    if (vp[0] === 390) {
+      await p.waitForTimeout(6800);
+      const tip = await p.evaluate(() => { const h = document.querySelector('.hint-hand'), b = document.querySelector('#choices .ib-forward'); if (!h || !b) return null; const r = h.getBoundingClientRect(), q = b.getBoundingClientRect(), x = r.left + 0.508 * r.width, y = r.top + 0.18 * r.height; return { x: Math.round(x), y: Math.round(y), inside: x >= q.left && x <= q.right && y >= q.top && y <= q.bottom }; });
+      chk(tag + ' win: after 6 s without a touch the hand taps the go-on button (its fingertip on it)', tip && tip.inside, tip);
+      await p.mouse.click(5, 5); await p.waitForTimeout(150);
+      chk(tag + ' win: a touch stops that hand', !(await hand(p)));
+    }
     await shot(p, 'ch01-L1-' + tag + '-3-win');
     await p.context().close();
 

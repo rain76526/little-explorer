@@ -223,7 +223,7 @@ body.card-big .scene-stage:has(.seq[data-look="rows"]){justify-content:flex-star
 body.card-big .scene-stage .seq[data-look="rows"]{--pic:clamp(26px,4.4vh,40px)}
 @media (max-height:450px){
   body.card-big:has(.seq[data-look="rows"]){--card:44px;--card-many:44px}
-  body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices{--card:44px;gap:2px;justify-content:flex-start;flex:0 1 auto;width:auto;max-width:calc(4 * 52px)}
+  body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices{--card:44px;gap:6px 0;justify-content:flex-start;flex:0 1 auto;width:auto;max-width:calc(4 * 50px)}
   body.card-big .scene-stage:has(.seq[data-look="rows"]){flex-direction:row;align-items:flex-start;justify-content:flex-start;gap:8px}
   body.card-big .scene-stage:has(.seq[data-look="rows"]) #visual{flex:0 0 auto;width:auto;max-width:none}
   body.card-big .scene-stage .seq[data-look="rows"]{--pic:28px}
@@ -231,23 +231,24 @@ body.card-big .scene-stage .seq[data-look="rows"]{--pic:clamp(26px,4.4vh,40px)}
   body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="4"] > .g,body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="2"] > .g,body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="3"] > .g{flex:0 0 auto}
   body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="5"] > .g{display:none}
   body.card-big .scene-stage .seq[data-look="rows"]{--cell:44px}
-  body.card-big .scene-stage .seq[data-look="rows"] .slot{--cell:44px;gap:4px;padding:2px 4px}
+  body.card-big .scene-stage .seq[data-look="rows"] .slot{--cell:44px;gap:2px;padding:2px}
+  body.card-big .scene-stage .seq[data-look="rows"]{padding:2px}
   body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="6"]{max-width:calc(3 * 46px + 14px)}
   body.card-big .scene-stage #visual:has(.seq[data-look="rows"]) .goal{display:none}
-  body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices .opt .item{padding:0}
-  body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices{row-gap:0;align-content:flex-start}
+  body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices .opt .item{padding:0;min-width:0}
+  body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices{row-gap:6px;column-gap:0;align-content:flex-start}
   body.card-big .scene-stage .seq[data-look="rows"]{--pic:22px}
   body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices .opt .replay{display:none}   /* a short screen has no height for the small speakers under the cards (the cards still say their name when picked) */
 }
 /* a landscape phone that is a little taller (667 x 375): cards and frames 52 px, the order pictures shown */
 @media (min-height:360px) and (max-height:450px){
   body.card-big:has(.seq[data-look="rows"]){--card:52px;--card-many:52px}
-  body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices{--card:52px;max-width:calc(4 * 60px)}
+  body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices{--card:52px;gap:6px 0;max-width:calc(4 * 58px)}
   body.card-big .scene-stage .seq[data-look="rows"],body.card-big .scene-stage .seq[data-look="rows"] .slot{--cell:52px}
   body.card-big .scene-stage .seq[data-look="rows"]{--pic:30px}
   body.card-big .scene-stage #visual:has(.seq[data-look="rows"]) .goal{display:flex}
   body.card-big .scene-stage #visual:has(.seq[data-look="rows"]) .goal img.art{width:36px;height:36px}
-  body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices .opt .item{padding:0}
+  body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices .opt .item{padding:0;min-width:0}
 }
 /* (outside the story scene, a page opened by itself or from the old list: the one place drawn as a row of its own may wrap and never be wider than the screen) */
 .seq[data-look="rows"]{flex-wrap:wrap;max-width:100%}
@@ -255,8 +256,10 @@ body.card-big .scene-stage .seq[data-look="rows"]{--pic:clamp(26px,4.4vh,40px)}
 /* a landscape window that is shorter than any phone (under 316 high): the cards keep a thumb-sized 48 px and the middle scrolls */
 @media (max-height:315px){
   body.card-big:has(.seq[data-look="rows"]){--card:48px;--card-many:48px}
-  body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices{--card:48px;max-width:calc(4 * 56px)}
+  body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices{--card:48px;gap:6px 0;max-width:calc(4 * 54px)}
   body.card-big .scene-stage .seq[data-look="rows"],body.card-big .scene-stage .seq[data-look="rows"] .slot{--cell:48px}
 }
 /* a portrait phone of 700 px or less: the picture of the basket of level 4 goes (five frames in a row do not need it), so that the five frames, ten cards and the tick fit */
 @media (max-height:700px) and (min-height:451px){body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="5"] > .g{display:none}}
+
+body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices .opt .item{min-width:0}
