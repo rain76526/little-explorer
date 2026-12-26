@@ -25,7 +25,7 @@ const SAVE = JSON.stringify({
 });
 const WRONG = { 2: '先看看輪廓，再找一樣的形狀放進去。', 3: '先聽一遍，再跟著聲音慢慢做。', 4: '先留出走路的地方，再把家具和裝飾放好。' };
 const RIGHT = { 1: ['door-blue', 'pattern-star'], 2: ['circle-1', 'triangle-1', 'line-1', 'circle-2', 'triangle-2'], 3: ['drum-1', 'bell-1', 'clap-1', 'bell-2'], 4: ['table', 'chair', 'decor-1'] };
-const COUNT = { 1: 6, 2: 5, 3: 6, 4: 4 };
+const COUNT = { 1: 6, 2: 5, 3: 3, 4: 4 };   // level 3: the cards of one kind are one stack (three stacks)
 
 function wire(html) {   // the script tags of the chapter, where the wiring will put them
   const at = (needle, add, before) => { const i = html.indexOf(needle); if (i < 0) throw new Error('no ' + needle); const tag = '<script src="' + needle + '"></script>'; const j = html.indexOf(tag); const k = before ? j : j + tag.length; html = html.slice(0, k) + add + html.slice(k); };
@@ -57,18 +57,20 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
     const clear = () => p.evaluate(() => { window.__said.length = 0; LE.sfx.log.length = 0; });
     const shot = async (n, s) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + '/ch06-L' + n + (s ? '-' + s : '') + '-' + w + 'x' + h + '.png' }); } };
     const startedLevel = (n) => p.waitForFunction((id) => typeof lvl !== 'undefined' && lvl && lvl.levelId === id && !!document.querySelector('#choices [data-item]'), TASK + '.L' + n, { timeout: 30000 });
+    // a stack shows only its top card: the card to tap is the first one of its kind
+    const cardSel = async (id) => ((await p.$('#choices .opt.stack')) ? '#choices [data-item^="' + id.replace(/-\d+$/, '') + '-"]' : '#choices [data-item="' + id + '"]');
     async function fill(order, inSlots) {   // put the pictures in the slots in this order (a single slot: the picture goes in at once)
       for (let k = 0; k < order.length; k++) {
-        await tap('#choices [data-item="' + order[k] + '"]'); await p.waitForTimeout(120);
+        const before = await p.$$eval('#visual [data-slot] [data-item]', (a) => a.length);
+        await tap(await cardSel(order[k])); await p.waitForTimeout(120);
         if (!inSlots) continue;
-        const slots = await p.$$('#visual [data-slot]');
-        if (!(await p.$('#visual [data-slot] [data-item="' + order[k] + '"]'))) { await p.evaluate((i) => document.querySelectorAll('#visual [data-slot]')[i].click(), k); await p.waitForTimeout(200); }
+        if ((await p.$$eval('#visual [data-slot] [data-item]', (a) => a.length)) === before) { await p.evaluate((i) => document.querySelectorAll('#visual [data-slot]')[i].click(), k); await p.waitForTimeout(200); }
       }
     }
     async function clearSlots() { for (let i = 0; i < 8; i++) { const el = await p.$('#visual [data-slot] [data-item]'); if (!el) break; await hit(el); await p.waitForTimeout(200); } }
     async function attempt(order, into) { await clear(); if (into) await fillInto(order, into); else await fill(order, true); await tap('#done'); await p.waitForTimeout(900); return said(); }
     async function fillInto(order, into) {   // level 4: each picture goes to the named slot
-      for (let k = 0; k < order.length; k++) { await tap('#choices [data-item="' + order[k] + '"]'); await p.waitForTimeout(120); await tap('#visual [data-slot="' + into[k] + '"]'); await p.waitForTimeout(200); }
+      for (let k = 0; k < order.length; k++) { await tap(await cardSel(order[k])); await p.waitForTimeout(120); await tap('#visual [data-slot="' + into[k] + '"]'); await p.waitForTimeout(200); }
     }
     const hook = (n) => p.evaluate(() => { if (!LE.ch06Ui) return false; if (window.__stage) window.__stage.stop(); window.__stage = LE.ch06Ui.stage(lvl, document.getElementById('visual')); return !!window.__stage; });
 
@@ -106,9 +108,11 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
       }
       if (n === 3) {
         const btn = await p.$('[data-replay="ch06-rhythm"]');
-        todo(tag + 'L3: the rhythm is heard by itself when the level opens (replay.auto)', (await p.evaluate(() => LE.sfx.log.filter((x) => /beat/.test(x)).length)) >= 4);
+        await p.waitForTimeout(3500);   // the rhythm of the opening is over
+        chk(tag + 'L3: the rhythm is heard by itself when the level opens (replay.auto)', (await p.evaluate(() => LE.sfx.log.filter((x) => /beat/.test(x)).length)) >= 4);
         chk(tag + 'L3: the speaker button is there', !!btn);
         if (btn) {
+          await p.waitForTimeout(3500);   // the rhythm of the opening is over
           await clear(); await hit(btn);
           await p.waitForFunction(() => LE.sfx.log.filter((x) => /beat/.test(x)).length >= 4, null, { timeout: 15000 }).catch(() => {});
           const log = await p.evaluate(() => LE.sfx.log.filter((x) => /beat/.test(x)));
@@ -118,8 +122,8 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
         await clear(); await p.evaluate(() => { window.__lit = []; new MutationObserver((ms) => ms.forEach((m) => { if (m.target.classList && m.target.classList.contains('beat')) window.__lit.push(m.target.dataset.item); })).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true }); LE.ch06Ui.playRhythm(lvl, {}); });
         await p.waitForTimeout(3500);
         const lit = await p.evaluate(() => window.__lit);
-        chk(tag + 'L3: the cards light one by one with the beats (drum, bell, clap, bell; the two bells are two different cards)', lit.length === 4 && /^drum/.test(lit[0]) && /^bell/.test(lit[1]) && /^clap/.test(lit[2]) && /^bell/.test(lit[3]) && lit[1] !== lit[3], lit);
-        todo(tag + 'L3: the cards of one kind are one stack (stackSame)', (await p.locator('#choices [data-stack]').count()) === 3);
+        chk(tag + 'L3: the cards light one by one with the beats (drum, bell, clap, bell; the bell stack twice)', lit.length === 4 && /^drum/.test(lit[0]) && /^bell/.test(lit[1]) && /^clap/.test(lit[2]) && /^bell/.test(lit[3]) && lit[1] === lit[3], lit);   // the two bells are one stack: its top card lights twice
+        chk(tag + 'L3: the cards of one kind are one stack (stackSame)', (await p.locator('#choices .opt.stack').count()) === 3);
       }
       await shot(n);
       const geo = await p.evaluate(() => { const r = (e) => { const x = e.getBoundingClientRect(); return { l: x.left, t: x.top, r: x.right, b: x.bottom, w: x.width, h: x.height }; };
