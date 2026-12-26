@@ -289,9 +289,28 @@ body.calm .demo-hop .empty{animation:none}
 @keyframes afterPop{0%{transform:scale(.8);opacity:.3}60%{transform:scale(1.1);opacity:1}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.after-pop{animation:none}}
 
-/* the two pictures after a win, lifted into the visible middle when the level's own pictures left no room for them in the row (story-ui.js keepInView) */
-#choices .storyend{position:fixed;z-index:8;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 16px;border-radius:26px;background:rgba(255,250,240,.94);box-shadow:0 4px 0 #c9b98a,0 8px 22px rgba(70,99,75,.35)}
-#choices .storyend .story-pic{margin:0}
-@media (max-height:440px){#choices .storyend{padding:6px 12px;gap:12px}}
+/* the two pictures after a win (a story level, the colour water sort's end and its dead end): one panel fixed in the window (story-ui.js endPanel). The pictures
+   are the story's: the round arrow (again) at the left, the footprints (on) at the right, each picture centred in its button and filling most of it. */
+#choices .storyend,#choices .wsend{position:fixed;z-index:8;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;max-width:calc(100vw - 16px);padding:10px 16px;border-radius:26px;background:rgba(255,250,240,.94);box-shadow:0 4px 0 #c9b98a,0 8px 22px rgba(70,99,75,.35)}
+#choices .storyend,#choices .wsend .wsendrow{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:18px}
+#choices .wsend{flex-direction:column}
+#choices .storyend .story-pic,#choices .wsend .iconbtn{margin:0;padding:0;border:0;border-radius:20px;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;transform:none;filter:none}
+#choices .storyend .ib-forward,#choices .wsend .ib-forward{width:104px;height:104px;background:#dff3d4;box-shadow:0 0 0 4px rgba(245,166,35,.7),0 3px 0 #8fbf7a}
+#choices .storyend .ib-again,#choices .wsend .ib-again{width:72px;height:72px;opacity:.95}
+#choices .storyend .ib-forward,#choices .wsend .ib-forward{position:relative;overflow:hidden}   /* (the footprints picture is the story's: it fills the button from the middle, as the one after a story level always did) */
+#choices .storyend .ib-forward .ib,#choices .wsend .ib-forward .ib{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;margin:0}
+#choices .storyend .ib-forward .ib img.art,#choices .wsend .ib-forward .ib img.art,#choices .storyend .ib-forward .ib svg,#choices .wsend .ib-forward .ib svg{width:122px;height:122px;max-width:none;flex:none;transform:none}
+#choices .storyend .ib-again .ib,#choices .storyend .ib-again .ib img.art,#choices .storyend .ib-again .ib svg,#choices .wsend .ib-again .ib,#choices .wsend .ib-again .ib img.art,#choices .wsend .ib-again .ib svg{width:56px;height:56px;display:block}
+#choices .wsend .wstext{margin:0;font-size:16px;line-height:1.35;text-align:center;color:#5a3b1a}
+#choices .wsend .wsnote{margin:0;font-size:13px;text-align:center;color:#6b5a3a}
+@media (max-height:440px){
+  #choices .storyend,#choices .wsend{padding:6px 12px;gap:4px}
+  #choices .storyend .ib-forward,#choices .wsend .ib-forward{width:80px;height:80px}
+  #choices .storyend .ib-again,#choices .wsend .ib-again{width:60px;height:60px}
+  #choices .storyend .ib-forward .ib img.art,#choices .wsend .ib-forward .ib img.art,#choices .storyend .ib-forward .ib svg,#choices .wsend .ib-forward .ib svg{width:94px;height:94px}
+  #choices .storyend .ib-again .ib,#choices .storyend .ib-again .ib img.art,#choices .storyend .ib-again .ib svg,#choices .wsend .ib-again .ib,#choices .wsend .ib-again .ib img.art,#choices .wsend .ib-again .ib svg{width:48px;height:48px}
+  #choices .wsend .wstext{font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){#choices .wsend .ib-forward.hop .ib{animation:none}}
 .won-hide{display:none!important}
 body.story-won #done,body.story-won .story-replay{display:none!important}

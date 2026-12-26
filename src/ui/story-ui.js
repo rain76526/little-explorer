@@ -133,24 +133,46 @@
     f.focus();
     if (LE.hintWire) LE.hintWire.choicesReady();
   }
-  // After a win the two pictures stand in one fixed place: a panel in the middle of the scene, above the character's box (its name and buttons too) and
-  // inside the window, whatever the window is. Everything else the level left in the row (the cards, their speakers, the green tick) is put away, so
-  // the child's finished work (the door, the wind chime, the plates, the train) stays in view; the middle is scrolled back to the top.
+  // After a win the two pictures stand in one fixed place (endPanel); everything else the level left in the row (the cards, their speakers, the green
+  // tick) is put away, so the child's finished work (the door, the wind chime, the plates, the train) stays in view; the demo hand is gone.
+  let resizeHooked = false;
   function keepInView() {
+    if (LE.hintHand) LE.hintHand.clear();   // (the hand that showed how, is gone; when the hint comes again it points at the footprints only)
     requestAnimationFrame(() => {
       const f = $('choices') && ($('choices').querySelector('.ib-forward') || document.querySelector('.storyend .ib-forward')), a = document.querySelector('.ib-again.story-pic');
       if (!f) return;
       document.body.classList.add('story-won');   // (app.js clear() takes it off when the screen changes)
       let box = document.querySelector('.storyend');
-      if (!box) { box = document.createElement('div'); box.className = 'storyend'; $('choices').append(box); box.append(a, f); }   // (the again picture first: the big one is the one at the right)
+      if (!box) { box = document.createElement('div'); box.className = 'storyend'; $('choices').append(box); box.append(a, f); }   // (the same order as everywhere: again at the left, the big one on at the right)
       [].slice.call($('choices').children).forEach((e) => { if (e !== box && !e.matches('.sr-only,#feedback,#why,[aria-live],[role=status]')) e.classList.add('won-hide'); });
-      const dg = document.querySelector('.scene-dialog'), st = $('scene-stage');
-      if (st) st.scrollTop = 0;
-      const floor = dg ? dg.getBoundingClientRect().top - 40 : innerHeight - 8, h = box.offsetHeight || 130;
-      box.style.top = Math.round(Math.max(8, floor - h)) + 'px'; box.style.left = Math.round(innerWidth / 2) + 'px';
+      endPanel(box, $('visual'));
+      if (!resizeHooked) { resizeHooked = true; window.addEventListener('resize', () => { const b = document.querySelector('.storyend'); if (b) endPanel(b, $('visual')); }); }
     });
   }
-  window.addEventListener('resize', () => { if (document.querySelector('.storyend')) keepInView(); });
+  // The panel with the two end pictures, fixed in the window: at the bottom just above the character's box (its name and buttons too) on a tall window, at
+  // the right on a wide short one; the child's work (`work`, the element that holds it) is scaled and moved into the part that is left, so that every
+  // piece of it can be seen. Nothing scrolls: the middle is put back to the top. Also used by the colour water sort (its board is the work).
+  function endPanel(box, work) {
+    const W = innerWidth, H = innerHeight, dg = document.querySelector('.scene-dialog'), st = $('scene-stage'), top0 = $('scene-top');
+    if (st) st.scrollTop = 0;
+    if (work) work.style.transform = '';
+    const floor = dg ? dg.getBoundingClientRect().top - 40 : H - 8, ceil = Math.max(8, top0 ? top0.getBoundingClientRect().bottom + 4 : 8);
+    const bw = box.offsetWidth || 220, bh = box.offsetHeight || 130, wide = W > H * 1.2;
+    let cx, top, free;
+    if (wide) { cx = W - bw / 2 - 12; top = Math.max(ceil, Math.min(floor - bh, (ceil + floor) / 2 - bh / 2)); free = { l: 8, t: ceil, r: W - bw - 24, b: floor }; }
+    else { cx = W / 2; top = Math.max(8, floor - bh); free = { l: 8, t: ceil, r: W - 8, b: top - 8 }; }
+    box.style.left = Math.round(cx) + 'px'; box.style.top = Math.round(top) + 'px';
+    if (!work) return;
+    // the work's real extent: every visible leaf inside it
+    let u = null;
+    [].slice.call(work.querySelectorAll('*')).forEach((e) => { if (e.children.length) return; const q = e.getBoundingClientRect(); if (q.width < 1 || q.height < 1) return; u = u ? { l: Math.min(u.l, q.left), t: Math.min(u.t, q.top), r: Math.max(u.r, q.right), b: Math.max(u.b, q.bottom) } : { l: q.left, t: q.top, r: q.right, b: q.bottom }; });
+    if (!u) return;
+    const w0 = work.getBoundingClientRect(), uw = u.r - u.l, uh = u.b - u.t, fw = free.r - free.l, fh = free.b - free.t;
+    const k = Math.min(1, fw / uw, fh / uh);
+    if (k >= 0.999 && u.r <= free.r && u.b <= free.b && u.l >= free.l && u.t >= free.t) return;   // it fits where it is
+    const tx = free.l + (fw - uw * k) / 2 - w0.left - (u.l - w0.left) * k, ty = free.t + (fh - uh * k) / 2 - w0.top - (u.t - w0.top) * k;
+    work.style.transformOrigin = '0 0'; work.style.transform = 'translate(' + Math.round(tx) + 'px,' + Math.round(ty) + 'px) scale(' + k.toFixed(3) + ')';
+  }
 
   // "look again" / "listen again": a level may carry `replay: { key, kind: 'look' | 'listen' }`. The round shows a speaker button (48 px or more)
   // that says the level's operation sentences again, then runs what the chapter registered for `key` (the lights of the fireflies, the
@@ -230,5 +252,5 @@
     return true;
   }
 
-  LE.storyUi = { prefetch, registerReplay, registerWrongCue, registerAfterWin, runAfterWin, addReplay, autoReplay, afterWrong, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, told: () => [...told], forget: () => told.clear() };
+  LE.storyUi = { prefetch, registerReplay, registerWrongCue, registerAfterWin, runAfterWin, addReplay, autoReplay, afterWrong, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, endPanel, told: () => [...told], forget: () => told.clear() };
 })();
