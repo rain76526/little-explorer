@@ -42,7 +42,7 @@
     const v = rnd.view();
     if (v.slots.length < 2 || !v.tray.length) return;
     const t = taskOf(lvl.levelId);
-    if (!shown.has(t)) { shown.add(t); H.idle('demo', DEMO_FIRST_MS, () => demo(lvl, rnd)); }
+    if (!shown.has(t)) { shown.add(t); H.idle('demo', DEMO_FIRST_MS, () => demo(lvl, rnd), DEMO_AGAIN_MS); }
     else H.idle('demo', DEMO_AGAIN_MS, () => demo(lvl, rnd));
   }
 
