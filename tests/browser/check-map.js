@@ -42,7 +42,7 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
     const p = await open(base, w, h);
     const g = await geometry(p);
     const ids = Object.keys(g.places);
-    chk(w + ' the five places and the garden on the map, picture is the new one, map is 3:2', ids.length === 6 && ids.includes('garden') && /map-village\.webp/.test(g.bg) && Math.abs(g.map.w / g.map.h - 1.5) < 0.02, { ids, bg: g.bg.slice(-60), r: g.map.w / g.map.h });
+    chk(w + ' the five places, the garden and the farm on the map, picture is the new one, map is 3:2', ids.length === 7 && ids.includes('garden') && ids.includes('farm') && /map-village\.webp/.test(g.bg) && Math.abs(g.map.w / g.map.h - 1.5) < 0.02, { ids, bg: g.bg.slice(-60), r: g.map.w / g.map.h });
     const off = ids.filter((id) => { const s = SPOT[id], c = g.places[id]; return Math.abs(c.cx / g.map.w - s[0]) > 0.012 || Math.abs(c.cy / g.map.h - s[1]) > 0.012; });
     chk(w + ' each place is centred on its landmark spot (within 1.2 % of the picture)', off.length === 0, off);
     const inside = ids.filter((id) => { const c = g.places[id]; return c.x < 0 || c.y < 0 || c.x + c.w > g.map.w + 0.5 || c.y + c.h > g.map.h + 0.5; });

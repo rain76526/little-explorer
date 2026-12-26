@@ -156,7 +156,7 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   await p.context().close();
 
   // ---- the places without a story and the switches keep their lists
-  for (const [q, area, expectNodes, what, seeded] of [['', 'logic', 4, 'the forest keeps its list after chapter 2', true], ['', 'story', 8, 'the story house lists the old stories that no chapter has replaced yet (12 minus the four of the social story, which chapter 4 replaced)', 'all'], ['?scene=off', 'math', 4, '?scene=off: the old page'], ['?story=off', 'math', 4, '?story=off: the list in the scene']]) {
+  for (const [q, area, expectNodes, what, seeded] of [['', 'logic', 4, 'the forest keeps its list after chapter 2', true], ['', 'story', 4, 'the story house lists the old stories that no chapter has replaced yet (12 minus the four of the social story, which chapter 4 replaced, and the four of the plant story, which chapter 5 replaced)', 'all'], ['?scene=off', 'math', 4, '?scene=off: the old page'], ['?story=off', 'math', 4, '?story=off: the list in the scene']]) {
     p = await open(q, undefined, undefined, seeded);
     await p.click(sel(area)); await p.waitForFunction(() => document.getElementById('title').textContent !== '歡迎來到星光島', null, { timeout: 15000 });
     await p.waitForTimeout(500);
