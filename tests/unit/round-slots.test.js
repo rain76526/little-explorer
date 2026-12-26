@@ -342,3 +342,21 @@ test('acceptingSlots: the slots that take an item at all, full or not, so the wa
   assert.deepEqual(r.acceptingSlots('apple-1'), ['basket-apple', 'basket-banana'], 'but two baskets take an apple, full or not');
   assert.deepEqual(r.acceptingSlots('nope'), []);
 });
+
+test('startIn: things start in a slot (not fixed); ready: done waits for something moved and a decoration put down, a wrong arrangement still gets its hint', () => {
+  const lv = { levelId: 'home.make-together.L4', items: [it('table', 'table'), it('chair', 'chair'), it('d1', 'decor')], slots: [slot('door', 4, 0), slot('walk', 4, 0), slot('room', 4, 0)],
+    startIn: { table: 'door', chair: 'walk' }, ready: { moved: 1, kind: 'decor', atLeast: 1 },
+    answer: [{ type: 'count', slot: 'door', equals: 0 }, { type: 'count', slot: 'walk', equals: 0 }, { type: 'kind-count', slot: 'room', kind: 'table', equals: 1 }, { type: 'kind-count', slot: 'room', kind: 'chair', equals: 1 }], voice: V };
+  const r = R.createRound(lv, { seed: 1 });
+  assert.deepEqual(ids(r, 'door'), ['table']); assert.deepEqual(ids(r, 'walk'), ['chair']);
+  assert.deepEqual(r.view().tray.map((i) => i.id), ['d1']);
+  assert.equal(r.view().canComplete, false);
+  assert.equal(r.complete().outcome, 'not-ready');
+  r.place('d1', 'room');   // a decoration, nothing moved yet: still not ready
+  assert.equal(r.view().canComplete, false);
+  r.tap('table');   // the table taken out: ready, and the arrangement is wrong (the chair still blocks the path)
+  assert.equal(r.view().canComplete, true);
+  assert.equal(r.complete().outcome, 'wrong');
+  r.place('table', 'room'); r.place('chair', 'room');
+  assert.equal(r.complete().outcome, 'correct');
+});
