@@ -291,6 +291,11 @@ function renderRound(keepFeedback) {
     if (lvl.slotLook) row.dataset.look = lvl.slotLook;   // how the places are drawn (art.css): 'baskets' = a big picture over the places of each
     v.slots.forEach(s => row.append(slotElement(s, defOf(s.id))));
     $('visual').append(row);
+  } else if (lvl.slotLook === 'rows') {   // one place drawn like the rows of several (cards-big.css)
+    const row = document.createElement('div');
+    row.className = 'seq'; row.dataset.look = 'rows';
+    v.slots.forEach(s => row.append(slotElement(s, defOf(s.id))));
+    $('visual').append(row);
   } else {
     v.slots.forEach(s => $('visual').append(slotElement(s, defOf(s.id))));
   }
@@ -337,6 +342,7 @@ function renderRound(keepFeedback) {
   why.style.cssText = 'font-size:16px;align-self:center';
   $('choices').append(why);
   renderHud();
+  if (LE.hintWire) LE.hintWire.sync(lvl, round);   // the green tick: the hand taps it when it waits for a while
   if (fb) applyMarks();
   if (lvl.memoryPreview && LE.ch02Lights) LE.ch02Lights.sync(lvl, round);
   if (lvl.replay && lvl.replay.auto && LE.storyUi) LE.storyUi.autoReplay(lvl, round);   // replay.auto: the replay runs by itself once, as the round begins   // a level that shows something first (the lights of chapter 2) shows it once per round
@@ -585,6 +591,7 @@ function play(levelId, seed) {
   waitPics();
   if (!sty) say(spoken, false);   // in a story the character has just said it (story-ui.js tell)
   LE.coach.use(levelIdle);
+  if (LE.hintWire) LE.hintWire.begin(lvl, round);   // two or more places: the first time, a hand shows touch-the-card-then-the-frame
 }
 // what to say again when the child has been quiet in a level: the picture in the hand, the box, or that it can be finished
 function levelIdle() {

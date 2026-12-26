@@ -259,7 +259,7 @@
     const lines = (list || []).map((l) => (typeof l === 'string' ? { ids: [l] } : l));
     mirroring = false;
     ensureDialogue().start(lines, {
-      onLine: (i, line) => { voiceOf = (current.npc && line.speaker && line.speaker !== current.npc.id && LE.scenes.byNpc(line.speaker)) || null; drawNpc(line.pose || lastPose); showText([].concat(line.ids || line.id).map(text).join('')); mark(); },
+      onLine: (i, line) => { voiceOf = (current.npc && line.speaker && line.speaker !== current.npc.id && LE.scenes.byNpc(line.speaker)) || null; drawNpc(line.pose || lastPose); if (LE.hintWire) LE.hintWire.line(line); showText([].concat(line.ids || line.id).map(text).join('')); mark(); },
       onEnd: () => { if (held) voiceOf = null; if (keep) { mirroring = false; if (held) drawNpc(held); } else { mirroring = true; drawNpc(lastPose); mirror(); } mark(); if (onEnd) onEnd(); },
       onReplayEnd: () => { mirroring = false; if (held) voiceOf = null; drawNpc(lastPose); mark(); }   // a run again from the buttons: the last sentence stays, nothing else happens
     });
