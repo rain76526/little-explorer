@@ -27,8 +27,8 @@
   }
   function replayOf(entry) { return entry.filter(function (l) { return l.role === 'request' || l.role === 'finish'; }).map(function (l) { return { id: l.id, text: l.text, pose: l.pose, speaker: l.speaker }; }); }
 
-  // the picture of each level's card (the list of levels): three villagers, 霧絨's happy face, three coloured winds, the drum
-  var CARDS = [['npc.rabbit.head.talk', 'npc.fox.head.talk', 'npc.bear.head.talk'], 'card.final.happy', ['fx.wind-red', 'fx.wind-yellow', 'fx.wind-blue'], 'card.rhythm.drum'];
+  // the picture of each level's card (the list of levels): three villagers, 霧絨's happy face, a rainbow of six colours (big, one picture), the drum
+  var CARDS = [['npc.rabbit.head.talk', 'npc.fox.head.talk', 'npc.bear.head.talk'], 'card.final.happy', 'fx.rainbow-arc', 'card.rhythm.drum'];
   function story(n, id, def) {
     var entry = [].concat(part(n, 'entry.problem', 'problem', 'wonder', def.problem), part(n, 'entry.request', 'request', 'talk', def.request),
       part(n, 'entry.point', 'point', 'talk', def.point), part(n, 'entry.finish', 'finish', 'talk', def.finish));
