@@ -79,6 +79,31 @@ async function water(b, w, h) {
   await p.context().close();
 }
 
+// win the level in the page for real: find an arrangement that the level's own answer accepts (a search over where each loose card may go), place the
+// cards the way a child does (round.place), press the green tick (onDone) and let the story's own end run - no shortcut into the end panel
+async function realWin(p, id) {
+  const ok = await p.evaluate((levelId) => {
+    const L = LE.levels.get(levelId), v = () => round.view();
+    const items = L.items.filter((i) => i.fixedIn === undefined), slots = L.slots, cap = {}; slots.forEach((s) => { cap[s.id] = s.capacity; });
+    const place = {}; slots.forEach((s) => { place[s.id] = L.items.filter((i) => i.fixedIn === s.id); });
+    const accepts = (s, it) => !s.accepts || (it.group !== undefined && s.accepts.indexOf(it.group) !== -1);
+    const plan = [];
+    const go = (k) => {
+      if (k === items.length) return LE.round.judge(L, place);
+      const it = items[k];
+      for (const s of slots) if (place[s.id].length < cap[s.id] && accepts(s, it)) { place[s.id].push(it); plan.push([it.id, s.id]); if (go(k + 1)) return true; plan.pop(); place[s.id].pop(); }
+      if (go(k + 1)) return true;   // (a loose card may stay in the tray)
+      return false;
+    };
+    if (!go(0)) return false;
+    plan.forEach(([i, sl]) => round.place(i, sl));
+    renderRound(); return true;
+  }, id);
+  if (!ok) return false;
+  await p.evaluate(() => onDone());
+  return true;
+}
+
 async function story(b, w, h) {
   const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true })).newPage(); p.setDefaultTimeout(25000);
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
@@ -92,10 +117,22 @@ async function story(b, w, h) {
         await p.evaluate((q) => document.querySelector('[data-place=' + q + ']').click(), place);
         await p.waitForSelector('#visual .node'); await p.evaluate((i) => document.querySelector('#visual .node[data-level="' + i + '"]').click(), id);
         await p.waitForFunction((i) => typeof lvl !== 'undefined' && lvl && lvl.levelId === i, id); await p.waitForTimeout(1000);
+        const real = /\.L[14]$/.test(id);   // the first and the fourth level of every chapter are won for real; the others go straight to the end panel
         for (const round of ['first end', 'after again']) {
-          await p.evaluate((i) => LE.storyUi.showChoices(LE.storyUi.storyOf(i)), id); await p.waitForSelector('#choices .ib-forward:not([disabled])'); await p.waitForTimeout(600);
+          if (real) {
+            await p.waitForFunction(() => typeof round !== 'undefined' && round && round.view().tray.length > 0, null, { timeout: 20000 }).catch(() => {});
+            const won = await realWin(p, id); chk(T + ' ' + round + ': the level was won for real (a placement the answer accepts was found)', won);
+            if (!won) break;
+          } else await p.evaluate((i) => LE.storyUi.showChoices(LE.storyUi.storyOf(i)), id);
+          await p.waitForSelector('#choices .ib-forward:not([disabled])', { timeout: 40000 }); await p.waitForTimeout(800);
+          if (process.env.SHOTS && real) await p.screenshot({ path: process.env.SHOTS + '/story-' + id.replace(/\W/g, '_') + '-' + round.replace(' ', '_') + '-' + w + 'x' + h + '.png' });
           const f = await probe(p, '#choices .ib-forward'), a = await probe(p, '#choices .ib-again');
           judge(T + ' ' + round + ' forward', f, minFwd(h)); judge(T + ' ' + round + ' again', a, 48);
+          if (real) {   // what is left of the level is put away (cards, their speakers, the green tick); the middle is at the top; the child's work is still there to see
+            const left = await p.evaluate(() => { const vis = (e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; }; const st = document.getElementById('scene-stage'); const placed = [...document.querySelectorAll('#visual .slot .item, #visual .slot .g, #visual .seq .slot img')].filter(vis); const box = document.querySelector('.storyend'), bq = box && box.getBoundingClientRect(); const open = placed.filter((e) => { const q = e.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2; return !(bq && x >= bq.left && x <= bq.right && y >= bq.top && y <= bq.bottom); }); return { cards: [...document.querySelectorAll('#choices .opt, #choices .card, .story-replay, #done')].filter(vis).length, top: st ? st.scrollTop : 0, placed: placed.length, uncovered: open.length }; });
+            chk(T + ' ' + round + ': the leftover cards, speakers and green tick are put away, the middle is at the top (' + JSON.stringify(left) + ')', left.cards === 0 && left.top === 0, left);
+            if (process.env.VERBOSE) console.log('work', T, round, JSON.stringify(left));
+          }
           if (round === 'first end' && a) { await p.mouse.click(a.cx, a.cy); await p.waitForFunction(() => !document.querySelector('#choices .ib-forward'), null, { timeout: 8000 }).then(() => chk(T + ': a press on "again" takes the two pictures away (the level is told again)', true), () => chk(T + ': a press on "again" takes the two pictures away (the level is told again)', false)); await p.waitForFunction((i) => typeof lvl !== 'undefined' && lvl && lvl.levelId === i, id); await p.waitForTimeout(6000); }
           else if (f) { const before = await p.evaluate(() => [typeof lvl !== 'undefined' && lvl ? lvl.levelId : '', active, !!document.querySelector('#choices .ib-forward')]); await p.mouse.click(f.cx, f.cy); await p.waitForTimeout(3500); const after = await p.evaluate(() => [typeof lvl !== 'undefined' && lvl ? lvl.levelId : '', active, !!document.querySelector('#choices .ib-forward')]); chk(T + ': a press on the big one goes on', JSON.stringify(before) !== JSON.stringify(after), { before, after }); }
         }
