@@ -90,7 +90,7 @@
   voiceLines.register(built.lines);
   var chapter = stories.register(built.chapter);
   // the place of the chapter: the farm (the goat 阿禾; her head picture stands in for the map portrait, which the map does not need)
-  if (!scenes.get('farm')) scenes.register(scenes.make('farm', 'farm', 'goat', '山羊阿禾', 'right', 'npc.goat.head.talk', 'npc.farm.intro', 'npc.farm.pick'));
+  if (!scenes.get('farm')) scenes.register(scenes.make('farm', 'farm', 'goat', '山羊阿禾', 'right', 'npc.goat.head.talk', 'npc.logic.pick', 'npc.logic.pick'));   // no greeting of its own: the script has none, so the generic 'which level' line is used (as in the garden)
 
   return { DEF: DEF, LINES: built.lines, chapter: chapter, SEED: SEED, WEATHER: WEATHER };
 });

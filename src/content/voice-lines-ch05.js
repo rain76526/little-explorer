@@ -1,6 +1,6 @@
 /* The level sentences of chapter 5 (the nature farm): what a level says by itself on the pages that are not the story, and its card names.
    In the story the story's own lines (story-ch05.js) are said instead. 奶油's lines are the hints, word for word. None is recorded yet
-   (speech synthesis). 'npc.farm.intro' / 'npc.farm.pick' belong to the farm scene (not in the script: the story never says them).
+   (speech synthesis).
    Classic script: window.LE.voiceLinesCh05 and require() in node. */
 (function (root, factory) {
   var deps = (typeof module === 'object' && module.exports) ? { voiceLines: require('./voice-lines.js') } : root.LE;
@@ -25,7 +25,7 @@
   };
   var CORRECT = { 1: '土變濕了！', 2: '小花開了！', 3: '你找對方法了！', 4: '衣物準備好了！' };
 
-  var LINES = { 'npc.farm.intro': '歡迎來到農場！我是山羊阿禾。', 'npc.farm.pick': '今天照顧哪一個？點一個。' };
+  var LINES = {};
   [1, 2, 3, 4].forEach(function (n) {
     LINES[P + 'L' + n + '.instruction'] = INSTRUCTION[n];
     LINES[P + 'L' + n + '.correct'] = CORRECT[n];

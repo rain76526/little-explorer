@@ -40,7 +40,9 @@
       'thick-coat': 'card.ch05.thick-coat', 'rain-boots': 'card.ch05.rain-boots' }
   };
   // the pictures of the empty places of chapter 5 (the seed, the three troubles of the plants, the sunny sky)
-  var CARE_SLOTS = { seed: 'card.grow-plant.seed', dry: 'card.grow-plant.dry-soil', dark: 'card.grow-plant.dark', bug: 'card.grow-plant.bug-leaf', wear: 'card.ch05.weather-sunny' };
+  var CARE_SLOTS = { seed: 'card.ch05.thirsty-seed', dry: 'card.ch05.plant-dry', dark: 'card.ch05.plant-dark', bug: 'card.ch05.leaf-bitten', wear: 'card.ch05.weather-sunny' };
+  // what a place shows once it was answered right: wet soil for the seed, a healthy plant for each trouble (role 'after'); the animals on their way home (level 4)
+  var CARE_AFTER = { seed: 'card.grow-plant.wet-soil', dry: 'card.grow-plant.grow-leaf', dark: 'card.grow-plant.grow-leaf', bug: 'card.grow-plant.grow-leaf', wear: 'card.ch05.animals-home' };
 
   // slots with their own meaning (the numbered step slots are handled below)
   var SLOTS = { 'help-friend': { cry: 'cry', scrape: 'scrape', fine: 'ok-now' }, 'grow-plant': { dry: 'dry-soil', dark: 'dark', bug: 'bug-leaf' } };
@@ -121,6 +123,7 @@
       if (role === 'item' && t === 'grow-plant' && o.id === 'g3-adult') return 'card.help-friend.adult-help';
       if (role === 'slot' && t === 'complete-stories' && o.id === 'door') return 'icon.slot-question';   // the door of the listening level: the empty place to fill
       if (role === 'slot' && t === 'care-life' && has(CARE_SLOTS, o.id)) return CARE_SLOTS[o.id];
+      if (role === 'after' && t === 'care-life' && has(CARE_AFTER, o.id)) return CARE_AFTER[o.id];
       if (role === 'slot') {
         var m = /^(?:step-|[ab])([1-6])$/.exec(o.id || '');
         if (m) return 'card.wash-hands.num-' + m[1];
@@ -146,6 +149,7 @@
     Object.keys(ITEMS).forEach(function (t) { Object.keys(ITEMS[t]).forEach(function (k) { s[C + t + '.' + ITEMS[t][k]] = 1; }); });
     Object.keys(CROSS).forEach(function (t) { Object.keys(CROSS[t]).forEach(function (k) { s[CROSS[t][k]] = 1; }); });
     Object.keys(CARE_SLOTS).forEach(function (k) { s[CARE_SLOTS[k]] = 1; });
+    Object.keys(CARE_AFTER).forEach(function (k) { s[CARE_AFTER[k]] = 1; });
     Object.keys(SLOTS).forEach(function (t) { Object.keys(SLOTS[t]).forEach(function (k) { s[C + t + '.' + SLOTS[t][k]] = 1; }); });
     Object.keys(GROUPS).forEach(function (t) { Object.keys(GROUPS[t]).forEach(function (k) { s[C + t + '.' + GROUPS[t][k]] = 1; }); });
     Object.keys(GLYPHS_STORY).forEach(function (k) { s[C + GLYPHS_STORY[k]] = 1; });
@@ -178,7 +182,7 @@
     if (!lvl) return [];
     function add(role, o) { var a = artFor(lvl.levelId, role, o); if (a) out[a] = 1; }
     (lvl.items || []).forEach(function (o) { add('item', o); });
-    (lvl.slots || []).forEach(function (o) { add('slot', o); });
+    (lvl.slots || []).forEach(function (o) { add('slot', o); add('after', o); });
     (lvl.groups || []).forEach(function (o) { add('group', o); });
     (lvl.layout || []).forEach(function (o) { add('block', o); });
     (lvl.sequence || []).forEach(function (o) { if (!o.slot) add('glyph', o); });
