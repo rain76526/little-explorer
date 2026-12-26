@@ -107,34 +107,58 @@ MG.watersortUI = (function () {
 
   // the panel under the board: nothing while playing, the finished panel, or the soft "nothing can move" panel
   function afterRender(v) {
-    const c = cur, x = $('wsextra'); x.innerHTML = ''; x.className = '';
+    const c = cur, x = $('wsextra'); x.innerHTML = ''; x.className = ''; x.removeAttribute('style');
     b2(v.complete);
     if (LE.scene) LE.scene.pose(v.complete && c.result ? 'happy' : v.deadEnd ? 'wonder' : 'talk');
+    document.body.classList.toggle('ws-over', !!((v.complete && c.result) || v.deadEnd));   // the end panels replace the button row: nothing else competes with the two pictures
     if (v.complete && c.result) {
-      x.className = 'wspanel wsdone';
-      const R = c.result;
-      const next = nextLevelId();
-      x.innerHTML = '<span class="gicon" aria-hidden="true">' + LE.glyphs.html('svg:check', 'icon.ui-done') + '</span><h3>做到了！</h3><p>全部的水都分好了，用了 ' + c.state.moves + ' 步。</p>' +
-        (R.best !== null ? '<p>這一關最少 ' + R.best + ' 步' + (R.newRecord ? '，這次比以前更少！' : '。') + '</p>' : '') +
-        (R.notSaved ? '<p class="soft">這次的進度沒有存下來，之後還是可以再玩。</p>' : '');
-      const row = document.createElement('div'); row.className = 'gamenav';
-      if (next) row.append(mk('button', 'gnav primary', '<span>下一關</span>', { id: 'wsnext', type: 'button' }, () => c.ctx.next(next)));
-      row.append(mk('button', 'gnav', '<span class="gicon" aria-hidden="true">' + LE.glyphs.html('svg:restart') + '</span><span>再玩一次</span>', { id: 'wsagain', type: 'button' }, () => act({ type: 'restart' })));
-      row.append(mk('button', 'gnav', '<span class="gicon" aria-hidden="true">' + LE.glyphs.html('svg:arrow-back') + '</span><span>回關卡</span>', { id: 'wslist', type: 'button' }, () => c.ctx.back()));
-      x.append(row);
+      const R = c.result, next = nextLevelId();
+      // two pictures, no words, the same ones as after a story level: the footprints (the big one: on to the next level, or back to the list when there is none) and the round arrow (again)
+      x.className = 'wsend wsdone';
+      x.innerHTML = '<div class="sr-only" role="status"><h3>做到了！</h3><p>全部的水都分好了，用了 ' + c.state.moves + ' 步。</p>' + (R.best !== null ? '<p>這一關最少 ' + R.best + ' 步' + (R.newRecord ? '，這次比以前更少！' : '。') + '</p>' : '') + '</div>' +
+        (R.notSaved ? '<p class="soft wsnote">這次的進度沒有存下來，之後還是可以再玩。</p>' : '');
+      const row = document.createElement('div'); row.className = 'wsendrow';
+      row.append(pic(next ? '下一關' : '回關卡', 'svg:arrow-back', 'go-next', 'next', 'ib-next ib-forward hop flip', 'wsnext', () => (next ? c.ctx.next(next) : c.ctx.back())));
+      row.append(pic('再玩一次', 'svg:restart', 'story-again', 'retry', 'ib-retry ib-again', 'wsagain', () => act({ type: 'restart' })));
+      x.prepend(row);
+      placeEnd();
     } else if (v.deadEnd) {
-      x.className = 'wspanel wsstuck';
-      x.innerHTML = '<h3>現在沒有可以倒的水了</h3><p>沒關係，退回一步，或是重新開始。</p>';
-      const row = document.createElement('div'); row.className = 'gamenav';
-      row.append(mk('button', 'gnav primary', '<span class="gicon" aria-hidden="true">' + LE.glyphs.html('svg:undo') + '</span><span>退回一步</span>', { id: 'wsstuckundo', type: 'button' }, () => act({ type: 'undo' })));
-      row.append(mk('button', 'gnav', '<span class="gicon" aria-hidden="true">' + LE.glyphs.html('svg:restart') + '</span><span>重新開始</span>', { id: 'wsstuckrestart', type: 'button' }, () => act({ type: 'restart' })));
-      x.append(row);
+      x.className = 'wsend wsstuck';
+      x.innerHTML = '<p class="wstext">現在沒有可以倒的水了。沒關係，退回一步，或是重新開始。</p>';
+      const row = document.createElement('div'); row.className = 'wsendrow';
+      row.append(pic('退回一步', 'svg:undo', null, 'undo', 'ib-levels ib-forward', 'wsstuckundo', () => act({ type: 'undo' })));
+      row.append(pic('重新開始', 'svg:restart', 'story-again', 'retry', 'ib-retry ib-again', 'wsstuckrestart', () => act({ type: 'restart' })));
+      x.prepend(row);
+      placeEnd();
     }
   }
+  // a picture button (a big picture, no words; the label is for screen readers)
+  function pic(label, fallback, artName, placeholder, cls, id, fn) {
+    const art = artName && LE.glyphs.artFile && LE.glyphs.artFile('icon.' + artName) ? 'icon.' + artName : LE.artMap.icon(placeholder);
+    return mk('button', 'iconbtn story-pic ' + cls, '<span class="ib" aria-hidden="true">' + LE.glyphs.html(fallback, art) + '</span>', { id: id, type: 'button', 'aria-label': label }, fn);
+  }
+  // The end panel is fixed to the window, in the middle of the part of the board that can be seen: above the character's box and its name and
+  // buttons, below the top bar, and inside the window - however far the middle was scrolled and whatever the window's size.
+  function placeEnd() {
+    const e = $('wsextra'), b = $('wsboard'), st = $('scene-stage'), dg = document.querySelector('.scene-dialog');
+    if (!e || !b || !e.firstChild) return;
+    if (st) st.scrollTop = 0;
+    const H = window.innerHeight, W = window.innerWidth, bb = b.getBoundingClientRect(), sb = st ? st.getBoundingClientRect() : { top: 0 };
+    const floor = dg ? dg.getBoundingClientRect().top - 40 : H - 8, ceil = Math.max(8, sb.top + 4);
+    const h = e.offsetHeight || 140;
+    const top = Math.max(ceil, Math.min(floor - h, Math.max(ceil, Math.min(bb.bottom, floor) - (Math.min(bb.bottom, floor) - Math.max(bb.top, ceil)) / 2 - h / 2)));
+    e.style.top = Math.round(top) + 'px'; e.style.left = Math.round(W / 2) + 'px';
+  }
+  window.addEventListener('resize', () => { if (cur && document.body.classList.contains('ws-over')) placeEnd(); });
+  window.addEventListener('orientationchange', () => setTimeout(() => { if (cur && document.body.classList.contains('ws-over')) placeEnd(); }, 300));
   function b2(done) { $('wsboard').classList.toggle('finished', !!done); }
+  function doneNow() { try { return cur.ctx.progress.snapshot().progress.watersort.levels || {}; } catch (e) { return {}; } }
   function nextLevelId() {
     const c = cur, list = CAT.levels(c.meta.tier), i = list.findIndex((l) => l.id === c.id);
-    return i >= 0 && i + 1 < list.length ? list[i + 1].id : null;
+    if (i >= 0 && i + 1 < list.length) return list[i + 1].id;
+    // the last level of a difficulty: the first of the next difficulty when it is open; none after the hardest (the list is the way on)
+    const t = CAT.TIERS.indexOf(c.meta.tier), nt = t >= 0 ? CAT.TIERS[t + 1] : null, first = nt ? CAT.levels(nt)[0] : null;
+    return first && CAT.isUnlocked(first.id, doneNow()) ? first.id : null;
   }
 
   function act(a) {
