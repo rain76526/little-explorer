@@ -138,6 +138,10 @@ const COUNT = { 1: 6, 2: 5, 3: 3, 4: 4 };   // level 3: the cards of one kind ar
       await clear();
       if (n === 4) await fillInto(RIGHT[4], ['room', 'room', 'room']); else await fill(RIGHT[n], true);
       if (n === 1 || n === 2) { await p.waitForTimeout(400); await shot(n, 'done'); }
+      if (n === 1) {   // the door and the star keep their shape on every screen (a square picture is drawn square; 3% at most)
+        const sh = await p.evaluate(() => ['.ch06-door-base', '.ch06-door-pattern'].map((q) => { const e = document.querySelector(q); const r = e && e.getBoundingClientRect(); return r ? r.width / r.height : null; }));
+        chk(tag + 'L1: the door and the pattern are not stretched (width / height within 3% of 1)', sh.every((x) => x !== null && Math.abs(x - 1) < 0.03), sh);
+      }
       if (n === 2) chk(tag + 'L2: all five parts hang on the chime', (await p.locator('.ch06-hung').count()) === 5);
       const tClick = Date.now(); await tap('#done'); await p.waitForTimeout(n === 1 ? 900 : 1200);
       const early = n === 1 ? await said() : null;   // level 1: the finished door stays 1.5 s before 奶油 speaks
@@ -168,6 +172,42 @@ const COUNT = { 1: 6, 2: 5, 3: 3, 4: 4 };   // level 3: the cards of one kind ar
     const fin = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')));
     chk(tag + 'the creative gem is held; the ceremony is marked done', !!(fin.gems && fin.gems.creative) && !!(fin.story.chapters.ch06 && fin.story.chapters.ch06.mainlineCeremonyDone), { gems: Object.keys(fin.gems || {}), ch: fin.story.chapters });
     todo(tag + 'every card and slot can be tapped by a finger (nothing covers it)', blocked === 0, blocked + ' taps ' + JSON.stringify(covered.slice(0, 4)) + ' were covered');
+    await ctx.close();
+  }
+  // ---- my home always opens: before chapter 6's turn the room, in its turn the story (with a way to the room), after it the room (with a way to play again)
+  {
+    const seeds = require('../helpers/seed-all.js');
+    const open = async (raw) => {
+      const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await ctx.newPage();
+      p.on('pageerror', (e) => errs.push('entry ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push('entry ' + m.text()); });
+      await p.addInitScript(() => { window.__LE_NO_OPENING = true; });
+      await p.addInitScript((r) => { if (!sessionStorage.getItem('__seed')) { sessionStorage.setItem('__seed', '1'); localStorage.setItem('explorer-v8', r); } }, raw);
+      await p.goto(base); await p.waitForTimeout(1200); return { ctx, p };
+    };
+    const scene = (p) => p.evaluate(() => (LE.scene.active() ? LE.scene.area() : null));
+    // before its turn (chapter 3 is the one of the day)
+    let { ctx, p } = await open(seeds.before('ch03'));
+    await p.click('[data-place=home]'); await p.waitForTimeout(1500);
+    chk('entry: before chapter 6 the home place opens the room, with no top-bar buttons of the chapter', (await scene(p)) === 'home' && (await p.locator('#ch06-home-btn, #ch06-replay-btn').count()) === 0, await scene(p));
+    await ctx.close();
+    // in its turn
+    ({ ctx, p } = await open(seeds.before('ch06')));
+    await p.click('[data-place=home]'); await p.waitForTimeout(2500);
+    chk('entry: in chapter 6\'s turn the home place tells the story at the door', (await scene(p)) === 'homedoor');
+    const hb = await p.$('#ch06-home-btn'); const hbb = hb && await hb.boundingBox();
+    chk('entry: the top bar has a "my home" button, 48 px or more, with a picture', !!hbb && hbb.width >= 48 && hbb.height >= 48 && (await hb.$('img')) !== null, hbb);
+    await hb.click(); await p.waitForTimeout(1500);
+    chk('entry: that button opens the room', (await scene(p)) === 'home');
+    await p.evaluate(() => welcome()); await p.waitForTimeout(600);
+    await p.click('[data-place=home]'); await p.waitForTimeout(2500);
+    chk('entry: coming back through the home place goes on with the story (same first level)', (await scene(p)) === 'homedoor');
+    await ctx.close();
+    // after it
+    ({ ctx, p } = await open(seeds.SAVE));
+    await p.click('[data-place=home]'); await p.waitForTimeout(1500);
+    const rb = await p.$('#ch06-replay-btn'); const rbb = rb && await rb.boundingBox();
+    chk('entry: after chapter 6 the home place opens the room, with a "play again" button, 48 px or more', (await scene(p)) === 'home' && !!rbb && rbb.width >= 48 && rbb.height >= 48, { sc: await scene(p), rbb });
+    if (rb) { await rb.click(); await p.waitForTimeout(3500); chk('entry: that button plays chapter 6 again from the door', (await scene(p)) === 'homedoor'); }
     await ctx.close();
   }
   chk('no console errors or page errors', errs.length === 0, errs.slice(0, 5));
