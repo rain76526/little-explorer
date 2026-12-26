@@ -6,13 +6,14 @@
 //  - colour water sort: the first and the last level of the four difficulties, first win and after "again" (a second win)
 //  - the main story: every level of chapters 1-5, first end and after "again"
 //  - six window sizes, including 390x664 (a phone's browser with its address bar)
-// PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-next-visible.js <port> [water|story] [WxH]
-require('../helpers/answer-pick.js');
+// The shared part of check-next-visible-water.js and check-next-visible-ch01..ch05.js (each runs in a few minutes: its own browser for every window size).
+// PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-next-visible-water.js <port> [WxH]   (or ...-ch03.js <port> [WxH])
+require('./answer-pick.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
-const seed = require('../helpers/seed-all.js');
+const seed = require('./seed-all.js');
 const stories = require('../../src/content/stories.js');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
-const only = process.argv[3] || '';
+const only = process.env.NV_PART || '', CHAPTERS = (process.env.NV_CHAPTERS || 'ch01,ch02,ch03,ch04,ch05').split(',');
 const SIZES = [[320, 568], [390, 664], [390, 844], [568, 320], [844, 390], [1024, 768]];
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; if (process.env.VERBOSE) console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
@@ -91,7 +92,7 @@ async function water(b, w, h) {
         judge(T + ' forward', f, minFwd(h)); judge(T + ' again', a, 48);
         await layout(p, T, '#wsnext', '#wsagain', '.wsbottle');
         if (round === 'first win') { if (a) { await p.mouse.click(a.cx, a.cy); await p.waitForTimeout(500); chk(T + ': a press on "again" starts the level again', (await p.evaluate(() => LE.minigame.watersortUI._state().status)) !== 'complete'); } }
-        else if (f) { const before = await p.evaluate(() => location.hash); await p.mouse.click(f.cx, f.cy); await p.waitForTimeout(700); const after = await p.evaluate(() => location.hash); chk(T + ': a press on the big one goes on (' + before + ' -> ' + after + ')', after !== before); }
+        else if (f) { const before = await p.evaluate(() => location.hash); await p.mouse.click(f.cx, f.cy); await p.waitForTimeout(700); const after = await p.evaluate(() => location.hash); chk(T + ': a press on the big one goes on (' + before + ' -> ' + after + ')', after !== before); if (id === 'challenge-15') chk(T + ': after the hardest last level the big one leads back to the list of levels', after === '#games/watersort', after); }
       }
     } catch (e) { chk(T0 + ': ran (' + e.message.slice(0, 120) + ')', false); }
   }
@@ -152,7 +153,7 @@ async function story(b, w, h) {
   const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true })).newPage(); p.setDefaultTimeout(25000);
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.addInitScript((v) => { window.__LE_NO_OPENING = true; if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', v); } }, SAVE);
-  for (const c of ['ch01', 'ch02', 'ch03', 'ch04', 'ch05']) {
+  for (const c of CHAPTERS) {
     const place = stories.mainline().filter((x) => x.chapterId === c)[0].placeId;
     for (const id of stories.chapter(c).stories.map((s) => s.levelId)) {
       const T = w + 'x' + h + ' ' + id;
@@ -188,10 +189,13 @@ async function story(b, w, h) {
 }
 
 (async () => {
-  const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
+  const want = process.argv[3] || '';
   const jobs = [];
-  SIZES.filter(([w, h]) => !process.argv[4] || process.argv[4] === w + 'x' + h).forEach(([w, h]) => { if (only !== 'story') jobs.push(() => water(b, w, h)); if (only !== 'water') jobs.push(() => story(b, w, h)); });
-  for (let i = 0; i < jobs.length; i += 4) await Promise.all(jobs.slice(i, i + 4).map((j) => j()));
+  SIZES.filter(([w, h]) => !want || want === w + 'x' + h).forEach(([w, h]) => { if (only !== 'story') jobs.push([water, w, h]); if (only !== 'water') jobs.push([story, w, h]); });
+  // every job has a browser of its own (a long run in one browser crashed the page), three at a time
+  for (let i = 0; i < jobs.length; i += 3) {
+    await Promise.all(jobs.slice(i, i + 3).map(async ([fn, w, h]) => { const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true }); try { await fn(b, w, h); } catch (e) { chk(w + 'x' + h + ' ran (' + String(e.message).slice(0, 160) + ')', false); } await b.close(); }));
+  }
   console.log(pass + ' passed, ' + fail + ' failed');
-  await b.close(); process.exit(fail ? 1 : 0);
+  process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log('ERR', e); process.exit(1); });
