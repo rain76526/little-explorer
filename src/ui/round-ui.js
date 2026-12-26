@@ -54,7 +54,7 @@ function showArea(area) {
       const ico = (g, name) => LE.glyphs.html(g, LE.artMap.icon(name));
       if (cards) {   // (the number small in a corner, the picture, the stars as the game's star pictures; a level not open yet: the picture faded and the coloured lock at the lower right)
         b.classList.add('card');
-        b.innerHTML = '<span class="cn">' + p.order + '</span><span class="cart' + (p.unlocked ? '' : ' faded') + '">' + cardArtHtml(cardOf(p)) + '</span><small>' + ico('★', 'star').repeat(p.bestStars) + ico('☆', 'star-empty').repeat(3 - p.bestStars) + '</small>' + (p.unlocked ? '' : '<span class="clock">' + ico('🔒', 'lock') + '</span>');
+        b.innerHTML = '<span class="cn">' + p.order + '</span><span class="cart' + (p.unlocked ? '' : ' faded') + '">' + cardArtHtml(cardOf(p)) + '</span>' + (p.unlocked ? '<small>' + ico('★', 'star').repeat(p.bestStars) + ico('☆', 'star-empty').repeat(3 - p.bestStars) + '</small>' : '') + (p.unlocked ? '' : '<span class="clock">' + ico('🔒', 'lock') + '</span>');
         b.onclick = () => play(p.levelId);
         row.append(b);
         return;
