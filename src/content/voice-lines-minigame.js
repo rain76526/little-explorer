@@ -26,7 +26,14 @@
     'watersort.complete': '完成了！水的顏色都整理好了！',
     'watersort.new-record': '太棒了！這是更少步的新紀錄！',
     'watersort.completed-again': '完成了！再玩一次也很棒。',
-    'watersort.progress-not-saved': '這次完成了，但進度暫時沒有記住。'
+    'watersort.progress-not-saved': '這次完成了，但進度暫時沒有記住。',
+    // the puzzle (Butter speaks them; the editor's words, one place to change them)
+    'minigame.puzzle.title': '拼圖',
+    'minigame.puzzle.pick': '這裡有好多張拼圖。你想拼哪一張？碰一碰它。',
+    'minigame.puzzle.locked': '這張圖還在等故事。先去幫忙村子裡的朋友，它就會打開喔。',
+    'minigame.puzzle.count': '要拼幾片呢？片數越多，越要慢慢找。',
+    'minigame.puzzle.play': '先碰一片，再碰它的家。也可以按住它，慢慢拖過去。',
+    'minigame.puzzle.done': '拼好了！一片一片都回家了。'
   });
   // all of them still need a recording
   var PENDING = Object.freeze(Object.keys(LINES));
