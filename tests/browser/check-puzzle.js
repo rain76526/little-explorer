@@ -26,8 +26,8 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
   const errs = [];
-  async function open(w, h, save, noIdle) {
-    const p = await (await b.newContext({ viewport: { width: w, height: h } })).newPage();
+  async function open(w, h, save, noIdle, extra) {
+    const p = await (await b.newContext(Object.assign({ viewport: { width: w, height: h } }, extra || {}))).newPage();
     p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
     await p.addInitScript(([s, noIdle]) => { window.__LE_NO_OPENING = true; window.__pzSeed = 7; if (noIdle) window.__pzIdle = 600000; if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', s); } }, [save || FULL, noIdle]);
     await p.goto(base); await p.waitForTimeout(800);
@@ -54,7 +54,11 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
         return { n: pieces.length, minPiece: Math.min(...pieces.flat()), minCell: Math.min(...cells.flat()), pw: pieces[0][0], ph: pieces[0][1], scrollY: stage.scrollHeight - stage.clientHeight, scrollX: stage.scrollWidth - stage.clientWidth, docX: document.documentElement.scrollWidth - innerWidth, docY: (getComputedStyle(document.body).overflowY === 'hidden' || getComputedStyle(document.documentElement).overflowY === 'hidden') ? 0 : document.documentElement.scrollHeight - innerHeight,   // (the scene shuts the page's own scroll)
           inside: f.left >= sr.left - 0.5 && f.right <= sr.right + 0.5 && f.top >= sr.top - 0.5 && f.bottom <= sr.bottom + 0.5, vp: f.left >= 0 && f.top >= 0 && f.right <= innerWidth && f.bottom <= innerHeight, mode: document.getElementById('pzfield').dataset.mode, fw: Math.round(f.width), fh: Math.round(f.height), sw: sr.width, sh: sr.height };
       });
-      table.push([w + 'x' + h, n, info.mode, Math.round(info.pw) + 'x' + Math.round(info.ph), Math.round(info.minPiece)]);
+      const mt = await p.evaluate(() => { const m = LE.minigame.puzzleUI._mat(), r = document.getElementById('pzfield').getBoundingClientRect(); return { m, fit: document.getElementById('pz').dataset.fit, l: r.left, r: r.right, t: r.top, b: r.bottom }; });
+      table.push([w + 'x' + h, n, info.mode + '/' + mt.fit, Math.round(info.pw) + 'x' + Math.round(info.ph), Math.round(info.minPiece)]);
+      chk(T + n + ' pieces: no piece is bigger than 160 px on a side (' + Math.round(info.pw) + 'x' + Math.round(info.ph) + ')', info.pw <= 160.5 && info.ph <= 160.5);
+      if (mt.fit === 'mat') chk(T + n + ' pieces: the boards sit inside the leather mat and in the middle of it', mt.l >= mt.m.l - 1 && mt.r <= mt.m.r + 1 && mt.t >= mt.m.t - 1 && mt.b <= mt.m.b + 1 && Math.abs((mt.l + mt.r) / 2 - (mt.m.l + mt.m.r) / 2) <= 8, mt);
+      if (w === 1024 && mt.fit === 'mat' && (n === 9 || n === 12)) chk(T + n + ' pieces: the boards use 85 % of the mat width or more (' + Math.round((mt.r - mt.l) / (mt.m.r - mt.m.l) * 100) + ' %)', (mt.r - mt.l) >= 0.85 * (mt.m.r - mt.m.l), mt);
       chk(T + n + ' pieces: ' + info.n + ' pieces on the tray, every piece and cell at least 44 px on both sides (smallest ' + Math.round(info.minPiece) + ')', info.n === n && info.minPiece >= 44 && info.minCell >= 44, info);
       chk(T + n + ' pieces: nothing scrolls (the middle, the page) and the board and the tray are wholly inside the middle and the window', info.scrollY <= 1 && info.scrollX <= 1 && info.docX <= 1 && info.docY <= 1 && info.inside && info.vp, info);
       if (SHOTS && (n === 4 || n === 12)) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + '/puzzle-' + n + '-' + w + 'x' + h + '-0-entry.png' }); }
@@ -82,10 +86,22 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
         // the rest
         for (let q = 0; q < n; q++) { const s = await st(p); if (s.board[q] === null) { await tapTap(p, q, q); await p.waitForTimeout(120); } }
         await p.waitForSelector('#pzagain', { timeout: 8000 }).catch(async (e) => { console.log('STATE', JSON.stringify(await st(p)), JSON.stringify(await p.evaluate(() => { const e = document.querySelector('.pz-piece[data-piece="1"]'); const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [Math.round(r.left), Math.round(r.top), e.className, t && t.className, t && t.dataset && JSON.stringify(t.dataset)]; }))); throw e; });
-        await p.waitForTimeout(500);
+        await p.waitForTimeout(1500);
         s1 = await st(p);
         chk(T + n + ': all pieces placed is done: the picture is whole and two picture buttons are there (again, other picture), 48 px or more', s1.placed === n && await p.evaluate(() => !!document.querySelector('#pzfield.complete') && ['pzagain', 'pzpics'].every((i) => { const r = document.getElementById(i).getBoundingClientRect(); return r.width >= 48 && r.height >= 48 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })));
         if (SHOTS) await p.screenshot({ path: SHOTS + '/puzzle-' + n + '-' + w + 'x' + h + '-2-done.png' });
+        const dn = await p.evaluate(() => {
+          const R = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
+          const m = LE.minigame.puzzleUI._mat(), board = R(document.getElementById('pzboard')), again = R(document.getElementById('pzagain')), fwd = R(document.getElementById('pzpics')), npc = document.querySelector('.scene-npc');
+          const hit = (a, c) => a.l < c.r && a.r > c.l && a.t < c.b && a.b > c.t;
+          return { m, board, again, fwd, trayOpacity: getComputedStyle(document.getElementById('pztray')).opacity, pieceOpacity: getComputedStyle(document.querySelector('.pz-piece')).opacity, fit: document.getElementById('pz').dataset.fit, plan: LE.minigame.puzzleUI._state().plan.boardW,
+            fwdSrc: document.querySelector('#pzpics img').getAttribute('src'), againSrc: document.querySelector('#pzagain img').getAttribute('src'), hop: document.getElementById('pzpics').classList.contains('hop'), npc: npc ? getComputedStyle(npc).display : 'none',
+            apart: !hit(board, again) && !hit(board, fwd) && !hit(again, fwd), inWin: [again, fwd, board].every((r) => r.l >= 0 && r.t >= 0 && r.r <= innerWidth && r.b <= innerHeight) };
+        });
+        chk(T + n + ': done: the empty tray is gone, the pieces give way to the whole picture (' + Math.round(dn.board.w) + ' px wide, it was ' + Math.round(dn.plan) + ')', dn.trayOpacity === '0' && dn.pieceOpacity === '0' && dn.board.w > dn.plan * 1.05, dn);
+        if (dn.fit === 'mat') chk(T + n + ': done: the picture is inside the mat', dn.board.l >= dn.m.l - 1 && dn.board.r <= dn.m.r + 1 && dn.board.t >= dn.m.t - 1 && dn.board.b <= dn.m.b + 1, dn);
+        chk(T + n + ': done: "go on" is icon.go-next, bigger than "again" (icon.story-again), and hops; nothing overlaps; all in the window', /icon\.go-next/.test(dn.fwdSrc) && /icon\.story-again/.test(dn.againSrc) && dn.fwd.w * dn.fwd.h > dn.again.w * dn.again.h * 1.2 && dn.hop && dn.apart && dn.inWin, dn);
+        chk(T + n + ': done: Butter is there to cheer', dn.npc !== 'none', dn);
         chk(T + n + ': the done mark is kept under its own key', await p.evaluate((c) => JSON.parse(localStorage.getItem('le-puzzle-v1')).done.village.includes(c), n));
         await p.click('#pzagain'); await p.waitForSelector('.pz-piece'); await p.waitForTimeout(200);
         s1 = await st(p);
@@ -93,6 +109,51 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
       }
       await p.context().close();
     }
+  }
+
+  // ---- every size: the pictures and the piece counts sit inside the mat, the lock and the dots can be seen, Butter's words are in the box ----
+  for (const [w, h] of SIZES) {
+    const T = w + 'x' + h + ' ';
+    const dlg = (p, re) => p.waitForFunction((src) => new RegExp(src).test(document.querySelector('.dlg-text').textContent), re.source, { timeout: 4000 }).then(() => true, () => false);
+    const inMat = (p, sel) => p.evaluate((q) => { const m = LE.minigame.puzzleUI._mat(), f = document.getElementById('pz').dataset.fit, els = [...document.querySelectorAll(q)], bb = els.reduce((a, e) => { const r = e.getBoundingClientRect(); return { l: Math.min(a.l, r.left), r: Math.max(a.r, r.right), t: Math.min(a.t, r.top), b: Math.max(a.b, r.bottom) }; }, { l: 1e9, r: -1e9, t: 1e9, b: -1e9 }); return { fit: f, m, bb, ok: bb.l >= m.l - 1 && bb.r <= m.r + 1 && bb.t >= m.t - 1 && bb.b <= m.b + 1, mid: Math.abs((bb.l + bb.r) / 2 - (m.l + m.r) / 2) }; }, sel);
+    let p = await open(w, h, FULL, true);
+    await p.evaluate(() => localStorage.setItem('le-puzzle-v1', JSON.stringify({ v: 1, done: { village: [4, 12] } })));
+    await toPuzzle(p); await p.waitForTimeout(400);
+    chk(T + 'the box says the picking sentence (Butter, minigame.puzzle.pick)', await dlg(p, /這裡有好多張拼圖/));
+    let mm = await inMat(p, '.pz-thumb');
+    chk(T + 'pictures: all inside the leather mat, centred on it (off by ' + Math.round(mm.mid) + ' px)', mm.ok && mm.mid <= 8, mm);
+    const dots = await p.evaluate(() => [...document.querySelectorAll('.pz-thumb[data-pic=village] .pz-dots i')].map((e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return [Math.round(r.width), c.backgroundColor, c.borderTopColor]; }));
+    const strip = await p.evaluate(() => { const c = getComputedStyle(document.querySelector('.pz-thumb[data-pic=village] .pz-dots')).backgroundColor; return c; });
+    chk(T + 'dots: four, at least 10 px, done = solid gold, not done = empty white ring, on a dark strip (' + JSON.stringify(dots) + ')', dots.length === 4 && dots.every((d) => d[0] >= 10) && dots[0][1] !== 'rgba(0, 0, 0, 0)' && dots[1][1] === 'rgba(0, 0, 0, 0)' && dots[2][1] === 'rgba(0, 0, 0, 0)' && dots[3][1] !== 'rgba(0, 0, 0, 0)' && dots[1][2] === 'rgb(255, 255, 255)' && /rgba?\(\d+, \d+, \d+, 0?\.[4-9]/.test(strip), { dots, strip });
+    if (SHOTS) await p.screenshot({ path: SHOTS + '/pick-' + w + 'x' + h + '.png' });
+    await p.click('.pz-thumb[data-pic=village]'); await p.waitForSelector('.pz-count'); await p.waitForTimeout(300);
+    chk(T + 'the box says the count sentence', await dlg(p, /要拼幾片/));
+    mm = await inMat(p, '.pz-count');
+    chk(T + 'piece counts: all four inside the mat, centred (off by ' + Math.round(mm.mid) + ' px)', mm.ok && mm.mid <= 8, mm);
+    if (SHOTS) await p.screenshot({ path: SHOTS + '/count-' + w + 'x' + h + '.png' });
+    await p.click('.pz-count[data-count="4"]'); await p.waitForSelector('.pz-piece');
+    chk(T + 'the box says the play sentence', await dlg(p, /先碰一片/));
+    await p.context().close();
+    // a locked picture: the lock is in colour on a white round base of 40 px or more, at the lower right; a touch shakes it and Butter says why
+    p = await open(w, h, OLD, true); await toPuzzle(p); await p.waitForTimeout(400);
+    const lk = await p.evaluate(() => { const t = document.querySelector('.pz-thumb[data-pic=ch02]'), l = t.querySelector('.pz-lock'), tr = t.getBoundingClientRect(), r = l.getBoundingClientRect(), c = getComputedStyle(l); let grey = false; for (let e = l; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).filter !== 'none') grey = true; return { d: Math.round(r.width), round: c.borderRadius, bg: c.backgroundColor, right: tr.right - r.right, bottom: tr.bottom - r.bottom, midX: (r.left + r.right) / 2 - (tr.left + tr.right) / 2, midY: (r.top + r.bottom) / 2 - (tr.top + tr.bottom) / 2, grey, picGrey: getComputedStyle(t.querySelector('.pz-img')).filter !== 'none' }; });
+    chk(T + 'the lock: white round base 40 px or more, lower right, in colour (not grey), the picture itself grey (' + JSON.stringify(lk) + ')', lk.d >= 40 && lk.bg === 'rgb(255, 255, 255)' && lk.right >= 0 && lk.right <= 12 && lk.bottom >= 0 && lk.bottom <= 12 && lk.midX > 0 && lk.midY > 0 && !lk.grey && lk.picGrey, lk);
+    if (SHOTS) await p.screenshot({ path: SHOTS + '/pick-locked-' + w + 'x' + h + '.png' });
+    await p.click('.pz-thumb[data-pic=ch02]');
+    chk(T + 'a touch on a locked picture shakes the lock and Butter says it waits for the story', await dlg(p, /還在等故事/) && await p.evaluate(() => !!document.querySelector('.pz-thumb[data-pic=ch02] .pz-lock.shake')));
+    await p.context().close();
+  }
+
+  // ---- reduced motion: the picture is in place at once, Butter does not move, the button does not hop ----
+  {
+    const p = await open(390, 844, FULL, true, { reducedMotion: 'reduce' });
+    await toPuzzle(p); await toPlay(p, 'village', 4);
+    for (let q = 0; q < 4; q++) { await tapTap(p, q, q); await p.waitForTimeout(150); }
+    await p.waitForSelector('#pzagain', { timeout: 8000 }); await p.waitForTimeout(150);
+    const a = await p.evaluate(() => Math.round(document.getElementById('pzboard').getBoundingClientRect().width)); await p.waitForTimeout(900);
+    const z = await p.evaluate(() => ({ w: Math.round(document.getElementById('pzboard').getBoundingClientRect().width), npc: getComputedStyle(document.querySelector('.scene-npc')).animationName, hop: getComputedStyle(document.querySelector('#pzpics .ib')).animationName, glow: getComputedStyle(document.getElementById('pzpics')).animationName }));
+    chk('reduced motion: the finished picture does not grow step by step (' + a + ' then ' + z.w + '), Butter and the button do not move (' + JSON.stringify(z) + ')', a === z.w && z.npc === 'none' && z.hop === 'none' && z.glow === 'none', z);
+    await p.context().close();
   }
 
   // ---- one window: the screens, the unlock rule, the save, the hand ----
