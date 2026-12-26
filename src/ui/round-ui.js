@@ -71,6 +71,14 @@ function showArea(area) {
     });
     $('visual').append(row);
   });
+  // the zhuyin book under the four cards of the story house: only when a group of it has all its recordings (a game with none shows no entry at all)
+  if (area === 'story' && !/[?&](story|scene)=off(&|$)/.test(location.search) && LE.scene && LE.minigame && LE.minigame.symbolsUI && LE.minigame.symbolsUI.hasGroups()) {
+    const book = document.createElement('button');
+    book.type = 'button'; book.className = 'zybook'; book.id = 'zybook'; book.setAttribute('aria-label', '注音小書');
+    book.innerHTML = '<span class="zyb-cover" aria-hidden="true">ㄅㄆㄇ</span>';
+    book.onclick = () => LE.minigame.symbolsUI.open({ back: () => showArea('story') });
+    $('visual').append(book);
+  }
   iconButton('回村莊', 'map', 'svg:arrow-back', welcome, 'ib-map');
   if (LE.coach) LE.coach.calm();   // the list of levels is a choosing screen: said once, no reminder (the levels keep theirs)
   if (!(LE.scene && LE.scene.ensure(area))) say(spoken, false);   // in a scene the character greets and asks which level (scene.js); else the page says it
