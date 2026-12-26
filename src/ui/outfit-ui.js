@@ -65,7 +65,7 @@ function roleOpen(swap) {
   const first = o.querySelector('button'); if (first) first.focus();
   const ids = roleIds();
   voice.play(ids, { onUnavailable: () => {} });
-  coachWasCalm = !!LE.coach.state().calm;
+  { const c = LE.coach.state(); coachWasCalm = c.calm || !c.armed; }   // (the village map the page opens on was never armed: it has no reminder either)
   LE.coach.arm(roleIds);   // the screen behind is not what to talk about
 }
 // What the choosing screen says: the question, and (from the wardrobe) who she is now and how to go back.

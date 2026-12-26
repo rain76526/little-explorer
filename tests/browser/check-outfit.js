@@ -434,7 +434,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
     await p.click('.rolecard[data-role=girl]'); await p.waitForTimeout(300); await p.click('.rolecard[data-role=girl]'); await p.waitForTimeout(500);
     await p.evaluate(() => { window.__said.length = 0; });
     await p.waitForTimeout(650);
-    chk('V4 once chosen, the reminder is the map sentence again', JSON.stringify(await p.evaluate(() => window.__said)) === JSON.stringify(await p.evaluate(() => [LE.voiceLines.textOf('common.welcome')])), await p.evaluate(() => window.__said));
+    chk('V4 once chosen, the map behind is a calm screen again: no reminder (the choosing screen\'s own reminder is gone, the map sentence is not said again either)', (await p.evaluate(() => window.__said)).length === 0, await p.evaluate(() => window.__said));
     await p.context().close();
   }
 
