@@ -325,6 +325,7 @@
     "pattern-12": {"file":"assets/art/pattern/pattern-12.webp","w":128,"h":128,"bytes":4940},
     "pattern-13": {"file":"assets/art/pattern/pattern-13.webp","w":128,"h":128,"bytes":7814},
     "pattern-14": {"file":"assets/art/pattern/pattern-14.webp","w":128,"h":128,"bytes":4074},
+    "place.cloud-house": {"file":"assets/art/places/place.cloud-house.webp","w":256,"h":256,"bytes":20648},
     "place.forest-fox": {"file":"assets/art/places/place.forest-fox.webp","w":213,"h":256,"bytes":19536},
     "place.fruit-rabbit": {"file":"assets/art/places/place.fruit-rabbit.webp","w":186,"h":256,"bytes":16536},
     "place.games-bulldog": {"file":"assets/art/places/place.games-bulldog.webp","w":206,"h":256,"bytes":20366},
