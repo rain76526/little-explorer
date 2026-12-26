@@ -18,7 +18,7 @@ test('every picture id the table can answer with is in the manifest, and its fil
 });
 
 test('cards in the manifest that no level uses (kept for later): only these', () => {
-  const unused = Object.keys(ART.files).filter((id) => /^card\./.test(id) && !M.allIds().includes(id)).sort();
+  const unused = Object.keys(ART.files).filter((id) => /^card\./.test(id) && !/^card\.zy\./.test(id) && !M.allIds().includes(id))   // (card.zy.* are the zhuyin book's: src/minigame/symbols/content-zhuyin.js names them.sort();
   assert.deepEqual(unused, ['card.ch06.windchime-frame', 'card.logic.gap', 'card.wash-hands.soap']);   // windchime-frame is drawn by src/ui/ch06-ui.js, not a level
 });
 
