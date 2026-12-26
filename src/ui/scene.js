@@ -279,7 +279,8 @@
     const ask = ids.map((id) => ({ ids: [id], pose: sc.npc.poses.offer ? 'offer' : undefined }));
     // the very first scene of the visit also says what the three buttons are (a child who cannot read cannot read them)
     const first = fresh && !controlsTold; if (first) controlsTold = true;
-    const lines = (fresh ? [{ ids: [sc.lines.intro] }] : []).concat(ask, first ? [{ ids: ['npc.ui.controls'] }] : []);
+    const lines = (fresh && sc.lines.intro ? [{ ids: [sc.lines.intro] }] : [])   // (a place with no greeting of its own, the garden and the farm, goes straight to its question)
+      .concat(ask, first ? [{ ids: ['npc.ui.controls'] }] : []);
     say(lines, () => { mirroring = false; if (ids.length) showText(text(ids[ids.length - 1])); });
     return true;
   }

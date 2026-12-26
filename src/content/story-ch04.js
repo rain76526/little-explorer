@@ -110,9 +110,9 @@
   };
 
   // the place: the garden, the bird standing on the right (the garden picture has the swing at the right and the table at the left of its middle;
-  // the cards use the side away from her). The chapter's own lines are said by the story, so the place has no greeting of its own: the
-  // plain 'which level' sentence stands in for both (scene.js only says them when a child comes to the list of levels).
-  var made = scenes.make('garden', 'garden', 'bird', '小鳥小羽', 'right', 'npc.bird.head.talk', 'npc.logic.pick', 'npc.logic.pick');
+  // the cards use the side away from her). The chapter's own lines are said by the story, so the place has no greeting of its own (intro is null:
+  // the 'which level' sentence is said once, as the question; scene.js only says it when a child comes to the list of levels).
+  var made = scenes.make('garden', 'garden', 'bird', '小鳥小羽', 'right', 'npc.bird.head.talk', null, 'npc.logic.pick');
   var scene = scenes.register(Object.freeze(Object.assign({}, made, { npc: Object.freeze(Object.assign({}, made.npc, { poses: Object.freeze(Object.assign({}, made.npc.poses, { hurt: 'npc.bird.hurt', sad: 'npc.bird.sad' })), heads: Object.freeze(Object.assign({}, made.npc.heads, { hurt: 'npc.bird.head.puzzled', sad: 'npc.bird.head.puzzled' })) })) })));
 
   var built = stories.build(DEF);

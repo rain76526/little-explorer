@@ -29,7 +29,7 @@ test('each scene: a character with a name, a side, a map portrait that exists, t
 });
 
 test('every sentence a scene says exists in the voice list, with its text', () => {
-  S.areas().forEach((a) => { ['intro', 'pick'].forEach((k) => { const id = S.get(a).lines[k]; assert.equal(VL.has(id), true, id); assert.ok(VL.textOf(id).length > 0); }); });
+  S.areas().forEach((a) => { const l = S.get(a).lines; ['intro', 'pick'].forEach((k) => { const id = l[k]; if (k === 'intro' && id === null) return; assert.equal(VL.has(id), true, id); assert.ok(VL.textOf(id).length > 0); }); assert.notEqual(l.intro, l.pick, a + ': a greeting that is the same sentence as the question would be said twice'); });
   assert.equal(Object.keys(N.LINES).length, 11, '7 sentences of the places + 4 of the dialogue buttons');
   for (const [id, text] of Object.entries(N.LINES)) {
     assert.equal(VL.audioFile(id), null, id + ' is not recorded yet');
