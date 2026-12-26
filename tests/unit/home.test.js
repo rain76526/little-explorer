@@ -163,3 +163,12 @@ test('a win keeps the furniture and where it stands', () => {
   assert.deepEqual([r.state.furniture, r.state.placements], [s.furniture, s.placements]);
   assert.equal(r.state.coins, 8);
 });
+
+test('wall: an old task a released chapter replaces shows no empty place unless its certificate was earned', () => {
+  const hidden = (id) => id === 'story.social.help-friend';
+  const none = H.wallCertificates(st(), undefined, hidden), all = H.wallCertificates(st());
+  assert.ok(none.length === all.length - 1 && !none.some((c) => c.taskId === 'story.social.help-friend'));
+  const got = H.wallCertificates(st({ certificates: [{ taskId: 'story.social.help-friend', date: 'd' }] }), undefined, hidden);
+  assert.ok(got.some((c) => c.taskId === 'story.social.help-friend' && c.filled), 'earned: shown as before');
+  assert.equal(got.length, all.length);
+});
