@@ -18,10 +18,10 @@ const WRONG = { 2: '先看看輪廓，再找一樣的形狀放進去。', 3: '�
 const RIGHT = { 1: ['door-blue', 'pattern-star'], 2: ['circle-1', 'triangle-1', 'line-1', 'circle-2', 'triangle-2'], 3: ['drum-1', 'bell-1', 'clap-1', 'bell-2'], 4: ['table', 'chair', 'decor-1'] };
 const COUNT = { 1: 6, 2: 5, 3: 3, 4: 2 };   // level 3: the cards of one kind are one stack (three stacks); level 4: the table and the chair already stand in the places (two decorations are left in the tray)
 
-(async () => {
-  const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
-  const errs = [];
-  for (const [w, h] of SIZES) {
+// One window size, in a browser of its own. The sizes run side by side (see the end of the file), so the whole file takes as long as the slowest size.
+const errs = [];
+async function runSize(b, w, h) {
+  {
     const tag = w + 'x' + h + ' ';
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     const p = await ctx.newPage();
@@ -252,7 +252,7 @@ const COUNT = { 1: 6, 2: 5, 3: 3, 4: 2 };   // level 3: the cards of one kind ar
         if (!ok) { const bt = await p.evaluate(() => [...document.querySelectorAll('button')].filter((x) => x.offsetParent).map((x) => x.id + '.' + x.className)); chk(tag + 'L' + n + ' -> L' + (n + 1) + ': the story goes on', false, bt); break; }
       }
     }
-    if (stopped) { await ctx.close(); continue; }
+    if (stopped) { await ctx.close(); return; }
     // the end of the chapter: the ceremony of the purple gem
     const seen = []; const t0 = Date.now();
     while (Date.now() - t0 < 60000) { const x = await p.evaluate(() => { const e = document.getElementById('gem-ceremony'); return e ? e.dataset.beat : null; }); if (x && seen[seen.length - 1] !== x) seen.push(x); if (!x && seen.length) break; await p.waitForTimeout(250); }
@@ -298,8 +298,15 @@ const COUNT = { 1: 6, 2: 5, 3: 3, 4: 2 };   // level 3: the cards of one kind ar
     if (rb) { await rb.click(); await p.waitForTimeout(3500); chk('entry: that button plays chapter 6 again from the door', (await scene(p)) === 'homedoor'); }
     await ctx.close();
   }
+}
+
+(async () => {
+  await Promise.all(SIZES.map(async ([w, h]) => {
+    const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
+    try { await runSize(b, w, h); } catch (e) { chk(w + 'x' + h + ' ran to the end (' + String(e.message).replace(/\s+/g, ' ').slice(0, 200) + ')', false); }
+    await b.close();
+  }));
   chk('no console errors or page errors', errs.length === 0, errs.slice(0, 5));
-  await b.close();
   console.log('PASS ' + pass + ' FAIL ' + fail + ' PENDING ' + pending);
   process.exit(fail ? 1 : 0);
 })();
