@@ -13,11 +13,16 @@ const zoneRegistry = MG.registry.createRegistry();
 
 const zone = (function () {
   let active = false, rendering = false, pstore = null, tier = 'beginner', current = null;
-  const known = WS.catalog.knownLevel;
+  const known = (g, l) => WS.catalog.knownLevel(g, l) || (g === 'watersort' && l === 'endless');   // 'endless' is the keep-playing road (its own save)
+  let endlessStore = null;
+  function endless() {
+    if (!endlessStore) { endlessStore = WS.endless.createStore(MG.progress.createLocalStorageAdapter(window)); endlessStore.load(); }
+    return endlessStore;
+  }
 
   function progress() {
     if (!pstore) {
-      pstore = MG.progress.createProgressStore(MG.progress.createLocalStorageAdapter(window), { catalogVersion: WS.catalog.catalogVersion, games: ['watersort'], knownLevel: known });
+      pstore = MG.progress.createProgressStore(MG.progress.createLocalStorageAdapter(window), { catalogVersion: WS.catalog.catalogVersion, games: ['watersort'], knownLevel: WS.catalog.knownLevel });
       pstore.load();
     }
     return pstore;
@@ -46,6 +51,7 @@ const zone = (function () {
     active = true; current = route;
     document.body.classList.add('in-games'); document.body.classList.remove('ws-play');
     if (MG.puzzleUI && !(route.view === 'game' && route.game === 'puzzle')) MG.puzzleUI.leave();
+    if (MG.watersortUI && MG.watersortUI.leaveEndless && !(route.view === 'level' && route.levelId === 'endless')) MG.watersortUI.leaveEndless();
     rendering = true;
     try {
       if (route.view === 'zone') renderZone();
@@ -58,6 +64,7 @@ const zone = (function () {
     if (!active) return;
     active = false; current = null;
     if (MG.puzzleUI) MG.puzzleUI.leave();
+    if (MG.watersortUI && MG.watersortUI.leaveEndless) MG.watersortUI.leaveEndless();
     document.body.classList.remove('in-games'); document.body.classList.remove('ws-play');
     clearHash();
   }
@@ -122,6 +129,14 @@ const zone = (function () {
       b.onclick = () => { tier = t.tier; show({ view: 'game', game: 'watersort' }, 'none'); };
       tiers.append(b);
     });
+    if (WS.endless && MG.watersortUI) {
+      // the keep-playing road: a picture and the number of the level in hand (no words)
+      const n = endless().level();
+      const eb = el('button', 'endlessbtn', '<span class="gicon" aria-hidden="true">' + LE.glyphs.html('svg:game-water', 'icon.water-endless') + '</span>' + '<span class="lnum">' + n + '</span>');
+      eb.type = 'button'; eb.id = 'endlessbtn'; eb.setAttribute('aria-label', '一直玩，第' + n + '關');
+      eb.onclick = () => show({ view: 'level', game: 'watersort', levelId: 'endless' }, 'push');
+      tiers.append(eb);
+    }
     $('choices').append(tiers);
     const grid = el('div', 'levelgrid'); grid.setAttribute('role', 'list');
     Z().levelCards(WS.catalog, snap, tier).forEach((c) => {
@@ -142,6 +157,11 @@ const zone = (function () {
 
   function renderLevel(levelId) {
     const snap = progress().snapshot();
+    if (levelId === 'endless' && WS.endless && MG.watersortUI && MG.watersortUI.openEndless) {
+      tier = tier || 'beginner';
+      MG.watersortUI.openEndless(endless(), { progress: progress(), back: () => show({ view: 'game', game: 'watersort' }, 'push'), toZone: () => show({ view: 'zone' }, 'push'), toMap: leaveToMap, next: () => show({ view: 'level', game: 'watersort', levelId: 'endless' }, 'replace'), clear: clear });
+      return;
+    }
     if (!Z().canOpen(WS.catalog, snap, levelId)) { current = { view: 'game', game: 'watersort' }; renderGame(); setHash(current, true); return; }
     tier = Z().tierOf(WS.catalog, levelId) || tier;
     if (MG.watersortUI && MG.watersortUI.open) {

@@ -142,6 +142,7 @@ body.in-scene{overflow:hidden}
 .scene-games .scene-stage .tierbtn strong{font-size:16px}.scene-games .scene-stage .tierbtn small{font-size:13px}
 .scene-games .scene-stage .tierbtn .gicon img.art,.scene-games .scene-stage .tierbtn .gicon svg{width:26px;height:26px}
 .scene-games .scene-stage .tierbtn.on{background:#e8f1fb}
+.scene-games .scene-stage .endlessbtn{min-width:0;flex:1 1 0;max-width:92px;min-height:64px;padding:4px 2px}.scene-games .scene-stage .endlessbtn .gicon img.art,.scene-games .scene-stage .endlessbtn .gicon svg{width:26px;height:26px}.scene-games .scene-stage .endlessbtn .lnum{font-size:16px}
 .scene-games .scene-stage .levelgrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%}
 .scene-games .scene-stage .levelcard{min-height:60px;padding:2px;background:#fffaf0;box-shadow:0 3px 0 #c9b98a}
 .scene-games .scene-stage .levelcard.locked{background:#eadfc6;opacity:1}.scene-games .scene-stage .levelcard.done{background:#e3f3e5}

@@ -46,12 +46,40 @@ MG.watersortUI = (function () {
     sayIds(['watersort.instruction']);
   }
 
+  // The keep-playing road (endless.js): the level in hand comes from its own store; no best-moves, no catalog progress.
+  function openEndless(store, ctx) {
+    leaveEndless();
+    const lv = store.current(300), lvl = WS.endless.toLevel(lv);
+    cur = { id: lvl.levelId, endless: { store: store, restarts: 0, left: false, again: false }, meta: { tier: null }, ctx: ctx, state: E.start(lvl), firstSelect: true, uid: 'ws' + (++uidCounter), recorded: false, result: null };
+    ctx.clear('色彩倒水　第 ' + lv.n + ' 關', '把相同的水倒在一起。', ['watersort.instruction']);
+    document.body.classList.add('ws-play');
+    if (LE.scene) LE.scene.ensure('games', null);
+    build();
+    render();
+    sayIds(['watersort.instruction']);
+    setTimeout(() => { try { store.prepare(300); } catch (e) { /* the next level is then made when it is asked for */ } }, 60);   // the next level, made while this one is played
+  }
+  // going back without finishing the level in hand counts once for the easier road (never shown)
+  function leaveEndless() {
+    const c = cur;
+    if (!c || !c.endless || c.endless.left || c.recorded) return;
+    c.endless.left = true;
+    try { c.endless.store.leave(); } catch (e) { /* the road goes on */ }
+  }
+  function recordEndless() {
+    const c = cur, s = c.endless.store;
+    let first = false;
+    if (!c.recorded) { c.recorded = true; first = true; try { s.complete(c.endless.restarts); } catch (e) { /* kept in memory */ } }
+    const saved = s.mode() === 'rw' && !s.saveFailed();
+    c.result = { raw: { saved: saved, firstTime: first, newBest: false }, notSaved: !saved, newRecord: false, best: null };
+  }
+
   // the fixed parts: top buttons, board, live line (built once per level; render() fills the board)
   function build() {
     const c = cur;
     const nav = document.createElement('div'); nav.className = 'gamenav wsnav';
     nav.append(
-      mk('button', 'gnav', '<span class="gicon" aria-hidden="true">' + LE.glyphs.html('svg:arrow-back') + '</span><span>關卡</span>', { id: 'wsback', type: 'button' }, () => c.ctx.back()),
+      mk('button', 'gnav', '<span class="gicon" aria-hidden="true">' + LE.glyphs.html('svg:arrow-back') + '</span><span>關卡</span>', { id: 'wsback', type: 'button' }, () => { leaveEndless(); c.ctx.back(); }),
       mk('button', 'gnav', '<span class="gicon" aria-hidden="true">' + LE.glyphs.html('svg:undo') + '</span><span>復原</span>', { id: 'wsundo', type: 'button' }, () => act({ type: 'undo' })),
       mk('button', 'gnav', '<span class="gicon" aria-hidden="true">' + LE.glyphs.html('svg:restart') + '</span><span>重來</span>', { id: 'wsrestart', type: 'button' }, () => act({ type: 'restart' }))
     );
@@ -148,6 +176,7 @@ MG.watersortUI = (function () {
   function b2(done) { $('wsboard').classList.toggle('finished', !!done); }
   function doneNow() { try { return cur.ctx.progress.snapshot().progress.watersort.levels || {}; } catch (e) { return {}; } }
   function nextLevelId() {
+    if (cur.endless) return 'endless';   // the road has no last level
     const c = cur, list = CAT.levels(c.meta.tier), i = list.findIndex((l) => l.id === c.id);
     if (i >= 0 && i + 1 < list.length) return list[i + 1].id;
     // the last level of a difficulty: the first of the next difficulty when it is open; none after the hardest (the list is the way on)
@@ -164,7 +193,7 @@ MG.watersortUI = (function () {
     const ev = c.state.event;
     const r = V.reaction(ev, c.state, { firstSelectThisLevel: c.firstSelect });
     if (ev && ev.type === 'selected') c.firstSelect = false;
-    if (ev && ev.type === 'restarted') { c.recorded = false; c.result = null; }
+    if (ev && ev.type === 'restarted') { if (c.endless) { if (!c.recorded) c.endless.restarts += 1; } else c.recorded = false; c.result = null; }
     // the level is done the moment the engine says so: it is kept now, not after any animation
     if (c.state.status === 'complete' && ev && ev.type === 'poured') record();
     render();
@@ -188,6 +217,7 @@ MG.watersortUI = (function () {
   }
 
   function record() {
+    if (cur.endless) { recordEndless(); return; }
     const c = cur; if (c.recorded) return; c.recorded = true;
     let raw;
     try { raw = c.ctx.progress.record('watersort', c.id, c.state.moves, CAT.showsBest(c.id)); } catch (e) { raw = { saved: false, reason: 'error', firstTime: false, newBest: false }; }
@@ -210,5 +240,5 @@ MG.watersortUI = (function () {
   });
 
   window.addEventListener('resize', () => { if (cur && $('wsboard')) render(); });
-  return { open: open, _state: () => cur && cur.state };
+  return { open: open, openEndless: openEndless, leaveEndless: leaveEndless, _state: () => cur && cur.state, _endless: () => cur && cur.endless ? { restarts: cur.endless.restarts, left: cur.endless.left, level: cur.endless.store.level(), id: cur.id } : null };
 })();
