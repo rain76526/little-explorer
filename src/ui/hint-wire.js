@@ -38,7 +38,7 @@
     const inWay = lvl.startIn ? Object.keys(lvl.startIn).filter((id) => document.querySelector('#visual [data-slot="' + lvl.startIn[id] + '"] [data-item="' + id + '"]'))[0] : null;
     const it = inWay ? { id: inWay } : v.tray[0];
     if (!it) return;
-    const slots = (rnd.targetsFor(it.id) || []).map((id) => document.querySelector('[data-slot="' + id + '"]')).filter(Boolean);
+    const slots = (inWay ? v.slots.filter((x) => x.items.length < x.capacity).map((x) => x.id) : (rnd.targetsFor(it.id) || [])).map((id) => document.querySelector('[data-slot="' + id + '"]')).filter(Boolean);
     const from = document.querySelector((inWay ? '#visual' : '#choices') + ' [data-item="' + it.id + '"]');
     if (from && slots.length) H.demoSweep(from, slots, again);
   }
