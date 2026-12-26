@@ -30,7 +30,7 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
   let demos = 0, singles = 0;
   for (const id of levels) {
     p = await open();
-    await p.evaluate((l) => { for (let k = 1; k <= 4; k++) state.levels['math.count.fruit.L' + k] = { bestStars: 3, coinsEarned: 1 }; play(l, 5); }, id);   // (the shared save leaves the fruit shop's old levels alone)
+    await p.evaluate((l) => { for (let k = 1; k <= 4; k++) state.levels['math.count.fruit.L' + k] = { bestStars: 3, coinsEarned: 1 }; const ids = LE.tasks.levelIdsOf(l.replace(/\.L\d+$/, '')); ids.slice(0, ids.indexOf(l)).forEach((x) => { state.levels[x] = { bestStars: 3, coinsEarned: 1 }; });   /* (a level opens only when the ones before it in its task are done: the finale's) */ play(l, 5); }, id);   // (the shared save leaves the fruit shop's old levels alone)
     await p.waitForFunction((l) => typeof lvl !== 'undefined' && lvl && lvl.levelId === l && !!document.querySelector('#choices [data-item]'), id, { timeout: 20000 });
     const info = await p.evaluate(() => { const v = round.view(); return { slots: v.slots.length, tray: v.tray.length, answerKind: lvl.hintDemo || 'neutral' }; });
     // sample the page every 100 ms for 4.5 s: where the hand's fingertip is, what is lit, whether a card flies
