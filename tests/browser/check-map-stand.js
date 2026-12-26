@@ -1,0 +1,66 @@
+'use strict';
+// Browser check: where the explorer stands when she has walked to a place (src/ui/map-stand.js). For every place on the map (all eight, the cloud house
+// included, with the save of a child who has finished six chapters) at six window sizes: after the walk she covers at most a fifth of the plate she came
+// to (its picture and its name), at most a tenth of any other plate, and stays inside the map; the same after the window changes size; a bare-ground
+// tap makes her her full size again; the roads and the places themselves are where they were.
+// PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-map-stand.js <port>
+require('../helpers/answer-pick.js');
+const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const seed = require('../helpers/seed-all.js');
+const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
+const SIZES = [[320, 568], [390, 664], [390, 844], [568, 320], [844, 390], [1024, 768]];
+let pass = 0, fail = 0;
+const chk = (n, c, x) => { if (c) { pass++; } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x).slice(0, 400)); } };
+
+// at rest, in the page: how much of each plate she covers, and whether she is inside the map
+const MEASURE = () => {
+  document.getAnimations().forEach((a) => a.cancel());
+  const m = document.getElementById('map').getBoundingClientRect(), h = document.querySelector('#hero img').getBoundingClientRect(), out = { plates: {}, inside: h.left >= m.left - 0.5 && h.right <= m.right + 0.5 && h.top >= m.top - 0.5 && h.bottom <= m.bottom + 0.5, scale: getComputedStyle(document.getElementById('hero')).getPropertyValue('--hs').trim() || '1', h: Math.round(h.height) };
+  document.querySelectorAll('#map .place').forEach((e) => {
+    if (e.hidden) return; const r = e.getBoundingClientRect(); if (r.width < 1) return;
+    const w = Math.max(0, Math.min(h.right, r.right) - Math.max(h.left, r.left)), ht = Math.max(0, Math.min(h.bottom, r.bottom) - Math.max(h.top, r.top));
+    out.plates[e.dataset.place || 'games'] = Math.round(1000 * w * ht / (r.width * r.height)) / 1000;
+  });
+  return out;
+};
+async function run(b, w, h) {
+  const T = w + 'x' + h + ' ';
+  const ctx = await b.newContext({ viewport: { width: w, height: h } }), p = await ctx.newPage();
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.addInitScript((raw) => { window.__LE_NO_OPENING = true; if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', raw); } }, seed.before('final'));
+  await p.goto(base); await p.waitForSelector('[data-place=story]', { state: 'attached' }); await p.waitForTimeout(900);
+  const ids = await p.evaluate(() => [...document.querySelectorAll('#map .place')].filter((e) => !e.hidden && e.getBoundingClientRect().width > 0).map((e) => e.dataset.place || 'games'));
+  chk(T + 'all eight places are on the map', ids.length === 8 && ids.includes('cloudhouse'), ids);
+  const before = await p.evaluate(() => [...document.querySelectorAll('#map .place')].map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.place || 'games', Math.round(r.left), Math.round(r.top)]; }));
+  const stand = async (id) => {   // tap the place, tap again to let her arrive, measure at rest
+    await p.evaluate((i) => { LE.placeSelect.tap(i, () => {}); }, id); await p.waitForTimeout(400);
+    await p.evaluate((i) => { LE.placeSelect.tap(i, () => {}); }, id); await p.waitForTimeout(500);
+    return p.evaluate(MEASURE);
+  };
+  for (const id of ids) {
+    const m = await stand(id);
+    chk(T + id + ': she covers a fifth or less of its plate (' + Math.round(m.plates[id] * 100) + ' %)', m.plates[id] <= 0.2, m);
+    chk(T + id + ': she covers a tenth or less of any other plate, and is inside the map', Object.entries(m.plates).every(([k, v]) => k === id || v <= 0.1) && m.inside, m);
+    chk(T + id + ': she is still at least 70 % of her size (' + m.h + ' px high)', parseFloat(m.scale) >= 0.7, m);
+  }
+  // the window changes size while she stands at a place
+  await stand('cloudhouse');
+  const [w2, h2] = w > h ? [Math.max(320, Math.round(w * 0.8)), Math.max(300, Math.round(h * 0.9))] : [Math.max(320, w), Math.max(520, Math.round(h * 0.9))];
+  await p.setViewportSize({ width: w2, height: h2 }); await p.waitForTimeout(600);
+  const m2 = await p.evaluate(MEASURE);
+  chk(T + 'after the window changed (' + w2 + 'x' + h2 + ') she still covers a fifth or less of the cloud house and is inside the map', m2.plates.cloudhouse <= 0.2 && m2.inside, m2);
+  await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(500);
+  // bare ground: her full size again
+  await p.mouse.click(w * 0.5, Math.round(h * 0.5)); await p.waitForTimeout(300);
+  const free = await p.evaluate(() => getComputedStyle(document.getElementById('hero')).getPropertyValue('--hs').trim());
+  chk(T + 'a tap on bare ground: she is her full size again', free === '' || free === '1', free);
+  const after = await p.evaluate(() => [...document.querySelectorAll('#map .place')].map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.place || 'games', Math.round(r.left), Math.round(r.top)]; }));
+  chk(T + 'the places did not move', JSON.stringify(before) === JSON.stringify(after), { before, after });
+  chk(T + 'no page error', errs.length === 0, errs);
+  await ctx.close();
+}
+(async () => {
+  for (let i = 0; i < SIZES.length; i += 2) await Promise.all(SIZES.slice(i, i + 2).map(async ([w, h]) => { const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true }); try { await run(b, w, h); } catch (e) { chk(w + 'x' + h + ' ran', false, String(e).slice(0, 300)); } await b.close(); }));
+  console.log(pass + ' passed, ' + fail + ' failed');
+  process.exit(fail ? 1 : 0);
+})();
