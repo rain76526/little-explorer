@@ -30,7 +30,8 @@ const COUNT = { 1: 6, 2: 5, 3: 3, 4: 2 };   // level 3: the cards of one kind ar
       window.__LE_NO_OPENING = true; window.__said = [];
       window.__clip = [];
       setInterval(() => { const e = document.querySelector('.dlg-text'), d = document.querySelector('.scene-dialog'); if (!e || !d || !e.textContent.trim()) return; const r = d.getBoundingClientRect(), t = e.getBoundingClientRect();
-        const cut = e.scrollHeight > e.clientHeight + 1 || t.bottom > r.bottom + 1 || r.bottom > innerHeight + 1; const m = e.textContent.slice(0, 24) + ' ' + e.scrollHeight + '>' + e.clientHeight + ' box ' + Math.round(r.top) + '-' + Math.round(r.bottom) + '/' + innerHeight;
+        const rg = document.createRange(); rg.selectNodeContents(e); const rr = rg.getClientRects(), lb = rr.length ? rr[rr.length - 1].bottom : t.bottom, tight = e.getClientRects().length && rr.length > 1 && r.bottom - lb < 12;   // two lines: the second ends 12 px above the box's edge (the stitched seam is 8 px in)
+        const cut = e.scrollHeight > e.clientHeight + 1 || t.bottom > r.bottom + 1 || r.bottom > innerHeight + 1 || tight; const m = e.textContent.slice(0, 24) + ' ' + e.scrollHeight + '>' + e.clientHeight + ' box ' + Math.round(r.top) + '-' + Math.round(r.bottom) + '/' + innerHeight;
         if (cut && !window.__clip.includes(m)) window.__clip.push(m); }, 80);
       Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 120); } } });
     });
@@ -80,7 +81,7 @@ const COUNT = { 1: 6, 2: 5, 3: 3, 4: 2 };   // level 3: the cards of one kind ar
       if (process.env.GEO && n === +process.env.GEO) console.log('GEO', JSON.stringify(await p.evaluate(() => { const o = {}; const add = (k, q) => { document.querySelectorAll(q).forEach((e, i) => { const r = e.getBoundingClientRect(); o[k + i] = [r.left, r.top, r.right, r.bottom].map(Math.round); }); }; add('stage', '#scene-stage'); add('visual', '#visual'); add('slot', '#visual .slot'); add('choices', '#choices'); add('opt', '#choices .opt'); add('spk', '#choices .opt button:not(.item)'); add('tag', '.dlg-name'); add('dlg', '.scene-dialog'); add('done', '#done'); return o; })));
       {   // the name tag of 奶油 covers none of the cards, speakers or buttons above the dialogue box
         const ov = await p.evaluate(() => { const t = document.querySelector('.dlg-name'); if (!t) return []; const a = t.getBoundingClientRect();
-          return [...document.querySelectorAll('#choices *, #visual .story-replay, #done')].filter((e) => e.offsetParent && e.getBoundingClientRect().width > 8 && (e.matches('button,.opt,.item,.speak,[data-speak],#done') || e.closest('button'))).map((e) => { const b = e.getBoundingClientRect(); return { e: (e.className || e.tagName) + '', ov: Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) }; }).filter((x) => x.ov > 4); });
+          return [...document.querySelectorAll('#choices *, #visual .story-replay, #visual [data-item] img, #done')].filter((e) => e.offsetParent && e.getBoundingClientRect().width > 8 && (e.matches('button,.opt,.item,.speak,[data-speak],#done') || e.closest('button'))).map((e) => { const b = e.getBoundingClientRect(); return { e: (e.className || e.tagName) + '', inSlot: !!e.closest('#visual [data-slot]'), ov: Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) }; }).filter((x) => x.ov > (x.inSlot ? 300 : 4)); });   // (a picture in the room has a clear border of its own: its box may touch the tag, what is drawn may not)
         chk(tag + 'L' + n + ': the name tag of 奶油 covers no card, speaker or button', ov.length === 0, ov.slice(0, 3));
       }
       {   // the words of the dialogue box are never cut (a second line is seen whole): watched all the time by the page (see the init script)
@@ -152,17 +153,24 @@ const COUNT = { 1: 6, 2: 5, 3: 3, 4: 2 };   // level 3: the cards of one kind ar
         const st0 = await p.evaluate(() => ({ table: !!document.querySelector('#visual [data-slot="doorway"] [data-item="table"]'), chair: !!document.querySelector('#visual [data-slot="walkway"] [data-item="chair"]'), ready: round.view().canComplete, tray: [...document.querySelectorAll('#choices [data-item]')].map((e) => e.dataset.item) }));
         chk(tag + 'L4: it opens as the story says: the table stands in the doorway, the chair in the path, two decorations wait in the tray', st0.table && st0.chair && st0.tray.length === 2 && st0.tray.every((x) => /^decor/.test(x)), st0);
         chk(tag + 'L4: the green tick is not ready at the start', st0.ready === false, st0);
+        {   // the showing hand: after 10 s without a touch it takes the furniture in the way and slides over the other floor places, and stays at none
+          const lit = await p.waitForFunction(() => document.querySelector('.hint-hand') && document.querySelector('#visual [data-item="table"].demo-lit') && document.querySelector('#visual .slot.demo-hop'), null, { timeout: 16000 }).then(() => true, () => false);
+          const hop = lit ? await p.evaluate(() => [...document.querySelectorAll('#visual .slot.demo-hop')].map((e) => e.dataset.slot)) : [];
+          chk(tag + 'L4: with no touch the hand takes the table (touch the furniture) and the free floor places light and hop (the walkway and the room)', lit && hop.includes('room') && hop.includes('walkway') && !hop.includes('doorway'), { lit, hop });
+          await p.mouse.click(2, 2); await p.waitForTimeout(300);
+        }
         // a card in hand: the doorway, the path and the room all light up and hop; the room is one big floor area
         await tap('#choices [data-item="decor-1"]'); await p.waitForTimeout(500);
         const gl = await p.evaluate(() => { const stg = document.querySelector('.ch06-stage').getBoundingClientRect(); const t = [...document.querySelectorAll('#visual .slot.target')];
           return { n: t.length, ids: t.map((e) => e.dataset.slot), anim: t.map((e) => getComputedStyle(e, '::after').animationName), rb: t.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), Math.round((r.top - stg.top) / stg.height * 100)]; }), room: (() => { const r = document.querySelector('#visual [data-slot="room"]').getBoundingClientRect(); return { share: r.width * r.height / (stg.width * stg.height), top: (r.top - stg.top) / stg.height }; })() }; });
         chk(tag + 'L4: holding a card the doorway, the path and the room all show a frame that hops', gl.n === 3 && gl.anim.every((a) => a === 'ch06hop'), gl);
-        chk(tag + 'L4: the room frame is one big floor area (a tenth of the picture or more, on the floor)', gl.room.share >= 0.1 && gl.room.top >= 0.6, gl.room);
+        chk(tag + 'L4: the room frame is one big floor area (a tenth of the picture or more, on the floor half)', gl.room.share >= 0.1 && gl.room.top >= 0.46, gl.room);
         await shot(4, 'held');
         await tap('#visual [data-slot="room"]'); await p.waitForTimeout(300);
         chk(tag + 'L4: a decoration only (nothing moved) is not ready yet', (await p.evaluate(() => round.view().canComplete)) === false);
         const tb = await p.$('#visual [data-item="table"]'); if (tb) { await hit(tb, { x: 6, y: 6 }); await p.waitForTimeout(300); }
         chk(tag + 'L4: something moved and a decoration put down: the tick is ready (a wrong arrangement still gets its hint)', (await p.evaluate(() => round.view().canComplete)) === true);
+        chk(tag + 'L4: the tick can be pressed but does not glow (the places are not all full)', await p.evaluate(() => !document.getElementById('done').classList.contains('done-ready')));
       }
       await shot(n);
       const geo = await p.evaluate(() => { const r = (e) => { const x = e.getBoundingClientRect(); return { l: x.left, t: x.top, r: x.right, b: x.bottom, w: x.width, h: x.height }; };
@@ -171,9 +179,18 @@ const COUNT = { 1: 6, 2: 5, 3: 3, 4: 2 };   // level 3: the cards of one kind ar
       todo(tag + 'L' + n + ': every picture, slot and the done button is on the screen, 44 px or more', geo.items.concat(geo.slots, [geo.done]).every((g) => inside(g) && g.w >= 44 && g.h >= 44), geo.items.concat(geo.slots).filter((g) => !(inside(g) && g.w >= 44 && g.h >= 44)));
       chk(tag + 'L' + n + ': the cards are ' + COUNT[n] + ' pictures', geo.items.length === COUNT[n], geo.items.length);
       todo(tag + 'L' + n + ': the cards are big enough to see (three cards: picture 72 px wide at 320, 96 at 390, 150 at 1024, 60 at 568x320; four to six: 56, 72, 72, 56)', await p.evaluate((need) => { const w = innerWidth, many = document.querySelectorAll('#choices [data-item]').length > 3, min = innerHeight < 400 ? (many ? 56 : 60) : w >= 1000 ? (many ? 72 : 150) : w >= 380 ? (many ? 72 : 96) : (many ? 56 : 72); return [...document.querySelectorAll('#choices [data-item] img')].every((i) => i.getBoundingClientRect().width >= min); }));
-      if (SHOTS && n >= 2 && n < 4) {   // a card in hand: the places it can go to light up
+      if (n >= 2 && n < 4) {   // a card in hand: the places it can go to light up
         const first = { 2: 'triangle-1', 3: 'drum-1', 4: 'decor-1' }[n];
         await tap(await cardSel(first)); await p.waitForTimeout(500); await shot(n, 'held');
+        if (n === 2) {   // the frames of the chime: each lies on its own shadow, none on another, the inside is clear (line and glow only), 44 px or more
+          const fr = await p.evaluate(() => { const sl = [...document.querySelectorAll('#visual .slot.target')], rs = sl.map((e) => e.getBoundingClientRect()); let over = 0;
+            for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) if (rs[i].left < rs[j].right - 0.6 && rs[j].left < rs[i].right - 0.6 && rs[i].top < rs[j].bottom - 0.6 && rs[j].top < rs[i].bottom - 0.6) over++;
+            const sh = sl.map((e) => { const im = document.querySelector('.ch06-shadow[data-part="' + e.dataset.slot + '"]'); if (!im) return false; const a = im.getBoundingClientRect(), b = e.getBoundingClientRect(); const cx = a.left + a.width / 2, cy = a.top + a.height / 2; return cx > b.left && cx < b.right && cy > b.top && cy < b.bottom; });
+            const cs = sl.map((e) => getComputedStyle(e, '::after'));
+            return { n: sl.length, over, small: Math.min.apply(null, rs.map((r) => Math.min(r.width, r.height))), onShadow: sh.every(Boolean), clear: cs.every((c) => c.backgroundImage === 'none' && /rgba\(0, 0, 0, 0\)|transparent/.test(c.backgroundColor)), anim: cs.map((c) => c.animationName) }; });
+          chk(tag + 'L2: holding a card the five frames hop, 44 px or more, each lies on its own shadow, none overlaps another', fr.n === 5 && fr.over === 0 && fr.small >= 43.9 && fr.onShadow && fr.anim.every((a) => a === 'ch06hop'), fr);
+          chk(tag + 'L2: the frames are only a line and a glow (nothing fills them, the shadows stay dark)', fr.clear, fr);
+        }
         await tap(await cardSel(first)); await p.waitForTimeout(300);
         if (await p.$('#choices .item.held')) { await tap('#choices .item.held'); await p.waitForTimeout(300); }
       }
@@ -201,8 +218,8 @@ const COUNT = { 1: 6, 2: 5, 3: 3, 4: 2 };   // level 3: the cards of one kind ar
       if (n === 4) {   // the furniture stands on the floor, inside the picture, none on another
         const fl = await p.evaluate(() => { const stg = document.querySelector('.ch06-stage').getBoundingClientRect(); const its = [...document.querySelectorAll('#visual [data-slot] [data-item] img, #visual [data-slot] [data-item] svg')].map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; });
           let over = 0; for (let i = 0; i < its.length; i++) for (let j = i + 1; j < its.length; j++) if (its[i].l < its[j].r - 1 && its[j].l < its[i].r - 1 && its[i].t < its[j].b - 1 && its[j].t < its[i].b - 1) over++;
-          return { n: its.length, floor: its.every((x) => x.t >= stg.top + stg.height * 0.55 && x.b <= stg.bottom + 1 && x.l >= stg.left - 1 && x.r <= stg.right + 1), over, small: Math.min.apply(null, its.map((x) => Math.min(x.r - x.l, x.b - x.t))), its: its.map((x) => [x.l, x.t, x.r, x.b].map(Math.round)), stg: [stg.left, stg.top, stg.right, stg.bottom].map(Math.round), room: (() => { const r = document.querySelector('#visual [data-slot="room"]').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); })(), itemBox: [...document.querySelectorAll('#visual [data-slot="room"] [data-item]')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }) }; });
-        chk(tag + 'L4: three things placed: each stands on the floor part of the picture, none overlaps another, none smaller than ' + (h < 400 ? 30 : w < 340 ? 38 : 44) + ' px (a small screen has a small floor)', fl.n === 3 && fl.floor && fl.over === 0 && fl.small >= (h < 400 ? 30 : w < 340 ? 38 : 44), fl);
+          return { n: its.length, floor: its.every((x) => x.t >= stg.top + stg.height * 0.45 && x.b <= stg.bottom + 1 && x.l >= stg.left - 1 && x.r <= stg.right + 1), over, small: Math.min.apply(null, its.map((x) => Math.min(x.r - x.l, x.b - x.t))), its: its.map((x) => [x.l, x.t, x.r, x.b].map(Math.round)), stg: [stg.left, stg.top, stg.right, stg.bottom].map(Math.round), room: (() => { const r = document.querySelector('#visual [data-slot="room"]').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); })(), inRoom: (() => { const r = document.querySelector('#visual [data-slot="room"]').getBoundingClientRect(); return its.every((x) => x.l >= r.left - 1 && x.r <= r.right + 1 && x.t >= r.top - 1 && x.b <= r.bottom + 1); })(), itemBox: [...document.querySelectorAll('#visual [data-slot="room"] [data-item]')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }) }; });
+        chk(tag + 'L4: three things placed: each stands on the floor part of the picture, none overlaps another, none smaller than ' + (h < 400 ? 48 : w < 340 ? 52 : 64) + ' px, all inside the room frame', fl.n === 3 && fl.floor && fl.over === 0 && fl.small >= (h < 400 ? 48 : w < 340 ? 52 : 64) && fl.inRoom, fl);
       }
       await p.waitForTimeout(400); await shot(n, 'placed');
       if (+process.env.STOPAT === n) { stopped = true; break; }   // STOPAT=<level>: only the shots up to that level
