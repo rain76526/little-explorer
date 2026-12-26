@@ -121,11 +121,7 @@
       return;
     }
     const a = pictureButton('再玩一次', artOf('story-again', 'retry'), 'svg:restart', again(story), 'ib-retry ib-again');
-    const f = pictureButton('往前走', artOf('story-forward', 'next'), 'svg:arrow-back', forward(story), 'ib-next ib-forward flip');
-    const arrow = document.createElement('span');
-    arrow.className = 'go-arrow'; arrow.setAttribute('aria-hidden', 'true');
-    arrow.innerHTML = '<svg viewBox="0 0 40 32" width="40" height="32"><path d="M4 11h20V3l12 13-12 13v-8H4z" fill="#e8872a" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
-    f.append(arrow);
+    const f = pictureButton('往前走', artOf('go-next', 'next'), 'svg:arrow-back', forward(story), 'ib-next ib-forward flip');
     if (early) { a.disabled = true; f.disabled = true; return; }
     f.focus();
     if (LE.hintWire) LE.hintWire.choicesReady();

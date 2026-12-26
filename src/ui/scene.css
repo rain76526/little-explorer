@@ -245,7 +245,12 @@ html .scene-plain .room .wall:has(.certs[data-n="7"]),html .scene-plain .room .w
 .pics-wait{opacity:0}
 @media (prefers-reduced-motion:reduce){#visual,#choices{transition:none}}
 /* the showing hand (src/ui/hint-hand.js) and what it lights */
-.hint-hand{position:fixed;z-index:70;width:56px;height:64px;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
+.hint-hand{position:fixed;z-index:70;width:112px;height:112px;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
+.hint-hand img{display:block;width:100%;height:100%;transform-origin:50.8% 18%;transition:transform .15s}
+.hint-hand.press img{transform:translateY(-6px) scale(.92)}
+.hint-hand .ring{position:absolute;left:50.8%;top:18%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;opacity:0;border:3px solid #ffd54a}
+.hint-hand.press .ring{animation:handRing .5s ease-out}
+@keyframes handRing{0%{opacity:.95;transform:scale(1)}100%{opacity:0;transform:scale(6)}}
 .demo-lit{outline:4px solid #f5a623;outline-offset:2px;border-radius:14px;box-shadow:0 0 14px 4px rgba(255,200,60,.85)}
 body.card-big .scene-stage .seq .slot.target{animation:frameHop 1.1s ease-in-out infinite}   /* a card is in the hand: the frames that take it hop gently */
 @keyframes frameHop{0%,100%{transform:translateY(0)}45%{transform:translateY(-5px)}}
@@ -255,8 +260,8 @@ body.card-big .scene-stage #done.call{box-shadow:0 0 0 6px rgba(245,166,35,.9),0
 @media (prefers-reduced-motion:reduce){body.card-big .scene-stage .seq .slot.target,body.card-big .scene-stage #done:not(:disabled){animation:none}.demo-fly{transition:none!important}}
 
 /* the two pictures after a win: "go on" is the big one with a big arrow after the footprints; "again" is smaller and paler */
-#choices .ib-forward.story-pic{position:relative;min-width:108px;min-height:92px;padding-right:46px;box-shadow:0 0 0 4px rgba(245,166,35,.7)}
-#choices .ib-forward .go-arrow{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:32px;display:block;pointer-events:none}
+#choices .ib-forward.story-pic{position:relative;min-width:108px;min-height:92px;box-shadow:0 0 0 4px rgba(245,166,35,.7)}
+#choices .ib-forward .ib img.art{transform:scale(1.3)}   /* the picture (footprints and a green arrow) fills 73 % of its file: it fills the button */
 #choices .ib-again.story-pic{transform:scale(.78);opacity:.7;filter:saturate(.7)}
 #choices .ib-forward.hop{animation:doneHop 1.3s ease-in-out infinite}
 #choices .story-pic.call{opacity:1;filter:none;box-shadow:0 0 0 6px rgba(245,166,35,.95),0 0 22px 8px rgba(255,210,80,.9)}
