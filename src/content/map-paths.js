@@ -46,12 +46,13 @@
   // The map above is what a child sees today. Each piece below is added only when its chapter is released (the caller passes the
   // names in `active`), so with nothing active every road, stop and footprint is exactly the one above. Numbers are percent of the
   // picture and were read off assets/art/bg/map-village.webp: pink-roof house (27,45), windmill (82,20), purple-roof house (72,41),
-  // the cloud at the top right (70,11). tests/unit/map-paths.test.js checks every pair of places for every combination.
+  // the free sky above the middle (50,10). tests/unit/map-paths.test.js checks every pair of places for every combination.
   //   garden:     a short road from the west road (w2) to the door of the pink house.
   //   storyMoved: the story house moves from the empty hill (73,22) to the purple-roof house (72,41), which frees the windmill; its
   //               road runs along the front of the house and on round its east side to the windmill road (n5).
   //   farm:       the windmill (needs storyMoved: the old story house stood where the windmill is).
-  //   cloudhouse: the cloud above the windmill, reached by a road that climbs from the windmill road (needs farm).
+  //   cloudhouse: the cloud house in the sky above the middle of the village, reached by a path that leaves the west road at its north end (w5) and climbs
+  //               east (needs farm). Its place is free sky: the story house plate and the farm plate stand at its right, so the nameplates never meet.
   var EXTRA = {
     garden: { nodes: { stop_garden: [29.5, 53.2] }, edges: [['w2', 'stop_garden']], places: ['garden'], buildings: { garden: { x: 27, y: 45, hw: 5, hh: 6 } } },
     storyMoved: {
@@ -61,7 +62,7 @@
       places: [], buildings: { story: { x: 72, y: 41, hw: 5.5, hh: 6.5 } }
     },
     farm: { needs: ['storyMoved'], nodes: { stop_farm: [80.5, 28.6] }, edges: [['n5', 'stop_farm']], places: ['farm'], buildings: { farm: { x: 82, y: 20, hw: 6.5, hh: 7.5 } } },
-    cloudhouse: { needs: ['farm'], nodes: { c1: [74, 28.5], c2: [72, 23], c3: [71, 19], stop_cloudhouse: [70, 15.8] }, edges: [['n5', 'c1'], ['c1', 'c2'], ['c2', 'c3'], ['c3', 'stop_cloudhouse']], places: ['cloudhouse'], buildings: { cloudhouse: { x: 70, y: 11, hw: 5.5, hh: 3.5 } } }
+    cloudhouse: { needs: ['farm'], nodes: { c1: [37, 30], c2: [44, 25.5], c3: [48.5, 20.5], stop_cloudhouse: [50, 17.5] }, edges: [['w5', 'c1'], ['c1', 'c2'], ['c2', 'c3'], ['c3', 'stop_cloudhouse']], places: ['cloudhouse'], buildings: { cloudhouse: { x: 50, y: 10, hw: 5.5, hh: 5 } } }
   };
   var ACTIVE_ORDER = ['garden', 'storyMoved', 'farm', 'cloudhouse'];
 
