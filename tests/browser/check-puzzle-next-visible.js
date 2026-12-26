@@ -60,6 +60,7 @@ async function run(b, w, h) {
         chk(T + ' done: again comes before on', !!L && L.before, L); if (L) chk(T + ' done: each picture is centred in its button (3 px) and fills 70 % or more', [L.f, L.a].every((x) => x.fill >= 0.7 && x.dx <= 3 && x.dy <= 3), L);
       }
       if (f && n === 4 && pic === 'village') { await p.screenshot({ path: (process.env.SHOTS || 'C:/temp') + '/pznv-' + w + 'x' + h + '.png' }); }
+      if (n < 12 && a && f) { const over = await p.evaluate(() => { const n2 = document.querySelector('.scene-npc'); if (!n2 || getComputedStyle(n2).display === 'none') return null; const nr = n2.getBoundingClientRect(); return ['#pzagain', '#pzpics'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return !(r.right <= nr.left || r.left >= nr.right || r.bottom <= nr.top || r.top >= nr.bottom); }); }); chk(T + ' done: neither button is over the character (his face stays clear)', over === null || !over.some(Boolean), over); }
       if (n < 12 && a) { await p.mouse.click(a.cx, a.cy); await p.waitForSelector('.pz-piece', { timeout: 8000 }).catch(() => {}); chk(T + ': a press on "again" starts the picture again', !!(await p.$('.pz-piece')) && !(await p.$('#pzagain'))); await p.evaluate(() => document.querySelector('#pzpics, .pz-nav-back') && 0); }
       const f2 = await probe(p, '#pzpics');
       if (f2) { await p.mouse.click(f2.cx, f2.cy); await p.waitForSelector('.pz-thumb', { timeout: 8000 }).catch(() => {}); chk(T + ': a press on "other picture" shows the pictures', !!(await p.$('.pz-thumb'))); }

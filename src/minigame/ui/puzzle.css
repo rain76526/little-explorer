@@ -51,7 +51,7 @@ body.pz-on .scene-games .scene-stage{padding-left:10px!important}
 @media (prefers-reduced-motion:reduce){.pz-piece.sel,.pz-cell.glow,.complete .pz-board,.shake{animation:none}.pz-piece.glide,.pz-field,.pz-field .pz-board,.complete .pz-piece,.complete .pz-tray,.complete .pz-cell{transition:none}.pz-end .hop .ib{animation:none!important}}
 /* the character would stand over the tray's corner: the box with his words stays, he does not */
 body.pz-on .scene-npc{display:none}
-body.pz-on.pz-done .scene-npc{display:flex;animation:pzcheer 1.1s ease-in-out 3}
+body.pz-on.pz-done .scene-npc{display:flex;animation:pzcheer 1.1s ease-in-out 3;scale:.82;transform-origin:0 100%}   /* (a little smaller, in the lower left corner: the two buttons stand clear of his face) */
 @keyframes pzcheer{0%,100%{transform:translateY(0)}35%{transform:translateY(-12px)}}
 @media (prefers-reduced-motion:reduce){body.pz-on.pz-done .scene-npc{animation:none}.pz-lock.shake{animation:none}}
 /* a wide short window: the way back stands in a column at the left (on the wall, outside the mat when there is room), the pictures take the mat */
@@ -62,7 +62,7 @@ body.pz-on.pz-done .scene-npc{display:flex;animation:pzcheer 1.1s ease-in-out 3}
 /* the two buttons at the end: a row under the picture, or a column at its right */
 .pz-end{display:flex;align-items:center;justify-content:flex-end;align-self:stretch;gap:6px;flex:none;animation:pzin .4s ease .9s both}
 .pz.row .pz-end{flex-direction:column;justify-content:center;align-self:center;gap:8px}
-.pz-end{justify-content:center}
+.pz-end{justify-content:flex-end}   /* (at the right: the character stands at the left, his face is not under a button) */
 /* the same pictures and sizes as after a story level (scene.css #choices .storyend): again at the left, the footprints at the right, each picture centred in its button */
 .pz-end .story-pic{margin:0;padding:0;border:0;border-radius:20px;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;transform:none;filter:none;position:relative;overflow:hidden}
 .pz-end .ib-forward{width:104px;height:104px;background:#dff3d4;box-shadow:0 0 0 4px rgba(245,166,35,.7),0 3px 0 #8fbf7a}
