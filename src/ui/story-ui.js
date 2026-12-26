@@ -77,7 +77,7 @@
   function hintLines(story, level, hintId) {
     const by = level.voice.hintsBy || {};
     if (hintId && hintId === by.kind && story.hints.kind) return lines([story.hints.kind]);
-    if (hintId && hintId === level.voice.instruction) return [{ ids: instructionOf(story), pose: 'talk' }];
+    if (hintId && hintId === level.voice.instruction) return instructionOf(story).map((id) => ({ ids: [id], pose: 'talk' }));   // one sentence to a page (two sentences in one box are three lines on a short screen)
     if (story.hints.wrong) return lines([story.hints.wrong]);
     if (!hintId) return [{ ids: ['common.wrong'], pose: 'wonder' }];
     return [{ ids: [hintId], pose: 'wonder', speaker: LE.stories.chapter(story.chapterId).helper || undefined }];
@@ -187,7 +187,7 @@
       replayBusy = true; b.classList.add('on');
       let ended = false;
       const end = () => { if (!ended) { ended = true; replayBusy = false; b.classList.remove('on'); } };
-      LE.scene.say([{ ids: instructionOf(story), pose: 'talk' }], () => { const f = replays[level.replay.key]; if (f) f({ story, level, done: end }); else end(); }, true);
+      LE.scene.say(instructionOf(story).map((id) => ({ ids: [id], pose: 'talk' })), () => { const f = replays[level.replay.key]; if (f) f({ story, level, done: end }); else end(); }, true);
     };
     $('visual').prepend(b);
     return b;

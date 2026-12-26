@@ -69,6 +69,9 @@
     let px = parseFloat(getComputedStyle(el).fontSize) || 17;
     for (let n = 0; n < 12 && el.scrollHeight > el.clientHeight + 1 && px > 13; n++) { px -= 1; el.style.fontSize = px + 'px'; }
     if (el.scrollHeight > el.clientHeight + 1) el.style.maxHeight = '5.7em';   // still more than three lines at the smallest type (a long sentence on a very narrow window): a fourth line, not cut words
+    el.classList.remove('one');
+    const rg = document.createRange(); rg.selectNodeContents(el);
+    el.classList.toggle('one', rg.getClientRects().length === 1);   // one line: on a short window it is moved to the middle between the stitched seams (scene.css)
   }
   function showText(t) { if (root) { root.querySelector('.dlg-text').textContent = t || ''; fitText(); } }
   // What the box shows when the character is not in his own lines: the last thing the page said aloud (said()), or what the
