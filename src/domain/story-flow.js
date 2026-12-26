@@ -116,8 +116,24 @@
   function finaleReady(state) {
     return stories.mainline().filter(function (e) { return !e.needsAll; }).every(function (e) { return released(e) && chapterDone(state, e.chapterId) && ownedGem(state, e.gemId); });
   }
-  // the finale has no gem: it is done when the tree has been restored (state.tree.restoredOn)
-  function treeRestored(state) { return !!state && !!state.tree && state.tree.restoredOn !== null && state.tree.restoredOn !== undefined; }
+  // The finale has no gem. Its levels are done like any chapter's; its ending (the last scene) is done when it was seen to the end.
+  // A tree that is lit already (state.tree.restoredOn: the old "make the tree light up" button gave it before the finale existed) says nothing about either.
+  // "The ending was seen" is kept in the save as story.chapters[ENDING_KEY].mainlineCeremonyDone (a date): a shape every version of the game
+  // reads and keeps (save.js keeps chapter ids it does not know), so no field is added and an old page or a rollback still opens the save.
+  // ENDING_KEY is not a chapter: it is a bookmark of the ending. Never make a real chapter 7 with this id.
+  var ENDING_KEY = 'ch07';
+  function endingSeen(state) {
+    var chs = state && state.story && state.story.chapters;
+    return !!chs && has(chs, ENDING_KEY) && !!chs[ENDING_KEY].mainlineCeremonyDone;
+  }
+  function markEndingSeen(state, nowIso) {
+    if (endingSeen(state) || typeof nowIso !== 'string' || nowIso === '') return state;
+    var st = state.story || { prologueSeen: false, chapters: {} }, chs = Object.assign({}, st.chapters);
+    chs[ENDING_KEY] = { ceremonyDone: null, mainlineCeremonyDone: nowIso };
+    return Object.assign({}, state, { story: { prologueSeen: st.prologueSeen, chapters: chs } });
+  }
+  // the finale is done: its four levels are won and the ending was seen to the end
+  function finaleDone(state) { return chapterDone(state, 'final') && endingSeen(state); }
   function takesPart(state, e) { return released(e) && (!e.needsAll || finaleReady(state)); }
 
   function currentMainline(state) {
@@ -125,7 +141,6 @@
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       if (!takesPart(state, e)) continue;
-      if (e.needsAll && treeRestored(state)) continue;
       var c = stories.chapter(e.chapterId), s = firstUndone(state, c);
       if (s === null) continue;
       return { mode: 'story', chapterId: e.chapterId, placeId: e.placeId, storyId: s.id, levelId: s.levelId, fresh: s.order === 1 };
@@ -166,6 +181,6 @@
     return out;
   }
 
-  return { currentMainline: currentMainline, mapPieces: mapPieces, legacyHidden: legacyHidden, placeGate: placeGate, released: released, finaleReady: finaleReady, isDone: isDone, nextStory: nextStory, isOpen: isOpen, chapterDone: chapterDone, current: current, storyToTell: storyToTell, afterWin: afterWin,
+  return { currentMainline: currentMainline, mapPieces: mapPieces, legacyHidden: legacyHidden, placeGate: placeGate, released: released, finaleReady: finaleReady, endingSeen: endingSeen, markEndingSeen: markEndingSeen, finaleDone: finaleDone, isDone: isDone, nextStory: nextStory, isOpen: isOpen, chapterDone: chapterDone, current: current, storyToTell: storyToTell, afterWin: afterWin,
     pendingCeremony: pendingCeremony, storybook: storybook };
 });

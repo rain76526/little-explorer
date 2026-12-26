@@ -200,7 +200,7 @@
     if (show || !store.canSettle() || document.getElementById('gem-ceremony') || document.querySelector('.sp-open')) return false;
     if (!(LE.sceneHooks && LE.sceneHooks.ceremony === true)) return false;   // ?story=off: no story flow, no ending
     const ch = LE.stories.chapter('final');
-    return !!ch && LE.storyFlow.chapterDone(state, 'final') && G.complete(state) && !G.restored(state) && G.ceremonyPending(state).length === 0;
+    return !!ch && LE.storyFlow.chapterDone(state, 'final') && !LE.storyFlow.endingSeen(state) && G.complete(state) && G.ceremonyPending(state).length === 0;   // (a tree that was lit by the old button does not mean the ending was seen)
   }
   function run() {
     if (show) return show.promise;
@@ -220,12 +220,14 @@
     show.promise = handle.done.then((res) => {
       let saved = null;
       if (res.completed) {
-        const r = G.restoreTree(state, new Date().toISOString());   // written when the last sentence is over; the screen stays until she leaves
-        if (r.ok) { state = r.state; save(); saved = 'saved'; }
+        const now = new Date().toISOString();   // written when the last sentence is over; the screen stays until she leaves
+        const r = G.restoreTree(state, now);   // (a tree that is lit already stays as it is: restoredOn is not written again)
+        if (r.ok) state = r.state;
+        state = LE.storyFlow.markEndingSeen(state, now); save(); saved = 'saved';
       }
       return (res.completed ? v.hold() : Promise.resolve()).then(() => res);
     }).then((res) => {
-      let saved = G.restored(state) && res.completed ? 'saved' : null;
+      let saved = LE.storyFlow.endingSeen(state) && res.completed ? 'saved' : null;
       v.dispose(); v.el.remove(); show = null;
       if (typeof LE.gemsUi !== 'undefined' && LE.gemsUi.refresh) LE.gemsUi.refresh();
       return { played: true, completed: !!res.completed, saved };

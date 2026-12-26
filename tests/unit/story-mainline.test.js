@@ -102,7 +102,7 @@ test('chapters 3-6 released: the places wait in order; the new places appear whe
   assert.equal(F.currentMainline(won(upTo(7), six)).mode, 'free');
 });
 
-test('pendingCeremony is whatever gems.ceremonyPending says, first one; the finale is done when the tree is restored (it has no gem)', () => {
+test('pendingCeremony is whatever gems.ceremonyPending says, first one; the finale is done when its four levels are won and its ending was seen (it has no gem)', () => {
   const G = require('../../src/domain/gems.js');
   const owed = { levels: Object.fromEntries(all4('math.count.fruit').map((id) => [id, { bestStars: 1, coinsEarned: 0 }])), gems: { math: { date: 'x', source: 'task:math.count.fruit' } }, story: { prologueSeen: true, chapters: {} } };
   assert.deepEqual(G.ceremonyPending(owed), ['ch01']);
@@ -114,8 +114,26 @@ test('pendingCeremony is whatever gems.ceremonyPending says, first one; the fina
   const lvls = Object.fromEntries(E.flatMap((e) => all4(e.taskId)).map((id) => [id, { bestStars: 1, coinsEarned: 0 }]));
   const nofin = Object.fromEntries(Object.entries(lvls).filter(([id]) => !id.startsWith('cloudhouse')));
   assert.equal(F.currentMainline({ levels: nofin, gems: GEMS, tree: { restoredOn: null } }).chapterId, 'final');
-  assert.equal(F.currentMainline({ levels: lvls, gems: GEMS, tree: { restoredOn: '2026-12-25T00:00:00.000Z' } }).mode, 'free');
-  assert.equal(F.currentMainline({ levels: nofin, gems: GEMS, tree: { restoredOn: '2026-12-25T00:00:00.000Z' } }).mode, 'free', 'restored: the finale is not offered again');
+  const LIT = { restoredOn: '2026-12-25T00:00:00.000Z' };
+  // the four levels all done: nothing to play (the ending is the village's, not the guide's)
+  assert.equal(F.currentMainline({ levels: lvls, gems: GEMS, tree: { restoredOn: null } }).mode, 'free');
+  // a tree lit by the old button (before the finale existed) with the four levels never played: the child is still led to the cloud house
+  const old = F.currentMainline({ levels: nofin, gems: GEMS, tree: LIT });
+  assert.equal(old.mode, 'story'); assert.equal(old.chapterId, 'final'); assert.equal(old.placeId, 'cloudhouse'); assert.equal(old.fresh, true);
+  assert.equal(F.finaleDone({ levels: nofin, gems: GEMS, tree: LIT }), false);
+  assert.equal(F.endingSeen({ levels: nofin, gems: GEMS, tree: LIT }), false, 'a lit tree says nothing about the ending');
+  // four levels done, ending not seen: the finale is not done (the ending is owed); seen: done
+  assert.equal(F.finaleDone({ levels: lvls, gems: GEMS, tree: LIT }), false);
+  const seen = F.markEndingSeen({ levels: lvls, gems: GEMS, tree: LIT, story: { prologueSeen: true, chapters: { ch01: { ceremonyDone: 'd', mainlineCeremonyDone: null } } } }, '2026-12-26T00:00:00.000Z');
+  assert.equal(F.endingSeen(seen), true); assert.equal(F.finaleDone(seen), true);
+  assert.deepEqual(seen.tree, LIT, 'the tree is not touched');
+  assert.deepEqual(seen.story.chapters.ch01, { ceremonyDone: 'd', mainlineCeremonyDone: null }, 'the other chapters are not touched');
+  assert.equal(F.markEndingSeen(seen, '2027-01-01T00:00:00.000Z'), seen, 'once only');
+  const bare = { levels: {} }; assert.equal(F.markEndingSeen(bare, ''), bare, 'no clock, no change');
+  // the bookmark is no chapter: no ceremony owed, not in the chapter table
+  const G2 = require('../../src/domain/gems.js');
+  assert.deepEqual(G2.ceremonyPending(seen), []);
+  assert.equal(G2.chapterById('ch07'), null);
 });
 
 test('two chapters owed their show: the earlier one first', () => {
