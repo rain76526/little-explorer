@@ -39,10 +39,17 @@ test('eight groups of three or four; the first four are A-M, the last four N-Z (
   assert.deepEqual(C.groups.slice(0, 4).flat().sort(), a);
   assert.deepEqual(C.groups.slice(4).flat().sort(), n);
 });
+test('a group holds at most two of the names that sound alike (B C D E G P T V Z), and a question avoids two of them as choices when it can', () => {
+  C.groups.forEach((g) => assert.ok(g.filter((id) => C.alike.includes(id)).length <= 2, g.join()));
+  assert.deepEqual(C.alike.slice().sort(), 'bcdegptvz'.split(''));
+  let two = 0, total = 0;
+  for (let g = 0; g < 8; g++) for (let s = 1; s <= 40; s++) eng.round(g, 'sound', rng(s)).questions.forEach((q) => { total++; if (q.choices.filter((c) => C.alike.includes(c)).length >= 2) two++; });
+  assert.ok(two <= total * 0.1, 'two that sound alike in ' + two + ' of ' + total + ' questions');
+});
 test('the order follows the alphabet as far as the letters that look alike allow', () => {
   const flat = C.groups.flat();
   let ups = 0; for (let i = 1; i < flat.length; i++) if (flat[i] < flat[i - 1]) ups++;
-  assert.ok(ups <= 3, 'the letters go back only ' + ups + ' times');
+  assert.ok(ups <= 4, 'the letters go back only ' + ups + ' times');
 });
 test('letters easy to mix up are never in one group and never two choices of one question', () => {
   [['b', 'd'], ['p', 'q'], ['m', 'n'], ['i', 'l'], ['u', 'v'], ['v', 'w'], ['o', 'q'], ['e', 'f'], ['c', 'g']].forEach(([a, b]) => {

@@ -3,6 +3,7 @@
      content = { id, symbols: [{ id, glyph, word, head, art }], groups: [[symbolId, ...], ...], conflicts: [[symbolId, symbolId], ...] }
        word   the word the child hears after a right answer (its own recording); art the picture id of that word;
        head   true when the word BEGINS with the sound of the symbol (only those may be asked in the "which picture starts like this" round);
+       alike  (letters) the names that sound alike: a question avoids two of them among its choices when it can
        cases  true for letters: a pair of cards is a capital and its small letter (each card has face 'upper' or 'lower')
        prefix  the start of the recording file names (zhuyin: zy -> zy-b.mp3 for the symbol, zy-b-word.mp3 for its word)
        conflicts  two symbols whose pictures show the same thing (or nearly): never shown as choices of one question.
@@ -75,9 +76,14 @@
       return out.slice(0, n);
     }
     function choicesFor(rng, answer, pool) {
-      var others = shuffled(rng, pool.filter(function (id) { return id !== answer; })), picked = [answer];
-      for (var i = 0; i < others.length && picked.length < CHOICES; i++) {
-        if (picked.every(function (p) { return !conflicts(p, others[i]); })) picked.push(others[i]);
+      var others = shuffled(rng, pool.filter(function (id) { return id !== answer; })), picked = [answer], i;
+      // first choice: letters that do not look alike and (content.alike) not two that sound alike; then the same without the sound rule
+      var sounds = content.alike || [];
+      for (i = 0; i < others.length && picked.length < CHOICES; i++) {
+        if (picked.every(function (p) { return !conflicts(p, others[i]) && !(sounds.indexOf(p) >= 0 && sounds.indexOf(others[i]) >= 0); })) picked.push(others[i]);
+      }
+      for (i = 0; i < others.length && picked.length < CHOICES; i++) {
+        if (picked.indexOf(others[i]) < 0 && picked.every(function (p) { return !conflicts(p, others[i]); })) picked.push(others[i]);
       }
       return shuffled(rng, picked);
     }
