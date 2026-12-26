@@ -97,8 +97,10 @@ await go(p,'math.count.fruit',1);
 const ids=await p.$$eval('#choices [data-item]',e=>e.map(x=>x.dataset.item).filter(x=>x.startsWith('apple-')));
 await p.click(`#choices [data-item="${ids[0]}"]`);await done(p);
 chk('D counting too few: one short box in the basket, no number text anywhere in it',(await p.$$('.shortmark')).length===1&&!/[0-9１-９]/.test((await p.textContent('[data-slot]')).replace(/\s/g,'')),await p.textContent('[data-slot]'));
-await waitUnlock(p);
-await p.click(`#choices [data-item="${ids[1]}"]`);await p.click(`#choices [data-item="${ids[2]}"]`);await p.click(`#choices [data-item="${ids[3]}"]`);await done(p);
+// (the basket of level 1 has only the three places the order needs: too many apples can no longer be put in it, so the surplus is looked at in level 4: four apples and a banana in a basket of five)
+p=await open();
+await go(p,'math.count.fruit',4);
+for(const id of ['apple-1','apple-2','apple-3','apple-4','banana-1'])await p.click(`#choices [data-item="${id}"]`);await done(p);
 chk('D counting too many: the surplus apples are marked one by one, not the whole basket',(await p.$$('[data-slot] .item.feedback-wrong')).length===1,(await p.$$('[data-slot] .item.feedback-wrong')).length);
 chk('D console clean',p.cons.length===0,p.cons);
 

@@ -73,14 +73,14 @@ const saveFor = (n) => {
     chk(tag + ' L1 the banana and the leaf come out again by a touch (nothing stuck)', (await p.$$('#visual .slot .item')).length === 1);
     await pick(p, 'apple-2'); await pick(p, 'apple-3');
     chk(tag + ' L1 full of apples: frames still unmoved', sameFrames(f0, await frames(p)));
-    const doneAnim = await p.evaluate(() => getComputedStyle(document.getElementById('done')).animationName);
+    const doneAnim = await p.evaluate(() => getComputedStyle(document.querySelector('#done .ib')).animationName);
     chk(tag + ' L1 the green tick hops and is lit while it can be pressed', doneAnim === 'doneHop', doneAnim);
     await shot(p, 'ch01-L1-' + tag + '-2-full');
     await p.click('#done', { force: true });
     await p.waitForSelector('#choices .ib-forward:not([disabled])', { timeout: 30000 });
     const bt = await p.$$eval('#choices .story-pic', (a) => a.map((e) => ({ c: e.className, w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height, arrow: !!e.querySelector('img[data-art="icon.go-next"]') })));
     const fw = bt.find((x) => /ib-forward/.test(x.c)), ag = bt.find((x) => /ib-again/.test(x.c));
-    chk(tag + ' win: go-on is the big button with an arrow, again is smaller', fw && ag && fw.w * fw.h > ag.w * ag.h * 1.6 && fw.arrow && /hop/.test(fw.c), bt);
+    chk(tag + ' win: go-on is the big button with an arrow, again is smaller', fw && ag && fw.w * fw.h > ag.w * ag.h * 1.6 && fw.arrow && /hop/.test(fw.c) && true, bt);
     chk(tag + ' win: both buttons whole on the screen', await p.evaluate(() => [...document.querySelectorAll('#choices .story-pic')].every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })));
     await shot(p, 'ch01-L1-' + tag + '-3-win');
     await p.context().close();
@@ -107,7 +107,7 @@ const saveFor = (n) => {
     chk(tag + ' L2 a card in: no frame moves', sameFrames(f0, await frames(p)), [f0, await frames(p)]);
     await shot(p, 'ch01-L2-' + tag + '-1-one');
     await p.click('#choices [data-item="apple-2"]');
-    chk(tag + ' L2 a card in the hand: the frames that take it hop', await p.evaluate(() => { const t = document.querySelector('#visual .slot.target'); return !!t && getComputedStyle(t).animationName === 'frameHop'; }));
+    chk(tag + ' L2 a card in the hand: the frames that take it hop', await p.evaluate(() => { const t = document.querySelector('#visual .slot.target .empty'); return !!t && getComputedStyle(t).animationName === 'frameHop'; }));
     await p.click('[data-slot="basket-apple"]', { force: true });
     await pick(p, 'apple-3', 'basket-apple'); await pick(p, 'apple-4', 'basket-apple'); await pick(p, 'banana-1', 'basket-banana'); await pick(p, 'banana-2', 'basket-banana');
     chk(tag + ' L2 all in: no frame moved', sameFrames(f0, await frames(p)), [f0, await frames(p)]);

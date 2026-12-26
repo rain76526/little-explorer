@@ -54,8 +54,7 @@ chk('A tapping the apple in the basket takes it out (back on tray, 0 in basket)'
 for(const i of [0,1,2])await p.click(`#choices [data-item="${ids[i]}"]`);
 chk('A three apples in the basket',(await p.$$('#visual [data-item]')).length===3);
 await p.click(`#choices [data-item="${ids[3]}"]`);
-chk('A a fourth apple is allowed (basket takes 8) and is judged, not blocked',(await p.$$('#visual [data-item]')).length===4&&!(await p.isDisabled('#done')));
-await p.click(`#visual [data-item="${ids[3]}"]`);
+chk('A a fourth card does not fit (the basket has three places, the order) and the tick stays pressable',(await p.$$('#visual [data-item]')).length===3&&!(await p.isDisabled('#done')));
 const w0=(await sets(p)).length;
 await p.click('#done');
 let t=await fb(p);

@@ -17,7 +17,7 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
     p.on('console', (m) => { if (m.type() === 'error' && !block) errs.push(m.text()); });
     if (block) await p.route(block, (r) => r.abort());
     await p.goto(base); await p.waitForTimeout(300);
-    await p.evaluate(() => play('math.count.fruit.L1')); await p.waitForTimeout(400);
+    await p.evaluate(() => play('logic.pattern.abab.L1')); await p.waitForTimeout(400);
     return p;
   }
   const info = (p) => p.evaluate(() => [...document.querySelectorAll('button.replay')].map((r) => { const i = r.querySelector('img.art'), q = r.getBoundingClientRect(); return { art: i ? i.dataset.art : null, loaded: i ? i.complete && i.naturalWidth > 0 : false, text: r.textContent.trim(), aria: r.getAttribute('aria-label'), w: Math.round(q.width), h: Math.round(q.height) }; }));
