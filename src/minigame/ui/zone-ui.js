@@ -82,6 +82,7 @@ const zone = (function () {
 
   function renderZone() {
     clear('小遊戲專區', '選一個小遊戲！', ['minigame.zone.subtitle']);
+    if (LE.coach) LE.coach.calm();   // a choosing screen: said once
     const inScene = !!(LE.scene && LE.scene.ensure('games'));   // Butter greets and asks; the top bar has the way back to the map
     if (!inScene) { say(spoken, false); backRow([{ glyph: 'svg:arrow-back', label: '回地圖', fn: leaveToMap, id: 'gamesback' }]); }
     const wrap = el('div', 'gamecards');
@@ -100,7 +101,8 @@ const zone = (function () {
   }
 
   function renderGame() {
-    clear('色彩倒水', '把相同的水倒在一起。', ['ui.ws.pick']);   // the list says to pick a level; the goal of the game is said inside a level
+    clear('色彩倒水', '把相同的水倒在一起。', ['ui.ws.pick']);
+    if (LE.coach) LE.coach.calm();   // the list says to pick a level; the goal of the game is said inside a level
     if (!(LE.scene && LE.scene.ensure('games', ['ui.ws.pick']))) say(spoken, false);
     backRow([{ glyph: 'svg:arrow-back', label: '小遊戲專區', fn: () => show({ view: 'zone' }, 'push'), id: 'gamesback' }]);
     const snap = progress().snapshot();

@@ -44,6 +44,7 @@ function showArea(area) {
     $('visual').append(row);
   });
   iconButton('回村莊', 'map', 'svg:arrow-back', welcome, 'ib-map');
+  if (LE.coach) LE.coach.calm();   // the list of levels is a choosing screen: said once, no reminder (the levels keep theirs)
   if (!(LE.scene && LE.scene.ensure(area))) say(spoken, false);   // in a scene the character greets and asks which level (scene.js); else the page says it
 }
 

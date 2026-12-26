@@ -142,6 +142,7 @@ function showHome() {
   // The home is a full-screen scene without a character: the room and the way back to the village are in sight at once. With
   // ?scene=off (or a scene that cannot be built) it stays on the page, which then scrolls to the room so that it is seen.
   const inScene = homeScene();
+  if (LE.coach) LE.coach.calm();   // the home is a place to look around: its words are said once
   say(spoken, false);
   renderHome();
   if (!inScene) homeScrollIntoSight();

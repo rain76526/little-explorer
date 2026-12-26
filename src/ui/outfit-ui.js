@@ -5,6 +5,7 @@
    Classic script: shares the page's top-level names (state, store, save, $, button, voice, clear, ...) with app.js. */
 let outfitLast = { id: '', at: 0 };
 let rolePicked = '';
+let coachWasCalm = false;   // was the screen behind the choosing screen a calm one (coach.js)
 let roleSwap = false;   // the choosing screen opened from the wardrobe: it shows who she is now and has a way back
 let rolePickedAt = 0;
 const OUTFIT_TAP_GAP_MS = 350;
@@ -64,6 +65,7 @@ function roleOpen(swap) {
   const first = o.querySelector('button'); if (first) first.focus();
   const ids = roleIds();
   voice.play(ids, { onUnavailable: () => {} });
+  coachWasCalm = !!LE.coach.state().calm;
   LE.coach.arm(roleIds);   // the screen behind is not what to talk about
 }
 // What the choosing screen says: the question, and (from the wardrobe) who she is now and how to go back.
@@ -88,7 +90,7 @@ function roleClose() {
   ['header', 'main'].forEach((s) => { const el = document.querySelector(s); if (el) el.inert = false; });
   rolePicked = '';
   roleSwap = false;
-  LE.coach.arm(() => spoken);   // back to the screen behind it
+  LE.coach.arm(() => spoken, { calm: coachWasCalm });   // back to the screen behind it (a calm one stays calm)
 }
 // First tap picks (the name is said), second tap on the same one chooses. A keyboard or screen-reader click chooses at once.
 function roleTap(g, ev) {

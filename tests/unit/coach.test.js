@@ -87,3 +87,25 @@ test('rest(): when speech ends the quiet time starts from that moment, without g
   w.coach.rest(); w.advance(60000); assert.equal(w.said.length, 2, 'two reminders is the limit, the end of the second one does not start another wait');
   const v = world(); v.coach.rest(); v.advance(60000); assert.deepEqual(v.said, [], 'rest() on a screen that is not armed does nothing');
 });
+
+test('a calm screen (a choosing screen) never reminds: not after 8 s, not after a touch, not after speech ends; the next screen does', () => {
+  const w = world();
+  w.coach.arm(() => ['a'], { calm: true });
+  w.advance(60000);
+  assert.deepEqual(w.said, []);
+  w.coach.touch(); w.coach.rest(); w.advance(60000);
+  assert.deepEqual(w.said, []);
+  assert.equal(w.coach.state().calm, true);
+  w.coach.arm(() => ['b']);
+  assert.equal(w.coach.state().calm, false);
+  w.advance(8000);
+  assert.deepEqual(w.said.map((x) => x[1]), ['b']);
+});
+test('calm() makes the screen that is armed already calm: the timer that was running does not fire', () => {
+  const w = world();
+  w.coach.arm(() => ['a']);
+  w.advance(5000);
+  w.coach.calm();
+  w.advance(60000);
+  assert.deepEqual(w.said, []);
+});
