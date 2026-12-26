@@ -293,3 +293,5 @@ body.calm .demo-hop .empty{animation:none}
 #choices .storyend{position:fixed;z-index:8;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 16px;border-radius:26px;background:rgba(255,250,240,.94);box-shadow:0 4px 0 #c9b98a,0 8px 22px rgba(70,99,75,.35)}
 #choices .storyend .story-pic{margin:0}
 @media (max-height:440px){#choices .storyend{padding:6px 12px;gap:12px}}
+.won-hide{display:none!important}
+body.story-won #done,body.story-won .story-replay{display:none!important}

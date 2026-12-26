@@ -133,22 +133,21 @@
     f.focus();
     if (LE.hintWire) LE.hintWire.choicesReady();
   }
-  // The two pictures must be on the screen whatever the window: when the level's own pictures push them below the window or under the
-  // character's box (a short window), they are lifted into one panel fixed in the middle of the visible part of the middle. Where they
-  // already show they stay where they are. (Looked at again when the window changes.)
+  // After a win the two pictures stand in one fixed place: a panel in the middle of the scene, above the character's box (its name and buttons too) and
+  // inside the window, whatever the window is. Everything else the level left in the row (the cards, their speakers, the green tick) is put away, so
+  // the child's finished work (the door, the wind chime, the plates, the train) stays in view; the middle is scrolled back to the top.
   function keepInView() {
     requestAnimationFrame(() => {
       const f = $('choices') && ($('choices').querySelector('.ib-forward') || document.querySelector('.storyend .ib-forward')), a = document.querySelector('.ib-again.story-pic');
       if (!f) return;
-      const dg = document.querySelector('.scene-dialog'), st = $('scene-stage');
-      const floor = dg ? dg.getBoundingClientRect().top - 40 : innerHeight - 8, ceil = Math.max(8, st ? st.getBoundingClientRect().top + 4 : 8);
-      const r = f.getBoundingClientRect();
-      const fine = r.top >= ceil && r.bottom <= floor && r.left >= 0 && r.right <= innerWidth;
+      document.body.classList.add('story-won');   // (app.js clear() takes it off when the screen changes)
       let box = document.querySelector('.storyend');
-      if (fine && !box) return;
       if (!box) { box = document.createElement('div'); box.className = 'storyend'; $('choices').append(box); box.append(a, f); }   // (the again picture first: the big one is the one at the right)
-      const h = box.offsetHeight || 130;
-      box.style.top = Math.round(Math.max(ceil, (ceil + floor) / 2 - h / 2)) + 'px'; box.style.left = Math.round(innerWidth / 2) + 'px';
+      [].slice.call($('choices').children).forEach((e) => { if (e !== box && !e.matches('.sr-only,#feedback,#why,[aria-live],[role=status]')) e.classList.add('won-hide'); });
+      const dg = document.querySelector('.scene-dialog'), st = $('scene-stage');
+      if (st) st.scrollTop = 0;
+      const floor = dg ? dg.getBoundingClientRect().top - 40 : innerHeight - 8, h = box.offsetHeight || 130;
+      box.style.top = Math.round(Math.max(8, floor - h)) + 'px'; box.style.left = Math.round(innerWidth / 2) + 'px';
     });
   }
   window.addEventListener('resize', () => { if (document.querySelector('.storyend')) keepInView(); });
