@@ -86,7 +86,7 @@ test('the picture round needs three pictures in the group and Fox (X) never asks
   assert.deepEqual(eng.kindsOf(0, () => false), ['sound', 'pairs']);
   assert.deepEqual(eng.kindsOf(6, () => true), ['sound', 'picture', 'pairs']);   // t u w x : three heads without x
   assert.ok(!eng.round(6, 'picture', rng(1), () => true).questions.some((q) => q.answer === 'x'));
-  const have = new Set(['card.fruit.apple', 'card.ch04.guest-cat']);   // A and C only
+  const have = new Set(['card.fruit.apple', 'card.en.c']);   // two pictures only
   assert.deepEqual(eng.kindsOf(0, (id) => have.has(id)), ['sound', 'pairs']);
 });
 test('the file names: en-a.mp3 for the name of the letter and en-a-word.mp3 for its word', () => {
@@ -103,10 +103,13 @@ test('a list of recordings opens only the groups it has every file of; A-M never
   const one = new Set(files('abcdefghijklm').filter((f) => f !== 'en-b-word.mp3'));
   assert.deepEqual(eng.availableGroups((f) => one.has(f)), [1, 2, 3]);
 });
-test('every picture exists in the art list or is one the artists still draw (card.en.<letter>)', () => {
+test('every letter has its picture in the art list: 8 existing cards, the rest card.en.<letter> (X is a fox, C a plain cat); with them every group has the picture round', () => {
   const text = fs.readFileSync(path.join(root, 'assets', 'art', 'manifest.js'), 'utf8');
-  C.symbols.forEach((s) => { if (!/^card\.en\./.test(s.art)) assert.ok(text.includes('"' + s.art + '"'), s.id + ' ' + s.art); else assert.equal(s.art, 'card.en.' + s.id); });
-  assert.equal(C.symbols.filter((s) => !/^card\.en\./.test(s.art)).length, 9);   // apple cat dog egg (card.zy.j) fish (card.zy.yu) hat lion (card.zy.sh) rabbit water
+  const has = (id) => text.includes('"' + id + '"');
+  C.symbols.forEach((s) => { assert.ok(has(s.art), s.id + ' ' + s.art); if (/^card\.en\./.test(s.art)) assert.equal(s.art, 'card.en.' + s.id); });
+  assert.equal(C.symbols.filter((s) => !/^card\.en\./.test(s.art)).length, 8);   // apple dog egg (card.zy.j) fish (card.zy.yu) hat lion (card.zy.sh) rabbit water
+  assert.ok(has('icon.en-book'));
+  for (let g = 0; g < 8; g++) assert.deepEqual(eng.kindsOf(g, has), ['sound', 'picture', 'pairs'], 'group ' + g);
 });
 test('what is remembered: the letters have their own name in the same key, the zhuyin entry stays word for word', () => {
   const mem = () => { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, m }; };
