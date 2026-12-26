@@ -1,20 +1,22 @@
-/* UI: the zhuyin book (symbol practice) in the games room. Screens, no reading needed: the groups, the three ways to play a group, a round, the end.
+/* UI: the zhuyin book and the English letters book (symbol practice) in the games room: one file, two books (build(cfg) below), each with its own content, recordings, progress name and sentences. Screens, no reading needed: the groups, the three ways to play a group, a round, the end.
    Rules are in symbols/engine.js, the symbols and words in symbols/content-zhuyin.js, the recordings in symbols/audio.js, what is remembered in
    symbols/progress.js, what 奶油 says in content/voice-lines-zhuyin.js. This file draws and listens; it never writes the main save, coins, stars or gems.
    Nothing is counted against the child: no score, no clock, nothing is taken away. The sound of a symbol and of its word are only ever Ryder's recordings.
-   LE.minigame.symbolsUI.open(ctx)   ctx = { back() }   (the story house's list is where it is opened from)
+   LE.minigame.symbolsUI.open(ctx)   ctx = { back() }   (the story house's list is where it is opened from); LE.minigame.lettersUI is the same for the letters
    LE.minigame.symbolsUI.hasGroups()  true when at least one group has all its recordings (the entry shows only then) */
 (function () {
   'use strict';
   const LE = window.LE = window.LE || {};
   LE.minigame = LE.minigame || {};
-  const S = LE.minigame.symbols, A = LE.minigame.symbolAudio, PR = LE.minigame.symbolProgress, Z = LE.minigame.zhuyin, NAME = 'zhuyin';
+  const S = LE.minigame.symbols, A = LE.minigame.symbolAudio, PR = LE.minigame.symbolProgress;
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
-  const engine = S.create(Z), prng = LE.minigame.prng;
+  const prng = LE.minigame.prng;
   const MAT_GAP = 8, NAV = 56;
-  const KIND_LABEL = { sound: '聽音找符號', picture: '看符號找圖', pairs: '找一樣的' };
-  const KIND_VOICE = { sound: 'zhuyin.sound', picture: 'zhuyin.picture', pairs: 'zhuyin.pairs' };
+  // what makes one book different from the other: its content, the name of its recordings and progress, its words and its sentences
+  function build(cfg) {
+  const Z = cfg.content, NAME = cfg.name, engine = S.create(Z), KIND_LABEL = cfg.kindLabel, V = cfg.voice, KIND_VOICE = { sound: V.sound, picture: V.picture, pairs: V.pairs };
+  const txt = (id, face) => cfg.text(engine.symbol(id), face), both = (id) => cfg.both(engine.symbol(id));
   let rounds = 0, ctx = null, store = null, view = 'list', grp = 0, kind = 'sound', rnd = null, qi = 0, qst = null, board = null, locked = false, timers = [], failed = new Set(), told = {}, rightN = 0, sizeKey = '', toldMismatch = false;
 
   // a picture exists when the art list knows it (the "which picture" round is only offered then: no stand-in card with a word on it)
@@ -46,7 +48,7 @@
   function mount() {
     const root = $('choices'); root.textContent = '';
     const r = room(), row = isRow(r), out = row && r.left >= NAV + 14;
-    const z = el('div', 'pz zy zy-v-' + view + (row ? ' row' : '') + (row && out ? ' out' : '')); z.id = 'zy';
+    const z = el('div', 'pz zy zy-v-' + view + (cfg.cls ? ' ' + cfg.cls : '') + (row ? ' row' : '') + (row && out ? ' out' : '')); z.id = 'zy';
     z.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.w + 'px;height:' + r.h + 'px';
     root.append(z); sizeKey = r.w + 'x' + r.h; return z;
   }
@@ -76,13 +78,13 @@
   function leave() { clearTimers(); A.stop(); document.body.classList.remove('pz-on', 'zy-on', 'pz-done'); window.removeEventListener('resize', onResize); }
   function show(v, opts) {
     clearTimers(); A.stop(); view = v; locked = false; document.body.classList.remove('pz-done');
-    clear('注音小書', '', [v === 'list' ? 'zhuyin.pick' : v === 'group' ? 'zhuyin.group' : KIND_VOICE[kind]]);
+    clear(cfg.title, '', [v === 'list' ? V.pick : v === 'group' ? V.group : KIND_VOICE[kind]]);
     if (LE.coach) LE.coach.calm();
     if (LE.scene) { if (LE.scene.active() && LE.scene.area() !== 'games') LE.scene.leave(); LE.scene.ensure('games', null); }   // (the book stands in the games room, the entry in the story house: one scene at a time)
     document.body.classList.add('pz-on', 'zy-on');
     if (v === 'list') renderList(); else if (v === 'group') renderGroup(); else if (v === 'done') renderDone(); else renderPlay(opts);
     if (opts && opts.silent) return;
-    if (v === 'list') say('zhuyin.pick'); else if (v === 'group') say('zhuyin.group');
+    if (v === 'list') say(V.pick); else if (v === 'group') say(V.group);
     else if (v === 'play') { const k = kind; if (!told[k]) { told[k] = true; say(KIND_VOICE[k], () => startQuestionSound()); } else startQuestionSound(); }
   }
   function onResize() { if (!$('zy')) { leave(); return; } const r = room(); if (r.w + 'x' + r.h === sizeKey) return; if (view === 'play' || view === 'done') { relayout(); return; } show(view, { silent: true }); }
@@ -98,12 +100,12 @@
   const groupDone = (g) => progress().groupDone(NAME, g, offered(g));
   function renderList() {
     const z = mount(), b = body(), gs = groups(); z.append(navRow(() => { leave(); if (LE.scene && LE.scene.active() && LE.scene.area() === 'games') LE.scene.leave(); ctx.back(); }));
-    const grid = el('div', 'zy-grid'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', '注音的組');
+    const grid = el('div', 'zy-grid'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', cfg.groupsLabel);
     const f = best(gs.length, b.w, b.h - 8, 10, 64, 140);
     grid.style.cssText = '--cols:' + f.cols + ';--side:' + f.side + 'px';
     gs.forEach((g) => {
-      const t = el('button', 'zy-tile', '<span class="zy-glyphs">' + engine.groupIds(g).map((id) => symOf(id).glyph).join('') + '</span>' + dot(groupDone(g)));
-      t.type = 'button'; t.dataset.group = String(g); t.setAttribute('aria-label', '第 ' + (g + 1) + ' 組：' + engine.groupIds(g).map((id) => symOf(id).glyph).join(' ') + (groupDone(g) ? '，做完了' : ''));
+      const t = el('button', 'zy-tile', '<span class="zy-glyphs">' + engine.groupIds(g).map((id) => txt(id)).join('') + '</span>' + dot(groupDone(g)));
+      t.type = 'button'; t.dataset.group = String(g); t.setAttribute('aria-label', '第 ' + (g + 1) + ' 組：' + engine.groupIds(g).map((id) => txt(id)).join(' ') + (groupDone(g) ? '，做完了' : ''));
       t.onclick = () => { grp = g; show('group'); };
       grid.append(t);
     });
@@ -113,14 +115,14 @@
   // ---- the ways to play one group ----
   function kindIcon(k) {
     if (k === 'sound') return '<img class="art" src="assets/art/icons/icon.ui-speaker.webp" alt="" draggable="false">';
-    if (k === 'picture') return '<span class="zy-kglyph">' + symOf(engine.groupIds(grp)[0]).glyph + '</span><span class="zy-kpic">' + pictureMark() + '</span>';
-    const g = symOf(engine.groupIds(grp)[0]).glyph; return '<span class="zy-kpair"><b>' + g + '</b><b>' + g + '</b></span>';
+    if (k === 'picture') return '<span class="zy-kglyph">' + txt(engine.groupIds(grp)[0]) + '</span><span class="zy-kpic">' + pictureMark() + '</span>';
+    const g0 = engine.groupIds(grp)[0]; return '<span class="zy-kpair"><b>' + txt(g0, 'upper') + '</b><b>' + txt(g0, 'lower') + '</b></span>';
   }
   const pictureMark = () => { const f = (LE.art && LE.art.files) || {}; return f['card.fruit.apple'] ? '<img class="art" src="' + f['card.fruit.apple'].file + '" alt="" draggable="false">' : '▢'; };
   function renderGroup() {
     const z = mount(), b = body(), ks = offered(grp); z.append(navRow(() => show('list')));
     const wrap = el('div', 'zy-group');
-    wrap.append(el('div', 'zy-title', engine.groupIds(grp).map((id) => symOf(id).glyph).join('')));
+    wrap.append(el('div', 'zy-title', engine.groupIds(grp).map((id) => txt(id)).join('')));
     const rowBox = el('div', 'zy-rounds'); rowBox.setAttribute('role', 'group'); rowBox.setAttribute('aria-label', '玩法');
     const side = Math.max(84, Math.min(150, Math.floor(Math.min((b.w - 20) / ks.length, b.h - 90))));
     rowBox.style.setProperty('--side', side + 'px');
@@ -143,7 +145,7 @@
       show('play');
     });
   }
-  function chosenCard(id, cls) { return '<span class="zy-glyph">' + symOf(id).glyph + '</span>'; }
+  function chosenCard(id, cls) { return '<span class="zy-glyph">' + txt(id) + '</span>'; }
   const pictureHtml = (id) => (hasArt(symOf(id).art) ? LE.glyphs.html('', symOf(id).art) : '');   // (no picture yet: nothing, never a card with the word written on it)
   function dots() { const n = rnd.questions ? rnd.questions.length : 0; let h = ''; for (let i = 0; i < n; i++) h += '<i class="' + (i < qi ? 'on' : i === qi ? 'now' : '') + '"></i>'; return '<div class="zy-prog" aria-hidden="true">' + h + '</div>'; }
 
@@ -158,13 +160,13 @@
       const sp = el('button', 'zy-speak', '<img class="art" src="assets/art/icons/icon.ui-speaker.webp" alt="" draggable="false">'); sp.type = 'button'; sp.id = 'zyspeak'; sp.setAttribute('aria-label', '再聽一次');
       sp.onclick = () => play([rec(q.answer)]); head.append(sp);
     } else {
-      const pr = el('button', 'zy-prompt', '<span class="zy-glyph">' + symOf(q.answer).glyph + '</span>'); pr.type = 'button'; pr.id = 'zyprompt'; pr.setAttribute('aria-label', '再聽一次');
+      const pr = el('button', 'zy-prompt', '<span class="zy-glyph">' + txt(q.answer) + '</span>'); pr.type = 'button'; pr.id = 'zyprompt'; pr.setAttribute('aria-label', '再聽一次');
       pr.onclick = () => play([rec(q.answer)]); head.append(pr);
     }
     const row = el('div', 'zy-choices'); row.setAttribute('role', 'group'); row.setAttribute('aria-label', '選一個');
     q.choices.forEach((id) => {
       const c = el('button', 'zy-choice', kind === 'sound' ? chosenCard(id) : '<span class="zy-pic">' + pictureHtml(id) + '</span>');
-      c.type = 'button'; c.dataset.symbol = id; c.setAttribute('aria-label', kind === 'sound' ? symOf(id).glyph : symOf(id).word);
+      c.type = 'button'; c.dataset.symbol = id; c.setAttribute('aria-label', kind === 'sound' ? txt(id) : symOf(id).word);
       c.onclick = () => choose(id, c);
       row.append(c);
     });
@@ -177,8 +179,8 @@
     if (r.ignored) return;
     if (r.right) return right(q, btn);
     btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
-    if (r.action === 'again') say('zhuyin.again', () => play([rec(q.answer)]));
-    else if (r.action === 'hand') say('zhuyin.hand', () => sweep());
+    if (r.action === 'again') say(V.again, () => play([rec(q.answer)]));
+    else if (r.action === 'hand') say(V.hand, () => sweep());
     else { if (r.fade) { const c = document.querySelector('.zy-choice[data-symbol="' + r.fade + '"]'); if (c) { c.classList.add('faded'); c.disabled = true; c.setAttribute('aria-disabled', 'true'); } } play([rec(q.answer)]); }
   }
   // the hand touches each choice that is left, one after another: it points at none of them in particular
@@ -191,9 +193,9 @@
   function right(q, btn) {
     locked = true; clearTimers(); btn.classList.add('right'); rightN++;
     const s = symOf(q.answer), wrap = document.querySelector('.zy-play'), head = document.querySelector('.zy-head');
-    if (head) head.innerHTML = '<span class="zy-reveal"><span class="zy-glyph">' + s.glyph + '</span>' + (hasArt(s.art) ? '<span class="zy-pic">' + pictureHtml(q.answer) + '</span>' : '') + '</span>';
+    if (head) head.innerHTML = '<span class="zy-reveal"><span class="zy-glyph">' + txt(q.answer) + '</span>' + (hasArt(s.art) ? '<span class="zy-pic">' + pictureHtml(q.answer) + '</span>' : '') + '</span>';
     if (wrap) wrap.classList.add('revealed');
-    const line = LE.voiceLinesZhuyin ? LE.voiceLinesZhuyin.RIGHT[(rightN - 1) % LE.voiceLinesZhuyin.RIGHT.length] : null;
+    const line = V.right.length ? V.right[(rightN - 1) % V.right.length] : null;
     const after = () => play([rec(q.answer), recWord(q.answer)], () => later(nextQuestion, 500));
     if (line && rightN % 2 === 1) say(line, after); else after();   // (a cheer every other time: the recordings are the reward)
   }
@@ -207,7 +209,7 @@
   function renderBoard(wrap) {
     const grid = el('div', 'zy-board'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', '六張卡');
     board.cards().forEach((c) => {
-      const b = el('button', 'zy-card' + (board.isMatched(c.uid) ? ' matched open' : ''), '<span class="zy-back" aria-hidden="true"></span><span class="zy-glyph">' + symOf(c.symbol).glyph + '</span>');
+      const b = el('button', 'zy-card' + (board.isMatched(c.uid) ? ' matched open' : ''), '<span class="zy-back" aria-hidden="true"></span><span class="zy-glyph">' + txt(c.symbol, c.face) + '</span>'); if (c.face) b.dataset.face = c.face;
       b.type = 'button'; b.dataset.uid = String(c.uid); b.dataset.symbol = c.symbol; b.setAttribute('aria-label', '一張卡');
       b.onclick = () => flip(c.uid, b);
       grid.append(b);
@@ -217,7 +219,7 @@
   function flip(uid, btn) {
     if (view !== 'play' || kind !== 'pairs') return;
     const r = board.flip(uid); if (!r.ok) return;
-    btn.classList.add('open'); btn.setAttribute('aria-label', symOf(r.symbol).glyph);
+    btn.classList.add('open'); btn.setAttribute('aria-label', txt(r.symbol, btn.dataset.face));
     if (!r.second) { play([rec(r.symbol)]); return; }
     const cards = r.uids.map((u) => document.querySelector('.zy-card[data-uid="' + u + '"]'));
     if (r.match) {
@@ -226,7 +228,7 @@
     } else {
       play([rec(r.symbol)]);
       later(() => { cards.forEach((c) => { c.classList.remove('open'); c.setAttribute('aria-label', '一張卡'); }); board.turnBack(); }, flipMs());
-      if (!toldMismatch) { toldMismatch = true; later(() => say('zhuyin.mismatch'), 600); }
+      if (!toldMismatch) { toldMismatch = true; later(() => say(V.mismatch), 600); }
     }
   }
 
@@ -237,7 +239,7 @@
     try { if (LE.sfx && LE.sfx.play) LE.sfx.play('sfx.feedback.success'); } catch (e) { /* a sound that cannot play */ }
     if (LE.scene) LE.scene.pose('happy');
     show('done', { silent: true });
-    say(groupDone(grp) ? 'zhuyin.group-done' : 'zhuyin.round-done');
+    say(groupDone(grp) ? V.groupDone : V.roundDone);
   }
   function endButton(id, label, cls, icon, fn) {
     const b = el('button', 'iconbtn story-pic ' + cls, '<span class="ib" aria-hidden="true"><img class="art" src="assets/art/icons/' + icon + '.webp" alt="" draggable="false"></span>');
@@ -246,9 +248,9 @@
   function renderDone() {
     const z = mount(); z.append(navRow(() => show('group')));
     document.body.classList.add('pz-done');
-    const wrap = el('div', 'zy-play zy-doneview'), learned = el('div', 'zy-learned'); learned.setAttribute('role', 'group'); learned.setAttribute('aria-label', '這一組的注音');
+    const wrap = el('div', 'zy-play zy-doneview'), learned = el('div', 'zy-learned'); learned.setAttribute('role', 'group'); learned.setAttribute('aria-label', cfg.learnedLabel);
     engine.groupIds(grp).forEach((id) => {
-      const c = el('button', 'zy-lcard', '<span class="zy-glyph">' + symOf(id).glyph + '</span>'); c.type = 'button'; c.dataset.symbol = id; c.setAttribute('aria-label', symOf(id).glyph);
+      const c = el('button', 'zy-lcard', '<span class="zy-glyph">' + both(id) + '</span>'); c.type = 'button'; c.dataset.symbol = id; c.setAttribute('aria-label', both(id));
       c.onclick = () => play([rec(id), recWord(id)]); learned.append(c);
     });
     wrap.append(learned, el('div', 'zy-donemark', dot(true)));
@@ -277,5 +279,23 @@
     sizeKey = z.style.width + 'x' + z.style.height;
   }
 
-  LE.minigame.symbolsUI = { open: open, leave: leave, hasGroups: hasGroups, groups: groups, _state: () => ({ view: view, group: grp, kind: kind, q: qi, answer: (rnd && rnd.questions && rnd.questions[qi]) ? rnd.questions[qi].answer : null, locked: locked, count: rnd && rnd.questions ? rnd.questions.length : 0, failed: Array.from(failed) }), _room: room };
+  return { open: open, leave: leave, hasGroups: hasGroups, groups: groups, _state: () => ({ view: view, group: grp, kind: kind, q: qi, answer: (rnd && rnd.questions && rnd.questions[qi]) ? rnd.questions[qi].answer : null, locked: locked, count: rnd && rnd.questions ? rnd.questions.length : 0, failed: Array.from(failed) }), _room: room };
+  }
+
+  // ---- the two books ----
+  LE.minigame.symbolsUI = build({
+    content: LE.minigame.zhuyin, name: 'zhuyin', title: '注音小書', groupsLabel: '注音的組', learnedLabel: '這一組的注音',
+    kindLabel: { sound: '聽音找符號', picture: '看符號找圖', pairs: '找一樣的' },
+    voice: { pick: 'zhuyin.pick', group: 'zhuyin.group', sound: 'zhuyin.sound', picture: 'zhuyin.picture', pairs: 'zhuyin.pairs', again: 'zhuyin.again', hand: 'zhuyin.hand',
+      mismatch: 'zhuyin.mismatch', roundDone: 'zhuyin.round-done', groupDone: 'zhuyin.group-done', right: ['zhuyin.right.1', 'zhuyin.right.2', 'zhuyin.right.3'] },
+    text: (sym) => sym.glyph, both: (sym) => sym.glyph
+  });
+  // the letters: capitals in the questions, a capital with its small letter on the pair cards and the cards of the end
+  if (LE.minigame.english) LE.minigame.lettersUI = build({
+    content: LE.minigame.english, name: 'english', title: '字母小書', groupsLabel: '字母的組', learnedLabel: '這一組的字母', cls: 'zy-en',
+    kindLabel: { sound: '聽音找字母', picture: '看字母找圖', pairs: '大寫小寫配一配' },
+    voice: { pick: 'english.pick', group: 'zhuyin.group', sound: 'english.sound', picture: 'english.picture', pairs: 'english.pairs', again: 'zhuyin.again', hand: 'zhuyin.hand',
+      mismatch: 'zhuyin.mismatch', roundDone: 'zhuyin.round-done', groupDone: 'english.group-done', right: ['zhuyin.right.1', 'zhuyin.right.2', 'zhuyin.right.3'] },
+    text: (sym, face) => (face === 'lower' ? sym.lower : sym.glyph), both: (sym) => sym.glyph + sym.lower
+  });
 })();
