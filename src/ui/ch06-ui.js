@@ -82,15 +82,15 @@
   // the box of a stage: the stage picture and the #visual that holds the places of the round have the SAME box (the places lie on the picture)
   var BOX = {
     door: 'width:min(50vw,22vh,230px);aspect-ratio:1',
-    chime: 'width:100%;height:min(61vw,30vh,270px)',
+    chime: 'width:100%;height:min(61vw,34vh,270px)',
     room: 'width:min(100%,400px,46vh);aspect-ratio:1'
   };
   // where each place lies on the stage, in percent of the stage box (the chime's are worked out from its picture, see chimeRects)
   var RECTS = {
     door: { color: [5, 3, 90, 94], pattern: [27, 22, 46, 46] },
-    // room: the picture is the empty living room, cut square from its left side (the door at the left, the floor is the lower 36%); the three places lie on the FLOOR:
+    // room: the picture is the empty living room, cut from its left side and from y 28 % down (the door at the left; the floor is the lower half, the wall and the window show above); the three places lie on the FLOOR:
     // the mat below the door, the footprints of the path in front of it, and a big floor area at the right for the furniture and the decoration
-    room: { doorway: [1, 66, 25, 32], walkway: [28, 72, 26, 26], room: [56, 66, 43, 32] }
+    room: { doorway: [1, 55, 24, 43], walkway: [26, 66, 28, 32], room: [56, 47, 43, 51] }
   };
   function build(doc, level) {
     var w = doc.createElement('div');
@@ -107,10 +107,11 @@
     '@media (max-height:450px){body.card-big .scene-stage.ch06-s{flex-direction:row!important;flex-wrap:nowrap;align-items:center!important;justify-content:flex-start;padding-left:16px!important;gap:10px}' +
     'body.card-big .scene-stage #choices.ch06-tray[data-ch06=door],body.card-big .scene-stage #choices.ch06-tray[data-ch06=chime]{grid-template-columns:repeat(3,calc(var(--card) + 8px)) auto;gap:2px 6px;width:auto!important;flex:none}' +
     'body.card-big .scene-stage #choices.ch06-tray #done{grid-column:4;grid-row:1/3;align-self:center}' +
-    '#visual.ch06-onstage[data-stage=chime]{width:min(40vw,230px)!important;height:min(58vh,190px)!important}' +
+    '#visual.ch06-onstage[data-stage=chime]{width:min(46vw,262px)!important;height:min(60vh,194px)!important}' +
     '#visual.ch06-onstage{margin-left:12px!important}#visual.ch06-onstage[data-stage=door]{width:min(34vw,56vh)!important}' +
     'body.card-big .scene-stage #choices.ch06-tray[data-ch06=chime] #done{grid-column:4;grid-row:1/3}' +
-    '#visual.ch06-onstage[data-stage=room]{width:min(50vw,62vh)!important}}' +
+    '#visual.ch06-onstage[data-stage=room]{width:min(46vw,calc(62vh*1.26))!important;aspect-ratio:1.26!important}' +
+    '#visual.ch06-onstage[data-stage=room] .slot[data-slot=doorway],#visual.ch06-onstage[data-stage=room] .slot[data-slot=walkway]{align-content:center;align-items:center}}' +   // (the name tag of 奶油 lies over the lowest part of the picture: what stands in the doorway or the path stands higher)
     '#visual.ch06-onstage{position:relative!important;display:block!important;padding:0!important;margin-left:auto!important;margin-right:auto!important;background:none!important;box-shadow:none!important;border:0!important;overflow:visible!important}' +
     '#visual.ch06-onstage .seq{position:absolute!important;inset:0!important;margin:0!important;padding:0!important;display:block!important;background:none!important;box-shadow:none!important;border:0!important;gap:0!important}' +
     '#visual.ch06-onstage .slot{position:absolute!important;margin:0!important;padding:0!important;min-width:0!important;min-height:0!important;max-width:none!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:14px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:2px;overflow:visible}' +
@@ -120,13 +121,13 @@
     '#visual.ch06-onstage[data-stage=room] .slot .item{width:46%!important;min-width:0!important;min-height:48px!important;aspect-ratio:1;margin:0!important;padding:2px!important}' +
     // a place that can take the card in hand: a bright frame that hops a little (a drawn layer of its own, the place's own box stays as it is)
     '#visual.ch06-onstage .slot.target{z-index:3}' +
-    '#visual.ch06-onstage .slot.target::after{content:"";position:absolute;inset:-3px;border:4px solid #ffc933;border-radius:16px;background:rgba(255,214,102,.30);box-shadow:0 0 0 2px #fff6dc,0 0 16px 4px rgba(255,201,51,.7);pointer-events:none;animation:ch06hop 1s ease-in-out infinite}' +
+    '#visual.ch06-onstage .slot.target::after{content:"";position:absolute;inset:0;border:3px solid #ffc933;border-radius:14px;background:none;box-shadow:0 0 0 2px #fff6dc,0 0 12px 4px rgba(255,201,51,.75);pointer-events:none;animation:ch06hop 1s ease-in-out infinite}' +
     '@keyframes ch06hop{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-5px) scale(1.03)}}' +
     '@media (prefers-reduced-motion:reduce){#visual.ch06-onstage .slot.target::after{animation:none}}' +
     // the room: the places are drawn as dashed floor areas; what stands in them is the furniture itself (no card behind), on the floor, never above it
     '#visual.ch06-onstage[data-stage=room] .slot{container-type:size;align-content:flex-end;justify-content:center;align-items:flex-end;gap:0}' +
-    '#visual.ch06-onstage[data-stage=room] .slot .item{width:min(96cqw,96cqh)!important;height:min(96cqw,96cqh)!important;min-width:0!important;min-height:0!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important}' +
-    '#visual.ch06-onstage[data-stage=room] .slot:has(.item ~ .item) .item{width:min(48cqw,48cqh)!important;height:min(48cqw,48cqh)!important}' +
+    '#visual.ch06-onstage[data-stage=room] .slot .item{width:min(70cqw,90cqh)!important;height:min(70cqw,90cqh)!important;min-width:0!important;min-height:0!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important}' +
+    '#visual.ch06-onstage[data-stage=room] .slot:has(.item ~ .item) .item{width:min(49cqw,49cqh)!important;height:min(49cqw,49cqh)!important}' +
     '#visual.ch06-onstage[data-stage=room] .slot .item>.g{display:block!important;width:100%;height:100%;line-height:0}' +
     '#visual.ch06-onstage[data-stage=room] .slot .item img.art,#visual.ch06-onstage[data-stage=room] .slot .item svg{width:100%!important;height:100%!important;object-fit:contain;filter:drop-shadow(0 3px 2px rgba(70,40,10,.4))}' +
     '#visual.ch06-onstage[data-stage=room] .ch06-zone-frame{position:absolute;border:3px dashed rgba(255,246,220,.85);border-radius:16px;background:rgba(255,246,220,.12);pointer-events:none}' +
@@ -137,8 +138,9 @@
     '.scene-stage #visual>.story-replay[data-replay="ch06-rhythm"] .ib img.art,.scene-stage #visual>.story-replay[data-replay="ch06-rhythm"] .ib svg{width:40px;height:40px}' +
     '#visual[data-heard="0"]>.story-replay[data-replay="ch06-rhythm"]:not(.on){animation:ch06hop 1s ease-in-out infinite}' +
     '@media (prefers-reduced-motion:reduce){#visual[data-heard="0"]>.story-replay[data-replay="ch06-rhythm"]{animation:none}}' +
-    // a short wide screen: the four places of the rhythm are a little lower in height (48 px pictures, the tap boxes stay 48) so the small speakers under the cards stay clear of 奶油's name tag
-    '@media (max-height:450px){body.card-big .scene-stage #visual:has(>.story-replay[data-replay="ch06-rhythm"]) .slot .empty,body.card-big .scene-stage #visual:has(>.story-replay[data-replay="ch06-rhythm"]) .slot .item,body.card-big .scene-stage #visual:has(>.story-replay[data-replay="ch06-rhythm"]) .slot .item img.art,body.card-big .scene-stage #visual:has(>.story-replay[data-replay="ch06-rhythm"]) .slot .item svg{width:48px!important;height:48px!important}body.card-big .scene-stage #visual:has(>.story-replay[data-replay="ch06-rhythm"]) .slot{min-width:56px!important;padding-top:1px!important;padding-bottom:0!important}}';
+    // a short wide screen: the four places of the rhythm are a little lower in height (44 px pictures) so the small speakers under the cards stay clear of 奶油's name tag
+    '@media (max-height:450px){body.card-big .scene-stage #visual:has(>.story-replay[data-replay="ch06-rhythm"]) .slot .empty,body.card-big .scene-stage #visual:has(>.story-replay[data-replay="ch06-rhythm"]) .slot .item,body.card-big .scene-stage #visual:has(>.story-replay[data-replay="ch06-rhythm"]) .slot .item img.art,body.card-big .scene-stage #visual:has(>.story-replay[data-replay="ch06-rhythm"]) .slot .item svg{width:44px!important;height:44px!important}body.card-big .scene-stage #visual:has(>.story-replay[data-replay="ch06-rhythm"]) .slot{min-width:56px!important;padding-top:0!important;padding-bottom:0!important}' +
+    '#visual:has(>.story-replay[data-replay="ch06-rhythm"]){position:relative}#visual>.story-replay[data-replay="ch06-rhythm"]{position:absolute;left:4px;top:-3px}}';
   function ensureCss(doc) { if (doc.getElementById('ch06-css')) return; var st = doc.createElement('style'); st.id = 'ch06-css'; st.textContent = CSS; doc.head.appendChild(st); }
   function paintDoor(doc, w, level, m) {
     w.replaceChildren();
@@ -159,7 +161,7 @@
   // so the picture is drawn wider than the screen (CHIME_W) and the stage clips its empty sides. Neighbour parts are wider than the hook gap, so they hang
   // at two heights (1st, 3rd, 5th low; 2nd, 4th high) and never overlap.
   var HOOK_X = [24.5, 37.0, 49.5, 62.0, 74.6], HOOK_Y = 75.3, FRAME_RATIO = 384 / 1024, PIECE_W = 0.14, STAGGER = 0.09;
-  function chimeWidth(stageW, stageH) { return Math.max(200, Math.min(stageW * 1.18, 540, stageH / 0.52)); }
+  function chimeWidth(stageW, stageH) { return Math.max(200, Math.min(540, stageH / 0.52, Math.max(stageW * 1.18, 362))); }   // 362: the five hooks are 45 px apart at least (a place of 44 px each, side by side)
   function paintChime(doc, w, level, m) {
     w.replaceChildren();
     var sw = w.clientWidth || 320, sh = w.clientHeight || 180, W = chimeWidth(sw, sh);
@@ -175,14 +177,19 @@
       var on = m.hung.indexOf(s.id) !== -1, pw = PIECE_W * W, low = i % 2 === 0 ? 0 : -STAGGER * W;
       if (low === 0) { var str = doc.createElement('div'); str.className = 'ch06-string'; str.style.cssText = 'position:absolute;width:2px;background:#7a5a3a;left:' + (HOOK_X[i] / 100 * W - 1).toFixed(1) + 'px;top:' + hookY.toFixed(1) + 'px;height:' + (STAGGER * W).toFixed(1) + 'px'; inner.appendChild(str); }
       var im = pic(doc, SHAPE_OF[s.id], 'position:absolute;left:' + (HOOK_X[i] / 100 * W - pw / 2).toFixed(1) + 'px;top:' + (hookY + STAGGER * W + low).toFixed(1) + 'px;width:' + pw.toFixed(1) + 'px;height:auto;' + (on ? '' : 'filter:brightness(0);opacity:.78'), on ? 'ch06-hung' : 'ch06-shadow');
-      if (im) { im.dataset.part = s.id; im.className = on ? 'ch06-hung' : 'ch06-shadow'; inner.appendChild(im); if (on && im.animate && !reduced()) im.animate([{ transform: 'translateY(-16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 280 }); }
+      if (im) { im.dataset.part = s.id; im.className = on ? 'ch06-hung' : 'ch06-shadow'; inner.appendChild(im); im.addEventListener('load', function () { if (w.parentNode) placeSlots(doc, level, w.parentNode, w); }); if (on && im.animate && !reduced()) im.animate([{ transform: 'translateY(-16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 280 }); }
     });
   }
   var ZONE_ART = { doorway: 'card.ch06.zone-door', walkway: 'card.ch06.zone-walk', room: 'furn.rug.cloud' };
   function paintRoom(doc, w, level) {
     w.replaceChildren();
-    var bg = pic(doc, 'home-living-room-empty', 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:0% 100%;border-radius:18px', 'ch06-room-bg');
-    if (bg) w.appendChild(bg); else w.style.background = '#e9c48a';
+    // the picture (3:2) shows from 28 % of its height down (the floor is half of what is seen: wall and window above), from its left edge; the width shown follows the box
+    var src = imgOf('home-living-room-empty'), A = (w.clientWidth || 300) / (w.clientHeight || 300), frac = Math.min(1, A * 0.72 * 1024 / 1536);
+    if (src) {
+      var bg = doc.createElement('div'); bg.className = 'ch06-room-bg';
+      bg.style.cssText = 'position:absolute;inset:0;border-radius:18px;background:url("' + src + '") 0 100% / ' + (100 / frac).toFixed(1) + '% auto no-repeat';
+      w.appendChild(bg);
+    } else w.style.background = '#e9c48a';
     Object.keys(RECTS.room).forEach(function (id) {   // the three places are drawn: the door mat, the footprints, the big rug (the pictures of the slots), each in a dashed floor frame
       var r = RECTS.room[id], fr = doc.createElement('div'); fr.className = 'ch06-zone-frame ch06-frame-' + id;
       fr.style.cssText = 'left:' + r[0] + '%;top:' + r[1] + '%;width:' + r[2] + '%;height:' + r[3] + '%'; w.appendChild(fr);
@@ -191,18 +198,21 @@
     });
   }
   // the rectangles of the places on the stage: { slotId: [left, top, width, height] } in px of the stage box (sw x sh)
-  function chimeRects(level, sw, sh) {
-    var W = chimeWidth(sw, sh), left0 = (sw - W) / 2, hookY = HOOK_Y / 100 * FRAME_RATIO * W, pw = PIECE_W * W, out = {};
+  // each place lies on its own shadow: as wide as the space between two hooks (so neighbours never overlap; 44 px at least by chimeWidth), as high as the shadow
+  function chimeRects(level, sw, sh, w) {
+    var W = chimeWidth(sw, sh), left0 = (sw - W) / 2, hookY = HOOK_Y / 100 * FRAME_RATIO * W, pw = PIECE_W * W, out = {}, gap = (HOOK_X[1] - HOOK_X[0]) / 100 * W - 1;
+    var wr = w && w.getBoundingClientRect ? w.getBoundingClientRect() : null;
     level.slots.forEach(function (s, i) {
-      var low = i % 2 === 0 ? 0 : -STAGGER * W, cx = left0 + HOOK_X[i] / 100 * W, top = hookY + STAGGER * W + low;
-      var wd = Math.max(pw + 10, 52), ht = Math.max(pw * 1.25, 56);
-      out[s.id] = [cx - wd / 2, top - 4, wd, ht];
+      var low = i % 2 === 0 ? 0 : -STAGGER * W, cx = left0 + HOOK_X[i] / 100 * W, top = hookY + STAGGER * W + low, ht = pw * 1.25;
+      var im = w && w.querySelector ? w.querySelector('[data-part="' + s.id + '"]') : null;
+      if (im && wr) { var r = im.getBoundingClientRect(); if (r.height > 4) { ht = r.height; top = r.top - wr.top; } }
+      out[s.id] = [cx - gap / 2, top, gap, ht];
     });
     return out;
   }
   function placeSlots(doc, level, container, w) {
     var sw = w.clientWidth, sh = w.clientHeight; if (!sw || !sh) return;
-    var px = level.stage === 'chime' ? chimeRects(level, sw, sh) : null, pc = level.stage === 'chime' ? null : RECTS[level.stage];
+    var px = level.stage === 'chime' ? chimeRects(level, sw, sh, w) : null, pc = level.stage === 'chime' ? null : RECTS[level.stage];
     Array.prototype.forEach.call(container.querySelectorAll('[data-slot]'), function (el) {
       var id = el.dataset.slot, r = px ? px[id] : pc && pc[id]; if (!r) return;
       if (px) { el.style.left = r[0].toFixed(1) + 'px'; el.style.top = r[1].toFixed(1) + 'px'; el.style.width = r[2].toFixed(1) + 'px'; el.style.height = r[3].toFixed(1) + 'px'; }
