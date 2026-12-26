@@ -135,7 +135,7 @@ const WRONG = { 1: '先陪小羽坐好，再去找大人。', 2: '一個人玩�
     chk(tag + 'L1 the cards in the wrong order: 奶油\'s line (the helper), nothing of "common.wrong"', s.includes(WRONG[1]) && !s.some((x) => /還不對/.test(x)), s);
     chk(tag + 'L1 that line is the helper\'s (butter)', await p.evaluate(() => LE.stories.speakerOf('npc.bird.m01.hint.wrong')) === 'butter');
     await take(p, 'step1', 'adult-help'); await take(p, 'step2', 'stay-with');
-    await put(p, 'stay-with', 'step1'); await put(p, 'adult-help', 'step2'); await p.evaluate(() => { window.__said.length = 0; }); await done(p);
+    await put(p, 'stay-with', 'step1'); await put(p, 'adult-help', 'step2'); if (OUT) await p.screenshot({ path: OUT + '/ch04-L1full-' + w + 'x' + h + '.png' }); await p.evaluate(() => { window.__said.length = 0; }); await done(p);
     await p.waitForSelector('.story-pic', { timeout: 15000 });
     s = await said(p);
     chk(tag + 'L1 right order: the bird\'s thanks, the stars, the question; not the level\'s own "correct"', s.includes(WIN[1]) && !s.includes('答對了！'), s);
@@ -149,7 +149,7 @@ const WRONG = { 1: '先陪小羽坐好，再去找大人。', 2: '一個人玩�
     await put(p, 'next', 'turn1'); await put(p, 'playing', 'turn2'); await put(p, 'after', 'turn3'); await p.evaluate(() => { window.__said.length = 0; }); await done(p);
     chk(tag + 'L2 wrong order: 奶油\'s line', (await said(p)).includes(WRONG[2]), await said(p));
     await take(p, 'turn1', 'next'); await take(p, 'turn2', 'playing'); await take(p, 'turn3', 'after');
-    await put(p, 'playing', 'turn1'); await put(p, 'next', 'turn2'); await put(p, 'after', 'turn3'); await done(p);
+    await put(p, 'playing', 'turn1'); await put(p, 'next', 'turn2'); await put(p, 'after', 'turn3'); if (OUT) await p.screenshot({ path: OUT + '/ch04-L2full-' + w + 'x' + h + '.png' }); await done(p);
     await p.waitForSelector('.story-pic', { timeout: 15000 });
     chk(tag + 'L2 right order: the bird\'s thanks', (await said(p)).includes(WIN[2]));
     await p.click('.story-pic.ib-forward'); await waitRound(p, 3); await p.waitForTimeout(500);
@@ -167,7 +167,7 @@ const WRONG = { 1: '先陪小羽坐好，再去找大人。', 2: '一個人玩�
     chk(tag + 'L3 the face alone: after her line the empty seat beside the bird glows (a picture cue, on the screen, beside her, nothing to touch)', (await said(p)).includes(WRONG[3]) && !!spot && spot.inside && spot.besideNpc && spot.aria === 'true', spot);
     await p.waitForFunction(() => !document.querySelector('.company-spot'), null, { timeout: 8000 });
     chk(tag + 'L3 and the glow goes out by itself', true);
-    await take(p, 'feeling', 'sad-alone'); await put(p, 'sad-company', 'feeling'); await done(p);
+    await take(p, 'feeling', 'sad-alone'); await put(p, 'sad-company', 'feeling'); if (OUT) await p.screenshot({ path: OUT + '/ch04-L3full-' + w + 'x' + h + '.png' }); await done(p);
     await p.waitForSelector('.story-pic', { timeout: 15000 });
     chk(tag + 'L3 sad with company: the bird\'s thanks', (await said(p)).includes(WIN[3]));
     await p.click('.story-pic.ib-forward'); await waitRound(p, 4); await p.waitForTimeout(500);
@@ -183,6 +183,13 @@ const WRONG = { 1: '先陪小羽坐好，再去找大人。', 2: '一個人玩�
     await putSnack(p, 'plate-3');
     const dots2 = await p.evaluate(() => (document.querySelector('#choices .stackdots') || {}).textContent);
     chk(tag + 'L4 one on each plate: the pile shows two dots (two stay on the table)', dots2 === '●●', dots2);
+    const onPlate = await p.evaluate(() => [...document.querySelectorAll('#visual [data-slot]')].map((s) => {
+      const g = s.querySelector('.g').getBoundingClientRect(), it = s.querySelector('[data-item]'), r = it && it.getBoundingClientRect();
+      if (!r) return { id: s.dataset.slot, none: true };
+      const cx = (r.left + r.width / 2 - g.left) / g.width * 100, cy = (r.top + r.height / 2 - g.top) / g.height * 100;
+      return { id: s.dataset.slot, cx: Math.round(cx), cy: Math.round(cy), img: !!s.querySelector('.g img.art[data-art^="card.ch04.guest-"]'), w: Math.round(r.width) };
+    }));
+    chk(tag + 'L4 a guest behind each plate, the snack\'s centre is inside the plate area (x 25-75 %, y 51.6-86.8 % of the picture)', onPlate.length === 3 && onPlate.every((o) => o.img && !o.none && o.cx >= 25 && o.cx <= 75.2 && o.cy >= 51.6 && o.cy <= 86.8), onPlate);
     if (OUT) await p.screenshot({ path: OUT + '/ch04-L4full-' + w + 'x' + h + '.png' });
     await done(p); await p.waitForSelector('.story-pic', { timeout: 15000 });
     chk(tag + 'L4 right: the bird\'s thanks', (await said(p)).includes(WIN[4]));
