@@ -1,19 +1,19 @@
 'use strict';
 // Browser check: chapter 5 (the nature farm), before it is wired into index.html. The page is fetched through a route that adds the chapter's
 // script tags (a stand-in for the wiring), and the save holds chapter 1 done. Plays all four levels: a right answer, a wrong
-// one (the helper's line, never "common.wrong"), three different wrong ones (the comfort sentence), the footprints home, and the green gem ceremony at the end. After the wiring this check opens the plain index.html (WIRED=1).
+// one (the helper's line, never "common.wrong"), three different wrong ones (the comfort sentence), the footprints home, and the green gem ceremony at the end. It opens the plain index.html and goes in from the map. ONLY=<w>x<h> runs one window size.
 // SHOTS=<dir> writes a screenshot of every level at every size.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-ch05.js <port>
 require('../helpers/answer-pick.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const fs = require('fs');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
-const WIRED = !!process.env.WIRED, SHOTS = process.env.SHOTS;
+const SHOTS = process.env.SHOTS;   // ONLY=<w>x<h> runs one window size
 let pass = 0, fail = 0, pending = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const todo = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { pending++; console.log('PENDING (waits for explorer)', n, x === undefined ? '' : JSON.stringify(x)); } };
 const D = '2026-12-20T00:00:00.000Z', TASK = 'story.farm.care-life';
-const SIZES = [[320, 568], [390, 844], [568, 320], [1024, 768]];
+const SIZES = [[320, 568], [390, 844], [568, 320], [1024, 768]].filter((z) => !process.env.ONLY || process.env.ONLY === z[0] + 'x' + z[1]);
 const lv = (t) => [1, 2, 3, 4].reduce((o, n) => Object.assign(o, { [t + '.L' + n]: { bestStars: 3, coinsEarned: 5 } }), {});
 // every chapter before the farm is done (the shared save, seed-all.before), so the farm is the chapter of the day
 const SAVE = require('../helpers/seed-all.js').before('ch05');
@@ -23,14 +23,6 @@ const BAD = { 1: [['stone'], ['sun-hat']], 2: [['water', 'seed', 'wet-soil', 'sp
   3: [['sun', 'water', 'adult'], ['water', 'adult', 'sun'], ['adult', 'sun', 'water']], 4: [['thick-coat'], ['rain-boots']] };
 const COUNT = { 1: 3, 2: 5, 3: 3, 4: 3 };
 
-function wire(html) {   // the script tags of the chapter, where the wiring will put them
-  const at = (needle, add, before) => { const i = html.indexOf(needle); if (i < 0) throw new Error('no ' + needle); const tag = '<script src="' + needle + '"></script>'; const j = html.indexOf(tag); const k = j >= 0 ? j : i; html = before ? html.slice(0, k) + add + html.slice(k) : html.slice(0, k + (j >= 0 ? tag.length : 0)) + add + html.slice(k + (j >= 0 ? tag.length : 0)); };
-  at('src/content/levels.js', '<script src="src/content/voice-lines-ch05.js"></script><script src="src/content/levels-ch05.js"></script>', true);
-  at('src/content/levels.js', '<script src="src/content/story-ch05.js"></script>', false);
-  at('src/ui/story-ui.js', '<script src="src/ui/ch05-ui.js"></script>', false);
-  return html;
-}
-
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
   const errs = [];
@@ -39,7 +31,6 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errs.push(tag + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(tag + m.text()); });
-    if (!WIRED) await p.route(/\/index\.html(\?.*)?$/, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: wire(await res.text()) }); });
     await p.addInitScript((raw) => {
       window.__LE_NO_OPENING = true; window.__said = [];
       Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 120); } } });
@@ -66,8 +57,7 @@ function wire(html) {   // the script tags of the chapter, where the wiring will
     chk(tag + 'the chapter is registered with its four levels', await p.evaluate(() => !!(LE.stories && LE.stories.story('farm.safe-day') && LE.levels.has('story.farm.care-life.L4'))));
     const place = await p.evaluate(() => (window.LE.storyFlow || LE.storyFlow) ? JSON.stringify(LE.storyFlow.currentMainline(state)) : null);
     chk(tag + 'the next place of the story is the farm (chapter 5)', /ch05/.test(place || ''), place);
-    // the wiring (explorer's, round-ui / place-select) will send the place 'farm' to the area 'farm' when chapter 3 is next; until then the stand-in opens the area
-    if (WIRED) await p.click('[data-place=farm]'); else await p.evaluate(() => showArea('farm'));
+    await p.click('[data-place=farm]');   // from the map, as a child does
     for (let n = 1; n <= 4; n++) {
       await startedLevel(n);
       const entry = await said();

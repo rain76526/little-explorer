@@ -9,7 +9,7 @@ const fileUrl = 'file:///' + path.resolve(__dirname, '..', '..', 'index.html').r
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 // where each place should sit on the 1536 x 1024 picture (centre, as a fraction of the picture): the landmark it stands on
-const SPOT = { logic: [0.16, 0.20, '森林'], story: [0.67, 0.25, '黃色田野左邊（農場開了，故事屋往左讓位）'], math: [0.66, 0.60, '水果攤旁'], home: [0.88, 0.64, '河邊'], games: [0.45, 0.44, '村莊中心'], garden: [0.27, 0.45, '粉紅屋頂小屋'], farm: [0.85, 0.19, '紅穀倉與風車'] };   // (the garden: its chapter 4 is released, so its place is on the map)
+const SPOT = { logic: [0.16, 0.20, '森林'], story: [0.67, 0.25, '黃色田野左邊（農場開了，故事屋往左讓位）'], math: [0.66, 0.60, '水果攤旁'], home: [0.88, 0.64, '河邊'], games: [0.45, 0.44, '村莊中心'], garden: [0.263, 0.50, '粉紅屋頂小屋'], farm: [0.85, 0.19, '紅穀倉與風車'] };   // (the garden: its chapter 4 is released, so its place is on the map)
 
 async function geometry(p) {
   return p.evaluate(() => {
