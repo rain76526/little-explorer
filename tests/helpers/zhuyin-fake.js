@@ -1,23 +1,25 @@
 'use strict';
 // A pretend set of recordings for the browser checks of the zhuyin book: the list of files and a short silent mp3 for each, served by the browser
 // context itself. Nothing of this is in the folders the page is served from, so no test sound can reach the public game.
-const Z = require('../../src/minigame/symbols/content-zhuyin.js');
+const ZH = require('../../src/minigame/symbols/content-zhuyin.js');
+const EN = require('../../src/minigame/symbols/content-english.js');
 const E = require('../../src/minigame/symbols/engine.js');
+const BOOKS = { zhuyin: ZH, english: EN };   // opts.book: 'zhuyin' (the default) or 'english'
 
 // ten silent frames of MPEG-1 layer 3 (128 kbit/s, 44.1 kHz, 417 bytes each): about a quarter of a second
 const SILENT = Buffer.concat(Array.from({ length: 10 }, () => Buffer.concat([Buffer.from([0xff, 0xfb, 0x90, 0x64]), Buffer.alloc(413)])));
-const eng = E.create(Z);
+const engines = { zhuyin: E.create(ZH), english: E.create(EN) };
 
 // groups: the indexes of the groups that have their recordings; skip: file names left out (a missing recording)
-function fileList(groups, skip) {
-  const out = [];
+function fileList(groups, skip, book) {
+  const eng = engines[book || 'zhuyin'], out = [];
   (groups || []).forEach((g) => eng.groupIds(g).forEach((id) => eng.files(id).forEach((f) => { if (!(skip || []).includes(f)) out.push(f); })));
   return out.sort();
 }
 async function install(context, groups, opts) {
   opts = opts || {};
-  const files = fileList(groups, opts.skip);
-  const text = 'window.LE = window.LE || {}; window.LE.audioManifest = window.LE.audioManifest || {}; window.LE.audioManifest.zhuyin = ' + JSON.stringify({ files: files }) + ';';
+  const book = opts.book || 'zhuyin', Z = BOOKS[book], prefix = Z.prefix, files = fileList(groups, opts.skip, book);
+  const text = 'window.LE = window.LE || {}; window.LE.audioManifest = window.LE.audioManifest || {}; window.LE.audioManifest.' + book + ' = ' + JSON.stringify({ files: files }) + ';';
   const asked = [];
   // pictures: the ids (card.zy.<id>) the art list is told about, each shown with an existing card picture (the artists' own are not in yet)
   // opts.art: symbol ids whose picture is shown as an apple when the art list does not have it yet; opts.noArt: no picture of any symbol at all
@@ -30,8 +32,8 @@ async function install(context, groups, opts) {
       r.fulfill({ response: res, body: body + '\n' + add + '\n' });
     });
   }
-  await context.route('**/assets/audio/zh-TW/zhuyin/manifest.js', (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: text }));
-  await context.route('**/assets/audio/zh-TW/zhuyin/zy-*.mp3', (r) => {
+  await context.route('**/assets/audio/zh-TW/' + book + '/manifest.js', (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: text }));
+  await context.route('**/assets/audio/zh-TW/' + book + '/' + prefix + '-*.mp3', (r) => {
     const f = decodeURIComponent(r.request().url().split('/').pop());
     asked.push(f);
     if ((opts.broken || []).includes(f)) return r.fulfill({ status: 404, body: '' });
@@ -39,4 +41,4 @@ async function install(context, groups, opts) {
   });
   return { files: files, asked: asked };
 }
-module.exports = { install, fileList, SILENT };
+module.exports = { install, fileList, SILENT, BOOKS };
