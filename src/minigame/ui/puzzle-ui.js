@@ -86,6 +86,7 @@
   function show(v) {
     clearTimers(); view = v; selected = null; drag = null; wide = false; document.body.classList.remove('pz-done');
     ctx.clear('拼圖', '', [VOICE[v === 'pick' ? 'pick' : v === 'count' ? 'count' : 'play']]);
+    if (v !== 'play' && LE.coach) LE.coach.calm();   // choosing a picture or a piece count: said once, no reminder (the board keeps the hand and the glow)
     document.body.classList.add('pz-on');
     if (LE.scene) LE.scene.ensure('games', null);
     window.removeEventListener('resize', onResize); window.addEventListener('resize', onResize);
