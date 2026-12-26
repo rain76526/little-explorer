@@ -37,6 +37,25 @@ function judge(T, r, min) {
 }
 const minFwd = (h) => (h <= 400 ? 48 : 64);
 
+// the way the two pictures are laid out: again at the left, on at the right; each picture centred in its button and filling at least 70 % of it; no demo hand
+// floating on the screen; and the child's work (`workSel`: the things that hold it) with every middle point seen (not under the panel, inside the window)
+async function layout(p, T, fSel, aSel, workSel) {
+  const r = await p.evaluate(([fs, as, ws]) => {
+    document.getAnimations().forEach((x) => x.cancel());   // (the hop of the big one moves it up and down: look at it standing)
+    const box = (e) => e.getBoundingClientRect(), f = document.querySelector(fs), a = document.querySelector(as);
+    if (!f || !a) return null;
+    const inner = (btn) => { const im = btn.querySelector('.ib img.art, .ib svg') || btn.querySelector('.ib'); const q = box(im), b = box(btn); return { fill: Math.min(q.width / b.width, q.height / b.height), dx: Math.abs((q.left + q.width / 2) - (b.left + b.width / 2)), dy: Math.abs((q.top + q.height / 2) - (b.top + b.height / 2)) }; };
+    const hand = [...document.querySelectorAll('.hint-hand')].filter((e) => { const q = box(e); return q.width > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05; }).length;
+    const work = [...document.querySelectorAll(ws)].filter((e) => { const q = box(e); return q.width > 0 && q.height > 0 && getComputedStyle(e).display !== 'none'; }).map((e) => { const q = box(e), x = q.left + q.width / 2, y = q.top + q.height / 2; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false; const t = document.elementFromPoint(x, y); return !!t && (e.contains(t) || t.contains(e) && !t.closest('.storyend, .wsend')); });
+    return { aLeft: box(a).left < box(f).left, f: inner(f), a: inner(a), hand: hand, workN: work.length, workSeen: work.filter(Boolean).length };
+  }, [fSel, aSel, workSel]);
+  chk(T + ': the layout is there', !!r); if (!r) return;
+  chk(T + ': again is at the left, on is at the right', r.aLeft, r);
+  chk(T + ': each picture is centred in its button (within 3 px) and fills 70 % or more of it', [r.f, r.a].every((x) => x.fill >= 0.7 && x.dx <= 3 && x.dy <= 3), r);
+  chk(T + ': no demo hand on the screen', r.hand === 0, r);
+  chk(T + ': every piece of the child\'s work shows its middle point (' + r.workSeen + ' of ' + r.workN + ')', r.workN > 0 && r.workSeen === r.workN, r);
+}
+
 async function water(b, w, h) {
   const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true })).newPage(); p.setDefaultTimeout(8000);
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
@@ -70,11 +89,36 @@ async function water(b, w, h) {
         chk(T + ': the level is complete', (await p.evaluate(() => LE.minigame.watersortUI._state().status)) === 'complete');
         const f = await probe(p, '#wsnext'), a = await probe(p, '#wsagain');
         judge(T + ' forward', f, minFwd(h)); judge(T + ' again', a, 48);
+        await layout(p, T, '#wsnext', '#wsagain', '.wsbottle');
         if (round === 'first win') { if (a) { await p.mouse.click(a.cx, a.cy); await p.waitForTimeout(500); chk(T + ': a press on "again" starts the level again', (await p.evaluate(() => LE.minigame.watersortUI._state().status)) !== 'complete'); } }
         else if (f) { const before = await p.evaluate(() => location.hash); await p.mouse.click(f.cx, f.cy); await p.waitForTimeout(700); const after = await p.evaluate(() => location.hash); chk(T + ': a press on the big one goes on (' + before + ' -> ' + after + ')', after !== before); }
       }
     } catch (e) { chk(T0 + ': ran (' + e.message.slice(0, 120) + ')', false); }
   }
+  // nothing can move: the board is brought into a dead end by search (no random play), then the two pictures are looked at like the end ones
+  try {
+    await p.goto(base + '#games/watersort/challenge-01'); await p.waitForTimeout(900);
+    if (!(await p.$('.wsbottle'))) { await p.evaluate(() => document.querySelector('[data-games-place]').click()); await p.waitForTimeout(400); await p.click('.gamecard[data-game=watersort]'); await p.click('.tierbtn[data-tier="challenge"]'); await p.click('.levelcard[data-level="challenge-01"]'); await p.waitForSelector('.wsbottle'); }
+    const found = await p.evaluate(() => {
+      const W = LE.minigame.watersort, E = W.engine, UI = LE.minigame.watersortUI, n = UI._state().bottles.length;
+      let seed = 12345; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };   // (the same walk every time)
+      const key = (s) => JSON.stringify(s.bottles);
+      for (let attempt = 0; attempt < 300; attempt++) {
+        let s = UI._state(); const path = [];
+        for (let step = 0; step < 400; step++) {
+          if (W.view.board(s).deadEnd) { path.forEach(([a, c]) => { document.querySelector('.wsbottle[data-index="' + a + '"]').click(); document.querySelector('.wsbottle[data-index="' + c + '"]').click(); }); return true; }
+          if (s.status === 'complete') break;
+          const legal = [];
+          for (let a = 0; a < n; a++) { const s1 = E.tap(s, a); if (s1.selected !== a) continue; for (let c = 0; c < n; c++) { if (c === a) continue; const s2 = E.tap(s1, c); if (key(s2) !== key(s)) legal.push([a, c, s2]); } }
+          if (!legal.length) break;
+          const pick = legal[Math.floor(rnd() * legal.length)]; path.push([pick[0], pick[1]]); s = pick[2];
+        }
+      }
+      return false;
+    });
+    chk(w + 'x' + h + ' water stuck: a dead end was reached', found);
+    if (found) { await p.waitForTimeout(700); const f = await probe(p, '#wsstuckundo'), a = await probe(p, '#wsstuckrestart'); judge(w + 'x' + h + ' water stuck undo', f, minFwd(h)); judge(w + 'x' + h + ' water stuck restart', a, 48); await layout(p, w + 'x' + h + ' water stuck', '#wsstuckundo', '#wsstuckrestart', '.wsbottle'); }
+  } catch (e) { chk(w + 'x' + h + ' water stuck ran (' + e.message.slice(0, 120) + ')', false); }
   chk(w + 'x' + h + ' water: no page errors', errs.length === 0, errs.slice(0, 2));
   await p.context().close();
 }
@@ -128,10 +172,10 @@ async function story(b, w, h) {
           if (process.env.SHOTS && real) await p.screenshot({ path: process.env.SHOTS + '/story-' + id.replace(/\W/g, '_') + '-' + round.replace(' ', '_') + '-' + w + 'x' + h + '.png' });
           const f = await probe(p, '#choices .ib-forward'), a = await probe(p, '#choices .ib-again');
           judge(T + ' ' + round + ' forward', f, minFwd(h)); judge(T + ' ' + round + ' again', a, 48);
-          if (real) {   // what is left of the level is put away (cards, their speakers, the green tick); the middle is at the top; the child's work is still there to see
-            const left = await p.evaluate(() => { const vis = (e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; }; const st = document.getElementById('scene-stage'); const placed = [...document.querySelectorAll('#visual .slot .item, #visual .slot .g, #visual .seq .slot img')].filter(vis); const box = document.querySelector('.storyend'), bq = box && box.getBoundingClientRect(); const open = placed.filter((e) => { const q = e.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2; return !(bq && x >= bq.left && x <= bq.right && y >= bq.top && y <= bq.bottom); }); return { cards: [...document.querySelectorAll('#choices .opt, #choices .card, .story-replay, #done')].filter(vis).length, top: st ? st.scrollTop : 0, placed: placed.length, uncovered: open.length }; });
+          if (real) {   // what is left of the level is put away (cards, their speakers, the green tick), the middle is at the top, and the layout of the panel and the work is right
+            const left = await p.evaluate(() => { const vis = (e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; }; const st = document.getElementById('scene-stage'); return { cards: [...document.querySelectorAll('#choices .opt, #choices .card, .story-replay, #done')].filter(vis).length, top: st ? st.scrollTop : 0 }; });
             chk(T + ' ' + round + ': the leftover cards, speakers and green tick are put away, the middle is at the top (' + JSON.stringify(left) + ')', left.cards === 0 && left.top === 0, left);
-            if (process.env.VERBOSE) console.log('work', T, round, JSON.stringify(left));
+            await layout(p, T + ' ' + round, '#choices .ib-forward', '#choices .ib-again', '#visual .slot .item, #visual .slot .g, #visual .seq .slot img');
           }
           if (round === 'first end' && a) { await p.mouse.click(a.cx, a.cy); await p.waitForFunction(() => !document.querySelector('#choices .ib-forward'), null, { timeout: 8000 }).then(() => chk(T + ': a press on "again" takes the two pictures away (the level is told again)', true), () => chk(T + ': a press on "again" takes the two pictures away (the level is told again)', false)); await p.waitForFunction((i) => typeof lvl !== 'undefined' && lvl && lvl.levelId === i, id); await p.waitForTimeout(6000); }
           else if (f) { const before = await p.evaluate(() => [typeof lvl !== 'undefined' && lvl ? lvl.levelId : '', active, !!document.querySelector('#choices .ib-forward')]); await p.mouse.click(f.cx, f.cy); await p.waitForTimeout(3500); const after = await p.evaluate(() => [typeof lvl !== 'undefined' && lvl ? lvl.levelId : '', active, !!document.querySelector('#choices .ib-forward')]); chk(T + ': a press on the big one goes on', JSON.stringify(before) !== JSON.stringify(after), { before, after }); }
