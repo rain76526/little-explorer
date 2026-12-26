@@ -14,7 +14,7 @@ let pass = 0, fail = 0, pending = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const todo = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { pending++; console.log('PENDING (waits for explorer)', n, x === undefined ? '' : JSON.stringify(x)); } };
 const D = '2026-12-20T00:00:00.000Z', TASK = 'cloudhouse.restore-star';
-const SIZES = [[320, 568], [390, 844], [568, 320], [1024, 768]].filter(([w, h]) => !process.env.SIZE || process.env.SIZE === w + 'x' + h);
+const SIZES = [[320, 568], [390, 664], [390, 844], [568, 320], [1024, 768]].filter(([w, h]) => !process.env.SIZE || process.env.SIZE === w + 'x' + h);
 // a child who has finished chapters 1 to 5 (the real ones: tests/helpers/seed-all.js) and chapter 6, which is a stand-in on the old levels of grow-plant
 const SAVE = (() => {
   const seed = JSON.parse(require('../helpers/seed-all.js').SAVE), tasks = require('../../src/domain/tasks.js');
@@ -34,14 +34,14 @@ const BAD = { 1: [['forest', 'fruit', 'story', 'garden', 'farm', 'home'], ['frui
   2: [['happy', 'play'], ['lonely', 'run-away'], ['happy', 'run-away']],
   3: [['blue-wave', 'red-star'].concat(SIX.slice(2)), SIX.slice(0, 4).concat(['purple-cloud', 'green-seed']), SIX.slice().reverse()],
   4: [['bell-1', 'drum-1', 'clap-1', 'drum-2', 'clap-2', 'bell-2'], ['drum-1', 'bell-1', 'clap-1', 'clap-2', 'drum-2', 'bell-2'], ['clap-1', 'clap-2', 'clap-3', 'bell-1', 'bell-2', 'bell-3']] };
-const COUNT = { 1: 6, 2: 4, 3: 6, 4: 9 };
+const COUNT = { 1: 6, 2: 4, 3: 6, 4: 3 };   // (level 4: three piles of three)
 const SLOTS = { 1: 6, 2: 2, 3: 6, 4: 6 };
 
 function wire(html) {
   const at = (needle, add, before) => { const tag = '<script src="' + needle + '"></script>'; const i = html.indexOf(tag); if (i < 0) throw new Error('no ' + needle); const k = before ? i : i + tag.length; html = html.slice(0, k) + add + html.slice(k); };
   at('src/content/levels.js', '<script src="src/content/voice-lines-finale.js"></script><script src="src/content/levels-finale.js"></script>', true);
   at('src/content/levels.js', '<script src="src/content/story-finale.js"></script>', false);
-  at('src/ui/gems-ui.js', '<script src="src/ui/fx-layer.js"></script><script src="src/ui/finale-fx.js"></script><script src="src/ui/finale-core.js"></script><script src="src/ui/finale-layout.js"></script><script src="src/ui/finale-ui.js"></script>', false);
+  at('src/ui/gems-ui.js', '<script src="src/ui/fx-layer.js"></script><script src="src/ui/finale-fx.js"></script><script src="src/ui/finale-core.js"></script><script src="src/ui/finale-layout.js"></script><script src="src/ui/finale-ui.js"></script><script src="src/ui/finale-levels.js"></script>', false);
   return html;
 }
 
@@ -64,17 +64,41 @@ function wire(html) {
     const clear = () => p.evaluate(() => { window.__said.length = 0; LE.sfx.log.length = 0; });
     const shot = async (n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + '/finale-L' + n + '-' + w + 'x' + h + '.png' }); } };
     const startedLevel = (n) => p.waitForFunction((id) => typeof lvl !== 'undefined' && lvl && lvl.levelId === id && !!document.querySelector('#choices [data-item]'), TASK + '.L' + n, { timeout: 30000 });
-    async function fill(order) {   // put the pictures in the slots in this order (a single slot: the picture goes in at once)
+    // a touch as a child makes it: at the centre of the thing, where the page is (no scrolling to bring it into view); it must be the thing itself that is under
+    // the finger (not the name tag, not a card), and the page must not have scrolled
+    const missed = [];
+    async function tap(sel, nth) {
+      await p.waitForFunction(([q, i]) => { const e = document.querySelectorAll(q)[i || 0]; return !e || !e.disabled; }, [sel, nth], { timeout: 20000 }).catch(() => {});   // (a button that is not pressable yet is waited for)
+      for (let k = 0; k < 15; k++) {   // (a picture that is still moving is waited for, as a finger would)
+        const r1 = await p.evaluate(([q, i]) => { const e = document.querySelectorAll(q)[i || 0]; if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)].join(); }, [sel, nth]); await p.waitForTimeout(90);
+        const r2 = await p.evaluate(([q, i]) => { const e = document.querySelectorAll(q)[i || 0]; if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)].join(); }, [sel, nth]);
+        if (r1 === r2) break;
+      }
+      const pt = await p.evaluate(([q, i]) => {
+        const el = document.querySelectorAll(q)[i || 0]; if (!el) return null;
+        const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const top = document.elementFromPoint(x, y);
+        return { x, y, ok: !!top && (el === top || el.contains(top) || top.contains(el)), on: top ? (top.id || top.className || top.tagName).toString().slice(0, 40) : null, inView: x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight, sy: scrollY };
+      }, [sel, nth]);
+      if (!pt) { missed.push(sel + ' (not there)'); return false; }
+      if (!pt.ok && process.env.DUMP6) console.log('MISS', await p.evaluate(([q, i]) => { const e = document.querySelectorAll(q)[i || 0]; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return JSON.stringify({ html: e.outerHTML.slice(0, 260), rect: [r.left, r.top, r.width, r.height], tf: cs.transform, par: e.parentNode.className + '|' + JSON.stringify(e.parentNode.getBoundingClientRect()) }); }, [sel, nth]));
+      if (!pt.ok || !pt.inView || pt.sy !== 0) missed.push(sel + ' -> ' + JSON.stringify(pt));
+      await p.mouse.click(pt.x, pt.y); return true;
+    }
+    const pick = (id) => '#choices [data-item="' + id + '"], #choices [data-item^="' + id.replace(/-\d+$/, '') + '-"]:not([data-item="' + id + '"])';
+    async function fill(order) {   // put the pictures in the slots in this order (a single slot: the picture goes in at once); a pile (level 4) gives its top card
       for (let k = 0; k < order.length; k++) {
-        await p.click('#choices [data-item="' + order[k] + '"]'); await p.waitForTimeout(120);
-        const slots = await p.$$('#visual [data-slot]');
-        if (!(await p.$('#visual [data-slot] [data-item="' + order[k] + '"]'))) { await slots[k].click(); await p.waitForTimeout(200); }
+        const kind = order[k].replace(/-\d+$/, '');
+        const has = await p.$('#choices [data-item="' + order[k] + '"]');
+        await tap(has ? '#choices [data-item="' + order[k] + '"]' : '#choices [data-item^="' + kind + '-"]'); await p.waitForTimeout(120);
+        if (await p.evaluate((i) => { const sl = document.querySelectorAll('#visual [data-slot]')[i]; return !!sl && !sl.querySelector('[data-item]'); }, k)) { await tap('#visual [data-slot]', k); await p.waitForTimeout(200); }   // (not in its place yet: the card is in the hand)
       }
     }
     async function clearSlots() {
-      for (let i = 0; i < 6; i++) { const el = await p.$('#visual [data-slot] [data-item]'); if (!el) break; await el.click(); await p.waitForTimeout(200); }
+      const left = () => p.$$eval('#visual [data-slot] [data-item]', (a) => a.length);
+      for (let i = 0; i < 12; i++) { const k = await left(); if (!k) break; await tap('#visual [data-slot] [data-item]'); await p.waitForTimeout(350); }
     }
-    async function attempt(order) { await clear(); await fill(order); await p.click('#done'); await p.waitForTimeout(900); return said(); }
+    async function attempt(order) { await clear(); await fill(order); if (process.env.DUMP3) console.log('FILLED', order.join(), JSON.stringify(await p.evaluate(() => ({ placed: [...document.querySelectorAll('#visual [data-slot]')].map((e) => [...e.querySelectorAll('[data-item]')].map((x) => x.dataset.item).join()), tray: [...document.querySelectorAll('#choices [data-item]')].map((e) => e.dataset.item) })))); await tap('#done'); await p.waitForTimeout(900); return said(); }
 
     // chapter 6 is a stand-in (it is not on develop yet) so that the finale is ready; chapters 1 to 5 are the real ones
     await p.evaluate(() => {
@@ -96,17 +120,54 @@ function wire(html) {
       if (n === 1) chk(tag + 'L1: 栗栗 tells the story first (' + entry.length + ' lines said)', entry.some((t) => /六顆寶石回來了/.test(t)), entry.slice(0, 3));
       if (n === 2) chk(tag + 'L2: 霧絨 tells the story first', entry.some((t) => /我是霧絨/.test(t)), entry.slice(0, 3));
       await p.waitForTimeout(400); await shot(n);
+      if (process.env.DUMP === String(n)) console.log(await p.evaluate(() => (() => { const q = document.querySelector('#visual .slot'); const c = getComputedStyle(q), e = q.querySelector('.empty'), ce = e && getComputedStyle(e); return JSON.stringify({ fcell: getComputedStyle(document.body).getPropertyValue('--fcell'), cell: getComputedStyle(q.parentNode).getPropertyValue('--cell'), slotW: c.width, pad: c.padding, minW: c.minWidth, empty: ce && ce.width, seqW: q.parentNode.getBoundingClientRect().width, cls: document.body.className, cs: [...q.parentNode.children].map((x) => Math.round(x.getBoundingClientRect().width)) }); })() + document.querySelector('#visual').outerHTML.slice(0, 900) + '\n---\n' + document.querySelector('#choices').outerHTML.slice(0, 1800)));
       const geo = await p.evaluate(() => { const r = (e) => { const x = e.getBoundingClientRect(); return { l: x.left, t: x.top, r: x.right, b: x.bottom, w: x.width, h: x.height }; };
         return { iw: innerWidth, ih: innerHeight, items: [...document.querySelectorAll('#choices [data-item]')].map(r), slots: [...document.querySelectorAll('#visual [data-slot]')].map(r), done: r(document.getElementById('done')) }; });
       const inside = (g) => g.l >= -1 && g.t >= -1 && g.r <= geo.iw + 1 && g.b <= geo.ih + 1;
       (n === 4 && Math.min(w, h) <= 320 ? todo : chk)(tag + 'L' + n + ': every picture, slot and the done button is on the screen, 44 px or more', geo.items.concat(geo.slots, [geo.done]).every((g) => inside(g) && g.w >= 44 && g.h >= 44), geo);
+      const entryScroll = await p.evaluate(() => { const sc = document.getElementById('scene'), st = document.getElementById('scene-stage'); return { sh: sc.scrollHeight, ch: sc.clientHeight, stage: [st.scrollHeight, st.clientHeight], ih: innerHeight, sy: scrollY, sw: sc.scrollWidth, iw: innerWidth }; });   // (the scene covers the page: it is the scene that must not scroll; what sticks out of the stage is drawn over the speech box, and every touch is checked to land)
+      if (process.env.DUMP5) console.log('TALL', JSON.stringify(await p.evaluate(() => { const st = document.getElementById('scene-stage'), b = st.getBoundingClientRect().bottom; return [getComputedStyle(st).overflowY, Math.round(b)].concat([...st.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().bottom > b + 1 && e.getBoundingClientRect().height > 0).slice(0, 6).map((e) => (e.id || e.className || e.tagName).toString().slice(0, 40) + ' ' + Math.round(e.getBoundingClientRect().top) + '-' + Math.round(e.getBoundingClientRect().bottom))); })));
+//.map((e) => (e.id || e.className || e.tagName).toString().slice(0, 40) + ' ' + Math.round(e.getBoundingClientRect().top) + '-' + Math.round(e.getBoundingClientRect().bottom)))));
+      chk(tag + 'L' + n + ': the level opens with everything in sight, the page does not scroll', entryScroll.sh <= entryScroll.ch + 1 && entryScroll.sw <= entryScroll.iw + 1 && entryScroll.sy === 0, entryScroll);
+      const dupEntry = entry.filter((t, k) => entry.indexOf(t) !== k);
+      chk(tag + 'L' + n + ': no sentence is said twice when the level opens', dupEntry.length === 0, dupEntry);
+      // the number the story says (six villagers, six lights) is the number of places
+      const spoken = { 1: /六位村民/, 3: /六道/ }[n];
+      if (spoken) chk(tag + 'L' + n + ': the story says "six" and there are six places', entry.some((t) => spoken.test(t)) && geo.slots.length === 6, { slots: geo.slots.length, entry: entry.slice(0, 6) });
+      // the scene: levels 1, 3 and 4 under the wisdom tree with 栗栗 (the name tag), level 2 in the cloud house with 霧絨
+      const sc = await p.evaluate(() => ({ a: LE.scene.active() && LE.scene.area(), tag: (document.querySelector('.dlg-name') || {}).textContent }));
+      chk(tag + 'L' + n + ': the place is ' + (n === 2 ? 'the cloud house' : 'the wisdom tree'), sc.a === (n === 2 ? 'cloudhouse' : 'wisdomtree'), sc);
       chk(tag + 'L' + n + ': the cards are ' + COUNT[n] + ' pictures and the places ' + SLOTS[n], geo.items.length === COUNT[n] && geo.slots.length === SLOTS[n], { items: geo.items.length, slots: geo.slots.length });
+      // a card in the hand lights the places that take it (a frame: a line and a glow, nothing filling it); putting it down moves nothing else
+      // (the places as the page laid them out, not as an animation moves them)
+      const lay = () => p.evaluate(() => { const r = (e) => { let l = 0, t = 0; for (let o = e; o; o = o.offsetParent) { l += o.offsetLeft; t += o.offsetTop; } return [l, t, e.offsetWidth, e.offsetHeight]; }; return { slots: [...document.querySelectorAll('#visual [data-slot]')].map(r), done: r(document.getElementById('done')), seq: r(document.querySelector('#visual .seq')) }; });
+      if (n === 4) await p.waitForTimeout(4500);   // (the rhythm plays by itself when the level opens: the places flash with the beats)
+      const lay0 = await lay();
+      const snap = () => p.evaluate(() => { const c = document.getElementById('choices'), d = document.getElementById('done'); const r = (e) => { const x = e.getBoundingClientRect(); return [Math.round(x.left), Math.round(x.top), Math.round(x.width), Math.round(x.height)].join(); }; return { choices: r(c), minH: c.style.minHeight, done: r(d), doneParent: d.parentNode.id || d.parentNode.className, kids: [...c.children].map((k) => k.className + ':' + r(k)) }; });
+      if (process.env.DUMP4 && n === 2) console.log('SNAP0', JSON.stringify(await snap()));
+      if (process.env.DUMP7 && n === 2) console.log('SLOTS0', await p.evaluate(() => JSON.stringify([...document.querySelectorAll('#visual [data-slot]')].map((e) => { const c = getComputedStyle(e); return [e.className, c.width, c.padding, c.borderLeftWidth + c.borderLeftStyle, c.animationName, c.transform]; }))));
+      await tap('#choices [data-item]'); await p.waitForTimeout(250);
+      if (process.env.DUMP7 && n === 2) console.log('SLOTS', await p.evaluate(() => JSON.stringify([...document.querySelectorAll('#visual [data-slot]')].map((e) => { const c = getComputedStyle(e); return [e.className, c.width, c.padding, c.borderLeftWidth + c.borderLeftStyle, c.animationName, c.transform]; }))));
+      if (process.env.DUMP4 && n === 2) console.log('SNAP1', JSON.stringify(await snap()));
+      const held = await p.evaluate(() => [...document.querySelectorAll('#visual .slot.target')].map((e) => { const a = getComputedStyle(e, '::after'); return { id: e.dataset.slot, fill: a.backgroundColor, bgi: a.backgroundImage, border: parseFloat(a.borderTopWidth) }; }));
+      (n === 2 ? todo : chk)(tag + 'L' + n + ': holding a card, every place with room shows a frame (a line, nothing filling it; level 2: a card goes in at once)', n === 2 || held.length === SLOTS[n] && held.every((x) => /rgba\(0, 0, 0, 0\)|transparent/.test(x.fill) && x.bgi === 'none' && x.border >= 3), held);
+      const lay1 = await lay();
+      chk(tag + 'L' + n + ': holding a card moves nothing (places, done button)', JSON.stringify(lay0) === JSON.stringify(lay1), { lay0, lay1 });
+      await tap('#visual [data-slot]', 0); await p.waitForTimeout(300);
+      const lay2 = await lay();
+      chk(tag + 'L' + n + ': putting a card down moves no place and no button', JSON.stringify(lay0) === JSON.stringify(lay2), { lay0, lay2 });
+      await clearSlots(); await p.waitForTimeout(300);
+      const lay3 = await lay();
+      chk(tag + 'L' + n + ': taking it out again moves nothing', JSON.stringify(lay0) === JSON.stringify(lay3), { lay0, lay3 });
+      chk(tag + 'L' + n + ': so far every touch landed on its own picture, in sight, the page at the top', missed.length === 0, missed.slice(0, 4));
       // a wrong answer: the helper's line, not the old one; no gem, level goes on
       const s1 = await attempt(BAD[n][0]);
       chk(tag + 'L' + n + ': a wrong answer says the helper\'s line "' + WRONG[n] + '"', s1.includes(WRONG[n]) && !s1.some((t) => /再試試看|還不對/.test(t)), s1);
       await clearSlots();
+      if (process.env.DUMP2) console.log('AFTERCLEAR', JSON.stringify(await p.evaluate(() => ({ placed: [...document.querySelectorAll('#visual [data-slot]')].map((e) => e.querySelectorAll('[data-item]').length), tray: [...document.querySelectorAll('#choices [data-item]')].map((e) => e.dataset.item + ':' + e.className) }))), JSON.stringify(missed));
       // a second, different wrong answer and the third: the comfort sentence
       const s2 = await attempt(BAD[n][1]);
+      if (process.env.DUMP2) console.log('S2', JSON.stringify(s2), JSON.stringify(await p.evaluate(() => ({ placed: [...document.querySelectorAll('#visual [data-slot]')].map((e) => e.querySelectorAll('[data-item]').length), tray: document.querySelectorAll('#choices [data-item]').length, done: document.getElementById('done').className, sy: scrollY }))), JSON.stringify(missed));
       chk(tag + 'L' + n + ': another wrong answer: the same helper line', s2.includes(WRONG[n]), s2);
       await clearSlots();
       if (BAD[n][2]) {
@@ -120,12 +181,12 @@ function wire(html) {
       if (BAD[n][2]) {   // three different mistakes end the round: the yellow retry button, the story is told again, the level starts anew
         const rt = await p.$('.ib-retry');
         chk(tag + 'L' + n + ': after the comfort sentence the retry button is there, 48 px or more', !!rt && (await rt.boundingBox()).width >= 48, !!rt);
-        if (rt) { await rt.click(); await startedLevel(n); await p.waitForTimeout(500); }
+        if (rt) { await tap('.ib-retry'); if (process.env.DUMP2) console.log('RETRY', JSON.stringify(missed), JSON.stringify(await p.evaluate(() => { const b = document.querySelector('.ib-retry'); const r = b.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { r: [r.left, r.top, r.width, r.height], on: t && (t.id || t.className), vh: innerHeight }; }))); await startedLevel(n).catch(async (e) => { if (process.env.DUMP2) { await p.screenshot({ path: 'C:/temp/le-polish/retry-fail.png' }); console.log('STATE', JSON.stringify(await p.evaluate(() => ({ lvl: typeof lvl !== 'undefined' && lvl && lvl.levelId, area: LE.scene.active() && LE.scene.area(), tray: document.querySelectorAll('#choices [data-item]').length, btns: [...document.querySelectorAll('button')].filter((x) => x.offsetParent).map((x) => x.id + '.' + x.className).slice(-8) })))); } throw e; }); await p.waitForTimeout(500); }
       } else await clearSlots();
       // the right answer
       const lvNow = await p.evaluate(() => lvl.levelId);
       chk(tag + 'L' + n + ': still on the same level after the mistakes', lvNow === TASK + '.L' + n, lvNow);
-      await clear(); await fill(RIGHT[n]); await p.click('#done'); await p.waitForTimeout(1200);
+      await clear(); await fill(RIGHT[n]); await tap('#done'); await p.waitForTimeout(1200);
       const sr = await said();
       const st = await p.evaluate((t) => ({ lv: state.levels[t] || null, stars: state.stars }), TASK + '.L' + n);
       chk(tag + 'L' + n + ': the right answer is recorded and the story says its ending', !!st.lv && sr.length > 0, { st, sr });
@@ -133,7 +194,11 @@ function wire(html) {
       const fw = await p.waitForSelector('.ib-forward', { timeout: 30000 }).catch(() => null);
       await p.waitForTimeout(700);
       chk(tag + 'L' + n + ': after the win the two picture buttons are there (again / forward), 44 px or more (explorer\'s buttons are 44 px on the smallest screens)', !!fw && (await fw.boundingBox()).width >= 44, fw ? await fw.boundingBox() : null);
-      if (fw) await fw.click();
+      // the way on: at the centre of the button, where the page is now, nothing over it and no scrolling
+      await clear();
+      const fwPt = await p.evaluate(() => { const el = document.querySelector('.ib-forward'); if (!el) return null; const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, top = document.elementFromPoint(x, y); return { x, y, ok: !!top && (el === top || el.contains(top) || top.contains(el)), on: top ? (top.id || top.className || top.tagName).toString().slice(0, 40) : null, inView: x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight, w: r.width, h: r.height, sy: scrollY, scrolls: document.documentElement.scrollHeight > innerHeight + 1 }; });
+      chk(tag + 'L' + n + ': the forward button is under a finger without scrolling (on the screen, nothing over it, 48 px or more, the page at the top)', !!fwPt && fwPt.ok && fwPt.inView && fwPt.sy === 0 && fwPt.w >= 48 && fwPt.h >= 48, fwPt);
+      if (fwPt) await p.mouse.click(fwPt.x, fwPt.y);
       if (n < 4) {
         const ok = await p.waitForFunction((id) => lvl && lvl.levelId === id && !!document.querySelector('#choices [data-item]'), TASK + '.L' + (n + 1), { timeout: 40000 }).then(() => true, () => false);
         if (!ok) { const bt = await p.evaluate(() => [...document.querySelectorAll('button')].filter((x) => x.offsetParent).map((x) => x.id + '.' + x.className)); chk(tag + 'L' + n + ' -> L' + (n + 1) + ': the story goes on', false, bt); break; }
