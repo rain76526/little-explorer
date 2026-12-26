@@ -76,6 +76,27 @@ const WAIT = 30000;
     chk('controls once: ' + label + ': after a reload ' + (blocked ? 'said again (it could not be kept)' : 'not said again'), (await told()) === (blocked ? 1 : 0), await told());
     await p.context().close();
   }
+  // the finale (not on the map yet: scripts added by the route, place opened by name): the first level's greeting and story, 30 s, no sentence twice up to the level's start
+  {
+    const F = require('../helpers/finale-wire.js');
+    const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    p.on('pageerror', (e) => errs.push(e.message));
+    await F.route(p);
+    await p.addInitScript((s) => {
+      window.__LE_NO_OPENING = true; window.__ev = []; const t0 = performance.now(); const T = () => Math.round(performance.now() - t0); window.__lvlAt = 0; setInterval(() => { if (!window.__lvlAt && typeof lvl !== 'undefined' && lvl) window.__lvlAt = T(); }, 100);
+      const fake = { cancel() {}, speak(u) { window.__ev.push([T(), 'SAY', u.text]); setTimeout(() => { if (u.onend) u.onend(); }, 1500); } };
+      try { Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true }); } catch (e) { /* the page's own */ }
+      if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', s); }
+    }, F.save());
+    await p.goto(base); await p.waitForFunction(() => typeof showArea === 'function' && window.LE && LE.finaleLevels); await p.waitForTimeout(2500);
+    await p.evaluate(() => { window.__ev.length = 0; showArea('cloudhouse'); });
+    await p.waitForTimeout(WAIT);
+    const [ev, lvlAt] = await p.evaluate(() => [window.__ev.slice(), window.__lvlAt]);
+    const said = ev.filter((e) => e[1] === 'SAY' && (!lvlAt || e[0] <= lvlAt + 300)).map((e) => e[2]);
+    const dups = said.filter((t, k) => said.indexOf(t) !== k);
+    chk('the finale, the cloud house opening: no sentence twice in 30 s (' + said.length + ' said)', dups.length === 0 && said.length > 0, { dups, said });
+    await p.context().close();
+  }
   chk('no page errors (' + errs.slice(0, 2).join(' | ') + ')', errs.length === 0);
   console.log(pass + ' passed, ' + fail + ' failed');
   await b.close(); process.exit(fail ? 1 : 0);
