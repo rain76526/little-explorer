@@ -72,6 +72,7 @@
       return Object.freeze({
         id: s.id, chapterId: def.id, levelId: s.levelId, order: i + 1,
         nextStoryId: i + 1 < def.stories.length ? def.stories[i + 1].id : null,
+        sceneArea: s.sceneArea || null,   // the scene a story is told in when it is not the chapter's own place (chapter 6: the door, then the room)
         entry: Object.freeze(s.entry.map(function (l) { return beat(l, null, vars); })),
         replay: Object.freeze(s.replay.map(function (l) { return beat(l, null, vars); })),
         complete: Object.freeze(s.complete.map(function (l) { return beat(l, null, vars); })),
