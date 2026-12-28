@@ -420,6 +420,7 @@
     hold = id; refresh();
     const art = fullArt(ch);
     const v = art ? fullView(ch, art, id, others) : simpleView(ch, id, others, stage);
+    v.el.style.visibility = 'hidden';   // nobody is seen before the show has placed them (positions are set when its first beat begins)
     document.body.append(v.el);
     let handle = null;
     const start = () => { handle = LE.ceremonyCore.run(ch, {
@@ -427,7 +428,7 @@
       stop: () => { if (typeof voice !== 'undefined' && voice && voice.stop) voice.stop(); },
       textOf: (i) => (LE.voiceLines && LE.voiceLines.textOf(i)) || '',
       setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (t) => clearTimeout(t), now: () => Date.now(), hidden: () => document.hidden
-    }, v.hooks, { next: nextIds(chapterId) }); return handle.done; };
+    }, v.hooks, { next: nextIds(chapterId) }); v.el.style.visibility = ''; return handle.done; };
     v.skipBtn.onclick = () => { if (handle) handle.skipAll(); };
     if (v.replayBtn) v.replayBtn.onclick = () => { if (handle) handle.restart(); };
     show = { promise: null };
