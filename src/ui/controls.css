@@ -18,7 +18,7 @@
 .dlg-ctl .dlg-prev{position:relative}
 .dlg-ctl .dlg-prev::after{content:'';position:absolute;left:50%;top:50%;width:48px;height:48px;transform:translate(-50%,-50%);border-radius:50%}
 .dlg-ctl .dlg-prev .tri{border-top-width:9px;border-bottom-width:9px;border-right-width:13px}
-.dlg-ctl .dlg-next.rest{opacity:.4;box-shadow:none}
+.dlg-ctl .dlg-next.rest{visibility:hidden}   /* nothing to skip: gone from sight and touch, its place kept so the green arrow does not move */
 .dlg-ctl .dlg-next:not(.rest) svg{animation:none}
 @media (max-height:450px){.dlg-ctl{gap:6px}.dlg-ctl .dlg-replay,.dlg-ctl .dlg-next{width:48px;height:48px;min-width:48px;min-height:48px}.dlg-ctl .dlg-replay img.art,.dlg-ctl .dlg-replay svg,.dlg-ctl .dlg-next svg{width:30px;height:30px}.dlg-ctl .dlg-prev{width:36px;height:36px;min-width:36px;min-height:36px}}
 @media (min-width:1200px){.dlg-ctl{gap:14px}.dlg-ctl .dlg-replay,.dlg-ctl .dlg-next{width:72px;height:72px;min-width:72px;min-height:72px}.dlg-ctl .dlg-replay img.art,.dlg-ctl .dlg-replay svg,.dlg-ctl .dlg-next svg{width:46px;height:46px}.dlg-ctl .dlg-prev{width:48px;height:48px;min-width:48px;min-height:48px}}

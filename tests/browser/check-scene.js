@@ -125,6 +125,23 @@ const SAVE = JSON.stringify({ schemaVersion: 8, gems: {}, tree: { restoredOn: nu
     chk('T6 three different wrong answers (the comfort panel): he looks unsure and the box says the encouragement', (await pose(p)) === 'wonder' && (await boxText(p)).includes('沒關係'), { pose: await pose(p), t: await boxText(p) });
     await p.context().close();
   }
+  // ---- the skip button is not there when there is nothing to skip, and never covers a face
+  for (const [vw, vh] of [[390, 844], [568, 320], [1280, 800]]) {
+    const p = await open({ w: vw, h: vh });
+    await enter(p, 'math');
+    await p.evaluate(() => LE.scene.say(['npc.math.intro', 'npc.math.pick'])); await p.waitForTimeout(150);
+    const geo = () => p.evaluate(() => { const nx = document.querySelector('.dlg-next'), rp = document.querySelector('.dlg-replay'), img = document.querySelector('.scene-npc img'), q = (e) => e.getBoundingClientRect();
+      const n = q(nx), r = q(rp), f = img ? q(img) : null, face = f ? { l: f.left, r: f.right, t: f.top, b: f.top + f.height * 0.4 } : null;
+      const hit = face && getComputedStyle(nx).visibility !== 'hidden' ? !(n.right < face.l || n.left > face.r || n.bottom < face.t || n.top > face.b) : false;
+      return { vis: getComputedStyle(nx).visibility, rx: Math.round(r.left), ry: Math.round(r.top), nx: Math.round(n.left), onFace: hit }; });
+    const talk = await geo();
+    chk(vw + 'x' + vh + ' V1 while he talks the double arrow is shown and covers no face', talk.vis === 'visible' && !talk.onFace, talk);
+    await p.evaluate(() => LE.scene.hush()); await p.waitForTimeout(200);
+    const rest = await geo();
+    chk(vw + 'x' + vh + ' V2 when nothing is said it is not there at all (hidden, no touch) and the green arrow did not move', rest.vis === 'hidden' && rest.rx === talk.rx && rest.ry === talk.ry && rest.nx === talk.nx, { talk, rest });
+    await p.context().close();
+  }
+
   // ---- the idle reminder, buttons sizes, other places
   {
     const p = await open();
