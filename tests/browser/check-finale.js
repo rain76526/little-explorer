@@ -72,7 +72,7 @@ const texts = (p) => p.evaluate(() => window.__said.map((x) => x.text));
         const box = e.querySelector('.cer-box'), tx = e.querySelector('.cer-text');
         const fg = [...e.querySelectorAll('.fin-fig')].filter((x) => !x.hidden);
         return { wind: e.dataset.wind, leaves: e.querySelectorAll('.fx[data-tag=leaf]').length, leafAll: e.querySelectorAll('.fx[data-tag=leaf]').length, fx: e.querySelectorAll('.fx').length, grayN: e.querySelectorAll('.fx[data-tag=gray]').length, rbFront: e.querySelectorAll('.fx[data-tag=rb-front]').length, seedHeart: !e.querySelector('.fin-heartseed').hidden,
-          crowd: [...e.querySelectorAll('.fin-crowdfig')].filter((x) => !x.hidden).map((x) => { const g = x.getBoundingClientRect(); return { who: x.dataset.who, l: g.left, t: g.top, r: g.right, b: g.bottom, w: g.width, h: g.height }; }),
+          crowd: [...e.querySelectorAll('.fin-crowdfig')].filter((x) => !x.hidden).map((x) => { const g = x.getBoundingClientRect(); const im = x.querySelector('img'); return { who: x.dataset.who, l: g.left, t: g.top, r: g.right, b: g.bottom, w: g.width, h: g.height, flip: !!im && /^matrix\(-/.test(getComputedStyle(im).transform) }; }),
           dim: fg.filter((x) => /brightness|grayscale|saturate/.test(getComputedStyle(x).filter)).length,
           leave: (() => { const q = e.querySelector('.fin-leave'); return q && !q.hidden ? { text: q.textContent, pic: !!q.querySelector('img,svg'), w: q.getBoundingClientRect().width, h: q.getBoundingClientRect().height, l: q.getBoundingClientRect().left, r: q.getBoundingClientRect().right, b: q.getBoundingClientRect().bottom } : null; })(),
           beat: e.dataset.beat, view: e.dataset.view, lit: e.querySelectorAll('.fin-gem.lit').length, gems: e.querySelectorAll('.fin-gem').length, ring: r('.fin-ring'), skip: r('.cer-skip'), badge: r('.fin-badge'), seed: r('.fin-seed'),
@@ -92,6 +92,8 @@ const texts = (p) => p.evaluate(() => window.__said.map((x) => x.text));
           const fin0 = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')));
           chk(tag + 'the ending is saved as soon as the last sentence is over (the screen waits for her)', !!(fin0.tree && fin0.tree.restoredOn), fin0.tree);
           chk(tag + 'the ending screen stays after the last sentence: the ring is there to touch', !!s.ring, { ring: s.ring });
+          { const hero = s.crowd.filter((x) => x.who === 'hero')[0], others = s.crowd.filter((x) => x.who !== 'hero');   // she faces the others: turned when she stands on their right
+            if (hero && others.length) { const mx = others.reduce((n, x) => n + (x.l + x.r) / 2, 0) / others.length, right = (hero.l + hero.r) / 2 > mx; chk(tag + 'the little explorer faces the others (' + (right ? 'she stands on their right: turned' : 'she stands on their left: as drawn') + ')', hero.flip === right, { hero, mx }); } }
           const rb = await p.evaluate(() => { const q = document.querySelector('#finale-ceremony .fin-ring'); const g = q.getBoundingClientRect(); return { x: g.left + g.width / 2, y: g.top + g.height / 2 }; });
           await p.mouse.click(rb.x, rb.y); await p.waitForTimeout(1500);
           chk(tag + 'a tap on the ring lights the six gems again', (await p.evaluate(() => document.querySelectorAll('#finale-ceremony .fin-gem.lit').length)) === 6);

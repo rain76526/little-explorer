@@ -101,8 +101,11 @@
       back.style.backgroundImage = 'url("' + t.file + '")';
       const together = phase === 'friends' || phase === 'over';   // the goodbyes: everyone stands under the tree, in two rows
       const place = (k, el, big) => { const r = together && P.crowd[k] ? P.crowd[k] : big; px(el, r); el.style.zIndex = together && P.crowd[k] && P.crowd[k].back ? 2 : 3; };
+      // the little explorer faces the others: her pictures look to the right, so on the right of them she is turned (an explorer on their left looks the way she looks)
+      const faceThem = () => { const c = P.crowd, me = c.hero; if (!me || !crowdEls.hero) return; const others = Object.keys(c).filter((k) => k !== 'hero'); if (!others.length) return; const mx = others.reduce((n, k) => n + c[k].x + c[k].w / 2, 0) / others.length; crowdEls.hero.classList.toggle('fin-flip', me.x + me.w / 2 > mx); };
       place('mayor', figs.mayor, P.mayor); place('butter', figs.butter, P.butter); place('mist', figs.mist, P.mist);
       Object.keys(crowdEls).forEach((k) => { if (P.crowd[k]) { px(crowdEls[k], P.crowd[k]); crowdEls[k].style.zIndex = P.crowd[k].back ? 2 : 3; } else crowdEls[k].hidden = true; });
+      if (together) faceThem(); else if (crowdEls.hero) crowdEls.hero.classList.remove('fin-flip');
       boxEl.classList.toggle('below', !!P.boardBelow);
       center(heartSeed, P.heart, Math.max(P.heart.r * 4, 44));
       center(heart, P.heart, P.heart.r * 2.6);

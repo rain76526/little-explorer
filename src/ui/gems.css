@@ -89,6 +89,10 @@ header{position:relative}
 .cer-full .cer-box.on-board .cer-name{display:none}
 .cer-full .cer-box.on-board .cer-text{color:#fff6dc;text-align:center;padding-top:0;text-shadow:0 1px 2px #3b210f}
 .cer-full .cer-box[hidden]{display:none}
+/* the pictures of the little explorer (all six sets) look to the right; in the ceremony she stands at the right edge, the villager at the left: she is turned to face him */
+.cer-full .cer-hero .cer-pic{transform:scaleX(-1)}
+/* in the ending a figure of the crowd on the right of the others is turned the same way (finale-ui.js sets fin-flip) */
+.fin-show .fin-flip .cer-pic{transform:scaleX(-1)}
 .cer-full .cer-skip{position:absolute;z-index:7;right:auto;bottom:auto;top:auto;width:auto;height:auto;padding:0}
 @media (prefers-reduced-motion:reduce){.cer-full .cer-gem.lit,.cer-full .cer-gem.pop,.cer-full .cer-tree.glow{animation:none}}
 /* the ending of the game (finale-ui.js): the friends in the meadow, the seed, the lit heart, the badge and the ring */
