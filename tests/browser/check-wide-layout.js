@@ -150,6 +150,16 @@ function measure() {
         const id = await open(p, c, i); if (!id) continue;
         const m = await p.evaluate(measure);
         const tag = W + 'x' + H + ' ' + c + '-' + (i + 1) + ' ';
+        if (i === 0) {   // a screen that stands still: fit() ten times and a resize write nothing to the body (bgm-wire.js watches its class and puts the place's music back at every write)
+          const writes = await p.evaluate(async () => {
+            let n = 0; const mo = new MutationObserver((r) => { n += r.length; }); mo.observe(document.body, { attributes: true, childList: false });
+            for (let k = 0; k < 10; k++) LE.wideLayout.fit();
+            window.dispatchEvent(new Event('resize')); await new Promise((r) => setTimeout(r, 300));
+            for (let k = 0; k < 10; k++) LE.wideLayout.fit();
+            n += mo.takeRecords().length; mo.disconnect(); return n;
+          });
+          chk(tag + 'a screen that stands still: fit() and a resize write nothing to the body (' + writes + ' writes)', writes === 0, writes);
+        }
         if (!big) {
           chk(tag + 'small window: no big layout', !m.on);
           chk(tag + 'no sideways scroll, nothing cut off at the sides', !m.scrollX && !m.cutOff, { sx: m.scrollX, cut: m.cutOff });

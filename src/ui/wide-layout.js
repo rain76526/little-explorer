@@ -21,12 +21,17 @@
 
   var doc = null, win = null, raf = 0, busy = false, obs = null, hold = { key: '', n: 0, ow: 0, cnt: 0, ty: '', tyow: 0, locked: false };   // hold: the biggest set of cards seen in this level and the size found for it (a card that is lifted out must not make the others jump)
   function $(id) { return doc.getElementById(id); }
+  // Nothing is written when nothing changes (a class or a style written again, even with the same words, is a change to whoever watches the body: bgm-wire.js
+  // puts the music back to the place's music at every write to its class).
+  function setCls(el, c, on) { if (el && el.classList.contains(c) !== !!on) el.classList.toggle(c, !!on); }
+  function setVar(el, k, v) { if (el && el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v); }
+  function delVar(el, k) { if (el && el.style.getPropertyValue(k) !== '') el.style.removeProperty(k); }
   function stage() { return $('scene-stage'); }
 
   function clear(st) {
-    doc.body.classList.remove('wide-on');
-    if (st) ['--ow', '--qp', '--per', '--wtop'].forEach(function (k) { st.style.removeProperty(k); st.classList.remove('wide-two'); });
-    var c2 = $('choices'); if (c2) c2.style.removeProperty('--ty');
+    setCls(doc.body, 'wide-on', false);
+    if (st) ['--ow', '--qp', '--per', '--wtop'].forEach(function (k) { delVar(st, k); setCls(st, 'wide-two', false); });
+    delVar($('choices'), '--ty');
   }
   function overflowX(st) {
     var cs = win.getComputedStyle(st), r = st.getBoundingClientRect();
@@ -52,22 +57,22 @@
     return bottom > top ? bottom - top : 0;
   }
   function apply(st, ow, per) {
-    st.style.setProperty('--ow', ow.toFixed(1) + 'px');
-    st.style.setProperty('--qp', (ow / ASPECT).toFixed(1) + 'px');
-    st.style.setProperty('--per', String(per));
+    setVar(st, '--ow', ow.toFixed(1) + 'px');
+    setVar(st, '--qp', (ow / ASPECT).toFixed(1) + 'px');
+    setVar(st, '--per', String(per));
   }
   function fit() {
     raf = 0;
     var st = stage();
     var was = doc.body.classList.contains('wide-ui');
-    doc.body.classList.toggle('wide-ui', !!st && doc.body.classList.contains('in-scene') && isWide(win.innerWidth, win.innerHeight));   // the box of words and the bars of every scene
+    setCls(doc.body, 'wide-ui', !!st && doc.body.classList.contains('in-scene') && isWide(win.innerWidth, win.innerHeight));   // the box of words and the bars of every scene
     if (was !== doc.body.classList.contains('wide-ui')) win.dispatchEvent(new win.Event('resize'));   // what draws itself by the window's size (the bottles) draws again
     if (!st || !doc.body.classList.contains('in-scene') || !doc.body.classList.contains('card-big') || !isWide(win.innerWidth, win.innerHeight)) { clear(st); return; }
     var ch = $('choices');
     if (!ch) { clear(st); return; }
     if (doc.body.classList.contains('story-won')) return;   // the level is won: the finished work keeps its size (story-ui.js endPanel moves and enlarges it)
     busy = true;
-    doc.body.classList.add('wide-on');
+    setCls(doc.body, 'wide-on', true);
     var n = parseInt(ch.dataset.cards || '0', 10) || ch.querySelectorAll('.opt').length || 1;
     var lid = (typeof lvl !== 'undefined' && lvl && lvl.levelId) || hold.lid || '';   // (a moment with no level: the last one stays)
     var key = lid + '|' + win.innerWidth + 'x' + win.innerHeight;
@@ -98,13 +103,13 @@
       for (var i = 0; i < 9; i++) { var mid = (a + b) / 2; if (trial(mid)) { a = mid; best = mid; } else b = mid; }
       return best;
     }
-    if (fewer) { apply(st, hold.ow, perOf(hold.ow)); if (hold.ty) ch.style.setProperty('--ty', hold.ty); busy = false; return; }   // (the tick stays where it was too)
-    st.classList.remove('wide-two');
+    if (fewer) { apply(st, hold.ow, perOf(hold.ow)); if (hold.ty) setVar(ch, '--ty', hold.ty); busy = false; return; }   // (the tick stays where it was too)
+    setCls(st, 'wide-two', false);
     var best = search();
     if (best === null && st.querySelector('.seq[data-look="rows"]')) {   // the long row of frames (five, six) does not fit beside the card box: two rows of frames
-      st.classList.add('wide-two');
+      setCls(st, 'wide-two', true);
       best = search();
-      if (best === null) st.classList.remove('wide-two');
+      if (best === null) setCls(st, 'wide-two', false);
     }
     if (best === null) {   // even 14 % of the height does not fit (a low window, four rows): smaller, never under 56 px, so that nothing is cut or scrolls
       var floor = Math.min(lo, Math.max(56, H * 0.08)), a2 = floor, b2 = lo;
@@ -114,8 +119,8 @@
     hold.ow = best;
     apply(st, best, perOf(best));
     var gh = groupHeight(), wt = Math.max(4, Math.round(4 + (avail - gh) / 2));   // the group is in the middle of the free height; its top is kept as a number (the box of words may change its height later)
-    st.style.setProperty('--wtop', wt + 'px');
-    if (hold.ty && hold.tyow === best) ch.style.setProperty('--ty', hold.ty);   // the same size as before: the tick stays (a card that is held is out of its place)
+    setVar(st, '--wtop', wt + 'px');
+    if (hold.ty && hold.tyow === best) setVar(ch, '--ty', hold.ty);   // the same size as before: the tick stays (a card that is held is out of its place)
     else { tickY(ch); hold.ty = ch.style.getPropertyValue('--ty'); hold.tyow = best; }
     busy = false;
   }
@@ -123,8 +128,8 @@
   function tickY(ch) {
     var tops = [], bots = [], c = ch.getBoundingClientRect();
     [].slice.call(ch.querySelectorAll('.opt .item')).forEach(function (e) { var r = e.getBoundingClientRect(); if (r.width > 1) { tops.push(r.top); bots.push(r.bottom); } });
-    if (!tops.length) { ch.style.removeProperty('--ty'); return; }
-    ch.style.setProperty('--ty', Math.round((Math.min.apply(null, tops) + Math.max.apply(null, bots)) / 2 - c.top) + 'px');
+    if (!tops.length) { delVar(ch, '--ty'); return; }
+    setVar(ch, '--ty', Math.round((Math.min.apply(null, tops) + Math.max.apply(null, bots)) / 2 - c.top) + 'px');
   }
   function schedule() { if (!raf && !busy) raf = win.requestAnimationFrame(fit); }
 
