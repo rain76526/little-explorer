@@ -207,7 +207,7 @@ body.card-big .scene-stage .seq[data-look="rows"] .slot .item svg{width:var(--ce
 body.card-big .scene-stage .seq[data-look="rows"] .slot .item{padding:0;background:#fffdf5;box-shadow:none}
 body.card-big .scene-stage .seq[data-look="rows"] .slot .item.fixed{opacity:1;background:#fffdf5}   /* the apples already on the shelf look like any apple; a tap just does nothing */
 body.card-big .scene-stage .seq[data-look="rows"] .slot[data-cap="6"]{max-width:calc(3 * (var(--cell) + 6px) + 14px);align-self:center}
-body.card-big .scene-stage #choices[data-cards="7"],body.card-big .scene-stage #choices[data-cards="8"],body.card-big .scene-stage #choices[data-cards="9"]{--card:var(--card-many);gap:4px}
+body.card-big .scene-stage #choices[data-cards="7"],body.card-big .scene-stage #choices[data-cards="8"],body.card-big .scene-stage #choices[data-cards="9"],body.card-big .scene-stage #choices[data-cards="10"],body.card-big .scene-stage #choices[data-cards="11"]{--card:var(--card-many);gap:4px}   /* chapter 1 (random questions) asks for up to 11 cards */
 /* the order pictures above the basket (levels 1 and 4): small enough that the frames, the cards and the tick all fit above the box */
 body.card-big .scene-stage #visual:has(.seq[data-look="rows"]) .goal{gap:6px;flex-wrap:nowrap;justify-content:center}
 body.card-big .scene-stage #visual:has(.seq[data-look="rows"]) .goal img.art{width:min(56px,9vh);height:min(56px,9vh);flex:0 0 auto}
@@ -268,3 +268,32 @@ body.card-big .scene-stage .seq:has(> .slot:nth-child(5) > .stepdots){--n:5;gap:
 body.card-big .scene-stage .seq:has(> .slot:nth-child(5) > .stepdots) > .slot{padding:4px 2px 3px;width:calc(var(--cell) + 10px);overflow:hidden}
 body.card-big .scene-stage .seq:has(> .slot:nth-child(5) > .stepdots) > .slot > .stepdots{font-size:8px;letter-spacing:0;white-space:nowrap}
 @media (min-height:451px){body.card-big .scene-stage #choices[data-cards="5"]{--card:clamp(72px,var(--card-many),112px)}}
+
+/* chapter 1 (random questions) can ask for 7-11 cards: on a short phone screen the small speaker sits on the card's corner instead of under it, so the cards take one row of height, not two */
+@media (max-height:900px) and (max-width:700px){
+  body.card-big .scene-stage #choices:is([data-cards="7"],[data-cards="8"],[data-cards="9"],[data-cards="10"],[data-cards="11"]) .opt .replay{position:absolute;right:-5px;top:-7px;width:28px;height:28px;z-index:2}
+  body.card-big .scene-stage #choices:is([data-cards="7"],[data-cards="8"],[data-cards="9"],[data-cards="10"],[data-cards="11"]) .opt .replay img.art,body.card-big .scene-stage #choices:is([data-cards="7"],[data-cards="8"],[data-cards="9"],[data-cards="10"],[data-cards="11"]) .opt .replay svg{width:17px;height:17px}
+}
+@media (max-height:900px) and (max-width:700px){
+  /* 10-11 cards: six in a row (two rows), a little smaller */
+  html body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices:is([data-cards="10"],[data-cards="11"]){--card:clamp(38px,calc((100vw - 56px) / 6.6),54px)}
+  /* three baskets one under the other: tighter */
+  html body.card-big .scene-stage .seq[data-look="rows"]:has(.slot:nth-child(3)){--pic:22px;gap:2px}
+  html body.card-big .scene-stage .seq[data-look="rows"]:has(.slot:nth-child(3)) .slot{padding:2px 4px;gap:3px}
+  html body.card-big .scene-stage:has(.seq[data-look="rows"] .slot:nth-child(3)) #choices{--card:clamp(40px,min(calc(24vw - 16px),7vh),104px)}
+  /* the pictures that show what is asked for (up to 7) stay in one row */
+  html body.card-big .scene-stage #visual:has(.seq[data-look="rows"]) .goal img.art{width:min(56px,9vh,calc((100vw - 56px) / 9.5));height:min(56px,9vh,calc((100vw - 56px) / 9.5))}
+  /* three baskets: the speakers sit on the corner of the cards too */
+  html body.card-big .scene-stage:has(.seq[data-look="rows"] .slot:nth-child(3)) #choices .opt .replay{position:absolute;right:-5px;top:-7px;width:28px;height:28px;z-index:2}
+  html body.card-big .scene-stage:has(.seq[data-look="rows"] .slot:nth-child(3)) #choices .opt .replay img.art{width:17px;height:17px}
+}
+@media (max-height:450px){
+  /* a short landscape phone with chapter 1 questions of 7-11 cards: the places make rows of four, the cards get five to a row */
+  html body.card-big .scene-stage .seq[data-look="rows"] .slot:is([data-cap="7"],[data-cap="8"],[data-cap="9"],[data-cap="10"],[data-cap="11"]){flex-wrap:wrap;max-width:calc(4 * 46px + 14px)}
+  html body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices:is([data-cards="7"],[data-cards="8"],[data-cards="9"],[data-cards="10"],[data-cards="11"]){max-width:calc(5 * 50px)}
+  /* three baskets one under the other: a little smaller so they stay above the words */
+  html body.card-big .scene-stage .seq[data-look="rows"]:has(.slot:nth-child(3)){--cell:38px;--card:38px;--pic:20px;gap:2px}
+  html body.card-big .scene-stage .seq[data-look="rows"]:has(.slot:nth-child(3)) .slot{--cell:38px;padding:1px 3px}
+  html body.card-big .scene-stage .seq[data-look="rows"]:has(.slot:nth-child(3)) .slot{flex-wrap:nowrap;align-items:center;min-height:44px}
+  html body.card-big .scene-stage .seq[data-look="rows"]:has(.slot:nth-child(3)) .slot > .g{flex:0 0 auto;width:auto}
+}
