@@ -20,7 +20,7 @@ const SCRIPT = {
   'storyhouse.wash': { entry: '我是熊熊棕棕。我準備了香香的點心，可是我的手還沾著泥土，不能直接拿點心來吃。可以請你陪我把手洗乾淨嗎？請把洗手圖排好，讓我們知道先做什麼、再做什麼。請看洗手台旁的圖卡，先找水龍頭那一張，再把搓泡泡和沖乾淨接在後面。排好了，就碰一碰畫面上的綠色勾勾吧。', wrong: '先開水，再搓一搓，最後把泡泡沖乾淨。', complete: '手洗乾淨了！現在可以安心吃點心。謝謝你。' },
   'storyhouse.door': { entry: '門外的朋友在敲門，可是我還看不見他。門邊的聲音圖卡也混在一起了。可以請你陪我聽一聽，找出門外的村民嗎？找到他的圖，故事屋就能開門了。請聽門外的聲音，再把聲音放到相同的動物圖旁邊。找到後，就碰一碰畫面上的綠色勾勾吧。', wrong: '再聽一次，找和聲音一樣的朋友。', complete: '找到啦！原來是{friendName}，他可以進故事屋了。謝謝你。' },
   'storyhouse.rain': { entry: '雨天故事的圖卡散開了，故事屋的朋友{friendName}找不到自己的小雨傘，也不知道接下來要往哪裡走。可以請你幫我把{storyCardCount}張故事圖排回去嗎？排好以後，我們就知道事情是怎麼發生的了。請看雨天圖卡，先找天空變黑的那一張，再看看下一張發生什麼事。排好了，就碰一碰畫面上的綠色勾勾吧。', wrong: '想一想，哪一張是最先發生的事？', complete: '故事接回來了！他找到小雨傘，也知道要怎麼回家了。謝謝你。' },
-  'storyhouse.train': { entry: '小火車的聲音和圖卡分開了，故事屋的朋友{friendName}只聽到火車聲，卻看不懂故事接下來發生什麼事。可以請你和我把火車故事接回來嗎？找到出發、行進和到站的圖，大家就能聽完整個故事。請看桌上的小火車圖，先找火車出發，再接上火車到站的畫面。接好了，就碰一碰畫面上的綠色勾勾吧。', wrong: '聽見火車聲，就找牠正在做的事。', complete: '火車到站了！他也聽懂故事了。謝謝你。' }
+  'storyhouse.train': { entry: '小火車的故事圖掉在地上，順序都亂掉了。可以請你幫我排回去嗎？小火車從早上開到晚上。想一想，哪一張最先發生？把它放到第一格。接好了，就碰一碰畫面上的綠色勾勾吧。', wrong: '看看天空。太陽剛出來的時候，小火車在哪裡？', complete: '火車到站了！小火車的故事排好了。謝謝你。' }
 };
 
 test('the four stories say the script word for word (names not yet filled), and 奶油 says one line for a wrong answer', () => {
@@ -37,7 +37,7 @@ test('the names are filled in: the friend of each story, the number of cards', (
   assert.match(said('storyhouse.door'), /貓頭鷹咕咕/);
   assert.match(said('storyhouse.rain'), /烏龜慢慢找不到自己的小雨傘/);
   assert.match(said('storyhouse.rain'), /把三張故事圖排回去/);
-  assert.match(said('storyhouse.train'), /小豬嘟嘟只聽到火車聲/);
+  assert.doesNotMatch(said('storyhouse.train'), /嘟嘟|他也/);   // the train level has no friend any more
   Object.keys(ST).forEach((id) => assert.doesNotMatch(said(id), /[{}]/, id));
 });
 
@@ -88,16 +88,16 @@ test('the washing cards are the cards of the wash-hands task, the nine pictures 
   ['card.ch03.train-leave', 'card.ch03.train-move', 'card.ch03.train-arrive'].forEach((a) => assert.ok(ids[3].includes(a), a));
 });
 
-test('the speaker button of level 2 plays the call of the level (an owl), of level 4 the train, then says it is done', () => {
+test('the speaker button of level 2 plays the call of the level (an owl); level 4 has no replay (its train is the reward at the win), then says it is done', () => {
   const U = require('../../src/ui/ch03-ui.js');
   const reg = {}, played = [], waits = [];
   U.install({ registerReplay: (k, f) => { reg[k] = f; } }, { playCall: (n) => played.push('call.' + n), playTrain: () => played.push('train') }, (f, ms) => waits.push([f, ms]));
-  assert.deepEqual(Object.keys(reg).sort(), ['ch03-call', 'ch03-train']);
+  assert.deepEqual(Object.keys(reg).sort(), ['ch03-call']);
   let done = 0;
   reg['ch03-call']({ level: L.get(TASK + '.L2'), done: () => { done += 1; } });
-  reg['ch03-train']({ level: L.get(TASK + '.L4'), done: () => { done += 1; } });
-  assert.deepEqual(played, ['call.owl', 'train']);
+  assert.deepEqual(played, ['call.owl']);
   waits.forEach(([f]) => f());
-  assert.equal(done, 2);
-  assert.equal(L.get(TASK + '.L4').replay.key, 'ch03-train');
+  assert.equal(done, 1);
+  assert.equal(L.get(TASK + '.L4').replay, undefined);
+  assert.equal(L.get(TASK + '.L4').winSound, 'train');
 });

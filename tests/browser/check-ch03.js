@@ -24,7 +24,7 @@ const SAVE = JSON.stringify({
   gems: { math: { date: D, source: 'task:math.count.fruit' }, cognition: { date: D, source: 'chapter:story.forest.return-home' } }, tree: { restoredOn: null },
   story: { prologueSeen: true, chapters: { ch01: { ceremonyDone: D, mainlineCeremonyDone: D }, ch02: { ceremonyDone: null, mainlineCeremonyDone: D } } }, migration: null
 });
-const WRONG = { 1: '先開水，再搓一搓，最後把泡泡沖乾淨。', 2: '再聽一次，找和聲音一樣的朋友。', 3: '想一想，哪一張是最先發生的事？', 4: '聽見火車聲，就找牠正在做的事。' };
+const WRONG = { 1: '先開水，再搓一搓，最後把泡泡沖乾淨。', 2: '再聽一次，找和聲音一樣的朋友。', 3: '想一想，哪一張是最先發生的事？', 4: '看看天空。太陽剛出來的時候，小火車在哪裡？' };
 const RIGHT = { 1: ['water', 'soap', 'rinse'], 2: ['owl'], 3: ['dark-sky', 'rain', 'umbrella-home'], 4: ['leave', 'move', 'arrive'] };
 const BAD = { 1: [['soap', 'water', 'rinse'], ['rinse', 'soap', 'water'], ['water', 'rinse', 'soap']], 2: [['frog'], ['dog']], 3: [['rain', 'dark-sky', 'umbrella-home'], ['umbrella-home', 'rain', 'dark-sky'], ['dark-sky', 'umbrella-home', 'rain']], 4: [['arrive', 'move', 'leave'], ['move', 'leave', 'arrive'], ['leave', 'arrive', 'move']] };
 
@@ -106,7 +106,7 @@ const BAD = { 1: [['soap', 'water', 'rinse'], ['rinse', 'soap', 'water'], ['wate
       const covered = await p.evaluate(() => { const d = document.getElementById('done').getBoundingClientRect(); return [...document.querySelectorAll('#choices [data-item]')].filter((e) => { const q = e.getBoundingClientRect(); return q.left < d.right && q.right > d.left && q.top < d.bottom && q.bottom > d.top; }).length; });
       chk(tag + 'L' + n + ': the done button does not cover a card', covered === 0, covered);
       chk(tag + 'L' + n + ': the cards are ' + (n === 2 ? 'three animals' : 'three pictures'), geo.items.length === 3, geo.items.length);
-      if (n === 2 || n === 4) {
+      if (n === 2) {   // (level 4 has no replay: its train is the reward at the win)
         const rb = await p.$('.story-replay');
         const bb = rb ? await rb.boundingBox() : null;
         chk(tag + 'L' + n + ': the speaker button is there, 48 px or more', !!bb && bb.width >= 48 && bb.height >= 48, bb);
@@ -129,7 +129,7 @@ const BAD = { 1: [['soap', 'water', 'rinse'], ['rinse', 'soap', 'water'], ['wate
       // a wrong answer: the helper's line, not the old one; no gem, level goes on
       const s1 = await attempt(BAD[n][0]);
       chk(tag + 'L' + n + ': a wrong answer says the helper\'s line "' + WRONG[n] + '"', s1.includes(WRONG[n]) && !s1.some((t) => /再試試看|還不對/.test(t)), s1);
-      if (n === 2 || n === 4) {
+      if (n === 2) {   // (level 4 has no replay: its train is the reward at the win)
         const lg = await p.evaluate(() => LE.sfx.log.slice());
         chk(tag + 'L' + n + ': after 奶油\'s line the sound plays again (replay.afterWrong)', lg.some((x) => (n === 2 ? /sfx\.call\./ : /sfx\.train/).test(x)), lg);
       }
@@ -158,6 +158,8 @@ const BAD = { 1: [['soap', 'water', 'rinse'], ['rinse', 'soap', 'water'], ['wate
       const sr = await said();
       const st = await p.evaluate((t) => ({ lv: state.levels[t] || null, stars: state.stars }), TASK + '.L' + n);
       chk(tag + 'L' + n + ': the right answer is recorded and the story says its ending', !!st.lv && sr.length > 0, { st, sr });
+      if (n === 4) { const lgw = await p.evaluate(() => LE.sfx.log.slice()); chk(tag + 'L4: the train sound is played at the win, once (a reward)', lgw.filter((x) => /sfx\.train/.test(x)).length === 1, lgw); }
+      if (n === 4) chk(tag + 'L4: the round has no speaker button of its own (no replay)', (await p.locator('.story-replay').count()) === 0);
       const fw = await p.waitForSelector('.ib-forward', { timeout: 30000 }).catch(() => null);
       chk(tag + 'L' + n + ': after the win the two picture buttons are there (again / forward), 48 px or more', !!fw && (await fw.boundingBox()).width >= 48, !!fw);
       if (n === 4) {   // the end of the chapter: the ceremony may come before or after the choice

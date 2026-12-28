@@ -20,10 +20,6 @@
       sfx.playCall((o.level.replay && o.level.replay.call) || 'owl');
       later(o.done, LENGTH_MS.call);
     });
-    storyUi.registerReplay('ch03-train', function (o) {
-      sfx.playTrain();
-      later(o.done, LENGTH_MS.train);
-    });
   }
   return { install: install, LENGTH_MS: LENGTH_MS };
 });

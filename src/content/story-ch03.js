@@ -15,7 +15,7 @@
 
   var P = 'story.storyhouse.complete-stories.';
   // the friend of each story ({friendName}), always the animal and the name together
-  var VILLAGERS = { 'storyhouse.wash': '', 'storyhouse.door': '貓頭鷹咕咕', 'storyhouse.rain': '烏龜慢慢', 'storyhouse.train': '小豬嘟嘟' };
+  var VILLAGERS = { 'storyhouse.wash': '', 'storyhouse.door': '貓頭鷹咕咕', 'storyhouse.rain': '烏龜慢慢' };
   var slotsOf = function (n) { return levels.LEVELS[n - 1].slots.length; };
 
   function part(n, name, role, pose, texts) {
@@ -72,12 +72,12 @@
         complete: ['故事接回來了！', '他找到小雨傘，也知道要怎麼回家了。', '謝謝你。']
       }),
       story(4, 'storyhouse.train', {
-        problem: ['小火車的聲音和圖卡分開了，故事屋的朋友{friendName}只聽到火車聲，卻看不懂故事接下來發生什麼事。'],
-        request: ['可以請你和我把火車故事接回來嗎？', '找到出發、行進和到站的圖，大家就能聽完整個故事。'],
-        point: ['請看桌上的小火車圖，先找火車出發，再接上火車到站的畫面。'],
+        problem: ['小火車的故事圖掉在地上，順序都亂掉了。'],
+        request: ['可以請你幫我排回去嗎？'],
+        point: ['小火車從早上開到晚上。想一想，哪一張最先發生？把它放到第一格。'],
         finish: '接好了，就碰一碰畫面上的綠色勾勾吧。',
-        wrong: '聽見火車聲，就找牠正在做的事。',
-        complete: ['火車到站了！', '他也聽懂故事了。', '謝謝你。']
+        wrong: '看看天空。太陽剛出來的時候，小火車在哪裡？',
+        complete: ['火車到站了！', '小火車的故事排好了。', '謝謝你。']
       })
     ],
     // the end of the chapter: the thanks and the gem handed over, then the mayor (the three-beat ceremony, src/ui/ceremony-core.js)

@@ -67,11 +67,11 @@
       levelId: P + 'L4', cardLook: 'big',
       title: '說完整的小火車故事',
       unit: '張',
-      prompt: '請看桌上的小火車圖，先找火車出發，再接上火車到站的畫面。接好了，就碰一碰畫面上的綠色勾勾吧。',
+      prompt: '小火車從早上開到晚上。想一想，哪一張最先發生？把它放到第一格。接好了，就碰一碰畫面上的綠色勾勾吧。',
       items: [item('arrive', '🏁', '火車到站', 'item.ch03.train-arrive'), item('leave', '🚂', '火車出發', 'item.ch03.train-leave'), item('move', '💨', '火車前進', 'item.ch03.train-move')],
       slots: steps(3),
       answer: [{ type: 'sequence', slots: ['step-1', 'step-2', 'step-3'], expect: ['leave', 'move', 'arrive'] }],
-      replay: { key: 'ch03-train', kind: 'listen', auto: true, afterWrong: true },
+      winSound: 'train',   // the little train's sound is the reward at the win, once (round-ui win); it is no clue, the level has no replay
       voice: voice(4)
     }
   ];

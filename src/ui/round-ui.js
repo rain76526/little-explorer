@@ -558,6 +558,7 @@ function win(c) {
   document.querySelectorAll('#roundstars .rs:not(.gone)').forEach(e => e.classList.add('pop'));
   $('panel').dataset.feedback = 'correct';
   LE.sfx.play('sfx.feedback.success');
+  if (lvl.winSound === 'train' && LE.sfx.playTrain) setTimeout(() => { if (LE.sfx) LE.sfx.playTrain(); }, 600);   // level.winSound: the sound the level gives as a reward at its win, once (the little train of chapter 3: no clue, only a gift)
   // the result is settled and saved right here; only the buttons wait, so the child sees the result first
   const before = state, sty = LE.storyUi && LE.storyUi.storyOf(current.levelId);   // sty: this level is a story in a scene (story-ui.js)
   const r = store.commitWin(state, current, c.wrongCount, new Date().toISOString());
