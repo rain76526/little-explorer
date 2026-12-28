@@ -682,7 +682,15 @@ LE.placeSelect = LE.placeSelectFactory.create({
     const stop = LE.mapPaths && LE.mapPaths.stop(id), here = LE.hero && LE.hero.pos ? LE.hero.pos() : null;
     // the roads end at the stop; the last few steps take her to where she stands beside or below the plate (map-stand.js), never over it
     const spot = stop && LE.mapStand ? LE.mapStand.stand(id) : stop;
-    if (stop && here && LE.hero.walkPath) { const road = LE.mapPaths.route(here, id); LE.hero.walkPath(road && spot ? road.concat([spot]) : road, { cheer: true, onArrive }); return; }
+    if (stop && here && LE.hero.walkPath) {
+      // already standing there (a tap on the place she is at): no walk, the place opens as if she had just arrived
+      const mr = $('map').getBoundingClientRect();
+      if (spot && mr.width && Math.hypot((here.x - spot.x) / 100 * mr.width, (here.y - spot.y) / 100 * mr.height) <= 16) { setTimeout(onArrive, 0); return; }
+      let road = LE.mapPaths.route(here, id);
+      // the last point of the road (the stop) is replaced by where she stands, and no bend turns her round (map-stand.js approach)
+      if (road && spot && road.length) road = LE.mapStand.approach(here, road, spot, { w: mr.width, h: mr.height });
+      LE.hero.walkPath(road, { cheer: true, onArrive }); return;
+    }
     // no road data or no walking pictures: she is simply put at the place, which still opens after a moment
     if (spot) { $('hero').style.left = spot.x + '%'; $('hero').style.top = spot.y + '%'; }
     setTimeout(onArrive, 0);
