@@ -78,6 +78,11 @@
     return release;
   }
 
+  // The clues a child has to hear (the call at the door, the little train) are made louder than the small jingles: measured against the recorded voice (mean about
+  // -18 dB, peak about -2.5 dB) the calls were 14 dB under it (mean -32 dB, peak -21 dB) and hard to hear next to it; the beats of the rhythm levels likewise. Peaks stay under -5 dB.
+  var BOOST = { 'sfx.call.owl': 4, 'sfx.call.frog': 6, 'sfx.call.dog': 6, 'sfx.train.chug': 5, 'sfx.beat.drum': 1.5, 'sfx.beat.bell': 4, 'sfx.beat.clap': 5 };
+  function boost(id) { return BOOST[id] || 1; }
+
   function play(id) {
     log.push(id);
     try {
@@ -88,7 +93,7 @@
       var now = c.currentTime;
       holdBgm(Math.ceil(notes.reduce(function (m, n) { return Math.max(m, n.t + n.d); }, 0) * 1000) + 250);
       notes.forEach(function (n) {
-        var g = c.createGain(), peak = n.g || 0.06, src;
+        var g = c.createGain(), peak = (n.g || 0.06) * boost(id), src;
         g.gain.setValueAtTime(0.0001, now + n.t);
         g.gain.exponentialRampToValueAtTime(peak, now + n.t + Math.min(0.02, n.d / 3));
         g.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d);
@@ -168,7 +173,7 @@
       if (over) return;
       timer = setT(tick, i >= list.length ? Math.min(step, 400) : step);
     }
-    timer = setT(tick, 0);
+    tick();   // the first beat sounds in this very call (a phone lets a sound out only inside the press that asked for it)
     return { stop: function () { end(true); }, done: done };
   }
 
