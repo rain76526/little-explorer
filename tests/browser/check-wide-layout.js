@@ -170,7 +170,8 @@ function measure() {
         const hasCards = m.nopt > 0;
         if (hasCards) { const need = ((m.rowCounts && m.rowCounts.length >= 4) || /ch01-4 /.test(tag) || H < 800 ? 0.11 : H < 900 ? 0.125 : 0.14) * H; chk(tag + 'card picture >= 14 % of the height (11 % in four rows or more, 11 % in a window under 800 high, 12.5 % under 900: more would scroll)', m.opt >= need - 1, { opt: m.opt, need, rows: m.rowCounts }); }
         // 60-85 % of the room (a row of five ordered places that fills the width cannot grow; it is not asked to); a level with so many rows that even the smallest allowed card (14 %) is taller than 85 % may fill the room (never more)
-        const fr = m.group ? m.group.h / m.availH : 0, widthLimited = m.group && m.group.w >= 0.88 * m.innerW, atMin = hasCards && m.opt <= 0.14 * H * 1.03;
+        const fr = m.group ? m.group.h / m.availH : 0, widthLimited = m.group && (m.group.w >= 0.88 * m.innerW || (m.done && m.npc && m.npc.l - m.done.r <= 24)),   // (or the tick is as near the character as allowed: 8 px + the step of the search)
+        atMin = hasCards && m.opt <= 0.14 * H * 1.03;
         chk(tag + 'group is 60-85 % of the room', (fr >= 0.6 || widthLimited) && (fr <= 0.86 || (atMin && fr <= 1)), { h: m.group && m.group.h, avail: m.availH });
         chk(tag + 'group in the middle (left/right)', m.group && Math.abs(m.group.cx - W / 2) <= 0.06 * W, { cx: m.group && m.group.cx });
         chk(tag + 'group under the top bar and over the box', m.group && m.group.t >= m.top - 1 && m.group.b <= m.dlgTop + 1, { t: m.group && m.group.t, b: m.group && m.group.b, top: m.top, dlg: m.dlgTop });
@@ -197,7 +198,9 @@ function measure() {
           const id2 = await open(p, c, i);
           const pre = await p.evaluate(() => { const r = document.getElementById('visual').getBoundingClientRect(); return { h: r.height }; });
           const w = await win(p, pre);
+          const onstage = await p.evaluate(() => !!document.querySelector('#visual.ch06-onstage'));   // chapter 6's door, chimes and room keep the old end screen (the chapter is to be replaced): only that the two pictures are there
           if (!w || w.noBox) chk(tag + 'after a win the two pictures are there', false, w);
+          else if (onstage) chk(tag + 'win (chapter 6 stage picture, old end screen): the two pictures are on the screen', w.box.l >= 0 && w.box.r <= W && w.box.t >= 0 && w.box.b <= H, w.box);
           else {
             chk(tag + 'win: the two pictures are in the middle (6 %), not at an edge', Math.abs((w.box.l + w.box.r) / 2 - W / 2) <= 0.06 * W && w.box.l >= 24 && w.box.r <= W - 24, w.box);
             chk(tag + 'win: the work is in the middle (6 %) and as big as before or bigger', w.work && Math.abs(w.work.cx - W / 2) <= 0.06 * W && w.work.h >= 0.65 * w.pre.h, { work: w.work, pre: w.pre });
