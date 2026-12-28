@@ -114,6 +114,7 @@
   // who says a story line of its own (the helper's hints): id -> speaker id, '' when the place's own character does
   var speakerById = Object.create(null);
   function speakerOf(id) { return speakerById[id] || ''; }
+  function registerSpeaker(id, speaker) { speakerById[id] = speaker; }   // a line made later (the changing questions of chapter 1) that the helper says
   function chapters() { return chapterList.slice(); }
   function chapter(id) { return Object.prototype.hasOwnProperty.call(byChapter, id) ? byChapter[id] : null; }
   function story(id) { return Object.prototype.hasOwnProperty.call(byStory, id) ? byStory[id] : null; }
@@ -155,5 +156,5 @@
   function mainlineAt(placeId) { return MAINLINE.filter(function (e) { return e.placeId === placeId; }); }
 
   return { MAINLINE: MAINLINE, mainline: mainline, mainlineEntry: mainlineEntry, mainlineAt: mainlineAt, build: build, register: register, fill: fill, chapters: chapters, chapter: chapter, story: story, storyOfLevel: storyOfLevel,
-    chaptersOfArea: chaptersOfArea, chapterOfStory: chapterOfStory, voiceIds: voiceIds, imageIds: imageIds, cardOf: cardOf, cardIds: cardIds, speakerOf: speakerOf, POSES: POSES, PARTS: PARTS };
+    chaptersOfArea: chaptersOfArea, chapterOfStory: chapterOfStory, voiceIds: voiceIds, imageIds: imageIds, cardOf: cardOf, cardIds: cardIds, speakerOf: speakerOf, registerSpeaker: registerSpeaker, POSES: POSES, PARTS: PARTS };
 });

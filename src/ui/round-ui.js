@@ -625,7 +625,7 @@ function fail() {
   else say(['common.fail', 'ui.fail.again']);
   LE.coach.use(() => ['ui.fail.again']);
   const sty = LE.storyUi && LE.storyUi.storyOf(id);   // a story has no list of levels to go back to
-  const bs = [iconButton('再試一次', 'retry', 'svg:restart', () => (sty ? LE.storyUi.tell(sty.id) : play(id, sd)), 'ib-retry')].concat(sty ? [] : [iconButton('回關卡', 'levels', 'svg:arrow-back', () => showArea(area), 'ib-levels')], [iconButton('回村莊', 'map', 'svg:arrow-back', welcome, 'ib-map')]);
+  const bs = [iconButton('再試一次', 'retry', 'svg:restart', () => (sty ? (LE.storyUi.keepQuestionOf(lvl && lvl.levelId), LE.storyUi.tell(sty.id)) : (LE.levelInstances && LE.levelInstances.begin(id, state, { keep: true }), play(id, sd))), 'ib-retry')].concat(sty ? [] : [iconButton('回關卡', 'levels', 'svg:arrow-back', () => showArea(area), 'ib-levels')], [iconButton('回村莊', 'map', 'svg:arrow-back', welcome, 'ib-map')]);
   bs.forEach(x => { x.disabled = true; });
   clearTimeout(buttonTimer);
   buttonTimer = setTimeout(() => { buttonTimer = null; bs.forEach(x => { x.disabled = false; }); bs[0].focus(); }, 1800);
@@ -633,7 +633,7 @@ function fail() {
 function play(levelId, seed) {
   const L = LE.tasks.getLevel(levelId);
   if (!L || !LE.levels.has(levelId) || !LE.unlock.isUnlocked(state.levels, levelId)) return;
-  lvl = LE.levels.get(levelId);
+  lvl = (LE.levelInstances && LE.levelInstances.take(levelId, state)) || LE.levels.get(levelId);   // chapter 1: this time's question (the one the story has just told)
   platesSeen = {};
   active = L.area;
   held = null;
@@ -661,7 +661,7 @@ function levelIdle() {
   const v = round.view();
   const sty = LE.storyUi && LE.storyUi.storyOf(lvl.levelId);
   if (v.canComplete) return sty && LE.storyUi.finishLine(sty) || [].concat(lvl.voice.complete || 'common.complete-choice');
-  if (sty && v.wrongCount === 0 && LE.stories.story(sty.id).hints.idle) return LE.stories.story(sty.id).hints.idle.ids;   // too long before any mistake: the helper's first hint
+  if (sty && v.wrongCount === 0 && sty.hints.idle) return sty.hints.idle.ids;   // too long before any mistake: the helper's first hint
   return v.tray.length && !sty ? ['ui.round.tray'] : spoken;
 }
 function start(area) {
