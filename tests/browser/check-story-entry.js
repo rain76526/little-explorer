@@ -37,7 +37,7 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   const title = (p) => p.textContent('#title');
   const enter = async (p, id) => { await p.click(sel(id)); await p.waitForFunction(() => document.body.classList.contains('in-scene'), null, { timeout: 15000 }); };
   const inLevel = (p) => p.evaluate(() => !!round);
-  const picBtns = (p) => p.$$eval('.story-pic', (a) => a.map((e) => ({ label: e.getAttribute('aria-label'), text: e.textContent.trim(), w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height })));
+  const picBtns = (p) => p.$$eval('.story-pic', (a) => a.map((e) => ({ label: e.getAttribute('aria-label'), text: e.textContent.trim(), w: e.offsetWidth, h: e.offsetHeight })));   // layout size: a button that pops in is measured at its real size, not part way through the scale
   const solve1 = async (p) => { for (let i = 1; i <= 3; i++) await p.click('#choices [data-item="apple-' + i + '"]'); await p.click('#done'); };
   const shot = async (p, n) => { if (OUT) await p.screenshot({ path: OUT + '/' + n + '.png' }); };
 
