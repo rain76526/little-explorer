@@ -15,13 +15,13 @@
 
   var LINES = Object.freeze({
     // screens
-    'common.welcome': '點選地圖上的居民，開始探險！',
+    'common.welcome': '碰一碰地圖上的居民，開始探險吧！',
     'common.home': '點一個家具，放進房間。',
     // shared round lines
     'common.full': '已經夠了，可以拿出一個再換。',
     'common.fail': '沒關係，我們再試一次。',
     'ui.round.keep-trying': '慢慢想，還有機會。',
-    'common.complete-choice': '選好了，按綠色的勾勾。',
+    'common.complete-choice': '放好了，就碰一碰綠色勾勾吧。',
     // wrong-answer feedback (WRONG-FEEDBACK.md section 6): spoken before the level's hint; the fallback for a level with no line of its own
     'common.wrong': '嗯？這次還不對喔，再看一下。',
     'common.correct': '答對了！',

@@ -28,7 +28,7 @@ test('no sentence a child hears names the "done" button by its word: the button 
   const ids = Object.keys(VL.LINES).filter((k) => /\.(instruction|complete)$|^common\.complete-choice$|\.complete$/.test(k));
   assert.ok(ids.length >= 10);
   ids.forEach((k) => assert.doesNotMatch(VL.textOf(k), /按完成/, k));
-  assert.equal(VL.textOf('common.complete-choice'), '選好了，按綠色的勾勾。');
+  assert.equal(VL.textOf('common.complete-choice'), '放好了，就碰一碰綠色勾勾吧。');
   assert.equal(VL.textOf('math.count.fruit.L1.complete'), '選好了嗎？按綠色的勾勾。');
   assert.equal(VL.textOf('logic.pattern.abab.L1.complete'), '選好下一顆，按綠色的勾勾。');
   assert.equal(VL.textOf('story.social.help-friend.L1.complete'), '兩步都選好，按綠色的勾勾。');
@@ -43,7 +43,7 @@ test('the two instructions that named the button, and their on-screen text (same
 });
 test('the win and fail sentences name the button by colour and shape (green arrow, yellow turning arrow)', () => {
   const G = require('../../src/content/voice-lines-guide.js').LINES;
-  assert.equal(G['ui.win.next'], '好棒！按綠色的箭頭，玩下一關。');
-  assert.equal(G['ui.win.again'], '好棒！想再玩，就按黃色轉圈圈的箭頭。');
-  assert.equal(G['ui.fail.again'], '再試一次，按黃色轉圈圈的箭頭。');
+  assert.equal(G['ui.win.next'], '好棒！碰綠色箭頭，玩下一關吧。');
+  assert.equal(G['ui.win.again'], '好棒！想再玩，就碰黃色轉圈圈的箭頭吧。');
+  assert.equal(G['ui.fail.again'], '再試一次，碰黃色轉圈圈的箭頭吧。');
 });

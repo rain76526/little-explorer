@@ -146,7 +146,7 @@ const holdSkip = async (p) => { const r = await p.evaluate(() => { const r = doc
     const { p, ctx } = await open(b, 375, 667);
     await pickGirl(p); await p.waitForSelector('.sp', { timeout: 9000 }); await p.waitForTimeout(18000);
     const said = await p.evaluate(() => window.__said);
-    chk('L1 18 s into the opening (twice the quiet time of the reminder) the reminder has said nothing: ' + said.length + ' sentences said, none of them the map prompt', said.length >= 4 && !said.includes('點選地圖上的居民，開始探險！'), said);
+    chk('L1 18 s into the opening (twice the quiet time of the reminder) the reminder has said nothing: ' + said.length + ' sentences said, none of them the map prompt', said.length >= 4 && !said.includes('碰一碰地圖上的居民，開始探險吧！'), said);
     await ctx.close();
   }
 

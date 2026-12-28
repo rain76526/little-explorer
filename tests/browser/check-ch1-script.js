@@ -8,7 +8,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
-const P1 = '請幫我看桌上的水果，幫我把三顆紅蘋果送進前面的籃子。', P2 = '找到了，就跟我一起數一數。', FIN1 = '放好了，就碰一碰畫面上的綠色勾勾吧。';
+const P1 = '客人想要三顆紅蘋果。', P2 = '碰一碰紅蘋果，再碰一碰籃子，蘋果就會跳進去唷。', FIN1 = '蘋果放好了，就碰一碰綠色勾勾吧。';
 const INSTR = '兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。';
 
 (async () => {

@@ -61,7 +61,7 @@
       levelId: P + 'L4', cardLook: 'big',
       title: '安全的農場日',
       unit: '件',
-      prompt: '請看天空的樣子，找能保護身體的衣物。選好了，就碰一碰畫面上的綠色勾勾吧。',
+      prompt: '請看天空的樣子，找能保護身體的衣服。選好了，就碰一碰畫面上的綠色勾勾吧。',
       items: [item('thick-coat', '👕', '厚外套'), item('sun-hat', '☀', '草帽'), item('rain-boots', '🌧', '雨鞋')],
       slots: [{ id: 'wear', capacity: 1, min: 1, glyph: '☀', caption: '今天的天氣' }],
       answer: [{ type: 'one-of', slot: 'wear', kinds: ['sun-hat'] }],

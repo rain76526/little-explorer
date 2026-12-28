@@ -20,12 +20,12 @@ const CH1_DONE = JSON.stringify({
   story: { prologueSeen: true, chapters: { ch01: { ceremonyDone: D, mainlineCeremonyDone: null } } }, migration: null
 });
 const HEAR = {
-  1: ['我是狐狸橘尾。', '軌道上的圖紋缺了一塊，火車不知道下一站往哪裡走。', '接好了，就碰一碰畫面上的綠色勾勾吧。'],
-  2: ['森林的朋友梅花鹿亮亮走到橋邊，卻過不了河。', '橋中間有兩個洞，回家的藍色小路就在另一邊。', '補好了，就碰一碰畫面上的綠色勾勾吧。'],
-  3: ['森林的朋友青蛙呱呱找不到回家的地圖，因為動物、食物和工具全都混在一起。', '請看三個圖案籃子，把動物、食物和工具放到相同圖案的籃子裡。'],
-  4: ['天黑了，三隻螢火蟲找不到回家的路，只能停在路口等著。', '請看螢火蟲和箭頭，記住光亮過的方向，再把螢火蟲送到那條路。']
+  1: ['我是狐狸橘尾。', '軌道上的圖紋缺了一塊，火車不知道下一站往哪裡走。', '圖紋接好了，就碰一碰綠色勾勾吧。'],
+  2: ['梅花鹿亮亮走到橋邊，卻過不了河。', '橋中間有兩個洞，回家的藍色小路就在另一邊。', '橋洞補好了，就碰一碰綠色勾勾吧。'],
+  3: ['青蛙呱呱找不到回家的地圖。', '地圖被這些圖卡蓋住了。', '你看，三個籃子上的圖案不一樣。'],
+  4: ['天黑了，三隻螢火蟲找不到回家的路，只能停在路口等著。', '記住了嗎？', '讓每隻螢火蟲都走到對的路上吧。']
 };
-const WIN = { 1: '火車找到回家的路了，村民們可以出發了。', 2: '他可以走回家了。', 3: '他找到回家的路了。', 4: '螢火蟲回家了，森林小路也亮起來了。' };
+const WIN = { 1: '火車找到回家的路了，村民們可以出發了。', 2: '梅花鹿亮亮可以走回家了。', 3: '青蛙呱呱找到回家的路了。', 4: '螢火蟲回家了，森林小路也亮起來了。' };
 const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另一種顏色。', 2: '先看看洞旁邊的圖案，再找能和兩邊接起來的那張卡。', 3: '看清楚圖案，再把它送回同一家的籃子。', 4: '先看光往哪裡走，再陪螢火蟲一起走。' };
 
 (async () => {
@@ -154,7 +154,7 @@ const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另
     chk(tag + 'L3 a basket holds two, not three', await p.evaluate(() => [...document.querySelectorAll('#visual [data-slot]')].every((e) => e.querySelectorAll('[data-item]').length === 2)));
     await p.waitForTimeout(600);
     const box3 = await p.evaluate(() => document.querySelector('.dlg-text').textContent);
-    chk(tag + 'L3 everything is placed: the box says the last sentence (not "tap a place to put it down")', /分好了，就碰一碰畫面上的綠色勾勾吧/.test(box3) && !/把它放下去/.test(box3), box3);
+    chk(tag + 'L3 everything is placed: the box says the last sentence (not "tap a place to put it down")', /三個籃子上的圖案不一樣/.test(box3) && !/把它放下去/.test(box3), box3);
     if (OUT) await p.screenshot({ path: OUT + '/ch02-L3full-' + w + 'x' + h + '.png' });
     await done(p); await p.waitForSelector('.story-pic', { timeout: 15000 });
     chk(tag + 'L3 sorted: the fox\'s thanks', (await said(p)).includes(WIN[3]));
@@ -217,7 +217,7 @@ const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另
     const tag = 'journey ';
     await p.evaluate(() => { window.__said.length = 0; });
     await p.click('[data-place=logic]'); await p.waitForTimeout(600);
-    chk(tag + '1 a new child taps the forest: the guide leads to the fruit shop, the forest is not entered', (await said(p)).includes('我們先跟著發光腳印，去水果店。') && !(await p.evaluate(() => document.body.classList.contains('in-scene'))) && (await p.$$('.lead-step')).length > 0);
+    chk(tag + '1 a new child taps the forest: the guide leads to the fruit shop, the forest is not entered', (await said(p)).includes('我們先跟著發光腳印，去水果商店。') && !(await p.evaluate(() => document.body.classList.contains('in-scene'))) && (await p.$$('.lead-step')).length > 0);
     await p.click('[data-place=math]', { force: true }); await p.waitForFunction(() => document.body.classList.contains('in-scene'), null, { timeout: 15000 });
     // chapter 1: each level solved from the level's own answer (the way a child would place the pieces)
     const solve = (levelId) => p.evaluate((id) => {
@@ -276,7 +276,7 @@ const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另
     await p.waitForTimeout(800);
     await p.evaluate(() => { window.__said.length = 0; });
     await p.click('[data-place=logic]', { force: true }); await p.waitForTimeout(800);
-    chk(tag + '10 after chapter 2 the forest is free: its list shows the four levels of chapter 2 (the old pattern levels are no longer listed) and the first one plays', await p.evaluate(() => [...document.querySelectorAll('#visual .node')].map((n) => n.dataset.level).join() === 'story.forest.return-home.L1,story.forest.return-home.L2,story.forest.return-home.L3,story.forest.return-home.L4') && !!(await p.click('#visual .node[data-level="story.forest.return-home.L1"]').then(() => 1)) && await p.waitForFunction(() => typeof lvl !== 'undefined' && lvl && lvl.levelId === 'story.forest.return-home.L1', null, { timeout: 15000 }).then(() => true, () => false) && !(await said(p)).includes('我們先跟著發光腳印，去水果店。'));
+    chk(tag + '10 after chapter 2 the forest is free: its list shows the four levels of chapter 2 (the old pattern levels are no longer listed) and the first one plays', await p.evaluate(() => [...document.querySelectorAll('#visual .node')].map((n) => n.dataset.level).join() === 'story.forest.return-home.L1,story.forest.return-home.L2,story.forest.return-home.L3,story.forest.return-home.L4') && !!(await p.click('#visual .node[data-level="story.forest.return-home.L1"]').then(() => 1)) && await p.waitForFunction(() => typeof lvl !== 'undefined' && lvl && lvl.levelId === 'story.forest.return-home.L1', null, { timeout: 15000 }).then(() => true, () => false) && !(await said(p)).includes('我們先跟著發光腳印，去水果商店。'));
     await p.context().close();
   }
 

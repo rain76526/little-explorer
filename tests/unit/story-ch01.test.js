@@ -18,15 +18,15 @@ const SCRIPT = {
   'math.market.order': {
     entry: ['風把水果吹得到處都是，有客人在等著我的水果，我一時找不到它們，如果沒辦法拿水果給他們，他們可是會餓肚子的。',
       '{villagerName} 需要 {appleCount} 顆紅蘋果，可以請你幫我挑出 {appleCount} 顆紅蘋果嗎？',
-      '請幫我看桌上的水果，幫我把{appleCount} 顆紅蘋果送進前面的籃子。找到了，就跟我一起數一數。放好了，就碰一碰畫面上的綠色勾勾吧。'],
+      '客人想要{appleCount}顆紅蘋果。碰一碰紅蘋果，再碰一碰籃子，蘋果就會跳進去唷。蘋果放好了，就碰一碰綠色勾勾吧。'],
     hints: ['慢慢看，紅紅的蘋果在這裡。', '再看看桌上的圖片，跟著紅色的蘋果找。'],
     place: ['找到一顆了！再看看，還需要幾顆？'],
     complete: ['水果準備好了，{villagerName} 可以來拿了。訂單籃裝好了，我可以把它交給{villagerName} 了。', '太棒了，謝謝你的幫忙。']
   },
   'math.market.sort': {
     entry: ['風把水果牌吹歪了，蘋果和香蕉混在一起，{villagerName} 找不到自己的水果。',
-      '我有 {basketCount} 個籃子，可是每個籃子的水果圖案都看不清楚。可以請你先看籃子上的圖案，再陪我把水果送回自己的家嗎？',
-      '請看這些籃子的水果圖，水果要回到相同圖案旁。蘋果請放到蘋果的圖案旁邊，香蕉請放到香蕉的圖案旁邊。先碰一顆蘋果，再碰上面的蘋果框框。分好了，就碰一碰畫面上的綠色勾勾吧。'],
+      '我有 {basketCount} 個籃子，一個裝蘋果，一個裝香蕉。可以請你陪我把水果送回自己的家嗎？',
+      '請看這些籃子的水果圖，水果要回到相同圖案旁。蘋果請放到蘋果的圖案旁邊，香蕉請放到香蕉的圖案旁邊。你看籃子上的水果圖案，找和它一樣的水果。水果分好了，就碰一碰綠色勾勾吧。'],
     hints: ['我們一起看看籃子上的水果圖，好嗎？', '再看看籃子的圖案，慢慢想，跟著圖片。'],
     place: ['蘋果放進籃子了！香蕉也放進籃子了！'],
     complete: ['客人的水果都分好了，現在一眼就能找到。真是太感謝你了。']
@@ -34,14 +34,14 @@ const SCRIPT = {
   'math.market.restock': {
     entry: ['風把架上的水果吹散了，原本整齊的一排蘋果空了幾個位置。',
       '客人走進店裡時，看不見完整的蘋果架，也不知道要挑哪一顆。可以請你先數一數，再陪我把 {needCount} 顆紅蘋果放回空的位置嗎？',
-      '請看架上的蘋果和空位置，紅蘋果要回到空的地方。碰一顆紅蘋果，它就會跳到空的位置。每放一顆，就和我看看架子變完整了嗎？排好了，就碰一碰畫面上的綠色勾勾吧。'],
+      '你看，水果架上還有空空的位置。把紅蘋果放回去吧。每放一顆，就和我看看架子變完整了嗎？蘋果架補好了，就碰一碰綠色勾勾吧。'],
     hints: ['我們一起數架上的水果，好嗎？', '再看看哪裡是空的，紅蘋果要回到那裡。'],
     place: ['找到紅蘋果了！架上有 {currentCount} 顆了！'],
     complete: ['紅蘋果整齊排好，客人可以清楚看到每一顆。你真棒!!']
   },
   // the picnic as the screen has it now (the paragraph "目前上線的過渡畫面"): one basket
   'math.market.picnic': {
-    entry: ['風把野餐桌吹得亂七八糟，朋友們坐好了，籃子卻還是空的。我們要準備五樣水果，大家才有東西一起分享。這一籃要三顆蘋果和兩根香蕉，剛好裝滿。可以請你陪我把這些水果裝進野餐籃嗎？放好了，就碰一碰畫面上的綠色勾勾吧。'],
+    entry: ['風把野餐水果吹散了。朋友們坐好了，可是野餐籃還是空的。我們要準備五樣水果，大家才有東西一起分享。野餐籃要放三顆蘋果和兩根香蕉，剛好五樣水果。你看桌上的水果，找出三顆蘋果和兩根香蕉，讓野餐籃剛好裝滿。五樣水果放好了，就碰一碰綠色勾勾吧。'],
     complete: ['謝謝你，野餐水果準備好了！野餐籃剛好裝滿了。']
   }
 };
@@ -103,10 +103,10 @@ test('the end of the chapter, word for word: 跳跳 two sentences, 栗栗 one se
 
 test('the numbers the child hears are the numbers of the levels: every filled line says what the level data gives (and the data says the same as the script)', () => {
   assert.match(VL.textOf('npc.rabbit.m01.entry.request.01'), /需要三顆紅蘋果，可以請你幫我挑出三顆紅蘋果嗎/);
-  assert.equal(VL.textOf('npc.rabbit.m02.entry.request.01'), '我有兩個籃子，可是每個籃子的水果圖案都看不清楚。');
+  assert.equal(VL.textOf('npc.rabbit.m02.entry.request.01'), '我有兩個籃子，一個裝蘋果，一個裝香蕉。');
   assert.equal(VL.textOf('npc.rabbit.m03.entry.request.02'), '可以請你先數一數，再陪我把四顆紅蘋果放回空的位置嗎？');
-  assert.equal(VL.textOf('npc.rabbit.m04.entry.problem.02'), '我們要準備五樣水果，大家才有東西一起分享。');
-  assert.equal(VL.textOf('npc.rabbit.m04.entry.request.01'), '這一籃要三顆蘋果和兩根香蕉，剛好裝滿。');
+  assert.equal(VL.textOf('npc.rabbit.m04.entry.problem.03'), '我們要準備五樣水果，大家才有東西一起分享。');
+  assert.equal(VL.textOf('npc.rabbit.m04.entry.request.01'), '野餐籃要放三顆蘋果和兩根香蕉，剛好五樣水果。');
 });
 
 test('no number is typed into a sentence: the script\'s numbers (三 兩 四 五 六) appear only as {names} in the data', () => {

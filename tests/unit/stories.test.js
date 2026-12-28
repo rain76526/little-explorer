@@ -78,7 +78,7 @@ test('numbers in a line come from the story\'s own vars: one number changed in t
   const def = JSON.parse(JSON.stringify(require('../../src/content/story-ch01.js').DEF));
   def.stories[0].vars.appleCount = '五';
   const b = S.build(def);
-  assert.equal(b.lines['npc.rabbit.m01.entry.point.01'], '請幫我看桌上的水果，幫我把五顆紅蘋果送進前面的籃子。');
+  assert.equal(b.lines['npc.rabbit.m01.entry.point.01'], '客人想要五顆紅蘋果。');
   assert.equal(S.fill('{a}{b}', { a: 1 }), '1{b}');
 });
 

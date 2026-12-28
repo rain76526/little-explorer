@@ -57,8 +57,8 @@
   // two sentences added after the first play-test (a child did not know to touch a fruit first, then the frame; or how a red apple gets to the shelf).
   // They are the one place to change the words.
   var HOW_TO = {
-    sort: '先碰一顆蘋果，再碰上面的蘋果框框。',
-    restock: '碰一顆紅蘋果，它就會跳到空的位置。'
+    sort: '你看籃子上的水果圖案，找和它一樣的水果。',
+    restock: '把紅蘋果放回去吧。'
   };
 
   var c3 = counts.countsOf(P + 'L3');
@@ -78,17 +78,17 @@
       story(1, P + 'L1', 'math.market.order', {
         problem: ['風把水果吹得到處都是，有客人在等著我的水果，我一時找不到它們，如果沒辦法拿水果給他們，他們可是會餓肚子的。'],
         request: ['{villagerName}需要{appleCount}顆紅蘋果，可以請你幫我挑出{appleCount}顆紅蘋果嗎？'],
-        point: ['請幫我看桌上的水果，幫我把{appleCount}顆紅蘋果送進前面的籃子。', '找到了，就跟我一起數一數。'],
-        finish: '放好了，就碰一碰畫面上的綠色勾勾吧。',
+        point: ['客人想要{appleCount}顆紅蘋果。', '碰一碰紅蘋果，再碰一碰籃子，蘋果就會跳進去唷。'],
+        finish: '蘋果放好了，就碰一碰綠色勾勾吧。',
         hints: ['慢慢看，紅紅的蘋果在這裡。', '再看看桌上的圖片，跟著紅色的蘋果找。'],
         place: [{ when: { slot: 'basket', kind: 'apple', op: 'eq', n: 1 }, lines: [{ id: 'npc.rabbit.m01.place.found', text: '找到一顆了！', pose: 'happy' }, { id: 'npc.rabbit.m01.place.more', text: '再看看，還需要幾顆？', pose: 'talk' }] }],
         complete: ['水果準備好了，{villagerName}可以來拿了。', '訂單籃裝好了，我可以把它交給{villagerName}了。', '太棒了，謝謝你的幫忙。']
       }),
       story(2, P + 'L2', 'math.market.sort', {
         problem: ['風把水果牌吹歪了，蘋果和香蕉混在一起，{villagerName}找不到自己的水果。'],
-        request: ['我有{basketCount}個籃子，可是每個籃子的水果圖案都看不清楚。', '可以請你先看籃子上的圖案，再陪我把水果送回自己的家嗎？'],
+        request: ['我有{basketCount}個籃子，一個裝蘋果，一個裝香蕉。', '可以請你陪我把水果送回自己的家嗎？'],
         point: ['請看這些籃子的水果圖，水果要回到相同圖案旁。', '蘋果請放到蘋果的圖案旁邊，香蕉請放到香蕉的圖案旁邊。', HOW_TO.sort],
-        finish: '分好了，就碰一碰畫面上的綠色勾勾吧。',
+        finish: '水果分好了，就碰一碰綠色勾勾吧。',
         hints: ['我們一起看看籃子上的水果圖，好嗎？', '再看看籃子的圖案，慢慢想，跟著圖片。'],
         place: [{ when: { slot: 'basket-apple', kind: 'apple', op: 'gte', n: 1 }, lines: [{ id: 'npc.rabbit.m02.place.apple', text: '蘋果放進籃子了！', pose: 'happy' }] },
           { when: { slot: 'basket-banana', kind: 'banana', op: 'gte', n: 1 }, lines: [{ id: 'npc.rabbit.m02.place.banana', text: '香蕉也放進籃子了！', pose: 'happy' }] }],
@@ -97,18 +97,18 @@
       story(3, P + 'L3', 'math.market.restock', {
         problem: ['風把架上的水果吹散了，原本整齊的一排蘋果空了幾個位置。'],
         request: ['客人走進店裡時，看不見完整的蘋果架，也不知道要挑哪一顆。', '可以請你先數一數，再陪我把{needCount}顆紅蘋果放回空的位置嗎？'],
-        point: ['請看架上的蘋果和空位置，紅蘋果要回到空的地方。', HOW_TO.restock, '每放一顆，就和我看看架子變完整了嗎？'],
-        finish: '排好了，就碰一碰畫面上的綠色勾勾吧。',
+        point: ['你看，水果架上還有空空的位置。', HOW_TO.restock, '每放一顆，就和我看看架子變完整了嗎？'],
+        finish: '蘋果架補好了，就碰一碰綠色勾勾吧。',
         hints: ['我們一起數架上的水果，好嗎？', '再看看哪裡是空的，紅蘋果要回到那裡。'],
         place: L3PLACE,
         complete: ['紅蘋果整齊排好，客人可以清楚看到每一顆。', '你真棒！！']
       }),
       // the picnic as it is on the screen now: one basket (the plates come with a later level)
       story(4, P + 'L4', 'math.market.picnic', {
-        problem: ['風把野餐桌吹得亂七八糟，朋友們坐好了，籃子卻還是空的。', '我們要準備{basketTotal}樣水果，大家才有東西一起分享。'],
-        request: ['這一籃要{applesInBasket}顆蘋果和{bananasInBasket}根香蕉，剛好裝滿。', '可以請你陪我把這些水果裝進野餐籃嗎？'],
+        problem: ['風把野餐水果吹散了。', '朋友們坐好了，可是野餐籃還是空的。', '我們要準備{basketTotal}樣水果，大家才有東西一起分享。'],
+        request: ['野餐籃要放{applesInBasket}顆蘋果和{bananasInBasket}根香蕉，剛好{basketTotal}樣水果。', '你看桌上的水果，找出{applesInBasket}顆蘋果和{bananasInBasket}根香蕉，讓野餐籃剛好裝滿。'],
         point: [],
-        finish: '放好了，就碰一碰畫面上的綠色勾勾吧。',
+        finish: '{basketTotal}樣水果放好了，就碰一碰綠色勾勾吧。',
         complete: ['謝謝你，野餐水果準備好了！', '野餐籃剛好裝滿了。']
       })
     ],

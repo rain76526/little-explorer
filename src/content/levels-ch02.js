@@ -42,7 +42,7 @@
       items: gems(),
       slots: [{ id: 'gap', capacity: 1, min: 1, glyph: '❓' }],
       answer: [{ type: 'one-of', slot: 'gap', kinds: ['red'] }],
-      voice: voice(1, 2)
+      voice: voice(1, 3)
     },
     {
       levelId: P + 'L2', cardLook: 'big',
@@ -54,7 +54,7 @@
       items: gems(),
       slots: [{ id: 'gap1', capacity: 1, min: 1, glyph: '❓' }, { id: 'gap2', capacity: 1, min: 1, glyph: '❓' }],
       answer: [{ type: 'sequence', slots: ['gap1', 'gap2'], expect: ['red', 'blue'] }],
-      voice: voice(2, 1)
+      voice: voice(2, 2)
     },
     {
       levelId: P + 'L3', cardLook: 'big',
@@ -81,7 +81,7 @@
         { type: 'count', slot: 'basket-food', equals: 2, kind: 'food' },
         { type: 'count', slot: 'basket-tool', equals: 2, kind: 'tool' }
       ],
-      voice: voice(3, 1)
+      voice: voice(3, 2)
     },
     {
       levelId: P + 'L4', cardLook: 'big',
@@ -102,7 +102,7 @@
       // the three lights, shown in turn before the direction cards appear (src/ui/ch02-lights.js); the speaker button shows them again
       memoryPreview: { steps: [{ slot: 'gap1', kind: 'up' }, { slot: 'gap2', kind: 'right' }, { slot: 'gap3', kind: 'left' }] },
       replay: { key: 'ch02.lights', kind: 'look', auto: true, afterWrong: true },
-      voice: voice(4, 1)
+      voice: voice(4, 2)
     }
   ];
 

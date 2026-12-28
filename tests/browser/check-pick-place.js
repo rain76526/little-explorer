@@ -8,7 +8,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html', OUT = process.env.SHOTS || '';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
-const HELD = '再點一個空格，把它放下去。';
+const HELD = '再碰要放的位置。';
 
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });

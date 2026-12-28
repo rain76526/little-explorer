@@ -55,7 +55,7 @@ const SAVE = JSON.stringify({ schemaVersion: 8, gems: {}, tree: { restoredOn: nu
     // the level starts: he says the question; the box shows it; nothing had to be tapped in the dialogue
     await p.click('.node[data-level="math.count.fruit.L1"]'); await p.waitForTimeout(500);
     const s2 = await said(p);
-    chk('S6 starting a level: he says the question (the old sentences, unchanged) and the box shows it', s2.includes('兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。') && ['兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。', '選一個圖，放進上面的空格。'].includes(await boxText(p)), { s2, t: await boxText(p) });
+    chk('S6 starting a level: he says the question (the old sentences, unchanged) and the box shows it', s2.includes('兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。') && ['兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。', '碰一張圖卡。'].includes(await boxText(p)), { s2, t: await boxText(p) });
     chk('S7 the pictures to choose from, the places and the done button are in the middle, none of them below the box', await p.evaluate(() => { const d = document.querySelector('.scene-dialog').getBoundingClientRect(); const st = document.getElementById('scene-stage').getBoundingClientRect(); return st.bottom <= d.top + 1 && !!document.querySelector('#scene-stage .item') && !!document.querySelector('#scene-stage .slot, #scene-stage [data-slot]') && !!document.querySelector('#scene-stage #done'); }));
     await shot(p, 'scene-level-375');
     // wrong, then right
@@ -107,7 +107,7 @@ const SAVE = JSON.stringify({ schemaVersion: 8, gems: {}, tree: { restoredOn: nu
     await p.evaluate(() => LE.scene.say(['npc.math.intro', 'npc.math.pick']));
     await p.click('.node[data-level="math.count.fruit.L1"]'); await p.waitForTimeout(1500);
     const sa = await said(p);
-    chk('T3 tapping a level while he is still talking starts it; his old sentences do not come back', ['兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。', '選一個圖，放進上面的空格。'].includes(await boxText(p)) && (() => { const all = [...sa]; const q = all.indexOf('兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。'); return q >= 0 && !all.slice(q).includes('想做哪一關？點一個。'); })(), { t: await boxText(p), s: (await said(p)).slice(-3) });
+    chk('T3 tapping a level while he is still talking starts it; his old sentences do not come back', ['兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。', '碰一張圖卡。'].includes(await boxText(p)) && (() => { const all = [...sa]; const q = all.indexOf('兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。'); return q >= 0 && !all.slice(q).includes('想做哪一關？點一個。'); })(), { t: await boxText(p), s: (await said(p)).slice(-3) });
     await p.evaluate(() => { window.__said.length = 0; LE.scene.say(['npc.math.intro', 'npc.math.pick']); });
     await p.click('#scene-top .iconbtn'); await p.waitForTimeout(1500);
     chk('T4 leaving while he talks: he stops, nothing is said after, no scene, no error', !(await p.evaluate(() => !!document.getElementById('scene'))) && (await said(p)).length <= 1, await said(p));
@@ -119,7 +119,7 @@ const SAVE = JSON.stringify({ schemaVersion: 8, gems: {}, tree: { restoredOn: nu
     await enter(p, 'math');
     await p.evaluate(() => LE.scene.say(['npc.math.intro', 'npc.math.pick'])); await p.waitForTimeout(100);
     await p.click('.node[data-level="math.count.fruit.L1"]'); await p.waitForTimeout(6500);
-    chk('T5 no voice: starting a level while he is in his first line, the box keeps the question and his old second line never comes', ['兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。', '選一個圖，放進上面的空格。'].includes(await boxText(p)), await boxText(p));
+    chk('T5 no voice: starting a level while he is in his first line, the box keeps the question and his old second line never comes', ['兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。', '碰一張圖卡。'].includes(await boxText(p)), await boxText(p));
     await p.evaluate(() => play('math.count.fruit.L1')); await p.waitForTimeout(500);
     await p.evaluate(() => fail()); await p.waitForTimeout(400);
     chk('T6 three different wrong answers (the comfort panel): he looks unsure and the box says the encouragement', (await pose(p)) === 'wonder' && (await boxText(p)).includes('沒關係'), { pose: await pose(p), t: await boxText(p) });

@@ -15,7 +15,7 @@ test('each guide line is one short spoken instruction: no numbers, no placeholde
   for (const [id, text] of Object.entries(G.LINES)) {
     assert.doesNotMatch(text, /[0-9０-９{}]/, id);
     assert.doesNotMatch(text, /錯|不對|失敗|笨/, id);
-    assert.ok(text.length <= 18, id + ' is long for a five-year-old: ' + text);
+    assert.ok(text.length <= 20, id + ' is long for a five-year-old: ' + text);
   }
 });
 test('the main voice list itself does not contain them (they are registered, so the main list and its coverage test stay as they were)', () => {

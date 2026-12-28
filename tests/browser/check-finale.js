@@ -27,8 +27,8 @@ function save(withFinale) {
   return JSON.stringify({ schemaVersion: 8, coins: 40, stars: 12, records: [], furniture: [], placements: {}, levels, certificates: [{ taskId: 'math.count.fruit', date: D }],
     hero: { gender: 'girl', outfits: [], worn: null }, gems, tree: { restoredOn: null }, story: { prologueSeen: true, chapters }, migration: null });
 }
-const END = ['謝謝你願意來找我，也願意陪我一起做。以後我想用小雲朵替智慧之樹澆水，讓它每天都亮晶晶。', '我也學會了。想幫忙以前，要先問朋友想怎麼做，再陪他一起試。', '星光種子回到樹心了。現在，星光島的每一盞光都亮起來了。',
-  '小冒險家，謝謝你一路陪著村民。這枚探險家徽章送給你吧。', '下次你來雲屋，我們一起玩。', '你可以把手放在樹前的光圈上，看看六顆寶石和星光葉一起發光吧。'];
+const END = ['謝謝你願意來找我，也願意陪我一起做。以後我想用小雲朵替智慧之樹澆水，讓它每天都亮晶晶。', '我也學會了。想幫忙以前，要先問朋友想怎麼做，再陪朋友一起試。', '星光種子回到樹心了。現在，星光島的每一盞光都亮起來了。',
+  '小冒險家，謝謝你一路陪著村民。這枚探險家徽章送給你吧。', '下次你來雲屋，我們一起玩。', '請碰一碰樹前的光圈，看看六顆寶石和星光葉一起發光吧。'];
 
 function wire(html) {
   const after = (needle, add) => { const tag = '<script src="' + needle + '"></script>'; const i = html.indexOf(tag); if (i < 0) throw new Error('no ' + needle); html = html.slice(0, i) + add + html.slice(i); };

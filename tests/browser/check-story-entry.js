@@ -12,7 +12,7 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
 const sel = (id) => '[data-place=' + id + ']';
 const NAME1 = '松鼠果果', NAME2 = '刺蝟球球';   // the guests of story 1 and 2 (src/content/story-ch01.js VILLAGERS)
 const E1 = ['風把水果吹得到處都是，有客人在等著我的水果，我一時找不到它們，如果沒辦法拿水果給他們，他們可是會餓肚子的。', NAME1 + '需要三顆紅蘋果，可以請你幫我挑出三顆紅蘋果嗎？',
-  '請幫我看桌上的水果，幫我把三顆紅蘋果送進前面的籃子。', '找到了，就跟我一起數一數。', '放好了，就碰一碰畫面上的綠色勾勾吧。'];
+  '客人想要三顆紅蘋果。', '碰一碰紅蘋果，再碰一碰籃子，蘋果就會跳進去唷。', '蘋果放好了，就碰一碰綠色勾勾吧。'];
 const R1 = E1[1];   // the short line: the request, then the last sentence
 const INSTR1 = null;   // the level's own instruction is not said in a story
 const BAD = /少|扣|失去|沒拿到|失敗/;
@@ -60,12 +60,13 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   // ---- a win: answer, thanks, result, stars (3 here), question; then two pictures
   const m1 = await mark(p);
   await solve1(p);
-  await p.waitForTimeout(2300);   // past the 1.6 s: the pictures must still wait for the question
+  await p.waitForTimeout(2300);   // past the 1.6 s: the pictures are there now, they do not wait for the words (the question goes on being said)
   const early = await picBtns(p);
   await p.waitForSelector('.story-pic', { timeout: 12000 });
+  await p.waitForTimeout(9000);   // (the voice goes on to the end of the question)
   const s2 = await since(p, m1);
   chk('S5 after the win: his answer, the thanks, the result, the three stars, the question', s2.includes('太棒了，謝謝你的幫忙。') && s2.includes('訂單籃裝好了，我可以把它交給' + NAME1 + '了。') && s2.includes('三顆星都拿到了，你好厲害！') && s2[s2.length - 1] === '想再玩一次，就碰圓箭頭；想繼續，就碰發光腳印，跟我往前走。', s2);
-  chk('S6 the pictures come after the question, not before', early.length === 0, early);
+  chk('S6 the two pictures are there 2.3 s after the win, before the question is over (a press cuts the voice)', early.length === 2, early);
   const pics = await picBtns(p);
   chk('S7 two pictures, no words on them: again (round arrow) and go on (footprints), labels for screen readers, big enough', pics.length === 2 && pics.every((x) => x.text === '' && x.w >= 72 && x.h >= 72) && pics[0].label === '再玩一次' && pics[1].label === '往前走', pics);
   chk('S8 no "next level" / "back to levels" buttons any more', (await p.$$eval('#choices .ib-levels, #choices .ib-next:not(.ib-forward)', (a) => a.length)) === 0);
@@ -77,13 +78,13 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   await p.click('.story-pic.ib-forward');
   await p.waitForFunction(() => !!round && lvl.levelId === 'math.count.fruit.L2', null, { timeout: 15000 });
   const s3 = await since(p, m2);
-  chk('S10 go on: the second story is told in full (its problem and request), then its level', s3.includes('風把水果牌吹歪了，蘋果和香蕉混在一起，' + NAME2 + '找不到自己的水果。') && s3.includes('我有兩個籃子，可是每個籃子的水果圖案都看不清楚。') && s3.includes('可以請你先看籃子上的圖案，再陪我把水果送回自己的家嗎？'), s3);
+  chk('S10 go on: the second story is told in full (its problem and request), then its level', s3.includes('風把水果牌吹歪了，蘋果和香蕉混在一起，' + NAME2 + '找不到自己的水果。') && s3.includes('我有兩個籃子，一個裝蘋果，一個裝香蕉。') && s3.includes('可以請你陪我把水果送回自己的家嗎？'), s3);
   await p.evaluate(() => welcome()); await p.waitForTimeout(300);
   const m3 = await mark(p);
   await enter(p, 'math');
   await p.waitForFunction(() => !!round, null, { timeout: 15000 });
   const s4 = (await since(p, m3)).filter((t) => t !== '我們去' && t !== '水果商店');
-  chk('S11 the same story again in this visit: only the short line, then the level', s4[0] === '我有兩個籃子，可是每個籃子的水果圖案都看不清楚。' && s4[s4.length - 1] === '分好了，就碰一碰畫面上的綠色勾勾吧。' && !s4.includes('風把水果牌吹歪了，蘋果和香蕉混在一起，' + NAME2 + '找不到自己的水果。'), s4);
+  chk('S11 the same story again in this visit: only the short line, then the level', s4[0] === '我有兩個籃子，一個裝蘋果，一個裝香蕉。' && s4[s4.length - 1] === '水果分好了，就碰一碰綠色勾勾吧。' && !s4.includes('風把水果牌吹歪了，蘋果和香蕉混在一起，' + NAME2 + '找不到自己的水果。'), s4);
   chk('S12 the place now opens at the second story (the first is done), not the first', await p.evaluate(() => lvl.levelId) === 'math.count.fruit.L2');
   await p.context().close();
 
@@ -171,7 +172,7 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   await p.reload(); await p.waitForTimeout(900);
   const m6 = await mark(p);
   await enter(p, 'math'); await p.waitForFunction(() => !!round, null, { timeout: 15000 });
-  chk('S23 after a reload the story is told in full again', (await since(p, m6)).includes('請幫我看桌上的水果，幫我把三顆紅蘋果送進前面的籃子。'));
+  chk('S23 after a reload the story is told in full again', (await since(p, m6)).includes('客人想要三顆紅蘋果。'));
   await p.context().close();
 
   // ---- the old page, last level, 2 stars: "play again" is said once (in the star line), not a second time
@@ -183,7 +184,7 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   const m7 = await mark(p);
   await p.click('#done'); await p.waitForTimeout(2300);
   const s7 = await since(p, m7);
-  chk('S24 old page, last level, 2 stars: the star line says "play again" and the voice does not say it a second time', s7.includes('你這次拿到兩顆星，好棒唷！我們再加油，再玩一次。') && !s7.includes('好棒！想再玩，就按黃色轉圈圈的箭頭。'), s7);
+  chk('S24 old page, last level, 2 stars: the star line says "play again" and the voice does not say it a second time', s7.includes('你這次拿到兩顆星，好棒唷！我們再加油，再玩一次。') && !s7.includes('好棒！想再玩，就碰黃色轉圈圈的箭頭吧。'), s7);
   await p.context().close();
 
   chk('no page errors', errs.length === 0, errs);

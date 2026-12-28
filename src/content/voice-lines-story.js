@@ -22,7 +22,9 @@
   // the guide's sentence when a child taps a place that is not its turn: the same words, the name of the place that is next
   // (the places of stories.MAINLINE; the names are the plan's: 森林 故事屋 花園 農場 我的家 雲屋, and 水果店 for chapter 1)
   var GUIDE = {};
-  stories.MAINLINE.forEach(function (e) { GUIDE['guide.follow.' + e.placeId] = '我們先跟著發光腳印，去' + e.placeName + '。'; });
+  // (said in full for the two first places: 水果商店 and 智慧森林; the map's short names stay what they are)
+  var SPOKEN = { math: '水果商店', logic: '智慧森林' };
+  stories.MAINLINE.forEach(function (e) { GUIDE['guide.follow.' + e.placeId] = '我們先跟著發光腳印，去' + (SPOKEN[e.placeId] || e.placeName) + '。'; });
   Object.keys(GUIDE).forEach(function (k) { LINES[k] = GUIDE[k]; });
   var PENDING = Object.freeze(Object.keys(LINES));
 

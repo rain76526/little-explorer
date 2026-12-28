@@ -10,7 +10,7 @@ let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const OUT = process.env.SHOTS || '';
 const SIZES = [[375, 667], [667, 375], [1024, 768], [320, 568]];
-const GUIDE = '我們先跟著發光腳印，去水果店。';
+const GUIDE = '我們先跟著發光腳印，去水果商店。';
 
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });

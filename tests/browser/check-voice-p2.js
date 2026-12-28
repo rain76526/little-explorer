@@ -76,12 +76,12 @@ const IDLE = 400;
     await touch(p); await reset(p);
     await wait(p, IDLE + 250);
     chk('B3 after a win the reminder says which button to press', JSON.stringify(await said(p)) === JSON.stringify([await T(p, 'ui.win.next')]), await said(p));
-    chk('B3b ...in colour and shape (the next-level button is the green arrow), not by the word on the button', JSON.stringify(await said(p)) === JSON.stringify(['好棒！按綠色的箭頭，玩下一關。']), await said(p));
+    chk('B3b ...in colour and shape (the next-level button is the green arrow), not by the word on the button', JSON.stringify(await said(p)) === JSON.stringify(['好棒！碰綠色箭頭，玩下一關吧。']), await said(p));
     await p.evaluate(() => play('math.count.fruit.L1')); await wait(p, 150);
     await p.evaluate(() => fail()); await wait(p, 200);
     await touch(p); await reset(p);
     await wait(p, IDLE + 250);
-    chk('B3c on the "try again" page the reminder is the colour-and-shape sentence (yellow turning arrow)', JSON.stringify(await said(p)) === JSON.stringify(['再試一次，按黃色轉圈圈的箭頭。']), await said(p));
+    chk('B3c on the "try again" page the reminder is the colour-and-shape sentence (yellow turning arrow)', JSON.stringify(await said(p)) === JSON.stringify(['再試一次，碰黃色轉圈圈的箭頭吧。']), await said(p));
     await p.context().close();
   }
 
@@ -123,7 +123,7 @@ const IDLE = 400;
     await p.evaluate(() => { welcome(); LE.coach.arm(() => spoken); });   // (the map is calm: armed the ordinary way for this check of the timing)
     await wait(p, 4200);
     const raw = await p.evaluate(() => window.__said.slice());
-    const starts = raw.filter((x) => x[1] === '點選地圖上的居民，開始探險！').map((x) => x[0]);
+    const starts = raw.filter((x) => x[1] === '碰一碰地圖上的居民，開始探險吧！').map((x) => x[0]);
     chk('D1 the entry sentence and the reminders are never started while the previous one is still being said (starts are at least one speaking time apart)', starts.length >= 2 && starts.every((t, i) => i === 0 || t - starts[i - 1] >= 950), starts);
     chk('D2 the quiet time starts when the speech ENDS: the first reminder comes at least 1.5 s after the entry sentence started (1 s talk + 0.7 s quiet)', starts.length >= 2 && starts[1] - starts[0] >= 1550, starts);
     chk('D3 and there are never more than 2 reminders', starts.length <= 3, starts);

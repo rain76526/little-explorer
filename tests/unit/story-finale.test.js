@@ -23,12 +23,12 @@ const who = (lines) => lines.map((l) => l.speaker).join();
 
 const SCRIPT = {
   'final.clues': { entry: '六顆寶石回來了，可是樹心裡原本有一顆星光種子，現在不見了。星光種子會讓智慧之樹長出星光葉。灰霧從雲屋那邊飄來，我們去找找看吧。六位村民都帶來自己遇到的事情。可以請你陪我把每件事情和它需要的幫忙放在一起嗎？請聽村民說的話，再把事情圖放到相同顏色的光旁邊。每一道光，都有自己的故事。接好了，就碰一碰畫面上的綠色勾勾吧。', speakers: 'mayor,mayor,mayor,mayor,mayor', complete: '六道光的故事都接起來了！雲屋就在那片灰霧後面。真是感謝你。', hint: '先聽清楚村民遇到什麼事，再看看哪一道光能幫上忙。' },
-  'final.mood': { entry: '我是霧絨，我住在這間雲屋裡。我把星光種子帶來了，因為我不想一個人待在這裡。大家都在忙著幫忙，我一直等不到有人來陪我。我把種子抱在懷裡，想讓大家來找我，可是小鎮變得暗暗的。霧絨不是想讓大家難過，她只是很想有人陪。可以請你幫我們找一張能說出霧絨心情的圖，再找一張陪她一起玩的圖嗎？請看看我的表情和動作，找出我現在的心情，再找一個可以一起做的事情。找好了，就碰一碰畫面上的綠色勾勾吧。', speakers: 'mist,mist,mist,mist,butter,butter,mist,mist', complete: '你聽懂霧絨的心情了。霧絨，我們可以一起玩，也可以一起照顧智慧之樹。真的嗎？有人願意陪我一起做，我心裡暖暖的。謝謝你。', hint: null },
-  'final.lights': { entry: '霧絨帶著星光種子回到樹旁了，可是忘記風還在樹葉間繞來繞去。可以請你和我們一起把六道光接好嗎？請把{lightCount}道彩色光接到相同顏色的樹枝。接好了，就碰一碰畫面上的綠色勾勾吧。', speakers: 'mayor,mayor,mayor,mayor', complete: '我也想一起做。每道光找到自己的樹枝，風就會慢慢變溫柔。六道光都接好了，謝謝你。接下來，我們一起做出一陣溫柔的彩虹風。', hint: '先看看每道光的顏色，再把它送到相同顏色的樹枝。' },
-  'final.wind': { entry: '忘記風還在樹葉間打轉。可以請你和我們一起跟著節奏做，讓它變成溫柔的彩虹風嗎？請聽鼓、鈴鐺和拍手的聲音，再把彩色圖卡排成一樣的節奏。排好了，就碰一碰畫面上的綠色勾勾吧。', speakers: 'butter,butter,mist,mist', complete: '彩虹風吹起來了！樹葉不再亂飛，大家的心也靠在一起了。真是感謝你。', hint: '先聽一遍，再跟著鼓、鈴鐺和拍手圖卡一起做。' }
+  'final.mood': { entry: '我是霧絨，我住在這間雲屋裡。我把星光種子帶來了，因為我不想一個人待在這裡。大家都在忙著幫忙，我一直等不到有人來陪我。我把種子抱在懷裡，想讓大家來找我，可是小鎮變得暗暗的。霧絨不是想讓大家難過，她只是很想有人陪。可以請你幫我們找一張能說出霧絨心情的圖卡，再找一張陪她一起玩的圖卡嗎？你看我的表情和動作，找出我現在的心情，再找一件可以和我一起做的事。心情和想做的事都找到了，就碰一碰綠色勾勾吧。', speakers: 'mist,mist,mist,mist,butter,butter,mist,mist', complete: '你聽懂霧絨的心情了。霧絨，我們可以一起玩，也可以一起照顧智慧之樹。真的嗎？有人願意陪我一起做，我心裡暖暖的。謝謝你。', hint: null },
+  'final.lights': { entry: '霧絨帶著星光種子回到樹旁了，可是忘記風還在樹葉間吹。可以請你和我們一起把六道光接好嗎？你看{lightCount}道彩色的光和樹枝，找出每道光要回去的樹枝。{lightCount}道光都接好了，就碰一碰綠色勾勾吧。', speakers: 'mayor,mayor,mayor,mayor', complete: '我也想一起做。每道光都接好了，樹葉就不會亂飛了。六道光都接好了，謝謝你。接下來，我們一起做出一陣溫柔的彩虹風。', hint: '先看看每道光的顏色，再把它送到相同顏色的樹枝。' },
+  'final.wind': { entry: '忘記風還在樹葉間吹。可以請你和我們一起跟著節奏做，讓它變成溫柔的彩虹風嗎？你聽聽鼓、鈴鐺和拍手的節奏，做出一樣的彩虹風。彩虹風做好了，就碰一碰綠色勾勾吧。', speakers: 'butter,butter,mist,mist', complete: '彩虹風吹起來了！樹葉不再亂飛，大家又可以一起做事了。真是感謝你。', hint: '先聽一遍，再跟著鼓、鈴鐺和拍手圖卡一起做。' }
 };
-const END = ['謝謝你願意來找我，也願意陪我一起做。以後我想用小雲朵替智慧之樹澆水，讓它每天都亮晶晶。', '我也學會了。想幫忙以前，要先問朋友想怎麼做，再陪他一起試。', '星光種子回到樹心了。現在，星光島的每一盞光都亮起來了。',
-  '小冒險家，謝謝你一路陪著村民。這枚探險家徽章送給你吧。', '下次你來雲屋，我們一起玩。', '你可以把手放在樹前的光圈上，看看六顆寶石和星光葉一起發光吧。'];
+const END = ['謝謝你願意來找我，也願意陪我一起做。以後我想用小雲朵替智慧之樹澆水，讓它每天都亮晶晶。', '我也學會了。想幫忙以前，要先問朋友想怎麼做，再陪朋友一起試。', '星光種子回到樹心了。現在，星光島的每一盞光都亮起來了。',
+  '小冒險家，謝謝你一路陪著村民。這枚探險家徽章送給你吧。', '下次你來雲屋，我們一起玩。', '請碰一碰樹前的光圈，看看六顆寶石和星光葉一起發光吧。'];
 
 test('the four stories say the script word for word, with the right speakers; 奶油 says her line for a wrong answer (level 2 has none: the operation sentence is said again)', () => {
   Object.keys(SCRIPT).forEach((id) => {
@@ -55,7 +55,7 @@ test('the chapter is the finale of the main story: cloudhouse, no gem, needs all
   assert.equal(SC.get('cloudhouse').npc.id, 'mist'); assert.equal(SC.get('cloudhouse').bg.land, 'scene.cloud-house.land');
   assert.equal(SC.get('wisdomtree').npc.id, 'mayor'); assert.equal(SC.get('wisdomtree').bg.port, 'scene.wisdom-tree.port');
   assert.ok(S.voiceIds(CH.chapter).every((i) => VL.has(i)));
-  assert.match(VL.textOf(ST['final.lights'].entry[2].ids[0]), /請把六道彩色光/);
+  assert.match(VL.textOf(ST['final.lights'].entry[2].ids[0]), /你看六道彩色的光和樹枝/);
 });
 
 const play = (level, order) => { const r = R.createRound(level, { seed: 1 }); level.slots.forEach((s, k) => r.place(order[k], s.id)); return r.complete().outcome; };
@@ -100,8 +100,9 @@ test('the villagers of level 1 say their own first words: the same words as in t
   const V = require('../../src/content/voice-lines-finale.js').VILLAGERS;
   const first = (chapter, storyId) => { const s = chapter.stories.find((x) => x.id === storyId); return s.entry.filter((b) => b.role === 'problem').map((b) => VL.textOf(b.ids[0])).join(''); };
   assert.equal(V.fruit, first(ch1.chapter, 'math.market.order'));
-  assert.equal(V.story, first(ch3.chapter, 'storyhouse.door'));
-  assert.equal(V.farm, first(ch5.chapter, 'farm.thirsty-seed'));
+  // (the story house's chapter lost its second sentence "門邊的聲音圖卡也混在一起了。" in the final script; the words of level 1 of the ending are not changed in this round: they begin with the chapter's words)
+  assert.ok(V.story.startsWith(first(ch3.chapter, 'storyhouse.door')), V.story);
+  assert.ok(V.farm.startsWith(first(ch5.chapter, 'farm.thirsty-seed').replace(/。$/, '')), V.farm);   // (the farm's chapter lost "好像在等水喝"; the ending's level 1 keeps its words this round)
 });
 
 test('the pictures: each villager, the four moods, the lights and the instruments, the six lights\' places, the mood places', () => {

@@ -145,7 +145,7 @@ chk('G the panel: big title, sub line, three grey stars, comfort face',(await p.
 if(OUT)await p.screenshot({path:OUT+'WRONG-fail-panel.png',fullPage:true});
 chk('G no money, no count of mistakes on the panel',!/金幣|錯誤|失敗/.test(await p.textContent('#visual')));
 const sg=await said(p);
-chk('G spoken: common.fail last, common.wrong only for the first two wrong answers',sg[sg.length-2]==='沒關係，我們再試一次。'&&sg[sg.length-1]==='再試一次，按黃色轉圈圈的箭頭。'&&sg.filter(x=>x===WRONG).length===2,sg);
+chk('G spoken: common.fail last, common.wrong only for the first two wrong answers',sg[sg.length-2]==='沒關係，我們再試一次。'&&sg[sg.length-1]==='再試一次，碰黃色轉圈圈的箭頭吧。'&&sg.filter(x=>x===WRONG).length===2,sg);
 chk('G the sound for the third was the soft one, no success sound',(await sfxLog(p)).filter(x=>x==='sfx.feedback.try-again').length===3&&!(await sfxLog(p)).includes('sfx.feedback.success'));
 chk('G buttons wait 1.8 s, retry gets focus after',await p.isDisabled('button:text-is("再試一次")'));
 await p.waitForTimeout(1900);
