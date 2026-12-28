@@ -37,9 +37,17 @@ const LONG = { math: ['math.count.fruit.L2.instruction', 'common.fail'], logic: 
     const f = [], vw = innerWidth;
     if (document.documentElement.scrollWidth > vw + 1) f.push('hscroll');
     const top = R(Q('#scene-top')), hud = R(Q('#scene-hud')), dg = R(Q('.scene-dialog')), st = R(Q('#scene-stage')), npcEl = Q('.scene-npc'), npc = R(Q('.scene-npc .npcpic') || npcEl);
-    if (top.h > 100) f.push('top bar wraps');
+    { // one row: the bar is as tall as its tallest part plus its own padding (a big window draws the buttons 1.45 times bigger, so a fixed 100 px is no measure); a second row adds a whole part's height
+      const te = Q('#scene-top'), cs = getComputedStyle(te), kids = [...te.children].filter((e) => e.getBoundingClientRect().height > 0);
+      const row = Math.max(...kids.map((e) => e.getBoundingClientRect().height)) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      const mids = kids.map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; });
+      if (top.h > row + 4 || Math.max(...mids) - Math.min(...mids) > 6) f.push('top bar wraps');
+    }
     { const tops = [...document.querySelectorAll('.scene-balance .hud-n, .scene-balance img')].map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)); if (tops.length && Math.max(...tops) - Math.min(...tops) > 6) f.push('stars/coins number on a second line'); }
-    if (hud && (hud.r > vw + 1 || hud.h > 70)) f.push('hud out/wraps');
+    if (hud) { // one row: the parts of the bar (gems, round stars, stars and coins) sit on one line - their middles are level (a big window draws them 1.45 times bigger, so a fixed 70 px is no measure)
+      const hk = [...Q('#scene-hud').children].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0), hm = hk.map((r) => r.top + r.height / 2);
+      if (hud.r > vw + 1 || (hm.length && Math.max(...hm) - Math.min(...hm) > 6)) f.push('hud out/wraps');
+    }
     if (dg.b > innerHeight + 1 || dg.l < -1 || dg.r > vw + 1) f.push('box outside');
     if (st.h < 90) f.push('middle too small');
     const tx = Q('.dlg-text'); if (tx.scrollHeight > tx.clientHeight + 1) f.push('words cut');
