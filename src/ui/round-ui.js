@@ -270,6 +270,7 @@ function waitPics() {
   setTimeout(fin, 2500);
 }
 function renderRound(keepFeedback) {
+  if (round && trayRound === round) holdTray(true);   // the box as it stands before this move (its biggest height so far is kept)
   if (!keepFeedback) { fb = null; $('panel').removeAttribute('data-feedback'); }
   const v = round.view();
   document.body.classList.toggle('card-big', lvl.cardLook === 'big');   // the big picture cards of the chapters of the main story (cards-big.css)
@@ -397,6 +398,20 @@ function renderRound(keepFeedback) {
   if (fb) applyMarks();
   if (lvl.memoryPreview && LE.ch02Lights) LE.ch02Lights.sync(lvl, round);
   if (lvl.replay && lvl.replay.auto && LE.storyUi) LE.storyUi.autoReplay(lvl, round);   // replay.auto: the replay runs by itself once, as the round begins   // a level that shows something first (the lights of chapter 2) shows it once per round
+  holdTray(false);
+}
+// The box of cards keeps the height it had at the start of the round: when a card goes to its place and a row of the box is empty, the frames above do not
+// move (the middle of the screen is centred between the top bar and the words, so a box that shrinks would move them).
+let trayRound = null, trayMin = 0, traySize = '';
+function holdTray(measure) {
+  const c = $('choices');
+  if (!c || document.querySelector('.ch06-stage')) return;   // (chapter 6 lays its own stage out: the cards go onto the picture)
+  const size = window.innerWidth + 'x' + window.innerHeight;
+  if (trayRound !== round || traySize !== size) { trayRound = round; traySize = size; trayMin = 0; c.style.removeProperty('--tray-min'); }
+  if (!measure) return;   // (at the end of a drawing the box is still settling: its height is taken just before the next move)
+  const h = c.offsetHeight;
+  if (h > trayMin) trayMin = h;
+  if (trayMin > 0) c.style.setProperty('--tray-min', trayMin + 'px');
 }
 function showFull() {
   const text = LE.voiceLines.textOf('common.full');
@@ -404,10 +419,13 @@ function showFull() {
   clearTimeout(fullTimer);
   fullTimer = setTimeout(() => { if ($('feedback').textContent === text) $('feedback').textContent = ''; }, 800);
 }
+let finishTimer = null;
+const FINISH_WAIT_MS = 1500;
 let viewBefore = null;   // the round as it was before the last move (a story answers the move that made something true)
 // "all is placed" for the last sentence of a level: it can be finished and - on a counting level, where done may be pressed with too few - every place is full or no card is left on the tray
 function allPlaced(v) { return !!v && v.canComplete && (!(lvl && lvl.minPlaced) || v.slots.every((s) => s.items.length >= s.capacity) || v.tray.length === 0); }
 function afterMove(r) {
+  clearTimeout(finishTimer);
   if (r.speak.length) say(r.speak);
   const sty = lvl && LE.storyUi && LE.storyUi.storyOf(lvl.levelId), now = round.view(), wasHeld = held;
   const finLines = sty ? LE.storyUi.finishLines(sty) : null;
@@ -415,7 +433,10 @@ function afterMove(r) {
   let spokeStory = false;
   if (sty && viewBefore && ['placed', 'moved', 'replaced', 'swapped'].includes(r.action)) {
     let said = LE.storyUi.placeLines(sty, viewBefore, now);   // quick taps: the newest answer cuts the one before, none waits in a queue
-    if (said && becameReady) said = said.concat(finLines);   // the answer to the placing first, then touch-the-green-tick
+    // a level that pauses on the finished picture (level.beforeResult: the door stays 1.5 s) lets the child look first: the last sentence comes after the pause
+    const wait = becameReady && lvl.beforeResult;
+    if (said && becameReady && !wait) said = said.concat(finLines);   // the answer to the placing first, then touch-the-green-tick
+    if (wait) { clearTimeout(finishTimer); const lv0 = lvl, rd0 = round; finishTimer = setTimeout(() => { if (round === rd0 && lvl === lv0 && allPlaced(round.view()) && LE.scene && LE.scene.active()) LE.scene.say(finLines, () => { if (LE.coach) LE.coach.rest(); }, true); }, FINISH_WAIT_MS); }
     if (said) { spokeStory = true; LE.scene.say(said, () => { if (LE.coach) LE.coach.rest(); }, true); }
   }
   viewBefore = now;
@@ -423,7 +444,7 @@ function afterMove(r) {
   if (sty && LE.scene && LE.scene.showAfter) LE.scene.showAfter(allPlaced(now) ? LE.storyUi.finishLine(sty) : LE.storyUi.pointOf(sty), allPlaced(now) && finLines ? finLines : LE.storyUi.taskLines(sty));   // the box and the replay button: the last sentence once all is placed, the task otherwise
   renderRound();
   // once a card is down and all is placed, the box says what to do next (a story: the last sentence, once, when it becomes true)
-  if (!spokeStory && LE.scene && LE.scene.active() && (sty ? becameReady : wasHeld && now.canComplete)) say(levelIdle());
+  if (!spokeStory && LE.scene && LE.scene.active() && (sty ? becameReady && !lvl.beforeResult : wasHeld && now.canComplete)) say(levelIdle());
   $('feedback').textContent = '';
   if (r.action === 'full') showFull();
 }
@@ -518,6 +539,7 @@ $('choices').addEventListener('click', e => {
   say(needMoreIds(), false);
 });
 function onDone() {
+  clearTimeout(finishTimer);
   if (!round) return;
   const c = round.complete();
   if (c.outcome === 'ignored') return;
@@ -653,11 +675,24 @@ function play(levelId, seed) {
   if (LE.ch06Ui) LE.ch06Ui.stage(lvl, $('visual'));   // the picture the places lie on (door, chime, room: ch06-ui.js)
   waitPics();
   if (!sty) say(spoken, false);   // in a story the character has just said it (story-ui.js tell)
-  LE.coach.use(levelIdle);
+  idleLast = ''; LE.coach.use(levelIdle);
   if (LE.hintWire) LE.hintWire.begin(lvl, round);   // two or more places: the first time, a hand shows touch-the-card-then-the-frame
 }
 // what to say again when the child has been quiet in a level: the picture in the hand, the box, or that it can be finished
+// the reminder takes turns: the sentence, then the helper's hint, then the sentence again; with no second sentence to say it stays quiet
+// the second time (the lit things and the hand are still there) and never says the same sentence twice in a row
+let idleLast = '';
 function levelIdle() {
+  const ids = idleLines() || [], key = ids.join('|');
+  if (key && key === idleLast) {
+    const sty = LE.storyUi && LE.storyUi.storyOf(lvl.levelId), h = sty && LE.stories.story(sty.id).hints, alt = h && (h.kind || h.wrong || h.idle);
+    const other = alt && [].concat(alt.ids || alt.id || []);
+    if (other && other.length && other.join('|') !== key) { idleLast = ''; return other; }
+    return [];
+  }
+  idleLast = key; return ids;
+}
+function idleLines() {
   if (!round || !lvl) return spoken;
   if (held) return ['ui.round.held'];
   const v = round.view();

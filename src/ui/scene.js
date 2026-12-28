@@ -69,7 +69,9 @@
     if (b && typeof state !== 'undefined') b.setAttribute('aria-label', '星星' + state.stars + '顆，金幣' + state.coins + '枚');
   }
   // The words in the box: at most three lines. A longer sentence gets a smaller type (down to 13 px), never a cut line.
-  function fitText() {
+  // (the box is anchored at the bottom: when the words change its top moves, and the place of the buttons depends on its top - so it is fitted twice)
+  function fitText() { fitOnce(); fitOnce(); }
+  function fitOnce() {
     const el = root && root.querySelector('.dlg-text');
     if (!el) return;
     el.style.fontSize = ''; el.style.maxHeight = ''; el.style.setProperty('--gw', '0px'); el.style.setProperty('--gh', '0px');
@@ -83,8 +85,15 @@
       const host = ctl.offsetParent || root, hr = host.getBoundingClientRect(), bw = parseFloat(getComputedStyle(host).borderTopWidth) || 0;
       const bar = root.querySelector('#scene-top, #scene-hud') || document.getElementById('scene-top'), floor = bar ? bar.getBoundingClientRect().bottom + 2 : 0;
       const want = er.top - 2 - maxH;
-      if (all.length && want >= floor) ctl.style.top = Math.round(want - hr.top - bw) + 'px';
-      else {
+      let above = all.length && want >= floor;
+      if (above) {   // above the words, but never over a card, a speaker, the green tick or a place the child touches (the character's feet are fine)
+        ctl.style.top = Math.round(want - hr.top - bw) + 'px';
+        const vis = all.filter((b) => getComputedStyle(b).visibility !== 'hidden').map((b) => b.getBoundingClientRect());
+        const hit = [...root.querySelectorAll('#choices .opt, #choices .item, #choices .speak, #choices [data-speak], #choices button, #done, #visual [data-item], #visual [data-slot]')].filter((e) => e.offsetParent && !ctl.contains(e));
+        above = !hit.some((e) => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && vis.some((b) => b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top); });
+        if (!above) ctl.style.top = '';
+      }
+      if (!above) {
         const cb = all.filter((b) => getComputedStyle(b).visibility !== 'hidden').map((b) => b.getBoundingClientRect());
         const gh = cb.length ? Math.max(...cb.map((r) => r.bottom)) - er.top + 3 : 0, left = cb.length ? Math.min(...cb.map((r) => r.left)) : er.right;
         if (gh > 0) { el.style.setProperty('--gw', Math.max(0, er.right - left + 2) + 'px'); el.style.setProperty('--gh', gh + 'px'); }
@@ -98,7 +107,21 @@
     const rg = document.createRange(); rg.selectNodeContents(el);
     el.classList.toggle('one', rg.getClientRects().length === 1);   // one line: on a short window it is moved to the middle between the stitched seams (scene.css)
   }
-  function showText(t) { if (root) { root.querySelector('.dlg-text').textContent = t || ''; fitText(); } }
+  // The words go in clause by clause (a clause ends after ， 。 ？ ！ ： or ；): a line breaks after the punctuation and a word is not cut in two when the
+  // clause fits on a line. When that would need one more line than plain wrapping, the plain words are used (the box never gets taller for it).
+  function setWords(el, t) {
+    t = t || '';
+    el.textContent = t;
+    const parts = t.match(/[^，。？！：；,.?!:;]+[，。？！：；,.?!:;]*|[，。？！：；,.?!:;]+/g) || [];
+    if (parts.length < 2) return;
+    const plain = el.scrollHeight;
+    const rg = document.createRange(); rg.selectNodeContents(el);
+    if (new Set([...rg.getClientRects()].map((r) => Math.round(r.top))).size < 2) return;   // one line: nothing to break
+    el.textContent = '';
+    parts.forEach((x) => { const s = document.createElement('span'); s.className = 'cl'; s.textContent = x; el.appendChild(s); });
+    if (el.scrollHeight > plain) el.textContent = t;
+  }
+  function showText(t) { if (root) { setWords(root.querySelector('.dlg-text'), t); fitText(); } }
   // What the box shows when the character is not in his own lines: the last thing the page said aloud (said()), or what the
   // page wrote in #feedback after that, else the line of the screen (#prompt). Said aloud = shown, so the words never differ from the voice.
   let saidText = '', saidAt = 0, fbAt = 0;

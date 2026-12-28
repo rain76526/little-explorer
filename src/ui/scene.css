@@ -16,7 +16,7 @@ body.in-scene{overflow:hidden}
 .scene-stage #visual,.scene-stage #choices{width:100%;max-width:640px;margin:0;justify-content:center;background:none;padding:0;border:0;box-shadow:none}
 .scene-stage #visual:empty,.scene-stage #choices:empty{display:none}
 .scene-stage #visual{display:flex;flex-direction:column;align-items:center;gap:6px}
-.scene-stage #choices{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.scene-stage #choices{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;min-height:var(--tray-min,auto)}   /* round-ui.js holdTray: the box of cards keeps its height while cards leave it */
 .scene-stage .goal,.scene-stage .seq,.scene-stage .slot{background:#fff9edf8;border-radius:16px;padding:4px 8px;box-shadow:0 3px 0 #c9b98a80}
 .scene-stage .goal{gap:6px;min-height:0}.scene-stage .goal img.art,.scene-stage .goal svg{width:30px;height:30px}
 .scene-stage .slot{gap:4px;justify-content:center;align-items:center;flex-wrap:wrap}
@@ -50,7 +50,8 @@ body.in-scene{overflow:hidden}
 .dlg-face{position:absolute;left:6px;bottom:6px;width:56px;height:70px;display:block}
 .dlg-face .facepic{width:100%;height:100%;object-fit:contain;object-position:bottom;display:block}
 .dlg-text::before{content:'';float:right;width:var(--gw,0);height:var(--gh,0)}   /* room for the buttons over the corner (scene.js fitText) */
-.dlg-text{margin:0;font-size:17px;line-height:1.4;min-height:2.8em;max-height:4.2em;overflow:hidden;overflow-wrap:anywhere;word-break:keep-all}   /* a line breaks after ， 。 ？ ！ and not inside a word; only a clause that is longer than the line is cut */   /* three lines at most; a longer sentence gets a smaller type (scene.js fitText) */
+.dlg-text{margin:0;font-size:17px;line-height:1.4;min-height:2.8em;max-height:4.2em;overflow:hidden;overflow-wrap:anywhere}
+.dlg-text .cl{display:inline-block;max-width:100%}   /* a clause (up to ， 。 ？ ！) stays whole on a line when it fits (scene.js setWords) */   /* three lines at most; a longer sentence gets a smaller type (scene.js fitText) */
 /* the three buttons sit on the top edge of the box, at the right, 48 px each: orange ◀ the sentence before, green speaker = all of it from the start, blue ▼ the next */
 .dlg-ctl{position:absolute;right:10px;top:-30px;display:flex;gap:6px;z-index:2}
 .dlg-ctl button{width:48px;height:48px;min-width:48px;min-height:48px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fffaf0;border:4px solid;box-shadow:0 3px 0 #0003;-webkit-touch-callout:none;user-select:none;touch-action:manipulation}
@@ -85,7 +86,7 @@ body.in-scene{overflow:hidden}
   .scene-stage .opt .item img.art,.scene-stage .opt .item svg{width:38px;height:38px}
   .scene-stage #done{width:64px;height:72px;bottom:96px}.scene-stage #done .ib,.scene-stage #done .ib img.art{width:36px;height:36px}
   .scene-npc{height:min(24vh,150px);bottom:62px}
-  .scene-dialog.framed{min-height:74px;padding:20px 14px 12px 62px}.dlg-text{font-size:16px}
+  .scene-dialog.framed{min-height:74px;padding:14px 14px 8px 62px}.dlg-text{font-size:16px;line-height:1.35}   /* the buttons are above the box now: less room kept over the first line */
   .dlg-ctl{gap:3px;right:6px}
   .dlg-face{width:56px;height:70px}.dlg-name,.dlg-name.plated{left:56px}.dlg-name.plated{min-width:0;padding:5px 14px 7px;font-size:14px}   /* the name tag stays clear of the three buttons; also on a wide but short window: the box padding above is for this small face */
 }

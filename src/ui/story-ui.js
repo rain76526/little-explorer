@@ -29,8 +29,8 @@
     const point = pick('point');
     return point.length ? point : pick('request');
   }
-  // how to play (what the box shows when a short sentence is over): the pointer sentences, a story with none: the request
-  const pointOf = (story) => { const pick = (role) => [].concat(...story.entry.filter((b) => b.role === role).map((b) => b.ids)); const p = pick('point'); return p.length ? p : pick('request'); };
+  // how to play (what the box shows when a short sentence is over): the pointer sentences, a story with none: the last sentence of the request
+  const pointOf = (story) => { const pick = (role) => [].concat(...story.entry.filter((b) => b.role === role).map((b) => b.ids)); const p = pick('point'); if (p.length) return p; const rq = story.entry.filter((b) => b.role === 'request'); return rq.length ? rq[rq.length - 1].ids : []; };   // no pointer sentence: the last request sentence (the replay button still says the whole request)
   // the instruction as lines to say: one box, or (story.pages) one sentence to a page - two sentences in one box are three lines on a short screen
   // the task of a level while there is work to do, as the box's replay button says it from the start: the request and how to play (not the story's
   // trouble, not the last sentence: that one belongs to the moment everything is placed, see finishLines)
