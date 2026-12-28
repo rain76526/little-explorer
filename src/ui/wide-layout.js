@@ -25,7 +25,7 @@
 
   function clear(st) {
     doc.body.classList.remove('wide-on');
-    if (st) ['--ow', '--qp', '--per'].forEach(function (k) { st.style.removeProperty(k); st.classList.remove('wide-two'); });
+    if (st) ['--ow', '--qp', '--per', '--wtop'].forEach(function (k) { st.style.removeProperty(k); st.classList.remove('wide-two'); });
     var c2 = $('choices'); if (c2) c2.style.removeProperty('--ty');
   }
   function overflowX(st) {
@@ -78,7 +78,7 @@
     if (cnt > hold.cnt) hold.cnt = cnt;
     n = hold.n;
     var cs = win.getComputedStyle(st), inner = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    var H = win.innerHeight, avail = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    var H = win.innerHeight, avail = st.clientHeight - 4 - parseFloat(cs.paddingBottom);   // (4 = the least padding at the top: the real one holds the group in the middle, see --wtop)
     var lo = H * MIN_FRAC, hi = H * (ch.querySelector('.opt') ? MAX_FRAC : 0.34);   // a question without cards (the lights) may grow bigger
     function perOf(ow) { if (ch.classList.contains('ch06-tray')) return 3; return balanced(n, Math.floor(inner / (ow + 8 + GAP))); }
     function trial(ow) { apply(st, ow, perOf(ow)); return groupHeight() <= avail * TOP && !overflowX(st); }
@@ -105,6 +105,8 @@
     }
     hold.ow = best;
     apply(st, best, perOf(best));
+    var gh = groupHeight(), wt = Math.max(4, Math.round(4 + (avail - gh) / 2));   // the group is in the middle of the free height; its top is kept as a number (the box of words may change its height later)
+    st.style.setProperty('--wtop', wt + 'px');
     if (hold.ty && hold.tyow === best) ch.style.setProperty('--ty', hold.ty);   // the same size as before: the tick stays (a card that is held is out of its place)
     else { tickY(ch); hold.ty = ch.style.getPropertyValue('--ty'); hold.tyow = best; }
     busy = false;

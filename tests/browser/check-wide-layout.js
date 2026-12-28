@@ -90,7 +90,7 @@ function measure() {
   const st = document.getElementById('scene-stage'), cs = getComputedStyle(st), sr = R(st);
   const top = document.getElementById('scene-top') ? R(document.getElementById('scene-top')) : { b: 0 };
   const dg = document.querySelector('.scene-dialog') ? R(document.querySelector('.scene-dialog')) : { t: innerHeight };
-  const availT = Math.max(sr.t + parseFloat(cs.paddingTop), top.b), availB = Math.min(sr.b - parseFloat(cs.paddingBottom), dg.t);
+  const availT = Math.max(sr.t + 4, top.b), availB = Math.min(sr.b - parseFloat(cs.paddingBottom), dg.t);
   const opts = q('#choices .opt .item img.art, #choices .opt .item svg');
   const optBoxes = q('#choices .opt');
   // the group: #visual and #choices

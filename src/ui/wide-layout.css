@@ -6,10 +6,10 @@ body.wide-ui{--wk:1.45;--wt:1.45}
 @media (max-height:899px){body.wide-ui{--wt:1.2}}
 @media (min-width:1700px){body.wide-ui{--wk:1.75}}
 body.wide-on{--npcw:calc(min(46vh,480px) * .8)}   /* a window that is not tall: the top bar takes less of it */
-body.wide-on .scene-stage{--ow:max(14vh,96px);--qp:calc(var(--ow) / 1.1);--per:6;justify-content:center;align-items:center;gap:calc(var(--ow) * .05);padding:4px calc(var(--npcw) + 32px) 6px}
+body.wide-on .scene-stage{--ow:max(14vh,96px);--qp:calc(var(--ow) / 1.1);--per:6;justify-content:flex-start;align-items:center;gap:calc(var(--ow) * .05);padding:var(--wtop,4px) calc(var(--npcw) + 32px) 6px}   /* (the group's top is worked out by wide-layout.js: it stays when the box of words changes its height) */
 /* both sides are kept free for the character, so the group stands in the middle of the picture, not beside it */
 body.wide-on .npc-left .scene-stage,body.wide-on .npc-right .scene-stage{padding-left:calc(var(--npcw) + 32px);padding-right:calc(var(--npcw) + 32px)}
-html body.wide-on .scene-stage:has(.seq[data-look="rows"]){justify-content:center}
+html body.wide-on .scene-stage:has(.seq[data-look="rows"]){justify-content:flex-start}
 html body.wide-on .scene-stage #visual,html body.wide-on .scene-stage #choices{width:auto;max-width:100%;flex:0 0 auto}
 body.wide-on .scene-stage #visual{gap:calc(var(--ow) * .05);align-items:center}
 html body.wide-on .scene-stage #choices{position:relative;width:max-content;gap:calc(var(--ow) * .04) 12px;justify-content:center;align-items:flex-start;max-width:calc(var(--per) * (var(--ow) + 8px + 12px))!important}
