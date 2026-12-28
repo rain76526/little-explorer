@@ -152,6 +152,8 @@
       return null;
     }
     if (id.indexOf('math.count.fruit.') === 0) {
+      if (role === 'slot' && has(FOREST_SLOTS, o.id)) return FOREST_SLOTS[o.id];   // level 2 of the changing questions: the animal / food / tool cards and baskets of chapter 2
+      if (role !== 'slot' && has(FOREST_ITEMS, o.id)) return FOREST_ITEMS[o.id];
       if (has(FRUIT, o.kind)) return C + 'fruit.' + FRUIT[o.kind];
       if (has(FRUIT_GLYPH, o.glyph)) return C + 'fruit.' + FRUIT_GLYPH[o.glyph];
       return null;

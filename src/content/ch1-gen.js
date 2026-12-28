@@ -161,7 +161,7 @@
   function moves(a, b, sa, sb) { return Math.max(0, a - sa) + Math.max(0, b - sb) + Math.max(0, sa - a) + Math.max(0, sb - b); }
   function level4(tier, r) {
     var t = tier === 1 ? pick(r, 4, 5) : tier === 2 ? pick(r, 6, 7) : pick(r, 5, 7);
-    var a = pick(r, 1, t - 1), b = t - a, say, startA = 0, startB = 0;
+    var a = pick(r, 1, t - 1), b = t - a, say, startA = 0, startB = 0, startIn = {};
     var items = pieces('apple', a + 1).concat(pieces('banana', b + 1), pieces('leaf', pick(r, 2, 3)));
     var cap = t;
     if (tier === 3) {
@@ -170,13 +170,13 @@
         if (r() < 0.5) { if (r() < 0.5) startA = a + 1; else startB = b + 1; }
       } while ((startA === a && startB === b) || startA + startB < 2 || startA + startB > 4 || moves(a, b, startA, startB) < 2);
       cap = t + 2;
-      var ia = 0, ib = 0;
-      items = items.map(function (it) { if (it.kind === 'apple' && ia < startA) { ia++; return Object.assign({}, it, { startIn: 'basket' }); } if (it.kind === 'banana' && ib < startB) { ib++; return Object.assign({}, it, { startIn: 'basket' }); } return it; });
+      var ia = 0, ib = 0;   // level.startIn { itemId: slotId } (round.js): these cards start in the basket and can be taken out
+      items.forEach(function (it) { if (it.kind === 'apple' && ia < startA) { ia++; startIn[it.id] = 'basket'; } else if (it.kind === 'banana' && ib < startB) { ib++; startIn[it.id] = 'basket'; } });
     }
     var glyphs = []; for (var i = 0; i < a; i++) glyphs.push('🍎'); for (i = 0; i < b; i++) glyphs.push('🍌');
     say = { problem: [S.l4problem(t)], request: [S.l4ask(a, b, t), S.l4pick()], point: [], finish: [S.l4finish(t)] };
     if (tier === 3) { say.point = [S.l4has(startA, startB), S.l4check()]; say.hints = [S.l4idle(), startA > a || startB > b ? S.l4over() : S.l4short()]; }
-    return { items: items, slots: [{ id: 'basket', capacity: cap, min: 0, glyph: 'svg:basket', label: '籃子' }], minPlaced: 1, slotLook: 'rows', goal: { glyphs: glyphs, label: '籃子要裝的水果' },
+    return { items: items, startIn: startIn, slots: [{ id: 'basket', capacity: cap, min: 0, glyph: 'svg:basket', label: '籃子' }], minPlaced: 1, slotLook: 'rows', goal: { glyphs: glyphs, label: '籃子要裝的水果' },
       answer: [{ type: 'count', slot: 'basket', equals: t }, { type: 'kind-count', slot: 'basket', kind: 'apple', equals: a }, { type: 'kind-count', slot: 'basket', kind: 'banana', equals: b }],
       prompt: '籃子要' + w(t) + '個水果：' + w(a) + '顆蘋果、' + w(b) + '根香蕉。', counts: { total: t, apples: a, bananas: b, startApples: startA, startBananas: startB }, say: say, keyParts: [a, b, startA, startB] };
   }
