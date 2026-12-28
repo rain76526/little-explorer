@@ -73,10 +73,10 @@ test('layout: the board is 4:3, pieces are whole pixels and the plan fits the ro
     assert.equal(p.cellW, Math.round(p.cellW)); assert.equal(p.cellH, Math.round(p.cellH));
   }));
 });
-test('layout: a tall room stacks the grids, a wide short room puts them side by side, and a piece is at least 44 px in the rooms of the four phones', () => {
+test('layout: a tall room stacks the grids, a wide short room puts them side by side, and a piece is at least 52 px in the room of the smallest phones (4 and 6 pieces)', () => {
   assert.equal(L.plan({ w: 304, h: 380, cols: 2, rows: 2, aspect: 4 / 3 }).mode, 'stacked');
   assert.equal(L.plan({ w: 540, h: 190, cols: 2, rows: 2, aspect: 4 / 3 }).mode, 'side');
-  C.COUNTS.forEach((c) => assert.ok(L.plan({ w: 296, h: 300, cols: c.cols, rows: c.rows, aspect: 4 / 3 }).ok, 'count ' + c.n));
+  L.countsFor(320, C.COUNTS).forEach((c) => assert.ok(L.plan({ w: 296, h: 300, cols: c.cols, rows: c.rows, aspect: 4 / 3 }).ok, 'count ' + c.n));
 });
 test('layout.cut: the picture covers the board from the middle and the pieces tile it', () => {
   const o = { boardW: 300, boardH: 225, nat: 1.5, cellW: 100, cellH: 75 };
@@ -187,7 +187,8 @@ test('shape.jigsaw: a tab and the blank of its neighbour are the same curve (the
 });
 test('layout: a piece is at least 52 px on its smaller side (a finger, with the tray piece drawn at .8)', () => {
   assert.equal(L.MIN, 52);
-  assert.equal(L.plan({ w: 200, h: 300, cols: 2, rows: 2, aspect: 4 / 3 }).ok, false);   // (104 x 78 cells would be fine; 200 wide stacked is 100 x 75 -> 50)
+  assert.equal(L.plan({ w: 130, h: 300, cols: 2, rows: 2, aspect: 4 / 3 }).ok, false);   // (65 x 48 cells)
+  assert.equal(L.plan({ w: 150, h: 400, cols: 2, rows: 2, aspect: 4 / 3 }).ok, true);   // (74 x 55 cells)
 });
 // the sizes of the design: the free ground is the window minus 10 px at the sides, the top bar 56 and the box of words 120 (tall) / 75 (low)
 const winRooms = (W, H, dlg) => {
