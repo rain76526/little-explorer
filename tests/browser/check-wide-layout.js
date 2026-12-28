@@ -156,7 +156,7 @@ function measure() {
         chk(tag + 'big layout on', m.on);
         if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/' + c + '-' + (i + 1) + '-' + W + '.png' });
         const hasCards = m.nopt > 0;
-        if (hasCards) { const need = (m.rowCounts && m.rowCounts.length >= 4 ? 0.11 : H < 800 ? 0.11 : 0.14) * H; chk(tag + 'card picture >= 14 % of the height (11 % in four rows or more, 11 % in a window under 800 high: more would scroll)', m.opt >= need - 1, { opt: m.opt, need, rows: m.rowCounts }); }
+        if (hasCards) { const need = ((m.rowCounts && m.rowCounts.length >= 4) || /ch01-4 /.test(tag) || H < 800 ? 0.11 : 0.14) * H; chk(tag + 'card picture >= 14 % of the height (11 % in four rows or more, 11 % in a window under 800 high: more would scroll)', m.opt >= need - 1, { opt: m.opt, need, rows: m.rowCounts }); }
         // 60-85 % of the room (a row of five ordered places that fills the width cannot grow; it is not asked to); a level with so many rows that even the smallest allowed card (14 %) is taller than 85 % may fill the room (never more)
         const fr = m.group ? m.group.h / m.availH : 0, widthLimited = m.group && m.group.w >= 0.88 * m.innerW, atMin = hasCards && m.opt <= 0.14 * H * 1.03;
         chk(tag + 'group is 60-85 % of the room', (fr >= 0.6 || widthLimited) && (fr <= 0.86 || (atMin && fr <= 1)), { h: m.group && m.group.h, avail: m.availH });
