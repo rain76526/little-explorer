@@ -24,6 +24,7 @@ const SIZES = [[390, 664], [844, 390], [1280, 800], [2000, 1022]];
     // from now on the pictures of the npc and hero figures come late or never
     await p.route(/assets\/art\/(scenes|hero|story|tree|bg)\//, async (r) => { if (mode === 'never') return r.abort(); await new Promise((x) => setTimeout(x, 1500)); return r.continue(); });
     const t0 = Date.now();
+    await p.evaluate(() => { window.__bad = []; const fr = () => { const e = document.querySelector('#gem-ceremony'); if (e && getComputedStyle(e).visibility !== 'hidden') { ['.cer-villager', '.cer-hero'].forEach((q) => { const f = e.querySelector(q), r = f && f.getBoundingClientRect(); if (r && f.offsetParent && (r.width === 0 || (r.left < 1 && r.top < 1))) window.__bad.push(q + ' ' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width)); }); } requestAnimationFrame(fr); }; fr(); });
     await p.evaluate(() => { window.__res = null; window.__first = null; LE.gemsUi.runCeremony('ch06').then((r) => { window.__res = r; });
       const iv = setInterval(() => { const e = document.querySelector('#gem-ceremony .cer-text'), vil = document.querySelector('#gem-ceremony .cer-villager img'); if (e && e.textContent && !window.__first) { window.__first = { at: Date.now(), complete: !!vil && vil.complete && vil.naturalWidth > 0, hasImg: !!vil }; clearInterval(iv); } }, 20); });
     await p.waitForFunction(() => window.__first, null, { timeout: 8000 }).catch(() => {});
@@ -31,6 +32,8 @@ const SIZES = [[390, 664], [844, 390], [1280, 800], [2000, 1022]];
     chk(T + 'the first sentence appears', !!f, f);
     if (f && mode === 'late') chk(T + 'the villager is loaded and drawn at the moment the first sentence appears', f.complete, f);
     if (f) chk(T + 'it never waits more than 2.6 s for the pictures', f.at - t0 <= 2600, f.at - t0);
+    const bad = await p.evaluate(() => window.__bad);
+    chk(T + 'nobody is seen unplaced (width 0 or in the top left corner) in any frame', bad.length === 0, bad.slice(0, 4));
     chk(T + 'no page errors', errs.length === 0, errs);
     await ctx.close();
   }

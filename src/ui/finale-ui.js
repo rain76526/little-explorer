@@ -230,6 +230,7 @@
     if (!owed()) return Promise.resolve(none);
     const ch = LE.stories.chapter('final');
     const v = artOk() ? fullView() : simpleView();
+    v.el.style.visibility = 'hidden';   // nobody is seen before the show has placed them
     document.body.append(v.el); v.layout();
     let handle = null;
     const start = () => { handle = LE.finaleCore.run(ch, {
@@ -237,7 +238,7 @@
       stop: () => { if (typeof voice !== 'undefined' && voice && voice.stop) voice.stop(); },
       textOf: (i) => (LE.voiceLines && LE.voiceLines.textOf(i)) || '',
       setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (t) => clearTimeout(t), now: () => Date.now(), hidden: () => document.hidden
-    }, v.hooks); return handle.done; };
+    }, v.hooks); v.layout(); v.el.style.visibility = ''; return handle.done; };
     v.skipBtn.onclick = () => { if (handle) handle.skipAll(); };
     if (v.replayBtn) v.replayBtn.onclick = () => { if (handle) handle.restart(); };
     show = { promise: null };

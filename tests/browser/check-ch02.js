@@ -154,7 +154,7 @@ const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另
     chk(tag + 'L3 a basket holds two, not three', await p.evaluate(() => [...document.querySelectorAll('#visual [data-slot]')].every((e) => e.querySelectorAll('[data-item]').length === 2)));
     await p.waitForTimeout(600);
     const box3 = await p.evaluate(() => document.querySelector('.dlg-text').textContent);
-    chk(tag + 'L3 everything is placed: the box says the last sentence (not "tap a place to put it down")', /三個籃子上的圖案不一樣/.test(box3) && !/把它放下去/.test(box3), box3);
+    chk(tag + 'L3 everything is placed: the box says the last sentence (not "tap a place to put it down")', /圖卡分好了，就碰一碰綠色勾勾吧/.test(box3) && !/把它放下去/.test(box3), box3);
     if (OUT) await p.screenshot({ path: OUT + '/ch02-L3full-' + w + 'x' + h + '.png' });
     await done(p); await p.waitForSelector('.story-pic', { timeout: 15000 });
     chk(tag + 'L3 sorted: the fox\'s thanks', (await said(p)).includes(WIN[3]));
