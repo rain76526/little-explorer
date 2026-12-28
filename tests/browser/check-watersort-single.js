@@ -1,7 +1,7 @@
 // Browser check: one pour moves one layer; the source stays picked up (KEEP_SOURCE_AFTER_POUR); undo goes back one layer.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-watersort-single.js <port>   (static server on the repo folder running)
 require('../helpers/answer-pick.js'); // a new player is asked who she or he is first; this answers it like a child (girl, two taps)
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };

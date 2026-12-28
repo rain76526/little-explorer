@@ -2,7 +2,7 @@
 // Browser check: the opening story (16 scenes after the child has chosen who she or he is) and the story player.
 // 375x667 (portrait) and 1024x768 (landscape). Fake speech with a length of its own (and a "never ends" version); real clock.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir>] [NATURAL=1 also plays the 150 seconds without touching anything] node tests/browser/check-story-opening.js <port>
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const OUT = process.env.SHOTS || '';
 let pass = 0, fail = 0;

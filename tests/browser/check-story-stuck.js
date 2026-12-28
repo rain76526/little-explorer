@@ -12,7 +12,7 @@
 //   result      the words after a win (the answer, the thanks, the stars, the question): a sentence of them never ends - the two buttons of the level must still come
 // The time is a fake clock of the page (Playwright clock), so a limit of ten seconds costs nothing: the options must be there within LIMIT ms of page time.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-story-stuck.js <port>      ONLY=ch04 (one chapter), CASES=normal,hold
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const seed = require('../helpers/seed-all.js');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const LIMIT = 70000;   // ms of page time: a story of ten sentences with one limit hit in the middle

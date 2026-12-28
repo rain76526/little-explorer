@@ -2,7 +2,7 @@
 // Browser check: the parent page has one summary line "智慧寶石：n / 6（names）；智慧之樹：已復甦／還沒復甦".
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-parent-gems.js <port>
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };

@@ -4,7 +4,7 @@
 // calm mode shows no drifting things, the answer mode lets only the clouds play, nothing is alive after "stop", no console errors, and the game page itself
 // does not load any of these files (the first download of the game does not grow).
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-fx-demo.js <port>
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const fs = require('fs');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/';
 const SHOTS = process.env.SHOTS, SLOW = Number(process.env.SLOW || 4);

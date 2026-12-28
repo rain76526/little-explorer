@@ -1,7 +1,7 @@
 'use strict';
 // The map's picture button "see the opening again": 375x667 and 1024x768.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir>] node tests/browser/check-home-opening-btn.js <port>
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const OUT = process.env.SHOTS || '';
 let pass = 0, fail = 0;

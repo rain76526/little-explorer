@@ -3,7 +3,7 @@
 // the villager at the left, so her picture is mirrored). Every set (the plain girl and boy, two princess and two prince outfits), three window sizes, in the
 // first beat (she waits with the gem) and in the second (she cheers). The picture shown is the set's own (not another).
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-hero-face.js <port>
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const seed = require('../helpers/seed-all.js');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 let pass = 0, fail = 0;

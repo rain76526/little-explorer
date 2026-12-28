@@ -2,7 +2,7 @@
 // each colour keeps a different symbol, one failed picture falls back to the drawn pattern for that colour only, all blocked).
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-watersort-patterns.js <port>
 require('../helpers/answer-pick.js'); // a new player is asked who she or he is first; this answers it like a child (girl, two taps)
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const path = require('path');
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 const fileUrl = 'file:///' + path.resolve(__dirname, '..', '..', 'index.html').replace(/\\/g, '/');

@@ -1,6 +1,6 @@
 // The hint of a wrong answer follows where it went wrong (voice.hintsBy), incl. the instruction said again as the hint (level 2). PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-hint-by-error.js <port>
 require('../helpers/answer-pick.js');
-const {chromium}=require(process.env.PLAYWRIGHT_CORE);
+const {chromium}=require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const URL='http://127.0.0.1:'+process.argv[2]+'/index.html?scene=off';
 const OUT=process.env.SHOTS||'';
 let pass=0,fail=0;const chk=(n,c,extra)=>{if(c){pass++;console.log('PASS',n)}else{fail++;console.log('FAIL',n,extra===undefined?'':JSON.stringify(extra))}};

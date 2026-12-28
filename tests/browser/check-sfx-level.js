@@ -3,7 +3,7 @@
 // loud. The sound is drawn in an offline audio context (the real sfx.js with a stand-in for AudioContext) and measured: the mean level over the time it sounds and the peak.
 // The recorded voice lines measure about -18 dB mean and -2.5 dB peak; the sounds must be at most 8 dB under the voice (mean -26 dB or more) and keep the peak under -5 dB.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-sfx-level.js
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'voice', 'sfx.js'), 'utf8');
 let pass = 0, fail = 0;

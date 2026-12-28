@@ -9,7 +9,7 @@
 // Smaller windows (phones, tablets, 1024 x 768) are not given the big layout (body.wide-on is absent) and show no cut-off.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-wide-layout.js <port> [sizes like 2000x1022,1366x768] [chapters like ch01,ch06]
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const seed = require('../helpers/seed-all.js');
 const port = process.argv[2];
 const SIZES = (process.argv[3] || '390x664,390x844,568x320,768x1024,1024x768,1366x768,1536x864,1920x1080,2000x1022,2560x1300').split(',').map((s) => s.split('x').map(Number));

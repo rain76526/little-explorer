@@ -7,7 +7,7 @@
 // about the fonts of the machine it runs on; an older device with older fonts is covered by the list in
 // src/content/emoji-allowlist.js, not by this script.
 require('../helpers/answer-pick.js'); // a new player is asked who she or he is first; this answers it like a child (girl, two taps)
-const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
+const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core'); require('../helpers/static-question.js')(chromium);
 const port = process.argv[2];
 let pass = 0, fail = 0;
 const chk = (n, c, extra) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, extra === undefined ? '' : JSON.stringify(extra)); } };

@@ -2,7 +2,7 @@
 // Browser check: when a sentence of the gem ceremony appears, the one who says it can be seen already. The pictures of the figures are held back
 // (1.5 s late) and the first sentence must wait for them; when a picture never comes (aborted) the show still goes on after 2 s at most.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-ceremony-pictures.js <port>
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const seed = require('../helpers/seed-all.js');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 let pass = 0, fail = 0;

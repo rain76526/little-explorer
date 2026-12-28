@@ -3,7 +3,7 @@
 // try again, back to the levels, back to the map); the words stay (readers, parents, test selectors), the pictures carry the meaning.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-icon-buttons.js <port>   (SHOTS=<folder> keeps screenshots)
 require('../helpers/answer-pick.js'); // a new player is asked who she or he is first; this answers it like a child (girl, two taps)
-const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
+const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core'); require('../helpers/static-question.js')(chromium);
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html?scene=off';
 const OUT = process.env.SHOTS || '';
 let pass = 0, fail = 0;

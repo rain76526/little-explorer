@@ -7,7 +7,7 @@
 //   again      "again" is pressed at 1.7 s: the same level is played again, once, no voice of the old words after it
 //   saved      the win is saved (the stars of the level) whether or not the child pressed early
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-win-fast.js <port>      ONLY=ch04
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const seed = require('../helpers/seed-all.js');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const LIMIT = 1700;   // ms of page time after the win: 1.6 s and a little

@@ -4,7 +4,7 @@
 // (look) or an ear (listen), not a speaker; ONE press shows or plays the clue at once - in the very same moment as the press (so a phone lets the sound out),
 // with nothing said first; as often as the child likes; it takes nothing from the round (no star, no mistake, the cards put on the places stay).
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-replay-btn.js <port>
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const seed = require('../helpers/seed-all.js');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 let pass = 0, fail = 0;
