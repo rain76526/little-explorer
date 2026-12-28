@@ -8,7 +8,7 @@
 // plays the ending again from the start; reduced motion cuts (no flight, gems simply lit); an old save with six gems and no finale levels gets no ending.
 // SHOTS=<dir> writes a screenshot of every beat at every size.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-finale.js <port>
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const fs = require('fs');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const WIRED = process.env.WIRED !== '0', SHOTS = process.env.SHOTS;

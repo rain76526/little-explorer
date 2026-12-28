@@ -6,7 +6,7 @@
 // gem show with the fox's and 栗栗's words, the flags written, the forest then free for the old levels.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir>] node tests/browser/check-ch02.js <port>
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const OUT = process.env.SHOTS || '';
 let pass = 0, fail = 0;

@@ -18,6 +18,9 @@
 
   var makers = {}, lastKey = {}, now = {}, armed = {}, overlays = new Map();
 
+  // Test setting (never on screen or in the address): window.__LE_QUESTION = 'static' plays the fixed levels as they were before the questions changed;
+  // { tier, seed } fixes the tier and the seed of every question. Absent in the game.
+  function cfg() { return root.__LE_QUESTION; }
   function register(levelId, spec) { makers[levelId] = spec; }
   function has(levelId) { return Object.prototype.hasOwnProperty.call(makers, levelId); }
 
@@ -36,10 +39,11 @@
   }
   function begin(levelId, state, opts) {
     opts = opts || {};
-    if (!has(levelId)) return null;
+    if (!has(levelId) || cfg() === 'static') return null;
     if (opts.keep && now[levelId]) { armed[levelId] = true; return now[levelId].level; }
-    var seed = Number.isInteger(opts.seed) ? opts.seed >>> 0 : Math.floor(Math.random() * 4294967296);
-    var tier = opts.tier || tierOf(passesOf(state, levelId), seed);
+    var fixed = cfg() && typeof cfg() === 'object' ? cfg() : {};
+    var seed = Number.isInteger(opts.seed) ? opts.seed >>> 0 : Number.isInteger(fixed.seed) ? fixed.seed >>> 0 : Math.floor(Math.random() * 4294967296);
+    var tier = opts.tier || fixed.tier || tierOf(passesOf(state, levelId), seed);
     var q = makers[levelId].make(tier, seed, lastKey[levelId] || null);
     var base = baseOf(levelId);
     if (!base || !q) return null;
@@ -53,13 +57,13 @@
   }
   function current(levelId) { return now[levelId] ? now[levelId].level : null; }
   function take(levelId, state) {
-    if (!has(levelId)) return null;
+    if (!has(levelId) || cfg() === 'static') return null;
     if (armed[levelId] && now[levelId]) { armed[levelId] = false; return now[levelId].level; }
     return begin(levelId, state);
   }
   // the story that says the question being played (cached per question)
   function storyOf(story) {
-    if (!story || !has(story.levelId) || !now[story.levelId]) return story;
+    if (!story || cfg() === 'static' || !has(story.levelId) || !now[story.levelId]) return story;
     var cur = now[story.levelId], hit = overlays.get(cur);
     if (hit && hit.base === story) return hit.story;
     var s = makers[story.levelId].story ? makers[story.levelId].story(story, cur.question) : story;

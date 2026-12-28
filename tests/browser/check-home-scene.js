@@ -2,7 +2,7 @@
 // without scrolling, in four window sizes; the row of styles scrolls by itself; messages are seen and said; going in and out leaves nothing behind.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir>] node tests/browser/check-home-scene.js <port>
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 const OUT = process.env.SHOTS || '';
 let pass = 0, fail = 0;

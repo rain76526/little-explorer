@@ -59,6 +59,7 @@
     l1touch: function (k) { var f = FRUIT[k]; return line(V + '1.v.point.touch.' + k, '碰一碰' + f.red + '，再碰一碰籃子，' + f.red + '就會跳進去唷。'); },
     l1have: function (k, n) { var f = FRUIT[k]; return line(V + '1.v.point.have.' + k + '.' + n, '籃子裡已經有' + w(n) + f.m + f.red + '了。'); },
     l1more: function (k) { var f = FRUIT[k]; return line(V + '1.v.point.more.' + k, '再數數看，還差幾' + f.m + '？'); },
+    sure: function (n) { return line(V + n + '.v.finish.sure', '覺得剛剛好了，就碰一碰綠色勾勾吧。'); },   // tier 3 of levels 1, 3, 4: the places are more than the number asked for, so the last sentence does not say it is done
     l1finish: function (k) { var f = FRUIT[k]; return line(V + '1.v.finish.' + k, f.red + '放好了，就碰一碰綠色勾勾吧。'); },
     l1idle: function (k) { var f = FRUIT[k]; return line(V + '1.v.hint.idle.' + k, '慢慢看，' + f.color + '的' + f.name + '在這裡。'); },
     l1kind: function (k) { var f = FRUIT[k]; return line(V + '1.v.hint.kind.' + k, '客人要的是' + f.red + '。看看桌上，哪些是' + f.red + '？'); },
@@ -103,7 +104,7 @@
     var glyphs = []; for (var i = 0; i < goalN; i++) glyphs.push(f.glyph);
     if (tier === 3) say = { request: [S.l1total(k, total)], point: [S.l1have(k, fixed), S.l1more(k)] };
     else say = { request: [S.l1request(k, n)], point: [S.l1touch(k)] };
-    say.finish = [S.l1finish(k)]; say.hints = [S.l1idle(k), S.l1kind(k)];
+    say.finish = [tier === 3 ? S.sure(1) : S.l1finish(k)]; say.hints = [S.l1idle(k), S.l1kind(k)];
     return {
       items: items, goal: { glyphs: glyphs, label: '兔子要的' + f.name },
       slots: [{ id: 'basket', capacity: slotCap, min: 0, glyph: 'svg:basket', label: '籃子' }], minPlaced: 1,
@@ -151,7 +152,7 @@
     var bananas = Math.min(pick(r, 2, 3), 11 - (fixed + need + extra));
     var items = redApples('shelf-apple-', fixed, { fixedIn: 'shelf' }).concat(redApples('apple-', need + extra), pieces('banana', bananas));
     say = tier === 1 ? { request: [S.l3need(need)], point: [S.l3look(), S.l3put()] } : { request: [S.l3total(total)], point: [S.l3look(), S.l3have(fixed)] };
-    say.finish = [line(V + '3.v.finish', '蘋果架補好了，就碰一碰綠色勾勾吧。')];
+    say.finish = [tier === 3 ? S.sure(3) : line(V + '3.v.finish', '蘋果架補好了，就碰一碰綠色勾勾吧。')];
     return { items: items, slots: [{ id: 'shelf', capacity: cap, min: 0, glyph: '🗄️', label: '架子' }], minPlaced: 1, slotLook: 'rows',
       answer: [{ type: 'count', slot: 'shelf', equals: total, kind: 'apple' }], prompt: '架上已經有' + w(fixed) + '顆紅蘋果，請補到' + w(total) + '顆。',
       counts: { total: total, fixed: fixed, need: need }, say: say, keyParts: [total, fixed, cap] };
@@ -174,7 +175,7 @@
       items.forEach(function (it) { if (it.kind === 'apple' && ia < startA) { ia++; startIn[it.id] = 'basket'; } else if (it.kind === 'banana' && ib < startB) { ib++; startIn[it.id] = 'basket'; } });
     }
     var glyphs = []; for (var i = 0; i < a; i++) glyphs.push('🍎'); for (i = 0; i < b; i++) glyphs.push('🍌');
-    say = { problem: [S.l4problem(t)], request: [S.l4ask(a, b, t), S.l4pick()], point: [], finish: [S.l4finish(t)] };
+    say = { problem: [S.l4problem(t)], request: [S.l4ask(a, b, t), S.l4pick()], point: [], finish: [tier === 3 ? S.sure(4) : S.l4finish(t)] };
     if (tier === 3) { say.point = [S.l4has(startA, startB), S.l4check()]; say.hints = [S.l4idle(), startA > a || startB > b ? S.l4over() : S.l4short()]; }
     return { items: items, startIn: startIn, slots: [{ id: 'basket', capacity: cap, min: 0, glyph: 'svg:basket', label: '籃子' }], minPlaced: 1, slotLook: 'rows', goal: { glyphs: glyphs, label: '籃子要裝的水果' },
       answer: [{ type: 'count', slot: 'basket', equals: t }, { type: 'kind-count', slot: 'basket', kind: 'apple', equals: a }, { type: 'kind-count', slot: 'basket', kind: 'banana', equals: b }],
@@ -216,7 +217,7 @@
     put(S.l2baskets3()); put(S.l2askFruit()); put(S.l2askCards()); put(S.l2pointFruit()); put(S.l2pointCards()); put(S.l2problemCards());
     put(S.l2finish('fruit')); put(S.l2finish('cards')); put(S.l2idleCards()); put(S.l2kindCards()); put(S.l2done1Cards()); put(line('npc.rabbit.m02.complete.02', '真是太感謝你了。'));
     for (n = 1; n <= 7; n++) { put(S.l3need(n)); put(S.l3total(n)); put(S.l3have(n)); }
-    put(S.l3look()); put(S.l3put()); put(line(V + '3.v.finish', '蘋果架補好了，就碰一碰綠色勾勾吧。'));
+    put(S.sure(1)); put(S.sure(3)); put(S.sure(4)); put(S.l3look()); put(S.l3put()); put(line(V + '3.v.finish', '蘋果架補好了，就碰一碰綠色勾勾吧。'));
     for (t = 4; t <= 7; t++) { put(S.l4problem(t)); put(S.l4finish(t)); for (a = 1; a < t; a++) { b = t - a; put(S.l4ask(a, b, t)); } }
     for (a = 0; a <= 5; a++) for (b = 0; b <= 5; b++) if (a + b >= 2 && a + b <= 4) put(S.l4has(a, b));
     put(S.l4pick()); put(S.l4check()); put(S.l4idle()); put(S.l4over()); put(S.l4short());

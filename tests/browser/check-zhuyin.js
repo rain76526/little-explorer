@@ -9,7 +9,7 @@
 // Six window sizes (320x568, 390x664, 390x844, 568x320, 844x390, 1024x768), one browser each, three at a time.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-zhuyin.js <port>
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const seed = require('../helpers/seed-all.js');
 const fake = require('../helpers/zhuyin-fake.js');
 const Z = require('../../src/minigame/symbols/content-zhuyin.js');

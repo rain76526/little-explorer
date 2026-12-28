@@ -7,7 +7,7 @@
 // ONLY=<w>x<h> runs one size. SHOTS=<dir> writes screenshots (entry, half done, done) of the 4 and the 12 pieces at every size.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-puzzle.js <port>
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const fs = require('fs');
 const seedAll = require('../helpers/seed-all.js');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';

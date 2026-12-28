@@ -5,7 +5,7 @@
 // SHOTS=<dir> writes a screenshot of every level at every size.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-ch05.js <port>
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const fs = require('fs');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const SHOTS = process.env.SHOTS;   // ONLY=<w>x<h> runs one window size

@@ -6,7 +6,7 @@
 // Every chapter 1 to 6 (chapter 6 is my home: its replay starts from the button in the room, and after level 4 the child is back in the room), with a save of everything done, and with a save where only level 1 of the chapter is done.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-replay-forward.js <port>
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const seed = require('../helpers/seed-all.js');
 const stories = require('../../src/content/stories.js');
 require('../../src/content/story-finale.js');   // (the finale's chapter is registered here too)

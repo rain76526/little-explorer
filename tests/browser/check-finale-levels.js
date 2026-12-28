@@ -6,7 +6,7 @@
 // The old card layout is used (the large cards wait for explorer); per-story places (wisdomtree for 1, 3, 4) too: items waiting for explorer are PENDING.
 // SHOTS=<dir> writes a screenshot of every level at every size.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-finale-levels.js <port>
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const fs = require('fs');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const WIRED = process.env.WIRED !== '0', SHOTS = process.env.SHOTS;

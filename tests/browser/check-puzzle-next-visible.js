@@ -5,7 +5,7 @@
 // address bar). The puzzle is solved by touching a piece and then its cell, like a child.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-puzzle-next-visible.js <port> [WxH]
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const seedAll = require('../helpers/seed-all.js');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const SIZES = [[320, 568], [390, 664], [390, 844], [568, 320], [844, 390], [1024, 768]].filter(([w, h]) => !process.argv[3] || process.argv[3] === w + 'x' + h);

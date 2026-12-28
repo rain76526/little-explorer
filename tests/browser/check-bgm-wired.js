@@ -2,7 +2,7 @@
 // Browser check of the background music in the real index.html (the wiring): the header note button, the first tap, the village song on the map,
 // the fruit shop song inside the shop, quiet in a listening level, the hold while a game sound plays, the parent page, the setting remembered, 320 and 390 wide.
 // SHOTS=<dir> writes screenshots (on, off, the parent page). PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-bgm-wired.js <port>
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const fs = require('fs');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/';
 const SHOTS = process.env.SHOTS;
