@@ -156,7 +156,7 @@ async function runSize(b, w, h) {
       // (two layouts are the same when every number is within 1.5 px: a card in a place can add a pixel to a centred row)
       const same = (a, b) => { const f = (x, y) => (typeof x === 'number' ? typeof y === 'number' && Math.abs(x - y) <= 1.5 : Array.isArray(x) ? Array.isArray(y) && x.length === y.length && x.every((v, k) => f(v, y[k])) : x && typeof x === 'object' ? Object.keys(x).every((k) => f(x[k], y[k])) : x === y); return f(a, b); };
       // (the places as the page laid them out, not as an animation moves them)
-      const lay = () => p.evaluate(() => { const r = (e) => { let l = 0, t = 0; for (let o = e; o; o = o.offsetParent) { l += o.offsetLeft; t += o.offsetTop; } return [l, t, e.offsetWidth, e.offsetHeight]; }; return { slots: [...document.querySelectorAll('#visual [data-slot]')].map(r), done: r(document.getElementById('done')), seq: r(document.querySelector('#visual .seq')) }; });
+      const lay = () => p.evaluate(() => { const r = (e) => { const q = e.getBoundingClientRect(); return [Math.round(q.left), Math.round(q.top), Math.round(q.width), Math.round(q.height)]; }; return { slots: [...document.querySelectorAll('#visual [data-slot]')].map(r), done: r(document.getElementById('done')), seq: r(document.querySelector('#visual .seq')) }; });
       if (n === 4) await p.waitForTimeout(4500);   // (the rhythm plays by itself when the level opens: the places flash with the beats)
       await p.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(300);   // (every picture is in before the places are measured: one that arrives late changes the heights)
       const lay0 = await lay();
