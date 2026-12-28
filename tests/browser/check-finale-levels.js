@@ -4,7 +4,7 @@
 // (all six gems, all other chapters done). Plays every level: a right answer, a wrong one (the helper's line), another wrong one, the third different mistake
 // (the comfort sentence) where the level has three wrong ways, the retry, the right answer, the forward button; after level 4 the ending of the game starts.
 // The old card layout is used (the large cards wait for explorer); per-story places (wisdomtree for 1, 3, 4) too: items waiting for explorer are PENDING.
-// SHOTS=<dir> writes a screenshot of every level at every size.
+// SHOTS=<dir> writes a screenshot of every level at every size. SIZES=2000x1022,1366x768 runs those window sizes instead (check-wide-layout uses it).
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-finale-levels.js <port>
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const fs = require('fs');
@@ -14,7 +14,7 @@ let pass = 0, fail = 0, pending = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const todo = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { pending++; console.log('PENDING (waits for explorer)', n, x === undefined ? '' : JSON.stringify(x)); } };
 const D = '2026-12-20T00:00:00.000Z', TASK = 'cloudhouse.restore-star';
-const SIZES = [[320, 568], [390, 664], [390, 844], [568, 320], [844, 390], [1024, 768]].filter(([w, h]) => !process.env.SIZE || process.env.SIZE === w + 'x' + h);
+const SIZES = (process.env.SIZES ? process.env.SIZES.split(',').map((x) => x.split('x').map(Number)) : [[320, 568], [390, 664], [390, 844], [568, 320], [844, 390], [1024, 768]]).filter(([w, h]) => !process.env.SIZE || process.env.SIZE === w + 'x' + h);
 // a child who has finished chapters 1 to 5 (the real ones: tests/helpers/seed-all.js) and chapter 6 (also real)
 const SAVE = (() => {
   const seed = JSON.parse(require('../helpers/seed-all.js').SAVE), tasks = require('../../src/domain/tasks.js');
@@ -124,7 +124,7 @@ async function runSize(b, w, h) {
         const out = [], W = innerWidth, H = innerHeight;
         const things = [['card', '#choices [data-item]'], ['speaker', '#choices .replay'], ['place', '#visual [data-slot]'], ['done', '#done']];
         things.forEach(([name, sel]) => document.querySelectorAll(sel).forEach((e, i) => {
-          const q = e.getBoundingClientRect(); if (q.width === 0 || q.height === 0) return;
+          const q = e.getBoundingClientRect(); if (q.width === 0 || q.height === 0 || (name === 'done' && e.disabled)) return;   // (a done button that cannot be pressed yet takes no touch: pointer-events none)
           [[.5, .5], [0, 0], [1, 0], [0, 1], [1, 1]].forEach(([fx, fy], k) => {
             const x = q.left + q.width * fx + (fx === 0 ? 6 : fx === 1 ? -6 : 0), y = q.top + q.height * fy + (fy === 0 ? 6 : fy === 1 ? -6 : 0);
             if (x < 0 || y < 0 || x > W || y > H) { out.push(name + i + ' point ' + k + ' is off the screen'); return; }
