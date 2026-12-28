@@ -200,7 +200,7 @@
     if (work) work.style.transform = '';
     const floor = dg ? dg.getBoundingClientRect().top - 40 : H - 8, ceil = Math.max(8, top0 ? top0.getBoundingClientRect().bottom + 4 : 8);
     const bw = box.offsetWidth || 220, bh = box.offsetHeight || 130, wide = W > H * 1.2;
-    if (work && document.body.classList.contains('wide-on')) { endPanelWide(box, work, st, ceil, dg ? dg.getBoundingClientRect().top - 14 : H - 8, bw, bh); return; }   // a big window: the finished work stays in the middle, bigger, the two pictures right under it (wide-layout.css)
+    if (work && document.body.classList.contains('wide-on') && !work.classList.contains('ch06-onstage')) { endPanelWide(box, work, st, ceil, dg ? dg.getBoundingClientRect().top - 14 : H - 8, bw, bh); return; }   // a big window: the finished work stays in the middle, bigger, the two pictures right under it (wide-layout.css)
     let cx, top, free;
     if (wide) { cx = W - bw / 2 - 12; top = Math.max(ceil, Math.min(floor - bh, (ceil + floor) / 2 - bh / 2)); free = { l: 8, t: ceil, r: W - bw - 24, b: floor }; }
     else { cx = W / 2; top = Math.max(8, floor - bh); free = { l: 8, t: ceil, r: W - 8, b: top - 8 }; }
