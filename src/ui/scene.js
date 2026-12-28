@@ -131,7 +131,12 @@
       const b = root.querySelector('.dlg-' + k);
       let timer = null, held = false;
       const cancel = () => { if (timer !== null) { clearTimeout(timer); timer = null; } };
-      b.addEventListener('pointerdown', () => { held = false; cancel(); timer = setTimeout(() => { timer = null; held = true; voice.play([HINT[k]]); }, HOLD_MS); });
+      b.addEventListener('pointerdown', () => { held = false; cancel(); timer = setTimeout(() => {
+        timer = null; held = true;
+        // the hint cuts the sentence that is being said: when the hint is over, that sentence is said again from its start and the story goes on from there
+        const resume = !!(dlg && dlg.state().running), back = () => { if (resume && dlg && dlg.state().running) dlg.replay(); };
+        voice.play([HINT[k]], { onDone: back, onUnavailable: back });
+      }, HOLD_MS); });
       ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => b.addEventListener(t, cancel));
       b.addEventListener('contextmenu', (e) => e.preventDefault());
       b.onclick = () => { if (held) { held = false; return; } act[k](); };
@@ -272,6 +277,26 @@
     });
   }
 
+  // say() whose `onEnd` is sure to come: what follows the words (the level that begins, the buttons after a win) must never wait on one callback. A watchdog looks
+  // every second: when the character has not been talking for 3 seconds in a row (a sentence whose end was lost, another voice that took the box over and
+  // finished), or far more time than the words need has passed (not counted while the page is hidden), onEnd runs - once. Not when she has left the screen
+  // (it changed: clear() in app.js) or another guarded say took over.
+  let guardToken = 0;
+  function sayGuarded(list, onEnd, keep) {
+    const tok = ++guardToken, g = genCount, t0 = Date.now();
+    let fired = false, quiet = 0;
+    const words = (list || []).reduce((n, l) => n + Math.min(60000, 3000 + 400 * [].concat(typeof l === 'string' ? [l] : (l.ids || l.id || [])).map((id) => text(id).length).reduce((x, y) => x + y, 0)), 0) + 15000;
+    const fire = () => { if (fired || tok !== guardToken) return; fired = true; if (onEnd) onEnd(); };
+    const watch = () => {
+      if (fired || tok !== guardToken || !root || genCount !== g) return;
+      quiet = dlg && dlg.state().running ? 0 : quiet + 1;
+      if (quiet >= 3 || (Date.now() - t0 > words && !document.hidden)) { fire(); return; }
+      setTimeout(watch, 1000);
+    };
+    say(list, fire, keep);
+    setTimeout(watch, 1000);
+  }
+
   // Coming into a place (or back to its list of levels): the first time with his greeting, then what to pick.
   // pick = the sentences that say what to do on this screen (default: the place's own "which level"); null = only be in the scene,
   // the page says its own sentences (a mini-game level). A character that has an "offer" picture holds it out while he asks.
@@ -336,5 +361,5 @@
   // LE.sceneHooks.onTaskComplete = fn is set by whoever has a reward (gems-ui.js); hooked tells it that a scene calls it, so the old direct call is skipped
   LE.sceneHooks = LE.sceneHooks || {};
   Object.defineProperty(LE.sceneHooks, 'hooked', { get: () => !!root, configurable: true });
-  LE.scene = { enter, leave, ensure, say, sayIds, pose, hold, said, screenChanged, taskComplete, gen: () => genCount, active: () => !!root, area: () => area };
+  LE.scene = { enter, leave, ensure, say, sayGuarded, sayIds, pose, hold, said, screenChanged, taskComplete, gen: () => genCount, active: () => !!root, area: () => area, talking: () => !!(dlg && dlg.state().running) };
 })();

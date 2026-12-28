@@ -8,6 +8,7 @@
    Classic script: shares the page's top-level names (state, clear, play, welcome, $, motion, LE.scene ...). */
 (function () {
   'use strict';
+  let tellToken = 0;   // the story that is being told now (a new tell, or the level beginning, ends the watch of the one before)
   const told = new Set();   // stories already told in this visit (memory only: a reload tells them again in full)
   const wonBefore = new Map();   // story id -> was it already won when it began (a replay)
   const TITLE = { math: '兔子的水果商店', logic: '狐狸的智慧森林', story: '小熊故事屋', garden: '小鳥的花園', farm: '山羊的農場', home: '我的家' };
@@ -51,7 +52,11 @@
     if (LE.scene.active() && LE.scene.area() !== sa) { LE.scene.leave(); LE.scene.ensure(sa, null); }
     clear(TITLE[c.area] || c.area, '', []);
     spoken = instructionOf(s);   // "listen again" and the reminder say what to do, whole (not the story's trouble)
-    LE.scene.say(lines(beats), () => play(s.levelId));
+    // The level begins when the story has been told. That is not left to one callback (scene.sayGuarded: a watchdog): a sentence whose end is lost,
+    // another voice taking the box over, a page that was hidden, must never leave her with a story and no options. Once; and not when she has left.
+    const myTell = ++tellToken;
+    let begun = false;
+    LE.scene.sayGuarded(lines(beats), () => { if (begun || myTell !== tellToken) return; begun = true; play(s.levelId); });
   }
 
   // true when the story took the screen
@@ -96,7 +101,7 @@
     const list = lines(mid).concat(
       [{ ids: [LE.voiceLinesStory.starLine(stars)], pose: 'happy' }, { ids: [ask], pose: 'talk' }]);
     spoken = [ask];
-    LE.scene.say(list, done, true);
+    LE.scene.sayGuarded(list, done, true);   // (the buttons after a win come even when a sentence's end is lost)
   }
   // the last sentence of the entry: what to do when it is placed (the reminder says it when the child can finish)
   const finishLine = (story) => { const f = story.entry.filter((b) => b.role === 'finish')[0]; return f ? f.ids : null; };
@@ -236,7 +241,7 @@
       replayBusy = true; b.classList.add('on');
       let ended = false;
       const end = () => { if (!ended) { ended = true; replayBusy = false; b.classList.remove('on'); } };
-      LE.scene.say(instructionLines(story), () => { const f = replays[level.replay.key]; if (f) f({ story, level, done: end }); else end(); }, true);
+      LE.scene.sayGuarded(instructionLines(story), () => { const f = replays[level.replay.key]; if (f) f({ story, level, done: end }); else end(); }, true);
     };
     $('visual').prepend(b);
     return b;

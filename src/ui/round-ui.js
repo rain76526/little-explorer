@@ -522,7 +522,7 @@ function onDone() {
   lockInput(1500);
   const sty = LE.storyUi && LE.storyUi.storyOf(lvl.levelId);
   const askedRound = round;
-  if (sty) LE.scene.say(LE.storyUi.hintLines(sty, lvl, c.hintId), () => { if (LE.coach) LE.coach.rest(); LE.storyUi.afterWrong(lvl, askedRound, round.view().slots.flatMap(s => s.items.map(i => i.kind))); }, true);   // the story's helper says the hint; then the level's replay if it asks (replay.afterWrong)
+  if (sty) LE.scene.sayGuarded(LE.storyUi.hintLines(sty, lvl, c.hintId), () => { if (LE.coach) LE.coach.rest(); LE.storyUi.afterWrong(lvl, askedRound, round.view().slots.flatMap(s => s.items.map(i => i.kind))); }, true);   // the story's helper says the hint; then the level's replay if it asks (replay.afterWrong)
   else say(['common.wrong'].concat(c.speak));
   if (LE.scene) LE.scene.pose('wonder');
 }
