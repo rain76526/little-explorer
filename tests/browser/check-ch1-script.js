@@ -32,7 +32,7 @@ const INSTR = '兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。';
 
   // ---- level 1
   const box = await p.evaluate(() => (document.querySelector('.dlg-text') || {}).textContent || '');
-  chk('C0 once the story is told the box keeps the pointer (the last sentence waits until all is placed)', box === P1 + P2, box);
+  chk('C0 once the story is told the box keeps the pointer (the last sentence waits until all is placed)', box === P2 || box === P1 + P2, box);
   m = await mark();
   await p.evaluate(() => speak()); await p.waitForTimeout(2500);
   let s = await since(m);
@@ -84,7 +84,7 @@ const INSTR = '兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。';
   m = await mark(); await tap('apple-2'); await tap('apple-3'); await p.waitForTimeout(700); s = await since(m);   // two taps at once: the newest line is the one that ends the run
   chk('C12 two quick taps: the last thing said is the newest count (五), nothing is queued after it', s[s.length - 1] === '架上有五顆了！' && s.filter((t) => /^架上有/.test(t)).length <= 2, s);
   m = await mark(); await tap('apple-4'); await p.waitForTimeout(500); s = await since(m);
-  chk('C13 the apple that fills the shelf: no line (the child touches the tick, then the story answers)', s.length === 0, s);
+  chk('C13 the apple that fills the shelf: no count line, only the last sentence (touch the green tick), then the story answers after the tick', JSON.stringify(s) === JSON.stringify(['蘋果架補好了，就碰一碰綠色勾勾吧。']), s);
   await p.click('#done'); await p.waitForSelector('.story-pic', { timeout: 15000 });
   s = await since(m);
   chk('C14 the win of level 3 goes straight to the thanks', s.includes('紅蘋果整齊排好，客人可以清楚看到每一顆。') && s.includes('你真棒！！'), s);

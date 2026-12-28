@@ -50,7 +50,7 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   await shot(p, 'entry-' + (await p.viewportSize()).width);
   await p.waitForFunction(() => !!round, null, { timeout: 15000 });
   const s1 = (await since(p, m0)).filter((t) => t !== '我們去' && t !== '水果商店');
-  chk('S1 first entry: the five sentences of the story in order, and not the level\'s own instruction', JSON.stringify(s1.slice(0, 5)) === JSON.stringify(E1) && !s1.includes('兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。'), s1);
+  chk('S1 first entry: the four sentences of the story in order (the last one waits until all is placed), and not the level\'s own instruction', JSON.stringify(s1.slice(0, 4)) === JSON.stringify(E1.slice(0, 4)) && !s1.includes('兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。'), s1);
   chk('S2 while he tells it there is no level on screen and no list', midEntry.items === 0 && midEntry.nodes === 0, midEntry);
   const txt = await p.evaluate(() => document.body.innerText);
   chk('S3 no list, no lock, no "not yet" word anywhere in the story entry or the level', (await p.$$eval('.node,.taskrow', (a) => a.length)) === 0 && !/還沒開|尚未開放|🔒|還沒解鎖/.test(txt), txt.slice(0, 200));
@@ -84,7 +84,7 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   await enter(p, 'math');
   await p.waitForFunction(() => !!round, null, { timeout: 15000 });
   const s4 = (await since(p, m3)).filter((t) => t !== '我們去' && t !== '水果商店');
-  chk('S11 the same story again in this visit: only the short line, then the level', s4[0] === '我有兩個籃子，一個裝蘋果，一個裝香蕉。' && s4[s4.length - 1] === '水果分好了，就碰一碰綠色勾勾吧。' && !s4.includes('風把水果牌吹歪了，蘋果和香蕉混在一起，' + NAME2 + '找不到自己的水果。'), s4);
+  chk('S11 the same story again in this visit: only the short line (the last sentence waits until all is placed), then the level', s4[0] === '我有兩個籃子，一個裝蘋果，一個裝香蕉。' && s4[s4.length - 1] === '可以請你幫我把水果分到籃子裡嗎？' && !s4.includes('水果分好了，就碰一碰綠色勾勾吧。') && !s4.includes('風把水果牌吹歪了，蘋果和香蕉混在一起，' + NAME2 + '找不到自己的水果。'), s4);
   chk('S12 the place now opens at the second story (the first is done), not the first', await p.evaluate(() => lvl.levelId) === 'math.count.fruit.L2');
   await p.context().close();
 

@@ -45,9 +45,10 @@ const LONG = { math: ['math.count.fruit.L2.instruction', 'common.fail'], logic: 
     const tx = Q('.dlg-text'); if (tx.scrollHeight > tx.clientHeight + 1) f.push('words cut');
     const rg = document.createRange(); rg.selectNodeContents(tx); const t = rg.getBoundingClientRect(), T = { l: t.left, t: t.top, r: t.right, b: t.bottom };
     if (ov(T, R(Q('.dlg-face')))) f.push('face on words');
+    const LINES = [...rg.getClientRects()].map((q) => ({ l: q.left, t: q.top, r: q.right, b: q.bottom }));   // each line of the words (the whole range is a wide box that the buttons never touch line by line)
     const ctl = [...document.querySelectorAll('.dlg-ctl button')];
     if (ctl.length !== 3) f.push('3 buttons');
-    ctl.forEach((c) => { const r = R(c); if (getComputedStyle(c).visibility !== 'hidden' && ov(T, { l: r.l - 2, t: r.t - 2, r: r.r + 2, b: r.b + 2 })) f.push('button on words (less than 2 px apart)'); { const pa = getComputedStyle(c, '::after'), hit = pa.content !== 'none' ? Math.max(parseFloat(pa.width) || 0, parseFloat(pa.height) || 0) : 0; if (Math.max(r.w, hit) < 47 || Math.max(r.h, hit) < 47) f.push('button small'); } if (r.r > vw + 1 || r.t < 0) f.push('button outside'); });   // (small left arrow: its touch square, ::after 48 px, counts)
+    ctl.forEach((c) => { const r = R(c); if (getComputedStyle(c).visibility !== 'hidden' && LINES.some((ln) => ov(ln, { l: r.l - 2, t: r.t - 2, r: r.r + 2, b: r.b + 2 }))) f.push('button on words (less than 2 px apart)'); { const pa = getComputedStyle(c, '::after'), hit = pa.content !== 'none' ? Math.max(parseFloat(pa.width) || 0, parseFloat(pa.height) || 0) : 0; if (Math.max(r.w, hit) < 47 || Math.max(r.h, hit) < 47) f.push('button small'); } if (r.r > vw + 1 || r.t < 0) f.push('button outside'); });   // (small left arrow: its touch square, ::after 48 px, counts)
     const dn = R(Q('#done')); if (dn && (dn.r > vw + 1 || dn.l < -1 || dn.t < 0)) f.push('done outside'); if (dn && ov(dn, dg)) f.push('done on box');
     // (the story levels' rows of cards, '.part', are wider than the room beside the done button: known, left for the level redesign; reported to the PM)
     if (dn) { const under = [...document.querySelectorAll('#scene-stage .slot, #scene-stage .item, #scene-stage .goal, #scene-stage .node')].filter((e) => !e.closest('.part')).some((e) => { const r = R(e); return r.w > 0 && r.b > st.t && r.t < st.b && ov(dn, r); }); if (under) f.push('done over what is to be touched'); }
@@ -89,7 +90,7 @@ const LONG = { math: ['math.count.fruit.L2.instruction', 'common.fail'], logic: 
         await p.evaluate((i) => LE.scene.say([i], null, true), id); await p.waitForTimeout(250);
         const f = await problems(p); if (f.length) bad.push(id + ': ' + f.join(', '));
         const lines = await p.evaluate(() => { const tx = document.querySelector('.dlg-text'), rg = document.createRange(); rg.selectNodeContents(tx); return Math.round(rg.getBoundingClientRect().height / parseFloat(getComputedStyle(tx).lineHeight)); });
-        if (lines > 3) bad.push(id + ': ' + lines + ' lines');
+        if (lines > (w < 350 ? 4 : 3)) bad.push(id + ': ' + lines + ' lines');   // a 320 px wide window: a fourth line, not words under 16 px
       }
       await p.evaluate(() => welcome()); await p.waitForTimeout(200);
     }
