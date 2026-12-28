@@ -577,7 +577,9 @@ function win(c) {
     // the character thanks, shows the result, says the stars and asks; the two pictures come when he has asked (and not before 1.6 s)
     const info = LE.storyFlow.afterWin(before, r.settled ? r.state : before, sty.id), ask = info.nextStoryId ? 'story.choose' : 'story.choose.end';
     let waited = false, asked = false, shown = false;
-    const go = () => { if (shown || !waited || !asked) return; shown = true; afterReward(); };
+    // The two pictures come when 1.6 s have passed: not after the words (a child who has heard enough must not wait for the stars and the question to be
+    // said). A press on one of them cuts the voice (the screen changes: scene.screenChanged) and the words after it never run (the screen's number moved).
+    const go = () => { if (shown || !waited) return; shown = true; afterReward(); };
     const pickedSlot = lvl.result && round.view().slots.filter((x) => x.id === lvl.result.slot)[0], choice = pickedSlot && pickedSlot.items[0] ? pickedSlot.items[0].kind : null;   // level.result: the card that tells which ending is said
     const speakResult = () => LE.storyUi.sayResult(sty, c.stars, !!info.nextStoryId, () => { if (LE.scene && LE.scene.gen() !== seq) return; LE.storyUi.runAfterWin(lvl, $('visual'), () => { asked = true; go(); }); }, choice);
     if (lvl.beforeResult) LE.storyUi.runAfterWin({ afterWin: lvl.beforeResult }, $('visual'), speakResult); else speakResult();   // level.beforeResult: a pause on the finished picture before the character speaks   // level.afterWin: an action of the level (a picture, footprints) before the buttons
