@@ -1,6 +1,6 @@
 'use strict';
 // Browser check: the cards of the mini-game house at six window sizes. Two cards (the colour water sort and the puzzle; the tangram has none until it is
-// ready, and there is no "coming soon" place): side by side in the middle of the stage, each at least 100 px wide and 48 px high, inside the stage, clear
+// ready, and there is no "coming soon" place): side by side in the middle part of the stage, each at least 100 px wide and 48 px high, inside the stage, clear
 // of the dialog (8 px or more above its name and buttons), nothing scrolls, and the screenshot files are written when SHOTS is set.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<folder>] node tests/browser/check-zone-cards.js <port>
 require('../helpers/answer-pick.js');
@@ -28,7 +28,7 @@ const chk = (n, c, x) => { if (c) { pass++; } else { fail++; console.log('FAIL',
     });
     chk(T + 'two cards: water sort and puzzle, no coming-soon place', m.ids.join() === 'watersort,puzzle' && m.soon === 0, m.ids);
     const [a, c] = m.cards;
-    chk(T + 'side by side on one row, in the middle of the stage', a && c && Math.abs(a.t - c.t) < 2 && c.l >= a.r && Math.abs(((a.l + c.r) / 2) - ((m.stage.l + m.stage.r) / 2)) <= 12, m);
+    chk(T + 'side by side on one row, close together, in the middle part of the stage', a && c && Math.abs(a.t - c.t) < 2 && c.l >= a.r && c.l - a.r <= 24 && Math.abs(((a.l + c.r) / 2) - ((m.stage.l + m.stage.r) / 2)) <= m.stage.w * 0.2, m);   // (the friend stands at one side of the stage, so the pair is a little off the exact middle on a wide window)
     chk(T + 'each card is 100 px wide and 48 px high or more, inside the stage and the window', m.cards.every((k) => k.w >= 100 && k.h >= 48 && k.l >= Math.max(0, m.stage.l - 1) && k.r <= Math.min(w, m.stage.r + 1)), m.cards);
     chk(T + 'the cards stand 8 px or more above the dialog\'s name and buttons', m.others.filter((o) => o.t >= a.t).every((o) => o.l >= c.r || o.r <= a.l || o.t - Math.max(a.b, c.b) >= 8), { cards: m.cards, others: m.others });
     chk(T + 'nothing scrolls', m.over <= 0 && m.sw <= 0, { over: m.over, sw: m.sw });
