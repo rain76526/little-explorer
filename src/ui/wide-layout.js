@@ -19,7 +19,7 @@
   }
   function isWide(w, h) { return w >= MIN_W && h >= MIN_H; }
 
-  var doc = null, win = null, raf = 0, busy = false, obs = null;
+  var doc = null, win = null, raf = 0, busy = false, obs = null, hold = { key: '', n: 0, ow: 0, cnt: 0, ty: '', tyow: 0, locked: false };   // hold: the biggest set of cards seen in this level and the size found for it (a card that is lifted out must not make the others jump)
   function $(id) { return doc.getElementById(id); }
   function stage() { return $('scene-stage'); }
 
@@ -59,7 +59,9 @@
   function fit() {
     raf = 0;
     var st = stage();
+    var was = doc.body.classList.contains('wide-ui');
     doc.body.classList.toggle('wide-ui', !!st && doc.body.classList.contains('in-scene') && isWide(win.innerWidth, win.innerHeight));   // the box of words and the bars of every scene
+    if (was !== doc.body.classList.contains('wide-ui')) win.dispatchEvent(new win.Event('resize'));   // what draws itself by the window's size (the bottles) draws again
     if (!st || !doc.body.classList.contains('in-scene') || !doc.body.classList.contains('card-big') || !isWide(win.innerWidth, win.innerHeight)) { clear(st); return; }
     var ch = $('choices');
     if (!ch) { clear(st); return; }
@@ -67,6 +69,14 @@
     busy = true;
     doc.body.classList.add('wide-on');
     var n = parseInt(ch.dataset.cards || '0', 10) || ch.querySelectorAll('.opt').length || 1;
+    var lid = (typeof lvl !== 'undefined' && lvl && lvl.levelId) || hold.lid || '';   // (a moment with no level: the last one stays)
+    var key = lid + '|' + win.innerWidth + 'x' + win.innerHeight;
+    if (hold.key !== key) hold = { key: key, lid: lid, n: 0, ow: 0, cnt: 0, ty: '', tyow: 0, locked: false };
+    var cnt = ch.querySelectorAll('.opt').length;
+    var fewer = hold.locked && cnt <= hold.cnt && hold.ow > 0;   // the child has begun (a touch): the size stays as it was, whatever is lifted out, framed or put in
+    if (n > hold.n) hold.n = n;
+    if (cnt > hold.cnt) hold.cnt = cnt;
+    n = hold.n;
     var cs = win.getComputedStyle(st), inner = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     var H = win.innerHeight, avail = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     var lo = H * MIN_FRAC, hi = H * (ch.querySelector('.opt') ? MAX_FRAC : 0.34);   // a question without cards (the lights) may grow bigger
@@ -80,6 +90,7 @@
       for (var i = 0; i < 9; i++) { var mid = (a + b) / 2; if (trial(mid)) { a = mid; best = mid; } else b = mid; }
       return best;
     }
+    if (fewer) { apply(st, hold.ow, perOf(hold.ow)); if (hold.ty) ch.style.setProperty('--ty', hold.ty); busy = false; return; }   // (the tick stays where it was too)
     st.classList.remove('wide-two');
     var best = search();
     if (best === null && st.querySelector('.seq[data-look="rows"]')) {   // the long row of frames (five, six) does not fit beside the card box: two rows of frames
@@ -88,8 +99,10 @@
       if (best === null) st.classList.remove('wide-two');
     }
     if (best === null) best = lo;
+    hold.ow = best;
     apply(st, best, perOf(best));
-    tickY(ch);
+    if (hold.ty && hold.tyow === best) ch.style.setProperty('--ty', hold.ty);   // the same size as before: the tick stays (a card that is held is out of its place)
+    else { tickY(ch); hold.ty = ch.style.getPropertyValue('--ty'); hold.tyow = best; }
     busy = false;
   }
   // the tick stands beside the box in the middle of the height of the cards (not of the speakers under them): the same rule on every level
@@ -106,6 +119,7 @@
     if (!doc || !doc.addEventListener) return;
     var start = function () {
       w.addEventListener('resize', schedule);
+      doc.addEventListener('pointerdown', function (e) { if (e.target && e.target.closest && e.target.closest('#scene-stage') && !hold.locked) { fit(); hold.locked = true; } }, true);   // (drawn once more as it is now, then kept)
       obs = new w.MutationObserver(function () { schedule(); });
       [$('visual'), $('choices')].forEach(function (b) { if (b) obs.observe(b, { childList: true }); });
       obs.observe(doc.body, { attributes: true, attributeFilter: ['class'] });   // a scene opens / a level changes its look

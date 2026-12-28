@@ -83,7 +83,7 @@
       var s0 = (width - 2 * EDGE - (cols - 1) * GAP) / cols / JAR.w;
       var reserve = Math.max(0, Math.ceil(JAR.strapOut * s0) - EDGE + 2);
       var slotW = Math.floor((width - 2 * EDGE - reserve - (cols - 1) * GAP) / cols);
-      var s = Math.min(slotW / JAR.w, LAYER_MAX / layerUnits);
+      var s = Math.min(slotW / JAR.w, (opts.maxLayer || LAYER_MAX) / layerUnits);   // maxLayer: a big window lets the layers grow
       // fitHeight: the board must also be at most `height` tall (the middle of a scene, where the page cannot scroll the board)
       if (fit) {   // as tall as the height allows, but never under the minimum layer (then the board is taller than the height and the middle scrolls)
         var rws = Math.ceil(count / cols), sH = Math.max(0, (height - (rws + 1) * GAP) / rws) / JAR.h, sMin = (opts.minLayer || LAYER_MIN) / layerUnits;

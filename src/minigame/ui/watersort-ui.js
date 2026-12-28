@@ -103,7 +103,8 @@ MG.watersortUI = (function () {
     const st = LE.scene && LE.scene.active() && $('scene-stage'), nav = document.querySelector('.wsnav');
     let h = Math.max(300, window.innerHeight - 240);
     if (st) { const cs = getComputedStyle(st); h = Math.max(200, st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 2 * (parseFloat(cs.rowGap) || 8) - (nav ? nav.offsetHeight : 56)); }
-    return LYT.planJar({ count: cur.state.bottles.length, capacity: cur.state.capacity, width: w, height: h, fitHeight: !!st });
+    const big = document.body.classList.contains('wide-ui');   // a big window (wide-layout.js): the bottles may grow to 3 times the phone's size
+    return LYT.planJar({ count: cur.state.bottles.length, capacity: cur.state.capacity, width: w, height: h, fitHeight: !!st, maxLayer: big ? 84 : undefined });
   }
 
   function render() {

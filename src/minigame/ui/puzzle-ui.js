@@ -41,6 +41,7 @@
     const m = H >= W ? MAT.port : MAT.land, k = Math.max(W / m.aw, H / m.ah), ox = (W - m.aw * k) / 2, oy = (H - m.ah * k) / 2;
     return { l: ox + m.l * m.aw * k, t: oy + m.t * m.ah * k, r: ox + m.r * m.aw * k, b: oy + m.b * m.ah * k };
   }
+  function bigK() { return document.body.classList.contains('wide-ui') ? 2 : 1; }   // a big window (wide-layout.js): the pictures may be twice as big
   function room() {
     const inScene = !!($('scene-stage') && LE.scene && LE.scene.active());
     const st = inScene ? $('scene-stage') : $('panel');
@@ -107,7 +108,7 @@
     const pz = mount(); sizeKey = key();
     pz.append(navRow(() => { leave(); ctx.back(); }));
     const r = usable(), list = pictures();
-    const g = L.gridFit(list.length, r.w, r.h, C.ASPECT, 10, 220);
+    const g = L.gridFit(list.length, r.w, r.h, C.ASPECT, 10, 220 * bigK());
     const wrap = el('div', 'pz-thumbs'); wrap.style.cssText = 'grid-template-columns:repeat(' + g.cols + ',' + g.tileW + 'px)';
     list.forEach((e) => {
       const done = progress().doneOf(e.id);
@@ -136,7 +137,7 @@
     const pz = mount(); sizeKey = key();
     pz.append(navRow(() => show('pick')));
     const p = C.picture(picId), r = usable(), done = progress().doneOf(picId);
-    const g = L.gridFit(4, r.w, r.h, C.ASPECT, 12, 230);
+    const g = L.gridFit(4, r.w, r.h, C.ASPECT, 12, 230 * bigK());
     const wrap = el('div', 'pz-counts'); wrap.style.cssText = 'grid-template-columns:repeat(' + g.cols + ',' + g.tileW + 'px)';
     C.COUNTS.forEach((c) => {
       const b = el('button', 'pz-count'); b.type = 'button'; b.dataset.count = String(c.n); b.setAttribute('aria-label', c.n + ' 片');
