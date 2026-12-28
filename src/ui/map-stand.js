@@ -48,8 +48,28 @@
     return best || { x: opt.stop.x, y: opt.stop.y, scale: scales[scales.length - 1], own: 1, other: 1 };
   }
 
+  // The way in: the road without its last point (the stop) and then the spot, but when the last bend would turn her round (100 degrees or more:
+  // the spot lies behind the road she is on), the road points before it are left out one by one until the bend is gentle. from, road, spot in percent of the map,
+  // size = { w, h } of the map in px; returns the points to walk (the last one is the spot).
+  var MAX_TURN = 100;
+  function turn(a, b, c) {
+    var x1 = b.x - a.x, y1 = b.y - a.y, x2 = c.x - b.x, y2 = c.y - b.y, l1 = Math.hypot(x1, y1), l2 = Math.hypot(x2, y2);
+    if (l1 < 3 || l2 < 3) return 0;
+    return Math.acos(Math.max(-1, Math.min(1, (x1 * x2 + y1 * y2) / (l1 * l2)))) * 180 / Math.PI;
+  }
+  function approach(from, road, spot, size) {
+    var px = function (q) { return { x: q.x / 100 * size.w, y: q.y / 100 * size.h }; };
+    var pts = (road || []).slice(0, -1).concat([spot]);
+    while (pts.length > 1) {
+      var chain = [from].concat(pts), n = chain.length;
+      if (n < 3 || turn(px(chain[n - 3]), px(chain[n - 2]), px(chain[n - 1])) < MAX_TURN) break;
+      pts.splice(pts.length - 2, 1);   // leave out the point before the spot
+    }
+    return pts;
+  }
+
   // ---- the page ----
-  var win = null, lastPlace = null;
+  var win = null, lastPlace = null, cache = {};   // cache: the spot of a place at one map size (picked once, so a second visit finds her where she stood)
   function mount(w) { win = w; if (w.addEventListener) w.addEventListener('resize', function () { refresh(); }); }
   function placeEl(id) { var d = win.document; return id === 'games' ? d.querySelector('[data-games-place]') : d.querySelector('[data-place="' + id + '"]'); }
   function stand(placeId) {
@@ -61,6 +81,8 @@
     // her picture at full size: clear any earlier shrink first, then measure
     hero.style.removeProperty('--hs');
     var hr = img.getBoundingClientRect(); if (!hr.width) return stop;
+    var key = placeId + '|' + Math.round(mr.width) + 'x' + Math.round(mr.height) + '|' + Math.round(hr.height);
+    if (cache[key]) { lastPlace = placeId; if (cache[key].scale < 1) hero.style.setProperty('--hs', String(cache[key].scale)); return { x: cache[key].x, y: cache[key].y }; }
     var plates = [];
     d.querySelectorAll('#map .place').forEach(function (e) {
       if (e.hidden) return; var r = e.getBoundingClientRect(); if (r.width < 1) return;
@@ -69,7 +91,9 @@
     var res = pick({ map: { w: mr.width, h: mr.height }, plates: plates, hero: { w: hr.width, h: hr.height }, stop: { x: stop.x / 100 * mr.width, y: stop.y / 100 * mr.height }, target: placeId });
     lastPlace = placeId;
     if (res.scale < 1) hero.style.setProperty('--hs', String(res.scale));
-    return { x: res.x / mr.width * 100, y: res.y / mr.height * 100 };
+    var out = { x: res.x / mr.width * 100, y: res.y / mr.height * 100, scale: res.scale };
+    cache[key] = out;
+    return { x: out.x, y: out.y };
   }
   // the window changed size: she stands at her place again (nothing moves while she is walking)
   function refresh() {
@@ -81,5 +105,5 @@
     if (s && Math.hypot(here.x - stop.x, here.y - stop.y) < 14 && hero) { hero.style.transition = 'none'; hero.style.left = s.x + '%'; hero.style.top = s.y + '%'; }
   }
   function forget() { lastPlace = null; if (win) { var h = win.document.getElementById('hero'); if (h) h.style.removeProperty('--hs'); } }
-  return { pick: pick, mount: mount, stand: stand, refresh: refresh, forget: forget, OWN_MAX: OWN_MAX, OTHER_MAX: OTHER_MAX };
+  return { pick: pick, approach: approach, MAX_TURN: MAX_TURN, mount: mount, stand: stand, refresh: refresh, forget: forget, OWN_MAX: OWN_MAX, OTHER_MAX: OTHER_MAX };
 });

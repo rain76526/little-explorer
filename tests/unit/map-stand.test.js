@@ -37,3 +37,19 @@ test('with no good place at all she still stands on the least bad one, inside th
   const b = rect({ w: 60, h: 80 }, r.x, r.y, r.scale);
   assert.ok(b.l >= 0 && b.t >= 0 && b.r <= 100 && b.b <= 200);
 });
+
+test('approach: the stop is replaced by the spot, and a spot behind the road leaves out the points that would turn her round', () => {
+  const size = { w: 100, h: 100 };
+  // road runs east to the stop; the spot is straight on: kept as is (the stop is replaced)
+  assert.deepEqual(S.approach({ x: 0, y: 50 }, [{ x: 20, y: 50 }, { x: 40, y: 50 }], { x: 45, y: 52 }, size), [{ x: 20, y: 50 }, { x: 45, y: 52 }]);
+  // the spot lies behind the last road point (she would walk east, turn and come back west): that point is left out
+  const r = S.approach({ x: 0, y: 50 }, [{ x: 20, y: 50 }, { x: 40, y: 50 }, { x: 50, y: 50 }], { x: 35, y: 58 }, size);
+  assert.deepEqual(r[r.length - 1], { x: 35, y: 58 });
+  const pts = [{ x: 0, y: 50 }].concat(r);
+  for (let k = 1; k + 1 < pts.length; k++) {
+    const a = [pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y], b = [pts[k + 1].x - pts[k].x, pts[k + 1].y - pts[k].y];
+    assert.ok(Math.acos((a[0] * b[0] + a[1] * b[1]) / (Math.hypot(...a) * Math.hypot(...b))) * 180 / Math.PI < S.MAX_TURN);
+  }
+  // no road at all: only the spot
+  assert.deepEqual(S.approach({ x: 0, y: 0 }, [{ x: 5, y: 5 }], { x: 6, y: 6 }, size), [{ x: 6, y: 6 }]);
+});
