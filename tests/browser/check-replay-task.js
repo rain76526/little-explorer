@@ -4,7 +4,7 @@
 // answer (the helper's hint). After the short sentence the box shows the task again, and the name and face are those of the character of the place
 // (not the helper's). After a win the replay says the words of the win. Every level of chapters 1 to 6 and the finale; the page clock is a fake clock.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-replay-task.js <port>      ONLY=ch04
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const seed = require('../helpers/seed-all.js');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 let pass = 0, fail = 0;
