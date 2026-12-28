@@ -81,7 +81,15 @@
     var H = win.innerHeight, avail = st.clientHeight - 4 - parseFloat(cs.paddingBottom);   // (4 = the least padding at the top: the real one holds the group in the middle, see --wtop)
     var lo = H * MIN_FRAC, hi = H * (ch.querySelector('.opt') ? MAX_FRAC : 0.34);   // a question without cards (the lights) may grow bigger
     function perOf(ow) { if (ch.classList.contains('ch06-tray')) return 3; return balanced(n, Math.floor(inner / (ow + 8 + GAP))); }
-    function trial(ow) { apply(st, ow, perOf(ow)); return groupHeight() <= avail * TOP && !overflowX(st); }
+    // the green tick stands beside the cards: at least 8 px from the character
+    function tickClear() {
+      var dn = $('done'), npc = doc.querySelector('.scene-npc .npcpic');
+      if (!dn || !npc) return true;
+      var a = dn.getBoundingClientRect(), b = npc.getBoundingClientRect();
+      if (a.width < 1 || b.width < 1) return true;
+      return a.right + 8 <= b.left || b.right + 8 <= a.left || a.bottom + 8 <= b.top || b.bottom + 8 <= a.top;
+    }
+    function trial(ow) { apply(st, ow, perOf(ow)); return groupHeight() <= avail * TOP && !overflowX(st) && tickClear(); }
     // the biggest card size (from 14 % of the height up) at which the group fits; null when even the smallest does not
     function search() {
       if (trial(hi)) return hi;
