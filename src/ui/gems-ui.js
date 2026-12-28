@@ -400,6 +400,17 @@
   function nextIds(chapterId) {
     try { return LE.storyNext && LE.storyFlow ? LE.storyNext.idsFor(LE.storyFlow.nextAfter(state, chapterId)) : []; } catch (e) { return []; }
   }
+  // The show starts when its pictures are there (a sentence must not be heard before the one who says it can be seen): every <img> loaded, but never more than 2 s - a picture that does not load does not stop the show.
+  function picturesReady(el, maxMs) {
+    const imgs = [...el.querySelectorAll('img')].filter((i) => !i.complete);
+    if (!imgs.length) return Promise.resolve();
+    return new Promise((res) => {
+      let left = imgs.length, done = false;
+      const fin = () => { if (done) return; done = true; res(); };
+      setTimeout(fin, maxMs);
+      imgs.forEach((i) => { const one = () => { left -= 1; if (left <= 0) fin(); }; i.addEventListener('load', one, { once: true }); i.addEventListener('error', one, { once: true }); });
+    });
+  }
   function runCeremony(chapterId) {
     if (show) return show.promise;
     const none = { played: false, completed: false, saved: null };
@@ -410,16 +421,17 @@
     const art = fullArt(ch);
     const v = art ? fullView(ch, art, id, others) : simpleView(ch, id, others, stage);
     document.body.append(v.el);
-    const handle = LE.ceremonyCore.run(ch, {
+    let handle = null;
+    const start = () => { handle = LE.ceremonyCore.run(ch, {
       play: (ids, cb) => (typeof voice !== 'undefined' && voice && voice.play ? voice.play(ids, cb) : { via: 'none' }),
       stop: () => { if (typeof voice !== 'undefined' && voice && voice.stop) voice.stop(); },
       textOf: (i) => (LE.voiceLines && LE.voiceLines.textOf(i)) || '',
       setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (t) => clearTimeout(t), now: () => Date.now(), hidden: () => document.hidden
-    }, v.hooks, { next: nextIds(chapterId) });
-    v.skipBtn.onclick = () => handle.skipAll();
-    if (v.replayBtn) v.replayBtn.onclick = () => handle.restart();
-    show = { promise: null, handle };
-    show.promise = handle.done.then((res) => {
+    }, v.hooks, { next: nextIds(chapterId) }); return handle.done; };
+    v.skipBtn.onclick = () => { if (handle) handle.skipAll(); };
+    if (v.replayBtn) v.replayBtn.onclick = () => { if (handle) handle.restart(); };
+    show = { promise: null };
+    show.promise = picturesReady(v.el, 2000).then(start).then((res) => {
       let saved = null;
       if (res.completed) { const r = store.markCeremonyDone(state, chapterId); if (r && r.ok && r.state) state = r.state; saved = r ? r.saved : null; }
       v.dispose(); v.el.remove(); show = null;

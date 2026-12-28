@@ -213,6 +213,17 @@
     const ch = LE.stories.chapter('final');
     return !!ch && LE.storyFlow.chapterDone(state, 'final') && !LE.storyFlow.endingSeen(state) && G.complete(state) && G.ceremonyPending(state).length === 0;   // (a tree that was lit by the old button does not mean the ending was seen)
   }
+  // The ending starts when its pictures are there (every <img> loaded, never more than 2 s: a picture that does not load does not stop it).
+  function picturesReady(el, maxMs) {
+    const imgs = [...el.querySelectorAll('img')].filter((i) => !i.complete);
+    if (!imgs.length) return Promise.resolve();
+    return new Promise((res) => {
+      let left = imgs.length, done = false;
+      const fin = () => { if (done) return; done = true; res(); };
+      setTimeout(fin, maxMs);
+      imgs.forEach((i) => { const one = () => { left -= 1; if (left <= 0) fin(); }; i.addEventListener('load', one, { once: true }); i.addEventListener('error', one, { once: true }); });
+    });
+  }
   function run() {
     if (show) return show.promise;
     const none = { played: false, completed: false, saved: null };
@@ -220,16 +231,17 @@
     const ch = LE.stories.chapter('final');
     const v = artOk() ? fullView() : simpleView();
     document.body.append(v.el); v.layout();
-    const handle = LE.finaleCore.run(ch, {
+    let handle = null;
+    const start = () => { handle = LE.finaleCore.run(ch, {
       play: (ids, cb) => (typeof voice !== 'undefined' && voice && voice.play ? voice.play(ids, cb) : { via: 'none' }),
       stop: () => { if (typeof voice !== 'undefined' && voice && voice.stop) voice.stop(); },
       textOf: (i) => (LE.voiceLines && LE.voiceLines.textOf(i)) || '',
       setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (t) => clearTimeout(t), now: () => Date.now(), hidden: () => document.hidden
-    }, v.hooks);
-    v.skipBtn.onclick = () => handle.skipAll();
-    if (v.replayBtn) v.replayBtn.onclick = () => handle.restart();
-    show = { promise: null, handle };
-    show.promise = handle.done.then((res) => {
+    }, v.hooks); return handle.done; };
+    v.skipBtn.onclick = () => { if (handle) handle.skipAll(); };
+    if (v.replayBtn) v.replayBtn.onclick = () => { if (handle) handle.restart(); };
+    show = { promise: null };
+    show.promise = picturesReady(v.el, 2000).then(start).then((res) => {
       let saved = null;
       if (res.completed) {
         const now = new Date().toISOString();   // written when the last sentence is over; the screen stays until she leaves
