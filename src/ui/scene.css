@@ -135,6 +135,7 @@ body.in-scene{overflow:hidden}
 .scene-games .scene-stage .gamecards{justify-content:center;gap:10px}
 .scene-games .scene-stage .gamecard{min-width:0;width:104px;min-height:112px;padding:6px;background:#fffaf0;box-shadow:0 3px 0 #c9b98a}
 .scene-games .scene-stage .gamecards[data-count="2"]{gap:14px}
+.scene-games .scene-stage #choices:has(.gamecards){margin-top:auto;margin-bottom:auto}   /* the cards stand in the middle of the panel, not at its top edge */
 .scene-games .scene-stage .gamecards[data-count="2"] .gamecard{width:clamp(104px,34vw,150px)}   /* two cards: wider, same height, side by side in the middle */
 .scene-games .scene-stage .gamecard .gicon{font-size:44px}.scene-games .scene-stage .gamecard .gicon img.art,.scene-games .scene-stage .gamecard .gicon svg{width:44px;height:44px}
 .scene-games .scene-stage .gamecard strong{font-size:17px}.scene-games .scene-stage .gamecard small{font-size:13px}
