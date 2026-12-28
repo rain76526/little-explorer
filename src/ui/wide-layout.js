@@ -61,9 +61,19 @@
     setVar(st, '--qp', (ow / ASPECT).toFixed(1) + 'px');
     setVar(st, '--per', String(per));
   }
+  // The stage's own size changing (the box of words takes a second line, a bar appears) draws the group again. (The body's class used to do this by accident: fit() wrote
+  // it at every call, which woke the observer below and made fit() run at every frame, for ever.)
+  var ro = null, roEl = null, settleTm = 0;
+  function watchStage(st) {
+    if (!st || st === roEl || !win.ResizeObserver) return;
+    if (!ro) ro = new win.ResizeObserver(function () { schedule(); });
+    if (roEl) ro.unobserve(roEl);
+    roEl = st; ro.observe(st);
+  }
   function fit() {
     raf = 0;
     var st = stage();
+    watchStage(st);
     var was = doc.body.classList.contains('wide-ui');
     setCls(doc.body, 'wide-ui', !!st && doc.body.classList.contains('in-scene') && isWide(win.innerWidth, win.innerHeight));   // the box of words and the bars of every scene
     if (was !== doc.body.classList.contains('wide-ui')) win.dispatchEvent(new win.Event('resize'));   // what draws itself by the window's size (the bottles) draws again
@@ -76,7 +86,7 @@
     var n = parseInt(ch.dataset.cards || '0', 10) || ch.querySelectorAll('.opt').length || 1;
     var lid = (typeof lvl !== 'undefined' && lvl && lvl.levelId) || hold.lid || '';   // (a moment with no level: the last one stays)
     var key = lid + '|' + win.innerWidth + 'x' + win.innerHeight;
-    if (hold.key !== key) hold = { key: key, lid: lid, n: 0, ow: 0, cnt: 0, ty: '', tyow: 0, locked: false };
+    if (hold.key !== key) hold = { key: key, lid: lid, n: 0, ow: 0, cnt: 0, ty: '', tyow: 0, locked: false, last: -1 };
     var cnt = ch.querySelectorAll('.opt').length;
     var fewer = hold.locked && cnt <= hold.cnt && hold.ow > 0;   // the child has begun (a touch): the size stays as it was, whatever is lifted out, framed or put in
     if (n > hold.n) hold.n = n;
@@ -87,14 +97,16 @@
     var lo = H * MIN_FRAC, hi = H * (ch.querySelector('.opt') ? MAX_FRAC : 0.34);   // a question without cards (the lights) may grow bigger
     function perOf(ow) { if (ch.classList.contains('ch06-tray')) return 3; return balanced(n, Math.floor(inner / (ow + 8 + GAP))); }
     // the green tick stands beside the cards: at least 8 px from the character
-    function tickClear() {
+    function tickClear(ow) {
       var dn = $('done'), npc = doc.querySelector('.scene-npc .npcpic');
       if (!dn || !npc) return true;
-      var a = dn.getBoundingClientRect(), b = npc.getBoundingClientRect();
-      if (a.width < 1 || b.width < 1) return true;
-      return a.right + 8 <= b.left || b.right + 8 <= a.left || a.bottom + 8 <= b.top || b.bottom + 8 <= a.top;
+      var d0 = dn.getBoundingClientRect(), b = npc.getBoundingClientRect(), cr = ch.getBoundingClientRect();
+      if (d0.width < 1 || b.width < 1) return true;
+      // where the tick will stand at this size: 12 px right of the cards (a tick that finale-levels.js has pinned would show an old place)
+      var tw = ow * 0.72, a = { left: cr.right + 12, right: cr.right + 12 + tw };   // (its width is .72 of a card, wide-layout.css: not the one it has now, which may be an old size)
+      return a.right + 8 <= b.left || b.right + 8 <= a.left;   // (sideways only: the character's height moves with the box of words, a size that depended on it would change at the first touch)
     }
-    function trial(ow) { apply(st, ow, perOf(ow)); return groupHeight() <= avail * TOP && !overflowX(st) && tickClear(); }
+    function trial(ow) { apply(st, ow, perOf(ow)); return groupHeight() <= avail * TOP && !overflowX(st) && tickClear(ow); }
     // the biggest card size (from 14 % of the height up) at which the group fits; null when even the smallest does not
     function search() {
       if (trial(hi)) return hi;
@@ -116,6 +128,8 @@
       best = lo;
       if (trial(floor)) { best = floor; for (var j = 0; j < 8; j++) { var m2 = (a2 + b2) / 2; if (trial(m2)) { a2 = m2; best = m2; } else b2 = m2; } }
     }
+    // a size that is not the one of the last time (something changed under the search: a picture, a flash, a line more): drawn once more a moment later, until it stays
+    if (!hold.locked && best !== hold.last) { hold.last = best; win.clearTimeout(settleTm); settleTm = win.setTimeout(schedule, 400); }
     hold.ow = best;
     apply(st, best, perOf(best));
     var gh = groupHeight(), wt = Math.max(4, Math.round(4 + (avail - gh) / 2));   // the group is in the middle of the free height; its top is kept as a number (the box of words may change its height later)
