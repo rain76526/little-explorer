@@ -18,8 +18,11 @@
   // the story a level belongs to, while a scene is up and the story flow is not switched off; else null (the old behaviour)
   function storyOf(levelId) {
     if (off() || !sceneOn() || !LE.stories) return null;
-    return LE.stories.storyOfLevel(levelId);
+    return withQuestion(LE.stories.storyOfLevel(levelId));
   }
+  // a level whose question changes every time: the story that says the question being played (the static story for any other level)
+  const withQuestion = (st) => (st && LE.levelInstances ? LE.levelInstances.storyOf(st) : st);
+  let keepQuestion = null;   // the retry after three failures: the same question is played again
   const lines = (beats) => beats.map((b) => ({ ids: b.ids, pose: b.pose, speaker: b.speaker }));
 
   // what to do in this level, as the child hears it again: the pointer sentences; a story with no pointer: the request. The last sentence (finish:
@@ -52,7 +55,10 @@
   }
   // tell a story: its full entry the first time in this visit, else the short line; then the level
   function tell(storyId) {
-    const s = LE.stories.story(storyId), c = LE.stories.chapter(s.chapterId);
+    const s0 = LE.stories.story(storyId), c = LE.stories.chapter(s0.chapterId);
+    if (LE.levelInstances && LE.levelInstances.has(s0.levelId)) LE.levelInstances.begin(s0.levelId, state, { keep: keepQuestion === s0.levelId });   // a level of changing questions: this one is chosen now, the words and the level both come from it
+    keepQuestion = null;
+    const s = withQuestion(s0);
     prefetch(s.levelId);
     LE.scene.hold(s.holdPose);   // her face is the clue of some levels: it stays until the level is won (sayResult)
     const fin = finishLine(s) || [];
@@ -315,5 +321,5 @@
     return true;
   }
 
-  LE.storyUi = { pointOf, taskLines, finishLines: (story) => { const f = finishLine(story); return f ? [{ ids: f, pose: 'talk' }] : null; }, prefetch, registerReplay, registerWrongCue, registerAfterWin, runAfterWin, addReplay, autoReplay, afterWrong, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, endPanel, told: () => [...told], forget: () => told.clear() };
+  LE.storyUi = { keepQuestionOf: (id) => { keepQuestion = id; }, pointOf, taskLines, finishLines: (story) => { const f = finishLine(story); return f ? [{ ids: f, pose: 'talk' }] : null; }, prefetch, registerReplay, registerWrongCue, registerAfterWin, runAfterWin, addReplay, autoReplay, afterWrong, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, endPanel, told: () => [...told], forget: () => told.clear() };
 })();

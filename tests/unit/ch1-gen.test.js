@@ -43,7 +43,7 @@ for (const n of [1, 2, 3, 4]) {
         assert.equal(round.judge(L, sol), true, T + ' the answer is not solvable');
         // one wrong move breaks it: take a counted card out, or put a leaf in
         const bad = {}; Object.keys(sol).forEach((k) => { bad[k] = sol[k].slice(); });
-        const mv = bad[q.answer[0].slot].filter((it) => it.fixedIn === undefined && it.startIn === undefined);
+        const mv = bad[q.answer[0].slot].filter((it) => it.fixedIn === undefined && !(q.startIn && q.startIn[it.id]));
         if (mv.length) { bad[q.answer[0].slot].splice(bad[q.answer[0].slot].indexOf(mv[0]), 1); assert.equal(round.judge(L, bad), false, T + ' one card less still passes'); }
         // the capacity leaves no way to pass by filling: tier 3 of levels 1 and 3 has more places than the number asked for
         if (tier === 3 && (n === 1 || n === 3)) assert.ok(q.slots[0].capacity > q.answer[0].equals, T + ' can be passed by filling');
@@ -64,7 +64,7 @@ for (const n of [1, 2, 3, 4]) {
           assert.ok(sa + sb >= 2 && sa + sb <= 4, T + ' starts with ' + (sa + sb));
           assert.ok(Math.max(0, a - sa) + Math.max(0, b - sb) + Math.max(0, sa - a) + Math.max(0, sb - b) >= 2, T + ' needs fewer than 2 moves');
           if (sa > a || sb > b) assert.ok(/多的可以拿出來唷。/.test(words), T + ' too many, but no hint to take out');
-          assert.equal(q.items.filter((i) => i.startIn).length, sa + sb);
+          assert.equal(Object.keys(q.startIn).length, sa + sb);
         }
         assert.ok(!/[二]顆|[二]根|[二]樣/.test(words), T + ' says 二 before a measure word');
         keys.add(q.key); last = q.key;
@@ -87,4 +87,25 @@ test('the catalog: every sentence is short, ends in 。！？ and says no 二 be
   const cat = gen.catalog(), ids = Object.keys(cat);
   assert.ok(ids.length > 100);
   ids.forEach((id) => { assert.match(cat[id], /[。！？]$/, id); assert.ok(cat[id].length <= 40, id + ' is long: ' + cat[id].length); assert.ok(!/二[顆根樣片]/.test(cat[id]), id); assert.match(id, /^npc\.rabbit\.m0[1-4]\./); });
+});
+
+// level 4 tier 3: some cards are in the basket from the start; they can be taken out, a replay starts again with them, a retry is the same question
+test('level 4 tier 3: started cards can be taken out; a new round and a retry start the same way', () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const q = gen.gen(4, 3, seed * 31, null), L = full(q);
+    const r1 = round.createRound(L, { seed: 5 }), v1 = r1.view();
+    const inB = v1.slots[0].items.map((i) => i.id).sort();
+    assert.deepEqual(inB, Object.keys(q.startIn).sort(), 'the basket starts with the started cards');
+    assert.equal(r1.view().tray.length + inB.length, q.items.length);
+    // take every started card out: they are movable, the basket is empty and they are on the tray
+    inB.forEach((id) => assert.equal(r1.take ? r1.take(id).action : r1.tap(id).action, 'removed'));
+    assert.equal(r1.view().slots[0].items.length, 0);
+    assert.equal(r1.view().tray.length, q.items.length);
+    // a replay (a new round of the same question) starts again with the started cards in; the same seed gives the same tray order
+    const r2 = round.createRound(L, { seed: 5 }), r3 = round.createRound(L, { seed: 5 });
+    assert.deepEqual(r2.view().slots[0].items.map((i) => i.id).sort(), inB);
+    assert.deepEqual(r2.view().tray.map((i) => i.id), r3.view().tray.map((i) => i.id));
+    // not solved from the start: pressing done at once is wrong
+    assert.equal(round.judge(L, { basket: r2.view().slots[0].items }), false);
+  }
 });
