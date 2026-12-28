@@ -105,10 +105,10 @@
       }),
       // the picnic as it is on the screen now: one basket (the plates come with a later level)
       story(4, P + 'L4', 'math.market.picnic', {
-        problem: ['風把野餐水果吹散了。', '朋友們坐好了，可是野餐籃還是空的。', '我們要準備{basketTotal}樣水果，大家才有東西一起分享。'],
-        request: ['野餐籃要放{applesInBasket}顆蘋果和{bananasInBasket}根香蕉，剛好{basketTotal}樣水果。', '你看桌上的水果，找出{applesInBasket}顆蘋果和{bananasInBasket}根香蕉，讓野餐籃剛好裝滿。'],
+        problem: ['風把野餐水果吹散了。', '朋友們坐好了，可是野餐籃還是空的。', '我們要準備{basketTotal}個水果，大家才有東西一起分享。'],
+        request: ['野餐籃要放{applesInBasket}顆蘋果和{bananasInBasket}根香蕉，剛好{basketTotal}個水果。', '你看桌上的水果，找出{applesInBasket}顆蘋果和{bananasInBasket}根香蕉，讓野餐籃剛好裝滿。'],
         point: [],
-        finish: '{basketTotal}樣水果放好了，就碰一碰綠色勾勾吧。',
+        finish: '{basketTotal}個水果放好了，就碰一碰綠色勾勾吧。',
         complete: ['謝謝你，野餐水果準備好了！', '野餐籃剛好裝滿了。']
       })
     ],

@@ -48,13 +48,24 @@ for (const n of [1, 2, 3, 4]) {
         // the capacity leaves no way to pass by filling: tier 3 of levels 1 and 3 has more places than the number asked for
         if (tier === 3 && (n === 1 || n === 3)) assert.ok(q.slots[0].capacity > q.answer[0].equals, T + ' can be passed by filling');
         // every sentence has a fixed id, listed in the catalog with the same text
-        const all = [].concat(q.say.problem || [], q.say.request, q.say.point, q.say.finish, q.say.hints || []);
+        const all = [].concat(q.say.problem || [], q.say.request, q.say.point, q.say.finish, q.say.hints || [], q.say.complete || []);
         all.forEach((l) => { assert.equal(cat[l.id], l.text, T + ' sentence ' + l.id + ' is not in the catalog'); });
         // the numbers said are the numbers of the answer
         const words = all.map((l) => l.text).join('');
         if (n === 1) assert.ok(words.includes(gen.numWord(q.counts.total)), T + ' says another total');
         if (n === 4) { assert.ok(words.includes(gen.numWord(q.counts.apples) + '顆蘋果') && words.includes(gen.numWord(q.counts.bananas) + '根香蕉'), T + ' says other numbers'); assert.ok(!/二/.test(words), T + ' says 二'); }
-        if (n === 3) assert.ok(words.includes(gen.numWord(tier === 3 ? q.counts.total : q.counts.need)), T + ' says another number');
+        if (n === 3) assert.ok(words.includes(gen.numWord(tier === 1 ? q.counts.need : q.counts.total)), T + ' says another number');
+        assert.ok(!/[兩三四五六七八九十]樣/.test(words), T + ' says 樣 (it is 個)');
+        if (n === 1 && tier < 3) assert.equal((words.match(new RegExp(gen.numWord(q.counts.total) + '[顆根]', 'g')) || []).length, 1, T + ' says the number more than once: ' + words);
+        if (n === 2 && tier > 1) assert.ok(!/水果/.test(words), T + ' cards, but the words say fruit: ' + words);
+        if (n === 3) { assert.ok(q.counts.need >= 2, T + ' needs fewer than 2'); if (tier > 1) assert.ok(!new RegExp('放回空的位置').test(words), T + ' says how many to put'); }
+        if (n === 4 && tier === 3) {
+          const sa = q.counts.startApples, sb = q.counts.startBananas, a = q.counts.apples, b = q.counts.bananas;
+          assert.ok(sa + sb >= 2 && sa + sb <= 4, T + ' starts with ' + (sa + sb));
+          assert.ok(Math.max(0, a - sa) + Math.max(0, b - sb) + Math.max(0, sa - a) + Math.max(0, sb - b) >= 2, T + ' needs fewer than 2 moves');
+          if (sa > a || sb > b) assert.ok(/多的可以拿出來唷。/.test(words), T + ' too many, but no hint to take out');
+          assert.equal(q.items.filter((i) => i.startIn).length, sa + sb);
+        }
         assert.ok(!/[二]顆|[二]根|[二]樣/.test(words), T + ' says 二 before a measure word');
         keys.add(q.key); last = q.key;
       }
@@ -75,5 +86,5 @@ test('the tier follows how many times the level was passed: 0 -> 1, 1 -> 2, more
 test('the catalog: every sentence is short, ends in 。！？ and says no 二 before a measure word; ids are unique', () => {
   const cat = gen.catalog(), ids = Object.keys(cat);
   assert.ok(ids.length > 100);
-  ids.forEach((id) => { assert.match(cat[id], /[。！？]$/, id); assert.ok(cat[id].length <= 40, id + ' is long: ' + cat[id].length); assert.ok(!/二[顆根樣片]/.test(cat[id]), id); assert.match(id, /^npc\.rabbit\.m0[1-4]\.v\./); });
+  ids.forEach((id) => { assert.match(cat[id], /[。！？]$/, id); assert.ok(cat[id].length <= 40, id + ' is long: ' + cat[id].length); assert.ok(!/二[顆根樣片]/.test(cat[id]), id); assert.match(id, /^npc\.rabbit\.m0[1-4]\./); });
 });
