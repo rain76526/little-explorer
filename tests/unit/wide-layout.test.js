@@ -30,3 +30,19 @@ test('the big layout is for 1200 x 520 and up', () => {
   assert.equal(W.isWide(1366, 519), false);
   assert.equal(W.isWide(390, 844), false);
 });
+
+// chapter 1's changing questions: the number of rows of cards is chosen by the card size it gives (the first candidate is the usual one: as many to a row as the width allows)
+test('pickRows: a question whose one row is held back by the width takes two rows when the cards get clearly bigger', () => {
+  assert.equal(W.pickRows([{ rows: 0, ow: 130.4 }, { rows: 2, ow: 143.1 }, { rows: 3, ow: 120 }]), 2);
+});
+test('pickRows: a small gain does not change the usual rows', () => {
+  assert.equal(W.pickRows([{ rows: 0, ow: 130 }, { rows: 2, ow: 132 }]), 0);
+});
+test('pickRows: when the usual rows do not fit at all (null) any rows that fit win, the biggest of them', () => {
+  assert.equal(W.pickRows([{ rows: 0, ow: null }, { rows: 2, ow: 90 }, { rows: 3, ow: 100 }]), 3);
+  assert.equal(W.pickRows([{ rows: 0, ow: null }, { rows: 2, ow: null }]), 0);
+});
+test('pickRows: the usual rows win a tie and when nothing is bigger', () => {
+  assert.equal(W.pickRows([{ rows: 0, ow: 143 }, { rows: 2, ow: 143 }]), 0);
+  assert.equal(W.pickRows([{ rows: 0, ow: 143 }, { rows: 2, ow: 100 }]), 0);
+});

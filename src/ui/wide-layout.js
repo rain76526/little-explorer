@@ -17,6 +17,16 @@
     var m = Math.max(1, Math.floor(maxPer)), rows = Math.max(1, Math.ceil(n / m));
     return Math.max(1, Math.ceil(n / rows));
   }
+  // chapter 1's changing questions: of the candidate numbers of rows (0 = as many to a row as the width allows, the usual) the one that gives the biggest cards; the usual rows
+  // stay unless another number is clearly bigger (3 %) or the usual one does not fit at all (ow null)
+  function pickRows(cands) {
+    var base = null, best = null;
+    cands.forEach(function (c) { if (c.rows === 0) base = c; });
+    cands.forEach(function (c) { if (c.ow !== null && c.rows !== 0 && (best === null || c.ow > best.ow)) best = c; });
+    if (!best) return 0;
+    if (base && base.ow !== null && best.ow < base.ow * 1.03) return 0;
+    return best.rows;
+  }
   function isWide(w, h) { return w >= MIN_W && h >= MIN_H; }
 
   var doc = null, win = null, raf = 0, busy = false, obs = null, hold = { key: '', n: 0, ow: 0, cnt: 0, ty: '', tyow: 0, locked: false };   // hold: the biggest set of cards seen in this level and the size found for it (a card that is lifted out must not make the others jump)
@@ -86,7 +96,7 @@
     var n = parseInt(ch.dataset.cards || '0', 10) || ch.querySelectorAll('.opt').length || 1;
     var lid = (typeof lvl !== 'undefined' && lvl && lvl.levelId) || hold.lid || '';   // (a moment with no level: the last one stays)
     var key = lid + '|' + win.innerWidth + 'x' + win.innerHeight;
-    if (hold.key !== key) hold = { key: key, lid: lid, n: 0, ow: 0, cnt: 0, ty: '', tyow: 0, locked: false, last: -1 };
+    if (hold.key !== key) hold = { key: key, lid: lid, n: 0, ow: 0, cnt: 0, ty: '', tyow: 0, locked: false, last: -1, rows: 0 };
     var cnt = ch.querySelectorAll('.opt').length;
     var fewer = (hold.locked || (cnt === 0 && hold.cnt > 0)) && cnt <= hold.cnt && hold.ow > 0;   // (or every card is gone: the level is won, the size it had stays)   // the child has begun (a touch): the size stays as it was, whatever is lifted out, framed or put in
     if (n > hold.n) hold.n = n;
@@ -95,7 +105,8 @@
     var cs = win.getComputedStyle(st), inner = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     var H = win.innerHeight, avail = st.clientHeight - 4 - parseFloat(cs.paddingBottom);   // (4 = the least padding at the top: the real one holds the group in the middle, see --wtop)
     var lo = H * MIN_FRAC, hi = H * (ch.querySelector('.opt') ? MAX_FRAC : 0.34);   // a question without cards (the lights) may grow bigger
-    function perOf(ow) { if (ch.classList.contains('ch06-tray')) return 3; return balanced(n, Math.floor(inner / (ow + 8 + GAP))); }
+    var rowsWanted = hold.rows || 0;   // 0: as many to a row as the width allows (always, except a changing question of chapter 1 that is better with more rows)
+    function perOf(ow) { if (ch.classList.contains('ch06-tray')) return 3; var wFit = Math.floor(inner / (ow + 8 + GAP)); return balanced(n, rowsWanted ? Math.min(wFit, Math.ceil(n / rowsWanted)) : wFit); }
     // the green tick stands beside the cards: at least 8 px from the character
     function tickClear(ow) {
       var dn = $('done'), npc = doc.querySelector('.scene-npc .npcpic');
@@ -116,21 +127,34 @@
       return best;
     }
     if (fewer) { apply(st, hold.ow, perOf(hold.ow)); if (hold.ty) setVar(ch, '--ty', hold.ty); busy = false; return; }   // (the tick stays where it was too)
-    setCls(st, 'wide-two', false);
-    var best = search();
-    if (best === null && st.querySelector('.seq[data-look="rows"]')) {   // the long row of frames (five, six) does not fit beside the card box: two rows of frames
-      setCls(st, 'wide-two', true);
-      best = search();
-      if (best === null) setCls(st, 'wide-two', false);
+    function solve() {
+      setCls(st, 'wide-two', false);
+      var best = search();
+      if (best === null && st.querySelector('.seq[data-look="rows"]')) {   // the long row of frames (five, six) does not fit beside the card box: two rows of frames
+        setCls(st, 'wide-two', true);
+        best = search();
+        if (best === null) setCls(st, 'wide-two', false);
+      }
+      if (best === null) {   // even 14 % of the height does not fit (a low window, four rows): smaller, never under 56 px, so that nothing is cut or scrolls
+        var floor = Math.min(lo, Math.max(56, H * 0.08)), a2 = floor, b2 = lo;
+        best = lo;
+        if (trial(floor)) { best = floor; for (var j = 0; j < 8; j++) { var m2 = (a2 + b2) / 2; if (trial(m2)) { a2 = m2; best = m2; } else b2 = m2; } }
+      }
+      return best;
     }
-    if (best === null) {   // even 14 % of the height does not fit (a low window, four rows): smaller, never under 56 px, so that nothing is cut or scrolls
-      var floor = Math.min(lo, Math.max(56, H * 0.08)), a2 = floor, b2 = lo;
-      best = lo;
-      if (trial(floor)) { best = floor; for (var j = 0; j < 8; j++) { var m2 = (a2 + b2) / 2; if (trial(m2)) { a2 = m2; best = m2; } else b2 = m2; } }
+    var best;
+    // a changing question of chapter 1 (not the fixed ones, not another chapter): the number of rows that gives the biggest cards is chosen once for the level
+    var fresh = !hold.locked && hold.rows === 0 && !hold.rowsDone;
+    if (n >= 4 && fresh && lid && root.LE && root.LE.levelInstances && root.LE.levelInstances.current && root.LE.levelInstances.current(lid)) {
+      var cands = [];
+      [0, 2, 3].forEach(function (r) { if (r !== 0 && r >= n) return; rowsWanted = r; var b = solve(); cands.push({ rows: r, ow: (r === 0 || trial(b)) ? b : null }); });   // (another number of rows counts only when its group really fits: no scroll, nothing cut)
+      hold.rows = pickRows(cands); hold.rowsDone = true;
+      rowsWanted = hold.rows;
     }
+    best = solve();
     // a size that is not the one of the last time (something changed under the search: a picture, a flash, a line more): drawn once more a moment later, until it stays
     if (!hold.locked && best !== hold.last) { hold.last = best; win.clearTimeout(settleTm); settleTm = win.setTimeout(schedule, 400); }
-    hold.ow = best;
+    hold.ow = best; if (rowsWanted) hold.rows = rowsWanted;
     apply(st, best, perOf(best));
     var gh = groupHeight(), wt = Math.max(4, Math.round(4 + (avail - gh) / 2));   // the group is in the middle of the free height; its top is kept as a number (the box of words may change its height later)
     setVar(st, '--wtop', wt + 'px');
@@ -161,5 +185,5 @@
     };
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', start); else start();
   }
-  return { balanced: balanced, isWide: isWide, fit: fit, mount: mount, MIN_W: MIN_W, MIN_H: MIN_H, MIN_FRAC: MIN_FRAC };
+  return { balanced: balanced, pickRows: pickRows, isWide: isWide, fit: fit, mount: mount, MIN_W: MIN_W, MIN_H: MIN_H, MIN_FRAC: MIN_FRAC };
 });
