@@ -80,7 +80,11 @@ async function win(p, pre) {
     const tb = document.getElementById('scene-top'); const topBar = tb ? tb.getBoundingClientRect().bottom : 0;
     const u = leaves.length ? { l: Math.min(...leaves.map((x) => x.l)), t: Math.min(...leaves.map((x) => x.t)), r: Math.max(...leaves.map((x) => x.r)), b: Math.max(...leaves.map((x) => x.b)) } : null;
     const dg = document.querySelector('.scene-dialog').getBoundingClientRect();
-    return { box: R(box), work: u && { cx: (u.l + u.r) / 2, w: u.r - u.l, h: u.b - u.t, t: u.t, b: u.b, l: u.l, r: u.r }, dlgTop: dg.top, topBar, W: innerWidth, pre };
+    const npcEl = document.querySelector('.scene-npc'), v = document.getElementById('visual'), vr = R(v);
+    const parts = [...v.querySelectorAll('[data-part]')].map((e) => { const sl = v.querySelector('[data-slot="' + e.dataset.part + '"]'); if (!sl) return null; const a = R(e), b = R(sl); return { dx: Math.abs((a.l + a.r) / 2 - (b.l + b.r) / 2), dy: Math.abs((a.t + a.b) / 2 - (b.t + b.b) / 2), id: e.dataset.part }; }).filter(Boolean);
+    const bar = v.querySelector('.ch06-chime-inner img');
+    const six = { npc: npcEl ? R(npcEl) : null, vis: vr, parts, barW: bar ? R(bar).w : 0, inlineW: v.style.getPropertyValue('width'), won: v.classList.contains('ch06-won'), frames: [...v.querySelectorAll('.slot')].map((e) => { const a = getComputedStyle(e, '::after'); return a.display; }) };
+    return { six, box: R(box), work: u && { cx: (u.l + u.r) / 2, w: u.r - u.l, h: u.b - u.t, t: u.t, b: u.b, l: u.l, r: u.r }, dlgTop: dg.top, topBar, W: innerWidth, pre };
   }, pre);
 }
 
@@ -200,7 +204,28 @@ function measure() {
           const w = await win(p, pre);
           const onstage = await p.evaluate(() => !!document.querySelector('#visual.ch06-onstage'));   // chapter 6's door, chimes and room keep the old end screen (the chapter is to be replaced): only that the two pictures are there
           if (!w || w.noBox) chk(tag + 'after a win the two pictures are there', false, w);
-          else if (onstage) chk(tag + 'win (chapter 6 stage picture, old end screen): the two pictures are on the screen', w.box.l >= 0 && w.box.r <= W && w.box.t >= 0 && w.box.b <= H, w.box);
+          else if (onstage) {
+            const six = w.six, ov = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
+            chk(tag + 'win (chapter 6): the two pictures overlap the character by 0 px', !six.npc || ov(w.box, six.npc) === 0, { box: w.box, npc: six.npc });
+            chk(tag + 'win (chapter 6): the work is in the middle, 12 px under the top bar, above the two pictures', Math.abs((six.vis.l + six.vis.r) / 2 - W / 2) <= 0.06 * W && six.vis.t >= w.topBar + 12 - 1 && six.vis.b <= w.box.t + 1, { vis: six.vis, topBar: w.topBar, box: w.box });
+            chk(tag + 'win (chapter 6): every part is within 4 px of the middle of its place', six.parts.every((x) => x.dx <= 4 && x.dy <= 4), six.parts);
+            chk(tag + 'win (chapter 6): the yellow frames of the places are gone', six.won && six.frames.every((d) => d === 'none'), { won: six.won, frames: six.frames });
+            if (/ch06-2 /.test(tag)) chk(tag + 'win (chapter 6): the chime is 50 % of the work frame\'s width or more', six.barW >= 0.5 * six.vis.w, { bar: six.barW, vis: six.vis.w });
+            // the window changes its size after the win: drawn again from the box's own size, not from the frozen one
+            await p.setViewportSize({ width: W - 120, height: H }); await p.waitForTimeout(900);
+            const w2 = await p.evaluate(() => { const v = document.getElementById('visual'), r = v.getBoundingClientRect(), b = document.querySelector('.storyend').getBoundingClientRect(); return { cx: (r.left + r.right) / 2, W: innerWidth, inl: v.style.getPropertyValue('width'), bl: b.left, br: b.right }; });
+            chk(tag + 'win (chapter 6): after the window changes its width the work is in the middle again', Math.abs(w2.cx - w2.W / 2) <= 0.06 * w2.W && w2.br <= w2.W, w2);
+            await p.setViewportSize({ width: W, height: H }); await p.waitForTimeout(700);
+            // "play again" clears them too (the stage is drawn from the start, at the size the page gives it)
+            await p.evaluate(() => { const a = document.querySelector('.storyend').firstElementChild; a && a.click(); }); await p.waitForTimeout(1800);
+            const again = await p.evaluate(() => { const v = document.getElementById('visual'); return { won: v.classList.contains('ch06-won'), frozen: v.style.getPropertyPriority('width') === 'important' || v.style.getPropertyPriority('height') === 'important' }; });
+            chk(tag + 'win (chapter 6): "again" clears the frozen size and the hidden-frames class', !again.won && !again.frozen, again);
+            // leaving the screen clears the frozen size and the class
+            await p.evaluate(() => { LE.scene.leave(); }); await p.waitForTimeout(1300);
+            const left = await p.evaluate(() => { const v = document.getElementById('visual'); return { frozen: v.style.getPropertyPriority('width') === 'important' || v.style.getPropertyPriority('height') === 'important', won: v.classList.contains('ch06-won'), on: v.classList.contains('ch06-onstage') }; });
+            chk(tag + 'win (chapter 6): leaving clears the inline size and the hidden-frames class', !left.frozen && !left.won && !left.on, left);
+            await p.reload(); await p.waitForTimeout(1200);
+          }
           else {
             chk(tag + 'win: the two pictures are in the middle (6 %), not at an edge', Math.abs((w.box.l + w.box.r) / 2 - W / 2) <= 0.06 * W && w.box.l >= 24 && w.box.r <= W - 24, w.box);
             chk(tag + 'win: the work is in the middle (6 %) and as big as before or bigger', w.work && Math.abs(w.work.cx - W / 2) <= 0.06 * W && w.work.h >= 0.65 * w.pre.h, { work: w.work, pre: w.pre });
