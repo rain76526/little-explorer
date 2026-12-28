@@ -205,7 +205,7 @@
     level.slots.forEach(function (s, i) {
       var low = i % 2 === 0 ? 0 : -STAGGER * W, cx = left0 + HOOK_X[i] / 100 * W, top = hookY + STAGGER * W + low, ht = pw * 1.25;
       var im = w && w.querySelector ? w.querySelector('[data-part="' + s.id + '"]') : null;
-      if (im && wr) { var r = im.getBoundingClientRect(); if (r.height > 4) { ht = r.height; top = r.top - wr.top; } }
+      if (im && im.offsetHeight > 4) { var inn = im.offsetParent; ht = im.offsetHeight; top = im.offsetTop + (inn && inn !== w ? inn.offsetTop : 0); }   // (layout px of the stage itself: a zoom or the chime's sway does not change them)
       out[s.id] = [cx - gap / 2, top, gap, ht];
     });
     return out;
