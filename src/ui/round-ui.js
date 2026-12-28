@@ -415,6 +415,7 @@ function afterMove(r) {
   }
   viewBefore = now;
   held = null;
+  if (sty && LE.scene && LE.scene.showAfter) LE.scene.showAfter(now.canComplete ? LE.storyUi.finishLine(sty) : LE.storyUi.pointOf(sty));   // the box: the last sentence once all is placed, the pointer otherwise
   renderRound();
   // 'tap a place to put it down' was the last thing said while a card was in the hand: once it is down and all is placed, the box says what to do next
   if (wasHeld && !spokeStory && now.canComplete && LE.scene && LE.scene.active()) say(levelIdle());

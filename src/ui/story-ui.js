@@ -277,5 +277,5 @@
     return true;
   }
 
-  LE.storyUi = { prefetch, registerReplay, registerWrongCue, registerAfterWin, runAfterWin, addReplay, autoReplay, afterWrong, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, endPanel, told: () => [...told], forget: () => told.clear() };
+  LE.storyUi = { pointOf, prefetch, registerReplay, registerWrongCue, registerAfterWin, runAfterWin, addReplay, autoReplay, afterWrong, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, endPanel, told: () => [...told], forget: () => told.clear() };
 })();

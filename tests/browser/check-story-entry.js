@@ -78,7 +78,7 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   await p.click('.story-pic.ib-forward');
   await p.waitForFunction(() => !!round && lvl.levelId === 'math.count.fruit.L2', null, { timeout: 15000 });
   const s3 = await since(p, m2);
-  chk('S10 go on: the second story is told in full (its problem and request), then its level', s3.includes('風把水果牌吹歪了，蘋果和香蕉混在一起，' + NAME2 + '找不到自己的水果。') && s3.includes('我有兩個籃子，一個裝蘋果，一個裝香蕉。') && s3.includes('可以請你陪我把水果送回自己的家嗎？'), s3);
+  chk('S10 go on: the second story is told in full (its problem and request), then its level', s3.includes('風把水果牌吹歪了，蘋果和香蕉混在一起，' + NAME2 + '找不到自己的水果。') && s3.includes('我有兩個籃子，一個裝蘋果，一個裝香蕉。') && s3.includes('可以請你幫我把水果分到籃子裡嗎？'), s3);
   await p.evaluate(() => welcome()); await p.waitForTimeout(300);
   const m3 = await mark(p);
   await enter(p, 'math');

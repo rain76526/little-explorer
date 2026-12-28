@@ -335,6 +335,9 @@
     replayList = list && list.length ? list : null;
     replayShow = replayList && showIds && showIds.length ? [].concat(showIds).map(text).join('') : null;
   }
+  // What the box shows after a short sentence changes while the level is played: the pointer while there is work to do, the last sentence (touch the green tick)
+  // once everything is placed. Only the words of the box; the replay button still says the whole task.
+  function showAfter(ids) { if (replayList && ids && ids.length) replayShow = [].concat(ids).map(text).join(''); }
   // Keep a mood (a pose name) on the character until hold(null): while a child works on a puzzle whose clue is her face, it does not change. Draws it now.
   function hold(name) { held = name || null; if (root && current) drawNpc(held || 'talk'); }
 
@@ -373,5 +376,5 @@
   // LE.sceneHooks.onTaskComplete = fn is set by whoever has a reward (gems-ui.js); hooked tells it that a scene calls it, so the old direct call is skipped
   LE.sceneHooks = LE.sceneHooks || {};
   Object.defineProperty(LE.sceneHooks, 'hooked', { get: () => !!root, configurable: true });
-  LE.scene = { enter, leave, ensure, say, sayGuarded, setReplay, hush, sayIds, pose, hold, said, screenChanged, taskComplete, gen: () => genCount, active: () => !!root, area: () => area, talking: () => !!(dlg && dlg.state().running) };
+  LE.scene = { enter, leave, ensure, say, sayGuarded, setReplay, showAfter, hush, sayIds, pose, hold, said, screenChanged, taskComplete, gen: () => genCount, active: () => !!root, area: () => area, talking: () => !!(dlg && dlg.state().running) };
 })();
