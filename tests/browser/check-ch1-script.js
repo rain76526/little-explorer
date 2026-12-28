@@ -32,11 +32,11 @@ const INSTR = '兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。';
 
   // ---- level 1
   const box = await p.evaluate(() => (document.querySelector('.dlg-text') || {}).textContent || '');
-  chk('C0 once the story is told the box is not empty: it keeps the last sentence of what to do', box === FIN1, box);
+  chk('C0 once the story is told the box keeps the pointer (the last sentence waits until all is placed)', box === P1 + P2, box);
   m = await mark();
   await p.evaluate(() => speak()); await p.waitForTimeout(2500);
   let s = await since(m);
-  chk('C1 "listen again" says the pointer (two sentences) and the last sentence, not the level\'s instruction', JSON.stringify(s.slice(0, 3)) === JSON.stringify([P1, P2, FIN1]) && !s.includes(INSTR), s);
+  chk('C1 "listen again" says the pointer (two sentences) and not the last sentence, not the level\'s instruction', JSON.stringify(s.slice(0, 2)) === JSON.stringify([P1, P2]) && !s.includes(FIN1) && !s.includes(INSTR), s);
 
   m = await mark(); await p.evaluate(() => onDone()); await p.waitForTimeout(500); s = await since(m);
   chk('C2 "done" with nothing on the table: the pointer again, not the page\'s "put some in first"', s.includes(P1) && !s.includes(LEAVE_OUT()), s);

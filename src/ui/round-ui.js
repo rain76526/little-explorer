@@ -408,17 +408,20 @@ let viewBefore = null;   // the round as it was before the last move (a story an
 function afterMove(r) {
   if (r.speak.length) say(r.speak);
   const sty = lvl && LE.storyUi && LE.storyUi.storyOf(lvl.levelId), now = round.view(), wasHeld = held;
+  const finLines = sty ? LE.storyUi.finishLines(sty) : null;
+  const becameReady = !!(finLines && now.canComplete && !(viewBefore && viewBefore.canComplete));   // everything is placed just now: only now the last sentence is said
   let spokeStory = false;
   if (sty && viewBefore && ['placed', 'moved', 'replaced', 'swapped'].includes(r.action)) {
-    const said = LE.storyUi.placeLines(sty, viewBefore, now);   // quick taps: the newest answer cuts the one before, none waits in a queue
+    let said = LE.storyUi.placeLines(sty, viewBefore, now);   // quick taps: the newest answer cuts the one before, none waits in a queue
+    if (said && becameReady) said = said.concat(finLines);   // the answer to the placing first, then touch-the-green-tick
     if (said) { spokeStory = true; LE.scene.say(said, () => { if (LE.coach) LE.coach.rest(); }, true); }
   }
   viewBefore = now;
   held = null;
-  if (sty && LE.scene && LE.scene.showAfter) LE.scene.showAfter(now.canComplete ? LE.storyUi.finishLine(sty) : LE.storyUi.pointOf(sty));   // the box: the last sentence once all is placed, the pointer otherwise
+  if (sty && LE.scene && LE.scene.showAfter) LE.scene.showAfter(now.canComplete ? LE.storyUi.finishLine(sty) : LE.storyUi.pointOf(sty), now.canComplete && finLines ? finLines : LE.storyUi.taskLines(sty));   // the box and the replay button: the last sentence once all is placed, the task otherwise
   renderRound();
-  // 'tap a place to put it down' was the last thing said while a card was in the hand: once it is down and all is placed, the box says what to do next
-  if (wasHeld && !spokeStory && now.canComplete && LE.scene && LE.scene.active()) say(levelIdle());
+  // once a card is down and all is placed, the box says what to do next (a story: the last sentence, once, when it becomes true)
+  if (!spokeStory && LE.scene && LE.scene.active() && (sty ? becameReady : wasHeld && now.canComplete)) say(levelIdle());
   $('feedback').textContent = '';
   if (r.action === 'full') showFull();
 }

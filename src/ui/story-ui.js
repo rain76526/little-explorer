@@ -22,19 +22,21 @@
   }
   const lines = (beats) => beats.map((b) => ({ ids: b.ids, pose: b.pose, speaker: b.speaker }));
 
-  // what to do in this level, as the child hears it again: the pointer sentences, then the last one (finish); a story with no pointer: the request
+  // what to do in this level, as the child hears it again: the pointer sentences; a story with no pointer: the request. The last sentence (finish:
+  // touch the green tick) is not in it: it is said only once everything is placed (finishLine)
   function instructionOf(story) {
     const pick = (role) => [].concat(...story.entry.filter((b) => b.role === role).map((b) => b.ids));
     const point = pick('point');
-    return (point.length ? point : pick('request')).concat(pick('finish'));
+    return point.length ? point : pick('request');
   }
   // how to play (what the box shows when a short sentence is over): the pointer sentences, a story with none: the request
   const pointOf = (story) => { const pick = (role) => [].concat(...story.entry.filter((b) => b.role === role).map((b) => b.ids)); const p = pick('point'); return p.length ? p : pick('request'); };
   // the instruction as lines to say: one box, or (story.pages) one sentence to a page - two sentences in one box are three lines on a short screen
-  // the whole task of a level, as the box's replay button says it from the start: the request, how to play, the last sentence (not the story's trouble)
+  // the task of a level while there is work to do, as the box's replay button says it from the start: the request and how to play (not the story's
+  // trouble, not the last sentence: that one belongs to the moment everything is placed, see finishLines)
   const taskLines = (story) => {
     const pick = (role) => [].concat(...story.entry.filter((b) => b.role === role).map((b) => b.ids));
-    const ids = pick('request').concat(pick('point'), pick('finish'));
+    const ids = pick('request').concat(pick('point'));
     return story.pages ? ids.map((id) => ({ ids: [id], pose: 'talk' })) : [{ ids, pose: 'talk' }];
   };
   const instructionLines = (story) => (story.pages ? instructionOf(story).map((id) => ({ ids: [id], pose: 'talk' })) : [{ ids: instructionOf(story), pose: 'talk' }]);
@@ -53,7 +55,8 @@
     const s = LE.stories.story(storyId), c = LE.stories.chapter(s.chapterId);
     prefetch(s.levelId);
     LE.scene.hold(s.holdPose);   // her face is the clue of some levels: it stays until the level is won (sayResult)
-    const beats = told.has(s.id) ? s.replay : s.entry;
+    const fin = finishLine(s) || [];
+    const beats = (told.has(s.id) ? s.replay : s.entry).filter((b) => !(b.role === 'finish' || b.ids.some((id) => fin.indexOf(id) !== -1)));   // the last sentence waits until all is placed
     told.add(s.id);
     wonBefore.set(s.id, !!LE.storyFlow.isDone(state, s.id));   // a level that was won before is a replay: "go on" after it never sends the child back to the village
     const sa = s.sceneArea || c.area;   // a story told in a scene of its own (chapter 6: the door, then the room)
@@ -277,5 +280,5 @@
     return true;
   }
 
-  LE.storyUi = { pointOf, prefetch, registerReplay, registerWrongCue, registerAfterWin, runAfterWin, addReplay, autoReplay, afterWrong, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, endPanel, told: () => [...told], forget: () => told.clear() };
+  LE.storyUi = { pointOf, taskLines, finishLines: (story) => { const f = finishLine(story); return f ? [{ ids: f, pose: 'talk' }] : null; }, prefetch, registerReplay, registerWrongCue, registerAfterWin, runAfterWin, addReplay, autoReplay, afterWrong, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, endPanel, told: () => [...told], forget: () => told.clear() };
 })();

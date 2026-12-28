@@ -337,7 +337,10 @@
   }
   // What the box shows after a short sentence changes while the level is played: the pointer while there is work to do, the last sentence (touch the green tick)
   // once everything is placed. Only the words of the box; the replay button still says the whole task.
-  function showAfter(ids) { if (replayList && ids && ids.length) replayShow = [].concat(ids).map(text).join(''); }
+  function showAfter(ids, replayLines) {
+    if (replayList && ids && ids.length) replayShow = [].concat(ids).map(text).join('');
+    if (replayList && replayLines && replayLines.length) replayList = replayLines;   // the replay button says the same: the task, or the last sentence once all is placed
+  }
   // Keep a mood (a pose name) on the character until hold(null): while a child works on a puzzle whose clue is her face, it does not change. Draws it now.
   function hold(name) { held = name || null; if (root && current) drawNpc(held || 'talk'); }
 
