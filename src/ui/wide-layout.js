@@ -98,7 +98,11 @@
       best = search();
       if (best === null) st.classList.remove('wide-two');
     }
-    if (best === null) best = lo;
+    if (best === null) {   // even 14 % of the height does not fit (a low window, four rows): smaller, never under 56 px, so that nothing is cut or scrolls
+      var floor = Math.min(lo, Math.max(56, H * 0.08)), a2 = floor, b2 = lo;
+      best = lo;
+      if (trial(floor)) { best = floor; for (var j = 0; j < 8; j++) { var m2 = (a2 + b2) / 2; if (trial(m2)) { a2 = m2; best = m2; } else b2 = m2; } }
+    }
     hold.ow = best;
     apply(st, best, perOf(best));
     if (hold.ty && hold.tyow === best) ch.style.setProperty('--ty', hold.ty);   // the same size as before: the tick stays (a card that is held is out of its place)
