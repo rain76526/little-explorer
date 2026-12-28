@@ -27,6 +27,7 @@ function fakeTimers() {
   t.setTimeout = (fn, ms) => { t.id += 1; t.list.push({ id: t.id, fn, ms }); return t.id; };
   t.clearTimeout = (id) => { t.list = t.list.filter((x) => x.id !== id); };
   t.fire = () => { const l = t.list.slice(); t.list = []; l.forEach((x) => x.fn()); };
+  t.fireMs = (ms) => { const l = t.list.filter((x) => x.ms === ms); t.list = t.list.filter((x) => x.ms !== ms); l.forEach((x) => x.fn()); };   // only the timers of this length (the start limit), not the length limits
   return t;
 }
 const lines = (audio) => ({
@@ -115,7 +116,7 @@ test('a file that cannot be read reports twice (error event and rejected play, t
   p.play('common.fail', { onDone: () => { done += 1; } });
   au.made[0].onerror && au.made[0].onerror();
   await new Promise((r) => setImmediate(r));
-  tm.fire();
+  tm.fireMs(3000);
   assert.equal(speaks, 1, 'speech started once (a second start would cut the first one short and end the scene early)');
   assert.deepEqual(sp.spoken.map((u) => u.text), [VL.textOf('common.fail')]);
   sp.spoken[0].onend();
@@ -145,11 +146,11 @@ test('several recordings: every segment has its own start limit; the second not 
   p.play(['common.complete-choice', 'common.fail']);
   const a = au.made[0];
   a.onplaying();                       // first segment starts
-  assert.equal(tm.list.length, 0, 'its limit is cleared');
+  assert.deepEqual(tm.list.map((x) => x.ms === 3000), [false], 'its start limit is gone (only the limit of its length is left)');
   a.onended();                         // second segment is asked to play...
-  assert.equal(tm.list.length, 1, 'a new limit is armed for the second segment');
+  assert.deepEqual(tm.list.map((x) => x.ms), [3000], 'a new start limit is armed for the second segment');
   assert.equal(sp.spoken.length, 0);
-  tm.fire();                           // ...and never starts
+  tm.fireMs(3000);                     // ...and never starts
   assert.deepEqual(sp.spoken.map((u) => u.text), [VL.textOf('common.complete-choice'), VL.textOf('common.fail')]);
   assert.equal(p.last().via, 'speech');
 });
@@ -284,4 +285,45 @@ test('an utterance that fails (onerror) counts as ended: the page is not kept wa
   p.play('common.fail', { onDone: () => { done += 10; } });
   first.onerror({ error: 'interrupted' });   // the first one's late error event
   assert.equal(done, 1);
+});
+
+test('a sentence whose end never comes is counted as said after the time its words need: the caller goes on; a late end does nothing more', () => {
+  const tm = fakeTimers(), sp = fakeSpeech();
+  const p = createVoicePlayer({ lines: lines(), speech: sp, Utterance: Utt, setTimeout: tm.setTimeout, clearTimeout: tm.clearTimeout, hidden: () => false });
+  let done = 0; p.play('common.fail', { onDone: () => { done += 1; } });
+  const n = VL.textOf('common.fail').length;
+  assert.deepEqual(tm.list.map((x) => x.ms), [3000 + 400 * n], 'a limit from the words: 3 s and 0.4 s a character');
+  tm.fire();
+  assert.equal(done, 1); assert.equal(p.caps(), 1); assert.equal(p.busy(), false);
+  sp.spoken.length && sp.spoken[0].onend && sp.spoken[0].onend();
+  assert.equal(done, 1, 'a late end is ignored');
+});
+test('a sentence that ends in time leaves no limit behind and counts none', () => {
+  const tm = fakeTimers(), sp = fakeSpeech();
+  const p = createVoicePlayer({ lines: lines(), speech: sp, Utterance: Utt, setTimeout: tm.setTimeout, clearTimeout: tm.clearTimeout, hidden: () => false });
+  let done = 0; p.play('common.fail', { onDone: () => { done += 1; } });
+  sp.spoken[0].onend();
+  assert.equal(done, 1); assert.equal(tm.list.length, 0); assert.equal(p.caps(), 0);
+});
+test('while the page is hidden the limit waits (nothing is cut that nobody could hear), then counts', () => {
+  const tm = fakeTimers(), sp = fakeSpeech(); let hid = true;
+  const p = createVoicePlayer({ lines: lines(), speech: sp, Utterance: Utt, setTimeout: tm.setTimeout, clearTimeout: tm.clearTimeout, hidden: () => hid });
+  let done = 0; p.play('common.fail', { onDone: () => { done += 1; } });
+  tm.fire(); assert.equal(done, 0); assert.equal(tm.list.length, 1, 'it looks again later');
+  hid = false; tm.fire(); assert.equal(done, 1);
+});
+test('a recording that started and never ends: after its length (or what its words need) the next one goes on, the last one ends the call', () => {
+  const tm = fakeTimers(), sp = fakeSpeech(), au = fakeAudio();
+  const p = createVoicePlayer({ lines: lines(FULL), speech: sp, Utterance: Utt, createAudio: au.create, setTimeout: tm.setTimeout, clearTimeout: tm.clearTimeout, hidden: () => false });
+  let done = null; p.play(['common.complete-choice', 'common.fail'], { onDone: (v) => { done = v; } });
+  const a = au.made[0]; a.duration = 2; a.onplaying();
+  assert.deepEqual(tm.list.map((x) => x.ms), [4000], 'its length (2 s) and 2 s of grace');
+  tm.fire();
+  assert.equal(a.plays.length, 2, 'the second recording was asked to play'); a.onplaying(); tm.fire();
+  assert.equal(done, 'audio'); assert.equal(p.caps(), 2);
+});
+test('the utterances of the call are kept referenced until it ends', () => {
+  const sp = fakeSpeech(); const seen = [];
+  const p = createVoicePlayer({ lines: lines(), speech: sp, Utterance: Utt, hidden: () => false });
+  p.play('common.fail'); assert.equal(sp.spoken.length, 1);
 });

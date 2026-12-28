@@ -5,6 +5,8 @@
      3. nothing: the caller is told through onUnavailable and keeps showing the text. The game never waits on sound.
    A new play() or stop() cancels whatever is still going: late callbacks of an old call are ignored.
    The first play() should happen inside a tap (browsers only unlock audio there); one Audio element is reused.
+   Every call has a limit: a sentence whose end never comes (a device that drops the "ended" event, a recording that stops, an utterance the browser
+   collected) is counted as said a little after the time its words need (never while the page is hidden), so whoever waits for it goes on.
    Nothing here touches storage. Dependencies are injected so it can be tested without a browser. */
 (function (root, factory) {
   var deps = (typeof module === 'object' && module.exports) ? { voiceLines: require('../content/voice-lines.js') } : root.LE;
@@ -27,6 +29,17 @@
     var last = { via: null, ok: null }; // how the last call went: 'audio' | 'speech' | 'none'
     var nowFn = env.now || function () { return Date.now(); };
     var playing = false, playingAt = 0;
+    var hiddenFn = env.hidden || function () { return typeof document !== 'undefined' && !!document.hidden; };
+    var capTimer = null, capCount = 0, keep = [];   // keep: the utterances of the call that is going on (a browser may collect one that nothing refers to, and its end never comes)
+    // the time the words of a call need at 0.8 speed (about 3 characters a second) and a grace: a long sentence at slow speed is never cut
+    function limitFor(chars) { return 3000 + 400 * chars; }
+    function clearCap() { if (capTimer !== null && clearT) clearT(capTimer); capTimer = null; }
+    function armCap(ms, onCap) {
+      clearCap();
+      if (!setT) return;
+      var fire = function () { capTimer = null; if (hiddenFn()) { capTimer = setT(fire, 1000); return; } capCount += 1; onCap(); };
+      capTimer = setT(fire, ms);
+    }
     var BUSY_MAX_MS = 20000; // a device that never sends the "ended" event must not keep the page quiet for ever
     function begin() { playing = true; playingAt = nowFn(); }
     // busy(): something is being said right now (used so a reminder never talks over speech)
@@ -49,19 +62,21 @@
       if (speechOk()) { try { env.speech.cancel(); } catch (e) { /* ignore */ } }
     }
 
-    function stop() { gen += 1; playing = false; stopAudio(); stopSpeech(); }
+    function stop() { gen += 1; playing = false; clearCap(); keep = []; stopAudio(); stopSpeech(); }
 
     // Speaks the texts in order; returns false when speech is not possible at all.
     function speakTexts(texts, myGen, done) {
       if (!speechOk()) return false;
       try {
         env.speech.cancel();
+        keep = [];
+        armCap(limitFor(texts.join('').length), function () { if (myGen !== gen) return; stopSpeech(); keep = []; if (done) done(); });
         texts.forEach(function (t, i) {
-          var u = new env.Utterance(t);
+          var u = new env.Utterance(t); keep.push(u);
           u.lang = env.lang || 'zh-TW';
           u.rate = env.rate || 0.8;
           // an utterance that fails (no voice for the language, a device that refuses) counts as ended: nothing waits for an event that never comes
-          if (i === texts.length - 1) u.onend = u.onerror = function () { if (myGen === gen && done) done(); };
+          if (i === texts.length - 1) u.onend = u.onerror = function () { if (myGen === gen) { clearCap(); if (done) done(); } };
           env.speech.speak(u);
         });
       } catch (e) { return false; }
@@ -105,9 +120,13 @@
           if (myGen !== gen) return;
           clearTimer();
           if (idx >= files.length) { last = { via: 'audio' }; if (opts.onDone) opts.onDone('audio'); return; }
-          a.onended = function () { idx += 1; next(); };
+          a.onended = function () { clearCap(); idx += 1; next(); };
           a.onerror = fallback;
-          a.onplaying = clearTimer;
+          a.onplaying = function () {   // it started: from here it has the time it lasts (its length, else what its words need) and a grace
+            clearTimer();
+            var dur = a.duration > 0 && isFinite(a.duration) ? a.duration * 1000 / (a.playbackRate || 1) + 2000 : limitFor(String(texts[idx] || '').length);
+            armCap(dur, function () { if (myGen !== gen) return; stopAudio(); idx += 1; next(); });
+          };
           // every segment must start within the limit, not only the first one
           if (setT) timer = setT(function () { timer = null; fallback(); }, startTimeoutMs);
           try {
@@ -138,7 +157,7 @@
       return { via: last.via };
     }
 
-    return { play: play, speakText: speakText, stop: stop, busy: busy, last: function () { return last; } };
+    return { play: play, speakText: speakText, stop: stop, busy: busy, caps: function () { return capCount; }, last: function () { return last; } };
   }
 
   return { createVoicePlayer: createVoicePlayer };
