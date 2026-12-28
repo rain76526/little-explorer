@@ -88,7 +88,7 @@
     var key = lid + '|' + win.innerWidth + 'x' + win.innerHeight;
     if (hold.key !== key) hold = { key: key, lid: lid, n: 0, ow: 0, cnt: 0, ty: '', tyow: 0, locked: false, last: -1 };
     var cnt = ch.querySelectorAll('.opt').length;
-    var fewer = hold.locked && cnt <= hold.cnt && hold.ow > 0;   // the child has begun (a touch): the size stays as it was, whatever is lifted out, framed or put in
+    var fewer = (hold.locked || (cnt === 0 && hold.cnt > 0)) && cnt <= hold.cnt && hold.ow > 0;   // (or every card is gone: the level is won, the size it had stays)   // the child has begun (a touch): the size stays as it was, whatever is lifted out, framed or put in
     if (n > hold.n) hold.n = n;
     if (cnt > hold.cnt) hold.cnt = cnt;
     n = hold.n;
