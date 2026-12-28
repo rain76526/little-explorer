@@ -101,9 +101,7 @@
       reward: [
         { id: 'npc.bird.ch04.reward.01', text: '謝謝你，花園裡的村民又一起笑了。', pose: 'happy', hold: 6 },
         { id: 'npc.bird.ch04.reward.02', text: '這顆粉紅寶石送給你吧。', pose: 'talk', hold: 6 },
-        { id: 'npc.bird.ch04.reward.03', text: '粉紅色的寶石回到樹上了。', pose: 'talk', speaker: 'mayor', hold: 6 },
-        { id: 'npc.bird.ch04.reward.04', text: '還有兩道光，正等著我們去幫忙。', pose: 'talk', speaker: 'mayor', hold: 6 },
-        { id: 'npc.bird.ch04.reward.05', text: '下一站是農場的綠色小路。', pose: 'talk', speaker: 'mayor', hold: 6 }
+        { id: 'npc.bird.ch04.reward.03', text: '粉紅色的寶石回到樹上了。', pose: 'talk', speaker: 'mayor', hold: 6 }
       ],
       end: []
     }

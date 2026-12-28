@@ -52,10 +52,10 @@ test('the shapes: the chime says 五 parts, the count of its parts', () => {
   Object.keys(ST).forEach((id) => assert.doesNotMatch(ST[id].entry.concat(ST[id].complete).map((b) => b.ids.map((i) => VL.textOf(i)).join('')).join(''), /[{}]/, id));
 });
 
-test('the end of the chapter: thanks and gem from 奶油, then the two lines of the mayor', () => {
+test('the end of the chapter: thanks and gem from 奶油, then the mayor gem line (where to go next is chosen from the save: story-next.js)', () => {
   const r = CH.chapter.transitions.reward;
-  assert.deepEqual(r.map((b) => b.speaker || 'butter'), ['butter', 'butter', 'mayor', 'mayor']);
-  assert.equal(norm(r.map((b) => VL.textOf(b.ids[0])).join('')), norm('謝謝你，家門、風鈴和屋裡的家具都變成我們喜歡的樣子了。這顆紫寶石送給你吧。紫色的寶石回到樹上了。遠方傳來一個小小的聲音。'));
+  assert.deepEqual(r.map((b) => b.speaker || 'butter'), ['butter', 'butter', 'mayor']);
+  assert.equal(norm(r.map((b) => VL.textOf(b.ids[0])).join('')), norm('謝謝你，家門、風鈴和屋裡的家具都變成我們喜歡的樣子了。這顆紫寶石送給你吧。紫色的寶石回到樹上了。'));
 });
 
 test('the chapter is ch06 of the main story: my home, 奶油, creative gem; level 1-3 at the door, level 4 inside', () => {

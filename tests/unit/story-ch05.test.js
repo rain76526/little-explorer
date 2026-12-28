@@ -41,10 +41,10 @@ test('the names are filled in: the seed is 小芽芽 and the day is 大晴天', 
   Object.keys(ST).forEach((id) => assert.doesNotMatch(said(id), /[{}]/, id));
 });
 
-test('the end of the chapter: thanks and gem from 阿禾, then the two lines of the mayor', () => {
+test('the end of the chapter: thanks and gem from 阿禾, then the mayor gem line (where to go next is chosen from the save: story-next.js)', () => {
   const r = CH.chapter.transitions.reward;
-  assert.deepEqual(r.map((b) => b.speaker || 'goat'), ['goat', 'goat', 'mayor', 'mayor']);
-  assert.equal(norm(r.map((b) => VL.textOf(b.ids[0])).join('')), norm('謝謝你，農場的種子、植物和小動物都得到照顧了。這顆綠寶石送給你吧。綠色的寶石回到樹上了。最後一道紫色的光，就在你的家裡。'));
+  assert.deepEqual(r.map((b) => b.speaker || 'goat'), ['goat', 'goat', 'mayor']);
+  assert.equal(norm(r.map((b) => VL.textOf(b.ids[0])).join('')), norm('謝謝你，農場的種子、植物和小動物都得到照顧了。這顆綠寶石送給你吧。綠色的寶石回到樹上了。'));
 });
 
 test('the chapter is ch05 of the main story: farm, goat, nature gem, helper butter, the farm scene with the goat', () => {

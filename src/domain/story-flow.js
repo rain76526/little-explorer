@@ -134,6 +134,17 @@
   }
   // the finale is done: its four levels are won and the ending was seen to the end
   function finaleDone(state) { return chapterDone(state, 'final') && endingSeen(state); }
+  // Where the mayor sends her after a gem ceremony: the first released chapter (in the story's order) that is not finished yet, not the one just done, else
+  // 'tree' (every gem is back). The finale is not asked (it needs all six). The answer follows the save, never the chapter that was finished.
+  function nextAfter(state, chapterId) {
+    var list = stories.mainline();
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      if (e.chapterId === 'final' || e.chapterId === chapterId || !released(e)) continue;
+      if (!chapterDone(state, e.chapterId)) return e.chapterId;
+    }
+    return 'tree';
+  }
   function takesPart(state, e) { return released(e) && (!e.needsAll || finaleReady(state)); }
 
   function currentMainline(state) {
@@ -181,6 +192,6 @@
     return out;
   }
 
-  return { currentMainline: currentMainline, mapPieces: mapPieces, legacyHidden: legacyHidden, placeGate: placeGate, released: released, finaleReady: finaleReady, endingSeen: endingSeen, markEndingSeen: markEndingSeen, finaleDone: finaleDone, isDone: isDone, nextStory: nextStory, isOpen: isOpen, chapterDone: chapterDone, current: current, storyToTell: storyToTell, afterWin: afterWin,
+  return { nextAfter: nextAfter, currentMainline: currentMainline, mapPieces: mapPieces, legacyHidden: legacyHidden, placeGate: placeGate, released: released, finaleReady: finaleReady, endingSeen: endingSeen, markEndingSeen: markEndingSeen, finaleDone: finaleDone, isDone: isDone, nextStory: nextStory, isOpen: isOpen, chapterDone: chapterDone, current: current, storyToTell: storyToTell, afterWin: afterWin,
     pendingCeremony: pendingCeremony, storybook: storybook };
 });

@@ -82,8 +82,7 @@
       reward: [
         { id: 'npc.goat.ch05.reward.01', text: '謝謝你，農場的種子、植物和小動物都得到照顧了。', pose: 'happy' },
         { id: 'npc.goat.ch05.reward.02', text: '這顆綠寶石送給你吧。', pose: 'talk' },
-        { id: 'npc.goat.ch05.reward.03', text: '綠色的寶石回到樹上了。', pose: 'talk', speaker: 'mayor' },
-        { id: 'npc.goat.ch05.reward.04', text: '最後一道紫色的光，就在你的家裡。', pose: 'talk', speaker: 'mayor' }
+        { id: 'npc.goat.ch05.reward.03', text: '綠色的寶石回到樹上了。', pose: 'talk', speaker: 'mayor' }
       ],
       end: []
     }

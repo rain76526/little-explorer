@@ -92,13 +92,12 @@ test('the shelf says every number between the apples that are there and the full
   assert.deepEqual(ST['math.market.restock'].place.map((p) => p.when[0].n), [c.fixedCount + 1, c.fixedCount + 2, c.shelfTotal - 1]);
 });
 
-test('the end of the chapter, word for word: 跳跳 two sentences, 栗栗 two sentences (the hand-over is the picture, no words)', () => {
+test('the end of the chapter, word for word: 跳跳 two sentences, 栗栗 one sentence - where to go next is chosen from the save (story-next.js) - (the hand-over is the picture, no words)', () => {
   const t = CH.chapter.transitions.reward.map((b) => ({ s: b.speaker || 'rabbit', t: VL.textOf(b.ids[0]) }));
   assert.deepEqual(t, [
     { s: 'rabbit', t: '謝謝你，大家都有水果可以一起吃了。' },
     { s: 'rabbit', t: '這顆紅寶石是從智慧之樹上掉下來的，就送給你吧。' },
-    { s: 'mayor', t: '紅色的寶石回到樹上了。' },
-    { s: 'mayor', t: '下一顆藍寶石，正在森林小路等你。' }
+    { s: 'mayor', t: '紅色的寶石回到樹上了。' }
   ]);
 });
 

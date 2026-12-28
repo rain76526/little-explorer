@@ -41,10 +41,10 @@ test('the names are filled in: the friend of each story, the number of cards', (
   Object.keys(ST).forEach((id) => assert.doesNotMatch(said(id), /[{}]/, id));
 });
 
-test('the end of the chapter: thanks and gem from 棕棕, then the two lines of the mayor', () => {
+test('the end of the chapter: thanks and gem from 棕棕, then the mayor gem line (where to go next is chosen from the save: story-next.js)', () => {
   const r = CH.chapter.transitions.reward;
-  assert.deepEqual(r.map((b) => b.speaker || 'bear'), ['bear', 'bear', 'mayor', 'mayor']);
-  assert.equal(norm(r.map((b) => VL.textOf(b.ids[0])).join('')), norm('謝謝你，故事屋又能把故事好好說完了。這顆黃寶石送給你吧。黃色的寶石回到樹上了。下一道粉紅色的光，在花園裡等大家。'));
+  assert.deepEqual(r.map((b) => b.speaker || 'bear'), ['bear', 'bear', 'mayor']);
+  assert.equal(norm(r.map((b) => VL.textOf(b.ids[0])).join('')), norm('謝謝你，故事屋又能把故事好好說完了。這顆黃寶石送給你吧。黃色的寶石回到樹上了。'));
 });
 
 test('the chapter is ch03 of the main story: storyhouse, bear, language gem, helper butter, four stories on the four levels', () => {

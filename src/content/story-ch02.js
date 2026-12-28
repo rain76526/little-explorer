@@ -103,8 +103,7 @@
       reward: [
         { id: 'npc.fox.ch02.reward.01', text: '謝謝你，村民們都找到回家的路了。', pose: 'happy', hold: 6 },
         { id: 'npc.fox.ch02.reward.02', text: '這顆藍寶石送給你吧。', pose: 'talk', hold: 6 },
-        { id: 'npc.fox.ch02.reward.03', text: '藍色的寶石回到樹上了。', pose: 'talk', speaker: 'mayor', hold: 6 },
-        { id: 'npc.fox.ch02.reward.04', text: '下一道黃色的光，從故事屋傳來。', pose: 'talk', speaker: 'mayor', hold: 6 }
+        { id: 'npc.fox.ch02.reward.03', text: '藍色的寶石回到樹上了。', pose: 'talk', speaker: 'mayor', hold: 6 }
       ],
       end: []
     }

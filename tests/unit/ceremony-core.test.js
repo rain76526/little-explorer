@@ -21,19 +21,20 @@ function world(opts) {
   const endVoice = () => { const p = pending; pending = null; if (p) p.onDone(); };
   return { env, run, said, events, endVoice, hasVoice: () => !!pending };
 }
+const NEXT = ['next.a', 'next.b'];   // the mayor's last sentences (where to go now): chosen from the save by the page, handed in
 const hooks = (w) => ({ give: () => w.events.push('give'), take: () => w.events.push('take'), set: () => w.events.push('set') });
 
-test('chapter 1: the villager says the thanks and the gem line, the mayor says the next gem line; the middle beat has no words', () => {
-  const p = C.plan(ch1);
+test('chapter 1: the villager says the thanks and the gem line, the mayor says the gem line and then the sentences about where to go (handed in); the middle beat has no words', () => {
+  const p = C.plan(ch1, NEXT);
   assert.deepEqual(p.map((b) => b.id), ['give', 'take', 'set']);
   assert.deepEqual(p[0].lines.map((l) => l.ids[0]), ['npc.rabbit.ch01.reward.01', 'npc.rabbit.ch01.reward.02']);
   assert.deepEqual(p[1].lines, []); assert.equal(p[1].holdMs, C.FLY_MS);
-  assert.deepEqual(p[2].lines.map((l) => l.ids[0]), ['npc.rabbit.ch01.reward.03', 'npc.rabbit.ch01.reward.04']);
+  assert.deepEqual(p[2].lines.map((l) => l.ids[0]), ['npc.rabbit.ch01.reward.03', 'next.a', 'next.b']);
   assert.ok(C.FLY_MS >= 3000 && C.FLY_MS <= 4000);
 });
 
 test('the three beats come in order and each waits for its voice; done says completed once', async () => {
-  const w = world(), r = C.run(ch1, w.env, hooks(w));
+  const w = world(), r = C.run(ch1, w.env, hooks(w), { next: NEXT });
   let n = 0; r.done.then(() => { n += 1; });
   w.run(0); assert.deepEqual(w.events, ['give', 'say:npc.rabbit.ch01.reward.01']);
   w.run(3000); assert.deepEqual(w.events, ['give', 'say:npc.rabbit.ch01.reward.01'], 'the voice has not ended: no next line, no next beat');
@@ -43,14 +44,14 @@ test('the three beats come in order and each waits for its voice; done says comp
   w.run(C.FLY_MS + 200);
   assert.equal(w.events.filter((e) => e === 'set').length, 1);
   assert.equal(w.events.indexOf('take') < w.events.indexOf('set'), true);
-  w.endVoice(); w.run(1000); w.endVoice(); w.run(1000);
+  for (let i = 0; i < 3; i++) { w.endVoice(); w.run(1000); }
   assert.deepEqual(await r.done, { completed: true, reason: 'end' });
   assert.equal(n, 1);
-  assert.deepEqual(w.said, ['npc.rabbit.ch01.reward.01', 'npc.rabbit.ch01.reward.02', 'npc.rabbit.ch01.reward.03', 'npc.rabbit.ch01.reward.04']);
+  assert.deepEqual(w.said, ['npc.rabbit.ch01.reward.01', 'npc.rabbit.ch01.reward.02', 'npc.rabbit.ch01.reward.03', 'next.a', 'next.b']);
 });
 
 test('skipFly shortens the flight only: the third beat and its voice still come; skipping at another beat does nothing', async () => {
-  const w = world({ silent: true }), r = C.run(ch1, w.env, hooks(w));
+  const w = world({ silent: true }), r = C.run(ch1, w.env, hooks(w), { next: NEXT });
   r.skipFly(); assert.equal(r.state().index, 0);   // beat 1: nothing to skip
   for (let i = 0; i < 400 && r.state().index < 1; i++) w.run(100);
   assert.equal(r.state().index, 1);
@@ -58,17 +59,17 @@ test('skipFly shortens the flight only: the third beat and its voice still come;
   assert.equal(r.state().index, 2); assert.equal(w.events.includes('set'), true);
   w.run(20000);
   assert.deepEqual(await r.done, { completed: true, reason: 'end' });
-  assert.equal(w.said.slice(-2).join(), 'npc.rabbit.ch01.reward.03,npc.rabbit.ch01.reward.04');
+  assert.equal(w.said.slice(-3).join(), 'npc.rabbit.ch01.reward.03,next.a,next.b');
 });
 
 test('no voice at all (nothing recorded, no speech): the whole show still ends by itself', async () => {
-  const w = world({ silent: true }), r = C.run(ch1, w.env, hooks(w));
+  const w = world({ silent: true }), r = C.run(ch1, w.env, hooks(w), { next: NEXT });
   w.run(60000);
   assert.deepEqual(await r.done, { completed: true, reason: 'end' });
 });
 
 test('stopped half way (page closed): not completed, so no flag; nothing late fires; done settles once', async () => {
-  const w = world(), r = C.run(ch1, w.env, hooks(w));
+  const w = world(), r = C.run(ch1, w.env, hooks(w), { next: NEXT });
   w.run(100); w.endVoice(); w.run(2000);
   r.stop(); r.stop();
   const before = w.events.length;

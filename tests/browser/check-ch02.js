@@ -46,6 +46,7 @@ const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另
     return p;
   }
   const said = (p) => p.evaluate(() => window.__said.slice());
+  const NEXT_SAID = (s) => ['水果商店的兔子跳跳', '智慧森林的狐狸橘尾', '故事屋的熊熊棕棕', '花園的小鳥小羽', '農場的山羊阿禾', '奶油正在家裡等你', '六顆寶石都回來了'].some((t) => s.some((x) => x.indexOf(t) === 0));   // the mayor's last sentences name where to go by the save (story-next.js; check-ceremony-next.js checks which)
   const waitRound = (p, n) => p.waitForFunction((l) => typeof round !== 'undefined' && round && lvl.levelId === l, F + 'L' + n, { timeout: 20000 });
   const lightsDone = (p) => p.waitForFunction(() => !document.body.classList.contains('previewing'), null, { timeout: 15000 });
   async function put(p, item, slot) {
@@ -269,7 +270,7 @@ const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另
     while (Date.now() - t0 < 45000) { const x = await p.evaluate(() => { const e = document.getElementById('gem-ceremony'); return e ? e.dataset.beat : null; }); if (x && seen[seen.length - 1] !== x) seen.push(x); if (!x && seen.length) break; await p.waitForTimeout(60); }
     const s = await said(p);
     chk(tag + '7 the blue gem show: give, take, set', seen.join() === 'give,take,set', seen);
-    chk(tag + '8 the show says the fox\'s two sentences and 栗栗\'s two, in that order', ['謝謝你，村民們都找到回家的路了。', '這顆藍寶石送給你吧。', '藍色的寶石回到樹上了。', '下一道黃色的光，從故事屋傳來。'].every((t) => s.includes(t)) && s.indexOf('這顆藍寶石送給你吧。') < s.indexOf('藍色的寶石回到樹上了。'), s);
+    chk(tag + '8 the show says the fox\'s two sentences and 栗栗\'s gem line, then where to go (by the save), in that order', NEXT_SAID(s) && ['謝謝你，村民們都找到回家的路了。', '這顆藍寶石送給你吧。', '藍色的寶石回到樹上了。'].every((t) => s.includes(t)) && s.indexOf('這顆藍寶石送給你吧。') < s.indexOf('藍色的寶石回到樹上了。'), s);
     const sv = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')));
     chk(tag + '9 the blue (cognition) gem is held, chapter 2\'s flag is written once, chapter 1\'s untouched', !!sv.gems.cognition && !!sv.story.chapters.ch02.mainlineCeremonyDone && sv.story.chapters.ch02.ceremonyDone === null && !!sv.story.chapters.ch01.ceremonyDone, sv.story);
     await p.waitForTimeout(800);

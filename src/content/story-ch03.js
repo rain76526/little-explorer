@@ -87,8 +87,7 @@
       reward: [
         { id: 'npc.bear.ch03.reward.01', text: '謝謝你，故事屋又能把故事好好說完了。', pose: 'happy' },
         { id: 'npc.bear.ch03.reward.02', text: '這顆黃寶石送給你吧。', pose: 'talk' },
-        { id: 'npc.bear.ch03.reward.03', text: '黃色的寶石回到樹上了。', pose: 'talk', speaker: 'mayor' },
-        { id: 'npc.bear.ch03.reward.04', text: '下一道粉紅色的光，在花園裡等大家。', pose: 'talk', speaker: 'mayor' }
+        { id: 'npc.bear.ch03.reward.03', text: '黃色的寶石回到樹上了。', pose: 'talk', speaker: 'mayor' }
       ],
       end: []
     }

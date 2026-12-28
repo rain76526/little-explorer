@@ -77,13 +77,12 @@ test('what she says after a win and the helper\'s line for a wrong answer = the 
   });
 });
 
-test('the end of the chapter, word for word: the fox two sentences, 栗栗 two sentences', () => {
+test('the end of the chapter, word for word: the fox two sentences, 栗栗 one sentence (where to go next is chosen from the save: story-next.js)', () => {
   const t = CH.chapter.transitions.reward.map((b) => ({ s: b.speaker || 'fox', t: VL.textOf(b.ids[0]) }));
   assert.deepEqual(t, [
     { s: 'fox', t: '謝謝你，村民們都找到回家的路了。' },
     { s: 'fox', t: '這顆藍寶石送給你吧。' },
-    { s: 'mayor', t: '藍色的寶石回到樹上了。' },
-    { s: 'mayor', t: '下一道黃色的光，從故事屋傳來。' }
+    { s: 'mayor', t: '藍色的寶石回到樹上了。' }
   ]);
 });
 

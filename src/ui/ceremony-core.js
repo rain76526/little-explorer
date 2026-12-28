@@ -28,8 +28,10 @@
     return { villager: lines(list.slice(0, at)), mayor: lines(list.slice(at)) };
   }
 
-  function plan(chapter) {
+  // `next`: the ids of the sentences the mayor says last, about where to go now (src/content/story-next.js: they follow the save, not the chapter)
+  function plan(chapter, next) {
     var s = split(chapter);
+    if (next && next.length) s.mayor = s.mayor.concat(next.map(function (id) { return { ids: [id], pose: 'talk', speaker: 'mayor' }; }));
     return [
       { id: 'give', pose: 'happy', lines: s.villager },
       { id: 'take', lines: [], holdMs: FLY_MS },
@@ -37,12 +39,12 @@
     ];
   }
 
-  function run(chapter, env, hooks) {
+  function run(chapter, env, hooks, opts) {
     hooks = hooks || {};
     var core = storyPlayer.createCore(env), finish, settled = false;
     var done = new Promise(function (res) { finish = res; });
     function call(name, a, b) { try { if (typeof hooks[name] === 'function') hooks[name](a, b); } catch (e) { /* the picture must not stop the show */ } }
-    var beats = plan(chapter), flying = false;
+    var beats = plan(chapter, opts && opts.next), flying = false;
     core.start(beats, { holdAfterVoice: false }, {
       onAct: function (i, b) { flying = i === 1; call(['give', 'take', 'set'][i], b); },
       onLine: function (i, li, line) { call('line', i, line); },

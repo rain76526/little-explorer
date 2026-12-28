@@ -73,14 +73,12 @@ test('what she says after a win and the helper\'s line for a wrong answer = the 
   });
 });
 
-test('the end of the chapter, word for word: the bird two sentences, 栗栗 three sentences', () => {
+test('the end of the chapter, word for word: the bird two sentences, 栗栗 one sentence (where to go next is chosen from the save: story-next.js)', () => {
   const t = CH.chapter.transitions.reward.map((b) => ({ s: b.speaker || 'bird', t: VL.textOf(b.ids[0]) }));
   assert.deepEqual(t, [
     { s: 'bird', t: '謝謝你，花園裡的村民又一起笑了。' },
     { s: 'bird', t: '這顆粉紅寶石送給你吧。' },
-    { s: 'mayor', t: '粉紅色的寶石回到樹上了。' },
-    { s: 'mayor', t: '還有兩道光，正等著我們去幫忙。' },
-    { s: 'mayor', t: '下一站是農場的綠色小路。' }
+    { s: 'mayor', t: '粉紅色的寶石回到樹上了。' }
   ]);
 });
 

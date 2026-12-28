@@ -120,8 +120,7 @@
       reward: [
         { id: 'npc.rabbit.ch01.reward.01', text: '謝謝你，大家都有水果可以一起吃了。', pose: 'happy', image: 'transition.ch01.reward.01', hold: 6 },
         { id: 'npc.rabbit.ch01.reward.02', text: '這顆紅寶石是從智慧之樹上掉下來的，就送給你吧。', pose: 'talk', image: 'transition.ch01.reward.02', hold: 7 },
-        { id: 'npc.rabbit.ch01.reward.03', text: '紅色的寶石回到樹上了。', pose: 'talk', speaker: 'mayor', image: 'transition.ch01.reward.03', hold: 6 },
-        { id: 'npc.rabbit.ch01.reward.04', text: '下一顆藍寶石，正在森林小路等你。', pose: 'talk', speaker: 'mayor', image: 'transition.ch01.reward.04', hold: 6 }
+        { id: 'npc.rabbit.ch01.reward.03', text: '紅色的寶石回到樹上了。', pose: 'talk', speaker: 'mayor', image: 'transition.ch01.reward.03', hold: 6 }
       ],
       end: []
     }

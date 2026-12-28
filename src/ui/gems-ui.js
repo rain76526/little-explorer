@@ -392,6 +392,10 @@
     } };
   }
 
+  // what the mayor says last: where to go now, by the save (the first chapter not finished yet, else the tree), not by the chapter just finished
+  function nextIds(chapterId) {
+    try { return LE.storyNext && LE.storyFlow ? LE.storyNext.idsFor(LE.storyFlow.nextAfter(state, chapterId)) : []; } catch (e) { return []; }
+  }
   function runCeremony(chapterId) {
     if (show) return show.promise;
     const none = { played: false, completed: false, saved: null };
@@ -407,7 +411,7 @@
       stop: () => { if (typeof voice !== 'undefined' && voice && voice.stop) voice.stop(); },
       textOf: (i) => (LE.voiceLines && LE.voiceLines.textOf(i)) || '',
       setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (t) => clearTimeout(t), now: () => Date.now(), hidden: () => document.hidden
-    }, v.hooks);
+    }, v.hooks, { next: nextIds(chapterId) });
     v.skipBtn.onclick = () => handle.skipFly();
     show = { promise: null, handle };
     show.promise = handle.done.then((res) => {

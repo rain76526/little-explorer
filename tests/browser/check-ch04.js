@@ -44,6 +44,7 @@ const WRONG = { 1: '先陪小羽坐好，再去找大人。', 2: '一個人玩�
     return p;
   }
   const said = (p) => p.evaluate(() => window.__said.slice());
+  const NEXT_SAID = (s) => ['水果商店的兔子跳跳', '智慧森林的狐狸橘尾', '故事屋的熊熊棕棕', '花園的小鳥小羽', '農場的山羊阿禾', '奶油正在家裡等你', '六顆寶石都回來了'].some((t) => s.some((x) => x.indexOf(t) === 0));   // the mayor's last sentences name where to go by the save (story-next.js; check-ceremony-next.js checks which)
   const waitRound = (p, n) => p.waitForFunction((l) => typeof round !== 'undefined' && round && lvl.levelId === l, P + 'L' + n, { timeout: 20000 });
   const lightsDone = (p) => p.waitForFunction(() => !document.body.classList.contains('previewing'), null, { timeout: 15000 });
   async function put(p, item, slot) {
@@ -229,8 +230,8 @@ const WRONG = { 1: '先陪小羽坐好，再去找大人。', 2: '一個人玩�
     while (Date.now() - t0 < 60000) { const x = await p.evaluate(() => { const e = document.getElementById('gem-ceremony'); return e ? e.dataset.beat : null; }); if (x && seen[seen.length - 1] !== x) seen.push(x); if (!x && seen.length) break; await p.waitForTimeout(60); }
     const s = await said(p);
     chk(tag + '4 the pink gem show: give, take, set', seen.join() === 'give,take,set', seen);
-    const order = ['謝謝你，花園裡的村民又一起笑了。', '這顆粉紅寶石送給你吧。', '粉紅色的寶石回到樹上了。', '還有兩道光，正等著我們去幫忙。', '下一站是農場的綠色小路。'];
-    chk(tag + '5 the show says the bird\'s two sentences and 栗栗\'s three, in that order', order.every((t) => s.includes(t)) && order.every((t, i) => i === 0 || s.indexOf(t) > s.indexOf(order[i - 1])), s);
+    const order = ['謝謝你，花園裡的村民又一起笑了。', '這顆粉紅寶石送給你吧。', '粉紅色的寶石回到樹上了。'];
+    chk(tag + '5 the show says the bird\'s two sentences and 栗栗\'s gem line, then where to go (by the save), in that order', NEXT_SAID(s) && order.every((t) => s.includes(t)) && order.every((t, i) => i === 0 || s.indexOf(t) > s.indexOf(order[i - 1])), s);
     const sv = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')));
     chk(tag + '6 the pink (social) gem is held, chapter 4\'s flag is written, chapter 2\'s untouched', !!sv.gems.social && !!sv.story.chapters.ch04 && !!sv.story.chapters.ch04.mainlineCeremonyDone && !!sv.story.chapters.ch02.mainlineCeremonyDone, sv.story);
     await p.waitForTimeout(800);

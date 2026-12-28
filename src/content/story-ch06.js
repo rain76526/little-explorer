@@ -94,8 +94,7 @@
       reward: [
         { id: 'npc.butter.ch06.reward.01', text: '謝謝你，家門、風鈴和屋裡的家具都變成我們喜歡的樣子了。', pose: 'happy' },
         { id: 'npc.butter.ch06.reward.02', text: '這顆紫寶石送給你吧。', pose: 'talk' },
-        { id: 'npc.butter.ch06.reward.03', text: '紫色的寶石回到樹上了。', pose: 'talk', speaker: 'mayor' },
-        { id: 'npc.butter.ch06.reward.04', text: '遠方傳來一個小小的聲音。', pose: 'talk', speaker: 'mayor' }
+        { id: 'npc.butter.ch06.reward.03', text: '紫色的寶石回到樹上了。', pose: 'talk', speaker: 'mayor' }
       ],
       end: []
     }

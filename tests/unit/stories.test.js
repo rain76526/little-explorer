@@ -49,9 +49,9 @@ test('every story: problem lines, then the request, then the pointer, then the l
   }));
 });
 
-test('the end of the chapter: the thanks and the gem handed over, then the mayor (four scenes); the start / problem / end scenes of the old script are gone', () => {
+test('the end of the chapter: the thanks and the gem handed over, then the mayor gem line (three scenes; where to go next is chosen from the save: story-next.js); the start / problem / end scenes of the old script are gone', () => {
   ALL.forEach((c) => {
-    assert.equal(c.transitions.reward.length, 4, c.id);
+    assert.equal(c.transitions.reward.length, 3, c.id);
     assert.deepEqual([c.transitions.start.length, c.transitions.problem.length, c.transitions.end.length], [0, 0, 0], c.id);
     S.PARTS.forEach((p) => c.transitions[p].forEach((b) => { assert.ok(b.image, b.ids[0]); assert.ok(b.hold >= 3 && b.hold <= 10, b.ids[0] + ' hold'); }));
   });
