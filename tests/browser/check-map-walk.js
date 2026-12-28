@@ -47,8 +47,9 @@ const TITLE = { math: '兔子的水果商店', logic: '狐狸的智慧森林', s
       const track = await trip(p, 6000);
       const st = await p.evaluate(() => window.__starts.slice().concat(/^#games/.test(location.hash) ? [['games', 0]] : []));
       const end = track[track.length - 1], stop = MPd.stops[id], tStart = track.length ? track[track.length - 1].t : 0;
-      const arrivedAt = (track.find((q) => Math.hypot((q.x - stop.x) * 1.5, q.y - stop.y) < 2.2) || {}).t;
+      const arrivedAt = (track.find((q) => Math.hypot((q.x - end.x) * 1.5, q.y - end.y) < 2.2) || {}).t;   // (she ends where she stands beside her place, a few steps from the stop: map-stand.js)
       chk(w + ' ' + id + ' A1 the place opened once, after the walk (not at the tap)', st.length === 1 && st[0][0] === id && tStart > 600, { st, tStart });
+      chk(w + ' ' + id + ' A2b she ends beside the stop (within 14 % of the map)', Math.hypot((end.x - stop.x) * 1.5, end.y - stop.y) < 14, { end, stop });
       chk(w + ' ' + id + ' A2 she was at the stop before it opened, and it opened >= 300 ms after she got there', arrivedAt !== undefined && tStart - arrivedAt >= 300, { arrivedAt, tStart });
       chk(w + ' ' + id + ' A3 the walk used the walking frames and mirrored/straight consistently, cheer came before the opening', track.some((q) => /^walk-/.test(q.f)) && track.some((q) => q.f === 'cheer'), track.map((q) => q.f).filter((v, k, a) => !k || v !== a[k - 1]));
       const bad = MPd.B ? Object.keys(MPd.B).filter((o) => o !== id && track.some((q) => inB(q, MPd.B[o]))) : [];

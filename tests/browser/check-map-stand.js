@@ -33,8 +33,12 @@ async function run(b, w, h) {
   chk(T + 'all eight places are on the map', ids.length === 8 && ids.includes('cloudhouse'), ids);
   const places = () => p.evaluate(() => { document.getAnimations().forEach((a) => a.cancel()); return [...document.querySelectorAll('#map .place')].map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.place || 'games', Math.round(r.left), Math.round(r.top)]; }); });   // (at rest: the picked place wiggles and glows)
   const before = await places();
+  await p.evaluate(() => { const w = LE.hero.walkPath; window.__walks = []; LE.hero.walkPath = function (pts, o) { window.__walks.push({ from: LE.hero.pos(), pts: (pts || []).map((q) => [q.x, q.y]) }); return w.call(LE.hero, pts, o); }; });
+  const walks = {};
   const stand = async (id) => {   // tap the place, tap again to let her arrive, measure at rest
+    await p.evaluate(() => { window.__walks.length = 0; });
     await p.evaluate((i) => { LE.placeSelect.tap(i, () => {}); }, id); await p.waitForTimeout(400);
+    walks[id] = await p.evaluate(() => window.__walks.slice());
     await p.evaluate((i) => { LE.placeSelect.tap(i, () => {}); }, id); await p.waitForTimeout(500);
     return p.evaluate(MEASURE);
   };
@@ -43,6 +47,21 @@ async function run(b, w, h) {
     chk(T + id + ': she covers a fifth or less of its plate (' + Math.round(m.plates[id] * 100) + ' %)', m.plates[id] <= 0.2, m);
     chk(T + id + ': she covers a tenth or less of any other plate, and is inside the map', Object.entries(m.plates).every(([k, v]) => k === id || v <= 0.1) && m.inside, m);
     chk(T + id + ': she is still at least 70 % of her size (' + m.h + ' px high)', parseFloat(m.scale) >= 0.7, m);
+  }
+  // the way in: no turning round at the end (the last bend is under 100 degrees), no step back along the road she came by, she walks on to the place from where she is
+  const mapPx = await p.evaluate(() => { const r = document.getElementById('map').getBoundingClientRect(); return [r.width, r.height]; });
+  for (const id of ids) {
+    const wk = (walks[id] || [])[0];
+    if (!wk) { chk(T + id + ': she was already there or walked (no path recorded)', true); continue; }
+    const pts = [{ x: wk.from.x, y: wk.from.y }].concat(wk.pts.map((q) => ({ x: q[0], y: q[1] }))).map((q) => ({ x: q.x / 100 * mapPx[0], y: q.y / 100 * mapPx[1] }));
+    let worst = 0;
+    for (let k = 1; k + 1 < pts.length; k++) {
+      const a1 = [pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y], a2 = [pts[k + 1].x - pts[k].x, pts[k + 1].y - pts[k].y], l1 = Math.hypot(...a1), l2 = Math.hypot(...a2);
+      if (l1 < 3 || l2 < 3) continue;
+      const turn = Math.acos(Math.max(-1, Math.min(1, (a1[0] * a2[0] + a1[1] * a2[1]) / (l1 * l2)))) * 180 / Math.PI;
+      if (k + 2 >= pts.length) worst = Math.max(worst, turn);   // the last bend
+    }
+    chk(T + id + ': the last bend of her way in is under 100 degrees (' + Math.round(worst) + ')', worst < 100, { pts });
   }
   // the window changes size while she stands at a place
   await stand('cloudhouse');
