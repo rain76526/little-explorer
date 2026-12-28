@@ -41,12 +41,12 @@ const SCRIPT = {
   },
   // the picnic as the screen has it now (the paragraph "目前上線的過渡畫面"): one basket
   'math.market.picnic': {
-    entry: ['風把野餐水果吹散了。朋友們坐好了，可是野餐籃還是空的。我們要準備五樣水果，大家才有東西一起分享。野餐籃要放三顆蘋果和兩根香蕉，剛好五樣水果。你看桌上的水果，找出三顆蘋果和兩根香蕉，讓野餐籃剛好裝滿。五樣水果放好了，就碰一碰綠色勾勾吧。'],
+    entry: ['風把野餐水果吹散了。朋友們坐好了，可是野餐籃還是空的。我們要準備五個水果，大家才有東西一起分享。野餐籃要放三顆蘋果和兩根香蕉，剛好五個水果。你看桌上的水果，找出三顆蘋果和兩根香蕉，讓野餐籃剛好裝滿。五個水果放好了，就碰一碰綠色勾勾吧。'],
     complete: ['謝謝你，野餐水果準備好了！野餐籃剛好裝滿了。']
   }
 };
 // the numbers of the script are the names: the data must say the name, not the number
-const NAMES = { '五樣': '{basketTotal}樣', '三顆蘋果': '{applesInBasket}顆蘋果', '兩根香蕉': '{bananasInBasket}根香蕉' };
+const NAMES = { '五個': '{basketTotal}個', '三顆蘋果': '{applesInBasket}顆蘋果', '兩根香蕉': '{bananasInBasket}根香蕉' };
 const withNames = (t) => Object.keys(NAMES).reduce((x, k) => x.split(k).join(NAMES[k]), t);
 
 const lineTexts = (list) => list.map(text);
@@ -105,8 +105,8 @@ test('the numbers the child hears are the numbers of the levels: every filled li
   assert.match(VL.textOf('npc.rabbit.m01.entry.request.01'), /需要三顆紅蘋果，可以請你幫我挑出三顆紅蘋果嗎/);
   assert.equal(VL.textOf('npc.rabbit.m02.entry.request.01'), '我有兩個籃子，一個裝蘋果，一個裝香蕉。');
   assert.equal(VL.textOf('npc.rabbit.m03.entry.request.02'), '可以請你先數一數，再陪我把四顆紅蘋果放回空的位置嗎？');
-  assert.equal(VL.textOf('npc.rabbit.m04.entry.problem.03'), '我們要準備五樣水果，大家才有東西一起分享。');
-  assert.equal(VL.textOf('npc.rabbit.m04.entry.request.01'), '野餐籃要放三顆蘋果和兩根香蕉，剛好五樣水果。');
+  assert.equal(VL.textOf('npc.rabbit.m04.entry.problem.03'), '我們要準備五個水果，大家才有東西一起分享。');
+  assert.equal(VL.textOf('npc.rabbit.m04.entry.request.01'), '野餐籃要放三顆蘋果和兩根香蕉，剛好五個水果。');
 });
 
 test('no number is typed into a sentence: the script\'s numbers (三 兩 四 五 六) appear only as {names} in the data', () => {
