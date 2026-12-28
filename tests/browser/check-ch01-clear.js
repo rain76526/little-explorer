@@ -4,7 +4,7 @@
 // hops and is tapped by the hand after 6 s, the two buttons after a win (go on is the big one with an arrow).
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir>] node tests/browser/check-ch01-clear.js <port>
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 const OUT = process.env.SHOTS || '';
 let pass = 0, fail = 0;

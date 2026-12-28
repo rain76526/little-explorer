@@ -9,7 +9,7 @@
 //     throws lets them come
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-card-big.js <port>
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const seed = require('../helpers/seed-all.js');
 let pass = 0, fail = 0;

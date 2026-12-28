@@ -4,7 +4,7 @@
 // slot she can see), the result buttons wait for it (<= 4 s), and nothing is shown twice. 375 / 768 / 1024.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir>] node tests/browser/check-gems-scene.js <port>
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html?story=off';   // these checks are about the gem shown at the win (the old path); the ceremony has check-ceremony
 const OUT = process.env.SHOTS || '';
 let pass = 0, fail = 0;

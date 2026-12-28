@@ -6,7 +6,7 @@
 // the guide leads to it with footprints, the pink gem show, the flags, the garden free afterwards; ?story=off has no garden button.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir>] [ONLY=WxH] node tests/browser/check-ch04.js <port>
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const SAVE12 = require('../helpers/seed-all.js').before('ch04');   // every released chapter before the garden is done (the shared save)
 // chapters 1 and 2 played to their end: the red gem, the fruit shop's four levels and certificate, then the forest (seed-ch12 leaves the fruit shop alone for the older checks)
 const CH12 = (() => { const v = JSON.parse(SAVE12), D = '2026-12-20T00:00:00.000Z', F = 'math.count.fruit';

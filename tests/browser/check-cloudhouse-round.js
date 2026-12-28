@@ -4,7 +4,7 @@
 // (each won for real, the way on pressed with the mouse where it stands) -> the ending of the game -> the village, lit (the tree restored) -> the cloud house
 // again opens on four picture cards, and a level can be played again.   PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-cloudhouse-round.js <port> [WxH]
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const seed = require('../helpers/seed-all.js');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const SIZES = [[390, 664], [568, 320], [1024, 768]].filter(([w, h]) => !process.argv[3] || process.argv[3] === w + 'x' + h);

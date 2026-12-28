@@ -4,7 +4,7 @@
 // Third wrong answer: Butter's line and only the way to try again. Other places and ?scene=off / ?story=off keep their lists.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir>] node tests/browser/check-story-entry.js <port>
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 const OUT = process.env.SHOTS || '';
 let pass = 0, fail = 0;
