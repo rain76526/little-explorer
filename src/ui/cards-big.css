@@ -297,3 +297,15 @@ body.card-big .scene-stage .seq:has(> .slot:nth-child(5) > .stepdots) > .slot > 
   html body.card-big .scene-stage .seq[data-look="rows"]:has(.slot:nth-child(3)) .slot{flex-wrap:nowrap;align-items:center;min-height:44px}
   html body.card-big .scene-stage .seq[data-look="rows"]:has(.slot:nth-child(3)) .slot > .g{flex:0 0 auto;width:auto}
 }
+
+/* ---- the pictures of the baskets (chapter 2 sorting, chapter 1 level 2): the child tells the baskets apart by the picture on the hanging tag (paw, apple, spanner), so only the tag is shown, big, not the whole basket made small.
+   The tag is the part x 172-338, y 84-196 of the 512 px picture (166 x 112): cut with clip-path, the picture's own box shrunk to the tag with negative margins ---- */
+html body.card-big .scene-stage .seq[data-look]{--tag:clamp(66px,min(20vw,22vh),96px)}
+html body.card-big .scene-stage .seq[data-look] .slot > .g:has(img[src*="card.ch02.basket-"]){display:flex;justify-content:center;align-items:center;line-height:0;overflow:hidden;flex:0 0 auto}
+html body.card-big .scene-stage .seq[data-look="baskets"] .slot > .g:has(img[src*="card.ch02.basket-"]){flex:0 0 100%}
+html body.card-big .scene-stage .seq[data-look] .slot > .g:has(img[src*="card.ch02.basket-"]) img.art{--S:calc(var(--tag) * 512 / 166);width:var(--S) !important;height:var(--S) !important;max-width:none;flex:none;clip-path:inset(16.41% 33.98% 61.72% 33.59%);margin:calc(var(--S) * -0.1641) calc(var(--S) * -0.3398) calc(var(--S) * -0.6172) calc(var(--S) * -0.3359)}
+html body.card-big .scene-stage .seq[data-look="rows"] .slot:has(> .g img[src*="card.ch02.basket-"]){flex-wrap:nowrap;align-items:center;min-height:0}   /* in the rows the tag stands at the left of its places, which saves height */
+@media (max-height:450px){   /* short landscape: the baskets are rows (tag, then the places), the tag a little smaller */
+  html body.card-big .scene-stage .seq[data-look]{--tag:clamp(66px,min(20vw,17vh),96px)}
+  html body.card-big .scene-stage .seq[data-look="baskets"] .slot > .g:has(img[src*="card.ch02.basket-"]){flex:0 0 auto}
+}

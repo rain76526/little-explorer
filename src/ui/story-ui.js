@@ -179,11 +179,13 @@
   }
   // A big window (wide-layout.css, body.wide-on): the child's finished work stays in the middle of the free ground, made bigger (up to 1.6 times), and the two
   // pictures stand right under it, centred; nothing is moved to a corner. (box is fixed in the window; the work is moved with a transform.)
+  // the extent of a leaf: a basket's picture is cut to its hanging tag by its box (cards-big.css, overflow hidden), so the box counts, not the whole big picture
+  function leafRect(e) { const g = e.tagName === 'IMG' && e.parentElement && e.parentElement.classList.contains('g') ? e.parentElement : null; return (g && getComputedStyle(g).overflow === 'hidden' ? g : e).getBoundingClientRect(); }
   function endPanelWide(box, work, st, ceil, floor, bw, bh) {
     const W = innerWidth, cs = st ? getComputedStyle(st) : null, GAP = 18;
     box.style.left = Math.round(W / 2) + 'px';
     let u = null;
-    [].slice.call(work.querySelectorAll('*')).forEach((e) => { if (e.children.length) return; const q = e.getBoundingClientRect(); if (q.width < 1 || q.height < 1) return; u = u ? { l: Math.min(u.l, q.left), t: Math.min(u.t, q.top), r: Math.max(u.r, q.right), b: Math.max(u.b, q.bottom) } : { l: q.left, t: q.top, r: q.right, b: q.bottom }; });
+    [].slice.call(work.querySelectorAll('*')).forEach((e) => { if (e.children.length) return; const q = leafRect(e); if (q.width < 1 || q.height < 1) return; u = u ? { l: Math.min(u.l, q.left), t: Math.min(u.t, q.top), r: Math.max(u.r, q.right), b: Math.max(u.b, q.bottom) } : { l: q.left, t: q.top, r: q.right, b: q.bottom }; });
     // chapter 6's stage picture (door, chimes, room): the box is frozen at the size it has now (inline width and height, not changed by the zoom), the picture is
     // drawn once more for that size, the yellow frames of the places are hidden, and the whole box is zoomed with one transform: the parts, the frames of the places
     // and the picture keep one scale. (ch06-ui.js stop() clears the inline size and the class when the screen goes; endPanel() clears them before a new fit.)
@@ -228,7 +230,7 @@
     if (!work) return;
     // the work's real extent: every visible leaf inside it
     let u = null;
-    [].slice.call(work.querySelectorAll('*')).forEach((e) => { if (e.children.length) return; const q = e.getBoundingClientRect(); if (q.width < 1 || q.height < 1) return; u = u ? { l: Math.min(u.l, q.left), t: Math.min(u.t, q.top), r: Math.max(u.r, q.right), b: Math.max(u.b, q.bottom) } : { l: q.left, t: q.top, r: q.right, b: q.bottom }; });
+    [].slice.call(work.querySelectorAll('*')).forEach((e) => { if (e.children.length) return; const q = leafRect(e); if (q.width < 1 || q.height < 1) return; u = u ? { l: Math.min(u.l, q.left), t: Math.min(u.t, q.top), r: Math.max(u.r, q.right), b: Math.max(u.b, q.bottom) } : { l: q.left, t: q.top, r: q.right, b: q.bottom }; });
     if (!u) return;
     const w0 = work.getBoundingClientRect(), uw = u.r - u.l, uh = u.b - u.t, fw = free.r - free.l, fh = free.b - free.t;
     const k = Math.min(1, fw / uw, fh / uh);
