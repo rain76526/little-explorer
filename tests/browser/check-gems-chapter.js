@@ -5,7 +5,7 @@
 // lights the row. It writes nothing. Without the flag nothing changes (the old celebrate).
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir>] node tests/browser/check-gems-chapter.js <port>
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const OUT = process.env.SHOTS || '';
 let pass = 0, fail = 0;

@@ -3,7 +3,7 @@
 // screen above the box, touch >= 48 px. Prints the list of levels that do not fit (and the reason) at the end.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> [SHOTS=<dir>] node tests/browser/check-stage-fit-all.js <port>
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html?story=off';
 const OUT = process.env.SHOTS || '', TAG = process.env.TAG || 'after', ONLY = process.env.ONLY || '';
 let pass = 0, fail = 0;

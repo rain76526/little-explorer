@@ -3,7 +3,7 @@
 // Ten: 5 + 5 at 44 px or more, the whole room above the dialogue box on a short wide window (667x375), nothing hidden. Eleven: 6 + 5; where the room does not fit
 // the middle scrolls and the last row can be reached by scrolling.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-wall-many.js <port>
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };

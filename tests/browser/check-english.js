@@ -9,7 +9,7 @@
 // Six window sizes (320x568, 390x664, 390x844, 568x320, 844x390, 1024x768), one browser each, three at a time.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-english.js <port>
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const fake = require('../helpers/zhuyin-fake.js');
 const C = require('../../src/minigame/symbols/content-english.js');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';

@@ -2,7 +2,7 @@
 // Browser check: the last sentences of the gem ceremony (the mayor says where to go now) follow the SAVE, not the chapter that was just finished:
 // the child may take the gems in any order. The first chapter that is not finished yet is named (its own sentences); with every chapter done the wisdom tree is.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-ceremony-next.js <port>
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const seed = require('../helpers/seed-all.js');
 const tasks = require('../../src/domain/tasks.js');
 const stories = require('../../src/content/stories.js');

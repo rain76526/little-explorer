@@ -55,6 +55,8 @@ for (const n of [1, 2, 3, 4]) {
         if (n === 1) assert.ok(words.includes(gen.numWord(q.counts.total)), T + ' says another total');
         if (n === 4) { assert.ok(words.includes(gen.numWord(q.counts.apples) + '顆蘋果') && words.includes(gen.numWord(q.counts.bananas) + '根香蕉'), T + ' says other numbers'); assert.ok(!/二/.test(words), T + ' says 二'); }
         if (n === 3) assert.ok(words.includes(gen.numWord(tier === 1 ? q.counts.need : q.counts.total)), T + ' says another number');
+        if (tier === 3 && n !== 2) assert.deepEqual(q.say.finish.map((l) => l.text), ['覺得剛剛好了，就碰一碰綠色勾勾吧。'], T + ' the last sentence of tier 3 must not say it is done');
+        if (tier < 3 && n !== 2) assert.ok(!/覺得剛剛好/.test(q.say.finish[0].text));
         assert.ok(!/[兩三四五六七八九十]樣/.test(words), T + ' says 樣 (it is 個)');
         if (n === 1 && tier < 3) assert.equal((words.match(new RegExp(gen.numWord(q.counts.total) + '[顆根]', 'g')) || []).length, 1, T + ' says the number more than once: ' + words);
         if (n === 2 && tier > 1) assert.ok(!/水果/.test(words), T + ' cards, but the words say fruit: ' + words);

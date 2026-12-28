@@ -4,7 +4,7 @@
 // within 2.5 s at most; C: a picture that never comes (blocked) does not hold the game: the old drawing stands in, the child can still play and win.
 // Uses chapter 4 (the garden) at 320x568. PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-pics-wait.js <port>
 require('../helpers/answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const SAVE12 = require('../helpers/seed-all.js').before('ch04');   // every released chapter before the garden is done (the shared save)
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 let pass = 0, fail = 0;

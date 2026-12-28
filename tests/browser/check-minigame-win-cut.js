@@ -3,7 +3,7 @@
 // cuts that voice (speechSynthesis.cancel) - the old sentence does not go on over the next screen, and it is not said twice.
 // The test voice is slow (8 s a sentence); the buttons are pressed 1.7 s after the last piece.
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-minigame-win-cut.js <port>
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('../helpers/static-question.js')(chromium);
 const seedAll = require('../helpers/seed-all.js');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 let pass = 0, fail = 0;

@@ -2,12 +2,13 @@
 
 由 `node tools/dump-ch1-lines.js` 產生。每句一個固定 id，供日後配音；目前走機器語音。{villagerName} 會換成村民名字。
 
-共 106 句。
+共 109 句。
 
 | id | 句子 | 出現在 |
 |---|---|---|
-| npc.rabbit.m01.v.finish.apple | 紅蘋果放好了，就碰一碰綠色勾勾吧。 | 第1關 級1 finish、第1關 級2 finish、第1關 級3 finish |
-| npc.rabbit.m01.v.finish.banana | 香蕉放好了，就碰一碰綠色勾勾吧。 | 第1關 級1 finish、第1關 級2 finish、第1關 級3 finish |
+| npc.rabbit.m01.v.finish.apple | 紅蘋果放好了，就碰一碰綠色勾勾吧。 | 第1關 級1 finish、第1關 級2 finish |
+| npc.rabbit.m01.v.finish.banana | 香蕉放好了，就碰一碰綠色勾勾吧。 | 第1關 級1 finish、第1關 級2 finish |
+| npc.rabbit.m01.v.finish.sure | 覺得剛剛好了，就碰一碰綠色勾勾吧。 | 第1關 級3 finish |
 | npc.rabbit.m01.v.hint.idle.apple | 慢慢看，紅紅的蘋果在這裡。 | 第1關 級1 hints、第1關 級2 hints、第1關 級3 hints |
 | npc.rabbit.m01.v.hint.idle.banana | 慢慢看，黃黃的香蕉在這裡。 | 第1關 級1 hints、第1關 級2 hints、第1關 級3 hints |
 | npc.rabbit.m01.v.hint.kind.apple | 客人要的是紅蘋果。看看桌上，哪些是紅蘋果？ | 第1關 級1 hints、第1關 級2 hints、第1關 級3 hints |
@@ -56,7 +57,8 @@
 | npc.rabbit.m02.v.request.three | 我有三個籃子，分別裝動物、食物和工具。 | 第2關 級3 request |
 | npc.rabbit.m02.v.request.tool.animal | 我有兩個籃子，一個裝工具，一個裝動物。 | 第2關 級2 request |
 | npc.rabbit.m02.v.request.tool.food | 我有兩個籃子，一個裝工具，一個裝食物。 | 第2關 級2 request |
-| npc.rabbit.m03.v.finish | 蘋果架補好了，就碰一碰綠色勾勾吧。 | 第3關 級1 finish、第3關 級2 finish、第3關 級3 finish |
+| npc.rabbit.m03.v.finish | 蘋果架補好了，就碰一碰綠色勾勾吧。 | 第3關 級1 finish、第3關 級2 finish |
+| npc.rabbit.m03.v.finish.sure | 覺得剛剛好了，就碰一碰綠色勾勾吧。 | 第3關 級3 finish |
 | npc.rabbit.m03.v.point.have.1 | 架上已經有一顆了。數數看，還差幾顆？ | 第3關 級2 point、第3關 級3 point |
 | npc.rabbit.m03.v.point.have.2 | 架上已經有兩顆了。數數看，還差幾顆？ | 第3關 級2 point、第3關 級3 point |
 | npc.rabbit.m03.v.point.have.3 | 架上已經有三顆了。數數看，還差幾顆？ | 第3關 級2 point、第3關 級3 point |
@@ -70,9 +72,10 @@
 | npc.rabbit.m03.v.request.total.6 | 架子上要有六顆紅蘋果，可以請你幫我補齊嗎？ | 第3關 級2 request、第3關 級3 request |
 | npc.rabbit.m03.v.request.total.7 | 架子上要有七顆紅蘋果，可以請你幫我補齊嗎？ | 第3關 級2 request |
 | npc.rabbit.m04.v.finish.4 | 四個水果放好了，就碰一碰綠色勾勾吧。 | 第4關 級1 finish |
-| npc.rabbit.m04.v.finish.5 | 五個水果放好了，就碰一碰綠色勾勾吧。 | 第4關 級1 finish、第4關 級3 finish |
-| npc.rabbit.m04.v.finish.6 | 六個水果放好了，就碰一碰綠色勾勾吧。 | 第4關 級2 finish、第4關 級3 finish |
-| npc.rabbit.m04.v.finish.7 | 七個水果放好了，就碰一碰綠色勾勾吧。 | 第4關 級2 finish、第4關 級3 finish |
+| npc.rabbit.m04.v.finish.5 | 五個水果放好了，就碰一碰綠色勾勾吧。 | 第4關 級1 finish |
+| npc.rabbit.m04.v.finish.6 | 六個水果放好了，就碰一碰綠色勾勾吧。 | 第4關 級2 finish |
+| npc.rabbit.m04.v.finish.7 | 七個水果放好了，就碰一碰綠色勾勾吧。 | 第4關 級2 finish |
+| npc.rabbit.m04.v.finish.sure | 覺得剛剛好了，就碰一碰綠色勾勾吧。 | 第4關 級3 finish |
 | npc.rabbit.m04.v.hint.idle | 我們一起數數看，每一種各要幾個，好嗎？ | 第4關 級3 hints |
 | npc.rabbit.m04.v.hint.kind.over | 看看籃子裡，多的可以拿出來唷。 | 第4關 級3 hints |
 | npc.rabbit.m04.v.hint.kind.short | 看看籃子裡，少的可以再放進去唷。 | 第4關 級3 hints |
