@@ -122,7 +122,7 @@ const BAD = { 1: [['soap', 'water', 'rinse'], ['rinse', 'soap', 'water'], ['wate
       if (n === 2) {   // a tap on an animal says nothing, and the animals have no little speaker
         chk(tag + 'L2: no animal card has a little speaker (level.itemSpeakers:false)', (await p.locator('#choices [data-replay], #choices .replay').count()) === 0);
         await clear(); await p.click('#choices [data-item="frog"]'); await p.waitForTimeout(400);
-        chk(tag + 'L2: touching an animal says nothing and plays nothing', (await said()).length === 0, await said());
+        { const sd = await said(); chk(tag + 'L2: touching an animal names no animal and plays no sound; the card fills the one place, so only the last sentence (touch the green tick) is said', sd.every((t) => t === '門外的朋友找到了，就碰一碰綠色勾勾吧。') && sd.length <= 1, sd); }
         await clearSlots();
         const placed = await p.$('#visual [data-slot] [data-item]'); if (placed) await placed.click();
       }

@@ -72,7 +72,7 @@ async function level(ctx, ch, n, kind) {
       await p.evaluate(() => { const it = document.querySelector('#choices [data-item]'); if (it) it.click(); }); await say(3000);   // a touch on a card
       await p.evaluate(() => { onDone(); }); await say(5500);                                                                           // the green tick with nothing done
       await p.evaluate(() => { const it = document.querySelector('#choices [data-item]'), sl = document.querySelector('#visual [data-slot]'); if (it && sl) { it.click(); sl.click(); } onDone(); }); await say(5500);   // a (probably wrong) answer
-      const ready = await p.evaluate(() => !!round.view().canComplete);   // everything placed by the test move: the box and the replay say the last sentence (touch the green tick); else the task
+      const ready = await p.evaluate(() => { const v = round.view(); return !!v.canComplete && (!lvl.minPlaced || v.slots.every((x) => x.items.length >= x.capacity) || v.tray.length === 0); });   // everything placed by the test move: the box and the replay say the last sentence (touch the green tick); else the task
       const expShown = ready ? want.finish : want.shown, expTask = ready ? want.finish : want.task;
       const now = await p.evaluate(() => ({ won: !!document.querySelector('#choices .ib-forward'), name: document.querySelector('.dlg-name').textContent, text: document.querySelector('.dlg-text').textContent }));
       if (now.won) { chk(T + 'the level was not won by the test move (skipped)', true); return; }

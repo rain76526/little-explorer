@@ -405,11 +405,13 @@ function showFull() {
   fullTimer = setTimeout(() => { if ($('feedback').textContent === text) $('feedback').textContent = ''; }, 800);
 }
 let viewBefore = null;   // the round as it was before the last move (a story answers the move that made something true)
+// "all is placed" for the last sentence of a level: it can be finished and - on a counting level, where done may be pressed with too few - every place is full or no card is left on the tray
+function allPlaced(v) { return !!v && v.canComplete && (!(lvl && lvl.minPlaced) || v.slots.every((s) => s.items.length >= s.capacity) || v.tray.length === 0); }
 function afterMove(r) {
   if (r.speak.length) say(r.speak);
   const sty = lvl && LE.storyUi && LE.storyUi.storyOf(lvl.levelId), now = round.view(), wasHeld = held;
   const finLines = sty ? LE.storyUi.finishLines(sty) : null;
-  const becameReady = !!(finLines && now.canComplete && !(viewBefore && viewBefore.canComplete));   // everything is placed just now: only now the last sentence is said
+  const becameReady = !!(finLines && allPlaced(now) && !allPlaced(viewBefore));   // everything is placed just now: only now the last sentence is said
   let spokeStory = false;
   if (sty && viewBefore && ['placed', 'moved', 'replaced', 'swapped'].includes(r.action)) {
     let said = LE.storyUi.placeLines(sty, viewBefore, now);   // quick taps: the newest answer cuts the one before, none waits in a queue
@@ -418,7 +420,7 @@ function afterMove(r) {
   }
   viewBefore = now;
   held = null;
-  if (sty && LE.scene && LE.scene.showAfter) LE.scene.showAfter(now.canComplete ? LE.storyUi.finishLine(sty) : LE.storyUi.pointOf(sty), now.canComplete && finLines ? finLines : LE.storyUi.taskLines(sty));   // the box and the replay button: the last sentence once all is placed, the task otherwise
+  if (sty && LE.scene && LE.scene.showAfter) LE.scene.showAfter(allPlaced(now) ? LE.storyUi.finishLine(sty) : LE.storyUi.pointOf(sty), allPlaced(now) && finLines ? finLines : LE.storyUi.taskLines(sty));   // the box and the replay button: the last sentence once all is placed, the task otherwise
   renderRound();
   // once a card is down and all is placed, the box says what to do next (a story: the last sentence, once, when it becomes true)
   if (!spokeStory && LE.scene && LE.scene.active() && (sty ? becameReady : wasHeld && now.canComplete)) say(levelIdle());
