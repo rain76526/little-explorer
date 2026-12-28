@@ -1,0 +1,106 @@
+/* A big window (1200 px wide and 520 high or more): the question and the cards are ONE group in the middle of the free ground (the table, the rug, the grass),
+   between the character's side and the other, and as big as the window allows (wide-layout.js puts --ow, --qp and --per on the stage).
+   The sizes are the same everywhere in the game:  a card of the box = --ow;  a place, what is put in it, a picture that is already there, a picture of the list = --qp (a card / 1.1);
+   the green tick = 0.85 of a card, always beside the right end of the box.  Phones and tablets do not reach this file (body.wide-on is set only for a big window). */
+body.wide-ui{--wk:1.45;--wt:1.45}
+@media (max-height:899px){body.wide-ui{--wt:1.2}}
+@media (min-width:1700px){body.wide-ui{--wk:1.75}}
+body.wide-on{--npcw:calc(min(46vh,480px) * .8)}   /* a window that is not tall: the top bar takes less of it */
+body.wide-on .scene-stage{--ow:max(14vh,96px);--qp:calc(var(--ow) / 1.1);--per:6;justify-content:center;align-items:center;gap:calc(var(--ow) * .05);padding:4px calc(var(--npcw) + 32px) 6px}
+/* both sides are kept free for the character, so the group stands in the middle of the picture, not beside it */
+body.wide-on .npc-left .scene-stage,body.wide-on .npc-right .scene-stage{padding-left:calc(var(--npcw) + 32px);padding-right:calc(var(--npcw) + 32px)}
+html body.wide-on .scene-stage:has(.seq[data-look="rows"]){justify-content:center}
+html body.wide-on .scene-stage #visual,html body.wide-on .scene-stage #choices{width:auto;max-width:100%;flex:0 0 auto}
+body.wide-on .scene-stage #visual{gap:calc(var(--ow) * .05);align-items:center}
+html body.wide-on .scene-stage #choices{position:relative;width:max-content;gap:calc(var(--ow) * .04) 12px;justify-content:center;align-items:flex-start;max-width:calc(var(--per) * (var(--ow) + 8px + 12px))!important}
+
+/* ---- the cards of the box ---- */
+html body.wide-on .scene-stage #choices .opt{width:calc(var(--ow) + 8px)!important;flex:0 0 calc(var(--ow) + 8px)!important}
+html body.wide-on .scene-stage #choices .opt .item{width:100%!important;min-width:0;font-size:clamp(16px,calc(var(--ow) * .16),26px)}
+body.wide-on .scene-stage .opt .item > .g img.art,body.wide-on .scene-stage .opt .item > .g > svg{width:var(--ow)!important;height:var(--ow)!important}
+html body.wide-on .scene-stage #choices .opt{gap:0}
+body.wide-on .scene-stage .opt .replay{width:calc(var(--ow) * .27);height:calc(var(--ow) * .27);min-width:32px;min-height:32px}
+body.wide-on .scene-stage .opt .replay img.art,body.wide-on .scene-stage .opt .replay svg{width:calc(var(--ow) * .18);height:calc(var(--ow) * .18)}
+
+/* ---- the question: the places, what is in them, the pictures that are already there, the list ---- */
+body.wide-on .scene-stage .seq,body.wide-on .scene-stage .seq .slot{--cell:var(--qp)!important;--card:var(--qp);--pic:var(--qp)}
+body.wide-on .scene-stage .seq{gap:calc(var(--qp) * .12);padding:calc(var(--qp) * .06) calc(var(--qp) * .1);flex-wrap:wrap;justify-content:center;max-width:100%}
+body.wide-on .scene-stage .slot{min-width:0;padding:calc(var(--qp) * .06);gap:calc(var(--qp) * .06)}
+body.wide-on .scene-stage .slot .empty,body.wide-on .scene-stage .slot .item{flex:0 0 auto}
+body.wide-on .scene-stage .slot .empty,
+body.wide-on .scene-stage .slot .item,
+body.wide-on .scene-stage .slot .item > .g img.art,body.wide-on .scene-stage .slot .item > .g > svg,
+body.wide-on .scene-stage .slot .g img.art,body.wide-on .scene-stage .slot .g svg,
+body.wide-on .scene-stage .seq .cell,body.wide-on .scene-stage .seq .cell img.art,body.wide-on .scene-stage .seq .cell svg,
+body.wide-on .scene-stage .goal img.art,body.wide-on .scene-stage .goal svg{width:var(--qp)!important;height:var(--qp)!important;min-width:0;min-height:0}
+body.wide-on .scene-stage .seq[data-cells="6"]{flex-wrap:nowrap;--s:var(--qp)}
+body.wide-on .scene-stage .seq[data-cells="6"] .slot{--card:var(--qp)}
+body.wide-on .scene-stage .seq:has(> .slot > .stepdots){--cell:var(--qp)!important;flex-wrap:nowrap}
+body.wide-on .scene-stage .seq:has(> .slot > .stepdots) > .slot > .stepdots{font-size:calc(var(--qp) * .16);letter-spacing:.15em}
+body.wide-on .scene-stage .seq .slot .stepdots{font-size:calc(var(--qp) * .16)}
+body.wide-on .scene-stage .goal{padding:calc(var(--qp) * .06) calc(var(--qp) * .12);gap:calc(var(--qp) * .1);flex-wrap:nowrap}
+html body.wide-on .scene-stage #visual:has(.seq[data-look="rows"]) .goal img.art{width:var(--qp)!important;height:var(--qp)!important}
+body.wide-on .scene-stage .seq[data-look="rows"]{flex-direction:column;align-items:center}
+body.wide-on .scene-stage .seq[data-look="rows"] .slot{max-width:none!important;justify-content:center;flex-wrap:nowrap}   /* one row of frames, even for six: the group is lower than two rows */
+body.wide-on .scene-stage .seq[data-look="rows"] .slot > .g{flex:0 0 auto;display:flex;align-items:center;margin-right:calc(var(--qp) * .12)}
+html body.wide-on .scene-stage .seq[data-look="rows"] .slot > .g img.art,html body.wide-on .scene-stage .seq[data-look="rows"] .slot > .g svg{width:max(48px,calc(var(--qp) * .7))!important;height:max(48px,calc(var(--qp) * .7))!important}   /* the picture of the place (the shelf, the basket) is a label: smaller than the frames */
+html body.wide-on .scene-stage .opt .item small{display:none!important}   /* the name stays in the button (for a reader of the screen) */
+
+body.wide-on .scene-stage.wide-two .seq[data-look="rows"] .slot{flex-wrap:wrap;max-width:calc(3 * (var(--qp) + 12px) + 24px)!important}
+body.wide-on .scene-stage.wide-two .seq[data-look="rows"] .slot > .g{flex:0 0 100%;justify-content:center;margin:0}
+
+/* the place that waits for a card must look like a place: the same size as a card of the question, a darker dashed edge and a warm ground (also in a row of six, where the old rules draw nothing for it) */
+html body.wide-on .scene-stage .seq .slot.ask > .g{display:none}
+html body.wide-on .scene-stage .seq .slot.ask:not(.filled) > .empty,html body.wide-on .scene-stage .seq .slot.ask[data-cap="1"]:not(.filled) > .empty{display:block!important}
+html body.wide-on .scene-stage .slot .empty{border:3px dashed #a9864f;background:#fff1cf;border-radius:calc(var(--qp) * .12)}
+html body.wide-on .scene-stage .slot.ask.filled > .empty{display:none!important}
+html body.wide-on .scene-stage .seq .slot.ask{padding:calc(var(--qp) * .06)}
+
+/* ---- the green tick: the same size and the same place on every level, at the right end of the box, in the middle of the height of the cards. The picture fills the button;
+   it is bright when it can be pressed, pale when it cannot. The word under it is only for a reader of the screen. ---- */
+html body.wide-on .scene-stage #done{position:absolute;order:0;left:calc(100% + 12px);top:var(--ty,50%);right:auto;bottom:auto;margin:0;transform:translateY(-50%);width:calc(var(--ow) * .72);height:calc(var(--ow) * .72);min-width:0;min-height:0;padding:0;z-index:5;font-size:0;line-height:0;display:flex;align-items:center;justify-content:center;border-radius:calc(var(--ow) * .16);background:#fffaf0;box-shadow:0 4px 0 #c9b98a}
+html body.wide-on .scene-stage #done .ib,html body.wide-on .scene-stage #done .ib img.art,html body.wide-on .scene-stage #done .ib svg{width:92%;height:92%;display:block;margin:0}
+html body.wide-on .scene-stage #done:disabled{opacity:.55;filter:saturate(.35)}
+html body.wide-on .scene-stage #done:not(:disabled){opacity:1;filter:none;background:#e3f8c9;box-shadow:0 0 0 4px rgba(120,200,90,.75),0 0 18px 5px rgba(150,230,110,.85)}
+
+/* ---- the box of words, the buttons, the bars: the same factor (--wk) everywhere, so the words are 24 px or more ---- */
+html body.wide-ui .scene-dialog .dlg-text{font-size:calc(17px * var(--wk))!important;max-height:none!important;min-height:1.4em;overflow:visible;line-height:1.4}
+html body.wide-ui .scene-dialog.framed{min-height:calc(86px * 1.15);padding:calc(24px * var(--wk)) calc(18px * var(--wk)) calc(14px * var(--wk)) calc(68px * var(--wk))}
+html body.wide-ui .scene-dialog .dlg-face{width:calc(56px * var(--wk));height:calc(70px * var(--wk))}
+html body.wide-ui .scene-dialog .dlg-name,html body.wide-ui .scene-dialog .dlg-name.plated{font-size:calc(16px * var(--wk));left:calc(64px * var(--wk));top:calc(-24px * var(--wk));min-width:calc(96px * var(--wk))}
+html body.wide-ui .dlg-ctl{top:calc(-30px * var(--wk));gap:calc(6px * var(--wk));right:calc(10px * var(--wk))}
+html body.wide-ui .dlg-ctl button{width:calc(48px * var(--wk));height:calc(48px * var(--wk));min-width:calc(48px * var(--wk));min-height:calc(48px * var(--wk))}
+html body.wide-ui .dlg-replay img.art,html body.wide-ui .dlg-replay svg,html body.wide-ui .dlg-next .nextpic{width:calc(30px * var(--wk));height:calc(30px * var(--wk))}
+html body.wide-ui .dlg-prev .tri{border-top-width:calc(11px * var(--wk));border-bottom-width:calc(11px * var(--wk));border-right-width:calc(16px * var(--wk))}
+html body.wide-ui .dlg-next .tri{border-left-width:calc(11px * var(--wk));border-right-width:calc(11px * var(--wk));border-top-width:calc(15px * var(--wk))}
+html body.wide-ui .scene-top .iconbtn{min-height:calc(60px * var(--wt));min-width:calc(60px * var(--wt));font-size:calc(13px * var(--wt))}
+html body.wide-ui .scene-top .iconbtn .ib,html body.wide-ui .scene-top .iconbtn .ib img.art,html body.wide-ui .scene-top .iconbtn .ib svg{width:calc(36px * var(--wt));height:calc(36px * var(--wt))}
+html body.wide-ui .scene-hud{font-size:calc(16px * var(--wt));gap:calc(10px * var(--wt));padding:calc(6px * var(--wt)) calc(12px * var(--wt))}
+html body.wide-ui .scene-hud img.art,html body.wide-ui .scene-hud svg,html body.wide-ui .scene-hud .scene-gems .gem,html body.wide-ui .scene-hud #roundstars img.art{width:calc(26px * var(--wt));height:calc(26px * var(--wt))}
+/* the speaker of a story level (the door, the lights): a big button, 64 px or more, that the group keeps room for */
+html body.wide-on .scene-stage .story-replay{width:calc(48px * var(--wk));height:calc(48px * var(--wk));min-width:calc(48px * var(--wk));min-height:calc(48px * var(--wk))}
+html body.wide-on .scene-stage .story-replay .ib img.art,html body.wide-on .scene-stage .story-replay .ib svg{width:calc(28px * var(--wk));height:calc(28px * var(--wk))}
+
+/* ---- counting levels: the list of what to put (the pictures) and the frames side by side, so the group stays low (they wrap under each other when the room is narrow) ---- */
+html body.wide-on .scene-stage #visual:has(.seq[data-look="rows"]){flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:calc(var(--ow) * .1) calc(var(--ow) * .3)}
+
+/* ---- chapter 6: the door, the chime and the room are drawn pictures with the places on them; their boxes grow with the cards, the cards stand in the same rows as everywhere ---- */
+html body.wide-on.card-big .scene-stage #choices.ch06-tray{display:flex!important;width:max-content!important;max-width:calc(var(--per) * (var(--ow) + 8px + 12px))!important;gap:calc(var(--ow) * .1) 12px!important}
+html body.wide-on.card-big .scene-stage #choices.ch06-tray #done{position:absolute!important;grid-column:auto;grid-row:auto;align-self:auto;justify-self:auto}
+html body.wide-on #visual.ch06-onstage[data-stage=door]{width:calc(var(--qp) * 1.9)!important;aspect-ratio:1!important;margin:0 auto!important}
+html body.wide-on #visual.ch06-onstage[data-stage=chime]{width:calc(var(--qp) * 4.6)!important;height:calc(var(--qp) * 2)!important;margin:0 auto!important}
+html body.wide-on #visual.ch06-onstage[data-stage=room]{width:calc(var(--qp) * 3.1)!important;height:auto!important;aspect-ratio:1!important;margin:0 auto!important}
+/* the scene that has no picture of its own (the living room of chapter 6 level 4): wall and floor colours that fill the window until it is drawn */
+html body.wide-on .scene-homeroom .scene-bg[data-art=""]{background:linear-gradient(#f4dfb8 0,#f0d1a0 52%,#c98f5b 52%,#b87a47 100%)}
+
+/* ---- after a win: the finished work is in the middle, the two pictures under it (story-ui.js endPanel); their size follows the cards ---- */
+html body.wide-on #choices .storyend{gap:calc(var(--ow) * .1);padding:calc(var(--ow) * .08) calc(var(--ow) * .16);border-radius:calc(var(--ow) * .2)}
+html body.wide-on #choices .storyend,html body.wide-on #choices .storyend .ib-forward,html body.wide-on #choices .storyend .ib-again{}
+html body.wide-on #choices .storyend{flex-direction:row;gap:calc(var(--ow) * .22)}
+html body.wide-on #choices .storyend .ib-forward{width:calc(var(--ow) * .9);height:calc(var(--ow) * .9)}
+html body.wide-on #choices .storyend .ib-again{width:calc(var(--ow) * .62);height:calc(var(--ow) * .62)}
+html body.wide-on #choices .storyend .ib-forward .ib img.art,html body.wide-on #choices .storyend .ib-forward .ib svg{width:calc(var(--ow) * 1.05);height:calc(var(--ow) * 1.05)}
+html body.wide-on #choices .storyend .ib-again .ib,html body.wide-on #choices .storyend .ib-again .ib img.art,html body.wide-on #choices .storyend .ib-again .ib svg{width:calc(var(--ow) * .5);height:calc(var(--ow) * .5)}
+
+/* the finale's first level (finale-levels.js) sizes its six places by --fcell: here it is the same as every place */
+html body.fin-lv.wide-on .scene-stage{--fcell:var(--qp)}
