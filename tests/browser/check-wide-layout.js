@@ -83,7 +83,7 @@ async function win(p, pre) {
     const npcEl = document.querySelector('.scene-npc'), v = document.getElementById('visual'), vr = R(v);
     const parts = [...v.querySelectorAll('[data-part]')].map((e) => { const sl = v.querySelector('[data-slot="' + e.dataset.part + '"]'); if (!sl) return null; const a = R(e), b = R(sl); return { dx: Math.abs((a.l + a.r) / 2 - (b.l + b.r) / 2), dy: Math.abs((a.t + a.b) / 2 - (b.t + b.b) / 2), id: e.dataset.part }; }).filter(Boolean);
     const bar = v.querySelector('.ch06-chime-inner img');
-    const six = { npc: npcEl ? R(npcEl) : null, vis: vr, parts, barW: bar ? R(bar).w : 0, inlineW: v.style.getPropertyValue('width'), won: v.classList.contains('ch06-won'), frames: [...v.querySelectorAll('.slot')].map((e) => { const a = getComputedStyle(e, '::after'); return a.display; }) };
+    const six = { npc: npcEl ? R(npcEl) : null, vis: vr, parts, barW: bar ? R(bar).w : 0, inlineW: v.style.getPropertyValue('width'), won: v.classList.contains('ch06-won'), frames: [...v.querySelectorAll('.slot, .slot .item')].map((e) => { const a = getComputedStyle(e, '::after'), c = getComputedStyle(e); return (a.content === 'none' || a.display === 'none') && c.outlineStyle === 'none' ? 'none' : 'drawn'; }) };
     return { six, box: R(box), work: u && { cx: (u.l + u.r) / 2, w: u.r - u.l, h: u.b - u.t, t: u.t, b: u.b, l: u.l, r: u.r }, dlgTop: dg.top, topBar, W: innerWidth, pre };
   }, pre);
 }
@@ -205,6 +205,7 @@ function measure() {
           const onstage = await p.evaluate(() => !!document.querySelector('#visual.ch06-onstage'));   // chapter 6's door, chimes and room keep the old end screen (the chapter is to be replaced): only that the two pictures are there
           if (!w || w.noBox) chk(tag + 'after a win the two pictures are there', false, w);
           else if (onstage) {
+            if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/win-' + c + '-' + (i + 1) + '-' + W + '.png' });
             const six = w.six, ov = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
             chk(tag + 'win (chapter 6): the two pictures overlap the character by 0 px', !six.npc || ov(w.box, six.npc) === 0, { box: w.box, npc: six.npc });
             chk(tag + 'win (chapter 6): the work is in the middle, 12 px under the top bar, above the two pictures', Math.abs((six.vis.l + six.vis.r) / 2 - W / 2) <= 0.06 * W && six.vis.t >= w.topBar + 12 - 1 && six.vis.b <= w.box.t + 1, { vis: six.vis, topBar: w.topBar, box: w.box });

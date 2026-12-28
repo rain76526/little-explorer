@@ -165,3 +165,4 @@ html body.wide-ui .zybook{zoom:1.6}
 }
 /* chapter 6 after a win in a big window: the yellow frames of the places are gone (story-ui.js endPanelWide) */
 html body.wide-on #visual.ch06-onstage.ch06-won .slot::after,html body.wide-on #visual.ch06-onstage.ch06-won .slot::before{display:none!important}
+html body.wide-on #visual.ch06-onstage.ch06-won .slot,html body.wide-on #visual.ch06-onstage.ch06-won .slot .item{outline:0!important;box-shadow:none!important}
