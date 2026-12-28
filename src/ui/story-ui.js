@@ -29,6 +29,12 @@
     return (point.length ? point : pick('request')).concat(pick('finish'));
   }
   // the instruction as lines to say: one box, or (story.pages) one sentence to a page - two sentences in one box are three lines on a short screen
+  // the whole task of a level, as the box's replay button says it from the start: the request, how to play, the last sentence (not the story's trouble)
+  const taskLines = (story) => {
+    const pick = (role) => [].concat(...story.entry.filter((b) => b.role === role).map((b) => b.ids));
+    const ids = pick('request').concat(pick('point'), pick('finish'));
+    return story.pages ? ids.map((id) => ({ ids: [id], pose: 'talk' })) : [{ ids, pose: 'talk' }];
+  };
   const instructionLines = (story) => (story.pages ? instructionOf(story).map((id) => ({ ids: [id], pose: 'talk' })) : [{ ids: instructionOf(story), pose: 'talk' }]);
   // Fetch the pictures of a level and of the one after it ahead of time, so a level opens with its pictures there: called when the character
   // starts to tell a story (this level and the next) and when a level is won (the next one). Nothing waits for it; a picture that fails just comes late.
@@ -56,7 +62,7 @@
     // another voice taking the box over, a page that was hidden, must never leave her with a story and no options. Once; and not when she has left.
     const myTell = ++tellToken;
     let begun = false;
-    LE.scene.sayGuarded(lines(beats), () => { if (begun || myTell !== tellToken) return; begun = true; play(s.levelId); });
+    LE.scene.sayGuarded(lines(beats), () => { if (begun || myTell !== tellToken) return; begun = true; play(s.levelId); LE.scene.setReplay(taskLines(s), instructionOf(s)); });
   }
 
   // true when the story took the screen
@@ -101,6 +107,7 @@
     const list = lines(mid).concat(
       [{ ids: [LE.voiceLinesStory.starLine(stars)], pose: 'happy' }, { ids: [ask], pose: 'talk' }]);
     spoken = [ask];
+    LE.scene.setReplay(list, [ask]);   // after a win the box's replay says these words again
     LE.scene.sayGuarded(list, done, true);   // (the buttons after a win come even when a sentence's end is lost)
   }
   // the last sentence of the entry: what to do when it is placed (the reminder says it when the child can finish)

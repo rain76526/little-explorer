@@ -17,6 +17,9 @@
   const writeTold = () => { try { window.localStorage.setItem(CONTROLS_KEY, '1'); } catch (e) { /* not kept: said again next load */ } };
   let controlsTold = readTold();
   let root = null, current = null, area = '', dlg = null, mirroring = true, obs = [], homeOf = {}, onResize = null, lastPose = 'talk', held = null;
+  // what the replay button of the box says again, and what the box shows when a short sentence (a card's name, a hint, "how many more") is over: set by the
+  // page for the level that is being played (setReplay), gone when the screen changes. null: the box's own last lines are run again.
+  let replayList = null, replayShow = null;
 
   const files = () => (window.LE && LE.art && LE.art.files) || {};
   const has = (id) => !!files()[id];
@@ -124,7 +127,7 @@
   function wireControls() {
     const act = {
       prev: () => { if (!(dlg && dlg.prev())) speak(); },
-      replay: () => { if (!(dlg && dlg.restart())) speak(); },
+      replay: () => { if (replayList) sayGuarded(replayList, null, true); else if (!(dlg && dlg.restart())) speak(); },
       next: () => { if (dlg && dlg.state().running) dlg.skip(); }
     };
     Object.keys(act).forEach((k) => {
@@ -272,8 +275,8 @@
     mirroring = false;
     ensureDialogue().start(lines, {
       onLine: (i, line) => { voiceOf = (current.npc && line.speaker && line.speaker !== current.npc.id && LE.scenes.byNpc(line.speaker)) || null; drawNpc(line.pose || lastPose); if (LE.hintWire) LE.hintWire.line(line); showText([].concat(line.ids || line.id).map(text).join('')); mark(); },
-      onEnd: () => { if (held) voiceOf = null; if (keep) { mirroring = false; if (held) drawNpc(held); } else { mirroring = true; drawNpc(lastPose); mirror(); } mark(); if (onEnd) onEnd(); },
-      onReplayEnd: () => { mirroring = false; if (held) voiceOf = null; drawNpc(lastPose); mark(); }   // a run again from the buttons: the last sentence stays, nothing else happens
+      onEnd: () => { if (held) voiceOf = null; if (keep) { mirroring = false; if (replayShow) { voiceOf = null; drawNpc(held || 'talk'); showText(replayShow); } else if (held) drawNpc(held); } else { mirroring = true; drawNpc(lastPose); mirror(); } mark(); if (onEnd) onEnd(); },
+      onReplayEnd: () => { mirroring = false; if (held || replayShow) voiceOf = null; drawNpc(replayShow ? (held || 'talk') : lastPose); if (replayShow) showText(replayShow); mark(); }   // a run again from the buttons: the last sentence stays, nothing else happens
     });
   }
 
@@ -323,13 +326,19 @@
     return { via: 'scene' };
   }
   function pose(name) { drawNpc(name); }
+  // The words of the level that is being played: `list` is what the replay button says from the start (the lines to say, as for say()), `showIds` what the
+  // box shows once a short sentence is over. Called when the level begins and when the words after a win begin; the next screen clears it.
+  function setReplay(list, showIds) {
+    replayList = list && list.length ? list : null;
+    replayShow = replayList && showIds && showIds.length ? [].concat(showIds).map(text).join('') : null;
+  }
   // Keep a mood (a pose name) on the character until hold(null): while a child works on a puzzle whose clue is her face, it does not change. Draws it now.
   function hold(name) { held = name || null; if (root && current) drawNpc(held || 'talk'); }
 
   // The screen changed (clear() in app.js): whatever the character was saying stops, the words follow the page again.
   let genCount = 0;
   function screenChanged() {
-    genCount += 1; pending = null; saidText = ''; saidAt = 0; fbAt = 0;
+    genCount += 1; pending = null; saidText = ''; saidAt = 0; fbAt = 0; replayList = null; replayShow = null;
     if (!root) return;
     fitReset();   // a new screen starts at full size
     if (dlg) dlg.stop();
@@ -361,5 +370,5 @@
   // LE.sceneHooks.onTaskComplete = fn is set by whoever has a reward (gems-ui.js); hooked tells it that a scene calls it, so the old direct call is skipped
   LE.sceneHooks = LE.sceneHooks || {};
   Object.defineProperty(LE.sceneHooks, 'hooked', { get: () => !!root, configurable: true });
-  LE.scene = { enter, leave, ensure, say, sayGuarded, sayIds, pose, hold, said, screenChanged, taskComplete, gen: () => genCount, active: () => !!root, area: () => area, talking: () => !!(dlg && dlg.state().running) };
+  LE.scene = { enter, leave, ensure, say, sayGuarded, setReplay, sayIds, pose, hold, said, screenChanged, taskComplete, gen: () => genCount, active: () => !!root, area: () => area, talking: () => !!(dlg && dlg.state().running) };
 })();
