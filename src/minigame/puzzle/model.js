@@ -24,9 +24,26 @@
   }
   // (the page gives a seeded generator, LE.minigame.prng; without one the shuffle is the same every time)
   function fixedRng() { var a = 12345; return function () { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296; }; }
+  // The tabs and blanks of a jigsaw: one number for every inner border between two neighbours, +1 (the left or upper piece has the tab, its neighbour the blank)
+  // or -1 (the other way round). h[row][col] is the border between (col,row) and (col+1,row), v[row][col] the one between (col,row) and (col,row+1).
+  // The two neighbours of a border read the same number with opposite signs, so they always fit; the outer border has none (flat).
+  function makeEdges(cols, rows, rng) {
+    var h = [], v = [], r, c;
+    for (r = 0; r < rows; r++) { h.push([]); for (c = 0; c < cols - 1; c++) h[r].push(rng() < 0.5 ? 1 : -1); }
+    for (r = 0; r < rows - 1; r++) { v.push([]); for (c = 0; c < cols; c++) v[r].push(rng() < 0.5 ? 1 : -1); }
+    return { h: h, v: v };
+  }
+  // what piece (col,row) has on its four sides: 0 flat, +1 tab, -1 blank
+  function edgesOf(s, col, row) {
+    var e = s.edges;
+    return {
+      t: row > 0 ? -e.v[row - 1][col] : 0, b: row < s.rows - 1 ? e.v[row][col] : 0,
+      l: col > 0 ? -e.h[row][col - 1] : 0, r: col < s.cols - 1 ? e.h[row][col] : 0
+    };
+  }
   function start(cols, rows, rng) {
-    var n = cols * rows;
-    return { cols: cols, rows: rows, n: n, tray: shuffle(n, rng || fixedRng()), board: new Array(n).fill(null), misses: {}, placed: 0 };
+    var n = cols * rows, g = rng || fixedRng(), tray = shuffle(n, g);   // (the shuffle first: a game's order is what it was before the tabs)
+    return { cols: cols, rows: rows, n: n, tray: tray, edges: makeEdges(cols, rows, g), board: new Array(n).fill(null), misses: {}, placed: 0 };
   }
   function slotOf(s, piece) { return s.tray.indexOf(piece); }
   function isDone(s) { return s.placed === s.n; }
@@ -44,5 +61,5 @@
   function piecesLeft(s) { return s.tray.filter(function (p) { return p !== null; }); }
   // the piece whose cell should light after two misses in a row on it (or null)
   function missedTwice(s, piece) { return (s.misses[piece] || 0) >= 2; }
-  return { shuffle: shuffle, start: start, place: place, cellsFree: cellsFree, piecesLeft: piecesLeft, isDone: isDone, missedTwice: missedTwice, slotOf: slotOf };
+  return { shuffle: shuffle, start: start, edgesOf: edgesOf, place: place, cellsFree: cellsFree, piecesLeft: piecesLeft, isDone: isDone, missedTwice: missedTwice, slotOf: slotOf };
 });
