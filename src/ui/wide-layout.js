@@ -123,6 +123,7 @@
     if (!doc || !doc.addEventListener) return;
     var start = function () {
       w.addEventListener('resize', schedule);
+      doc.addEventListener('load', function (e) { if (e.target && e.target.tagName === 'IMG' && !hold.locked) schedule(); }, true);   // a picture that arrives late may change a height: drawn again (until the child begins)
       doc.addEventListener('pointerdown', function (e) { if (e.target && e.target.closest && e.target.closest('#scene-stage') && !hold.locked) { fit(); hold.locked = true; } }, true);   // (drawn once more as it is now, then kept)
       obs = new w.MutationObserver(function () { schedule(); });
       [$('visual'), $('choices')].forEach(function (b) { if (b) obs.observe(b, { childList: true }); });

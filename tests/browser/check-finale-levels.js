@@ -158,6 +158,7 @@ async function runSize(b, w, h) {
       // (the places as the page laid them out, not as an animation moves them)
       const lay = () => p.evaluate(() => { const r = (e) => { let l = 0, t = 0; for (let o = e; o; o = o.offsetParent) { l += o.offsetLeft; t += o.offsetTop; } return [l, t, e.offsetWidth, e.offsetHeight]; }; return { slots: [...document.querySelectorAll('#visual [data-slot]')].map(r), done: r(document.getElementById('done')), seq: r(document.querySelector('#visual .seq')) }; });
       if (n === 4) await p.waitForTimeout(4500);   // (the rhythm plays by itself when the level opens: the places flash with the beats)
+      await p.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(300);   // (every picture is in before the places are measured: one that arrives late changes the heights)
       const lay0 = await lay();
       const snap = () => p.evaluate(() => { const c = document.getElementById('choices'), d = document.getElementById('done'); const r = (e) => { const x = e.getBoundingClientRect(); return [Math.round(x.left), Math.round(x.top), Math.round(x.width), Math.round(x.height)].join(); }; return { choices: r(c), minH: c.style.minHeight, done: r(d), doneParent: d.parentNode.id || d.parentNode.className, kids: [...c.children].map((k) => k.className + ':' + r(k)) }; });
       if (process.env.DUMP4 && (n === 2 || process.env.DUMP4 === 'all')) console.log('SNAP0', JSON.stringify(await snap()));
