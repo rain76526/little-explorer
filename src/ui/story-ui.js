@@ -168,6 +168,22 @@
       if (!resizeHooked) { resizeHooked = true; window.addEventListener('resize', () => { const b = document.querySelector('.storyend'); if (b) endPanel(b, $('visual')); }); }
     });
   }
+  // A big window (wide-layout.css, body.wide-on): the child's finished work stays in the middle of the free ground, made bigger (up to 1.6 times), and the two
+  // pictures stand right under it, centred; nothing is moved to a corner. (box is fixed in the window; the work is moved with a transform.)
+  function endPanelWide(box, work, st, ceil, floor, bw, bh) {
+    const W = innerWidth, cs = st ? getComputedStyle(st) : null, GAP = 18;
+    box.style.left = Math.round(W / 2) + 'px';
+    let u = null;
+    [].slice.call(work.querySelectorAll('*')).forEach((e) => { if (e.children.length) return; const q = e.getBoundingClientRect(); if (q.width < 1 || q.height < 1) return; u = u ? { l: Math.min(u.l, q.left), t: Math.min(u.t, q.top), r: Math.max(u.r, q.right), b: Math.max(u.b, q.bottom) } : { l: q.left, t: q.top, r: q.right, b: q.bottom }; });
+    if (!u) { box.style.top = Math.round(Math.max(ceil, floor - bh)) + 'px'; return; }
+    const w0 = work.getBoundingClientRect(), uw = u.r - u.l, uh = u.b - u.t;
+    const fw = cs ? st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) : W - 120, fh = floor - ceil;
+    const k = Math.max(0.3, Math.min(1.6, fw / uw, (fh - bh - GAP) / uh));
+    const top0 = ceil + Math.max(0, (fh - (uh * k + GAP + bh)) / 2);
+    const tx = W / 2 - uw * k / 2 - w0.left - (u.l - w0.left) * k, ty = top0 - w0.top - (u.t - w0.top) * k;
+    work.style.transformOrigin = '0 0'; work.style.transform = 'translate(' + Math.round(tx) + 'px,' + Math.round(ty) + 'px) scale(' + k.toFixed(3) + ')';
+    box.style.top = Math.round(top0 + uh * k + GAP) + 'px';
+  }
   // The panel with the two end pictures, fixed in the window: at the bottom just above the character's box (its name and buttons too) on a tall window, at
   // the right on a wide short one; the child's work (`work`, the element that holds it) is scaled and moved into the part that is left, so that every
   // piece of it can be seen. Nothing scrolls: the middle is put back to the top. Also used by the colour water sort (its board is the work).
@@ -177,6 +193,7 @@
     if (work) work.style.transform = '';
     const floor = dg ? dg.getBoundingClientRect().top - 40 : H - 8, ceil = Math.max(8, top0 ? top0.getBoundingClientRect().bottom + 4 : 8);
     const bw = box.offsetWidth || 220, bh = box.offsetHeight || 130, wide = W > H * 1.2;
+    if (work && document.body.classList.contains('wide-on')) { endPanelWide(box, work, st, ceil, dg ? dg.getBoundingClientRect().top - 14 : H - 8, bw, bh); return; }   // a big window: the finished work stays in the middle, bigger, the two pictures right under it (wide-layout.css)
     let cx, top, free;
     if (wide) { cx = W - bw / 2 - 12; top = Math.max(ceil, Math.min(floor - bh, (ceil + floor) / 2 - bh / 2)); free = { l: 8, t: ceil, r: W - bw - 24, b: floor }; }
     else { cx = W / 2; top = Math.max(8, floor - bh); free = { l: 8, t: ceil, r: W - 8, b: top - 8 }; }
