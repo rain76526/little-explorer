@@ -76,9 +76,11 @@ async function win(p, pre) {
     const R = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
     const box = document.querySelector('.storyend'); if (!box) return { noBox: true };
     const leaves = [...document.querySelectorAll('#visual *')].filter((e) => !e.children.length).map(R).filter((r) => r.w > 1 && r.h > 1);
+    const kids = [...(document.getElementById('visual').children)].map(R).filter((r) => r.w > 1 && r.h > 1); leaves.push(...kids);   // (the frames of the work count: its boxes are what must be whole)
+    const tb = document.getElementById('scene-top'); const topBar = tb ? tb.getBoundingClientRect().bottom : 0;
     const u = leaves.length ? { l: Math.min(...leaves.map((x) => x.l)), t: Math.min(...leaves.map((x) => x.t)), r: Math.max(...leaves.map((x) => x.r)), b: Math.max(...leaves.map((x) => x.b)) } : null;
     const dg = document.querySelector('.scene-dialog').getBoundingClientRect();
-    return { box: R(box), work: u && { cx: (u.l + u.r) / 2, w: u.r - u.l, h: u.b - u.t, t: u.t, b: u.b, l: u.l, r: u.r }, dlgTop: dg.top, W: innerWidth, pre };
+    return { box: R(box), work: u && { cx: (u.l + u.r) / 2, w: u.r - u.l, h: u.b - u.t, t: u.t, b: u.b, l: u.l, r: u.r }, dlgTop: dg.top, topBar, W: innerWidth, pre };
   }, pre);
 }
 
@@ -121,7 +123,7 @@ function measure() {
     q: qSizes.length ? Math.min(...qSizes) : 0, qMax: qSizes.length ? Math.max(...qSizes) : 0, nq: qSizes.length,
     goal: goalSizes.length ? Math.min(...goalSizes) : 0,
     rowCounts, nopt: optBoxes.length,
-    done: dr && { w: dr.w, h: dr.h, dx: dr.l - cr.r, dy: (dr.t + dr.b) / 2 - cards.mid, ch: cr.h },
+    done: dr && { l: dr.l, r: dr.r, t: dr.t, b: dr.b, w: dr.w, h: dr.h, dx: dr.l - cr.r, dy: (dr.t + dr.b) / 2 - cards.mid, ch: cr.h },
     npc: nr, top: top.b, dlgTop: dg.t,
     text: txt ? parseFloat(getComputedStyle(txt).fontSize) : 0, ctl: ctl.map((x) => R(x).w), back: back ? R(back).w : 0,
     bg: bg && { url: /url\(|gradient/.test(bgCs.backgroundImage), covers: bgR.w >= innerWidth - 1 && bgR.h >= innerHeight - 1, size: bgCs.backgroundSize },
@@ -173,6 +175,7 @@ function measure() {
         if (!hasCards) { /* no cards, no tick on this level */ }
         else if (m.done) { chk(tag + 'tick >= 70 % of a card', Math.min(m.done.w, m.done.h) >= 0.7 * m.opt - 0.5, { done: m.done, opt: m.opt }); ticks.push({ id: tag, dx: m.done.dx, dy: m.done.dy, ch: m.done.ch, w: m.done.w }); }
         else chk(tag + 'the tick is on the screen', false);
+        if (hasCards && m.done && m.npc && m.done.l !== undefined) chk(tag + 'the tick is 8 px or more from the character', m.done.r + 8 <= m.npc.l || m.npc.r + 8 <= m.done.l || m.done.b + 8 <= m.npc.t || m.npc.b + 8 <= m.done.t, { done: m.done, npc: m.npc });
         chk(tag + 'words of the box >= 24 px', m.text >= 24, m.text);
         chk(tag + 'buttons of the box and the way back are bigger', m.ctl.every((w) => w >= 64) && m.back >= 70, { ctl: m.ctl, back: m.back });
         chk(tag + 'the background picture fills the window', m.bg && m.bg.url && m.bg.covers, m.bg);
@@ -188,6 +191,7 @@ function measure() {
           else {
             chk(tag + 'win: the two pictures are in the middle (6 %), not at an edge', Math.abs((w.box.l + w.box.r) / 2 - W / 2) <= 0.06 * W && w.box.l >= 24 && w.box.r <= W - 24, w.box);
             chk(tag + 'win: the work is in the middle (6 %) and as big as before or bigger', w.work && Math.abs(w.work.cx - W / 2) <= 0.06 * W && w.work.h >= 0.65 * w.pre.h, { work: w.work, pre: w.pre });
+            chk(tag + 'win: the whole work (its frames too) is 12 px or more under the top bar and above the pictures', w.work && w.work.t >= w.topBar + 12 - 1 && w.work.b <= w.box.t + 1, { work: w.work, topBar: w.topBar, box: w.box });
             chk(tag + 'win: the pictures are right under the work (not over it, not far)', w.work && w.box.t >= w.work.b - 2 && w.box.t - w.work.b <= 0.12 * H, { box: w.box, work: w.work });
             chk(tag + 'win: both pictures inside the window above the box of words', w.box.b <= w.dlgTop + 2, { b: w.box.b, dlg: w.dlgTop });
             if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/win-' + c + '-' + (i + 1) + '-' + W + '.png' });

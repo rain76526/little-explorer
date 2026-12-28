@@ -175,7 +175,14 @@
     box.style.left = Math.round(W / 2) + 'px';
     let u = null;
     [].slice.call(work.querySelectorAll('*')).forEach((e) => { if (e.children.length) return; const q = e.getBoundingClientRect(); if (q.width < 1 || q.height < 1) return; u = u ? { l: Math.min(u.l, q.left), t: Math.min(u.t, q.top), r: Math.max(u.r, q.right), b: Math.max(u.b, q.bottom) } : { l: q.left, t: q.top, r: q.right, b: q.bottom }; });
+    // the frames of the work (its boxes, borders, shadows) are part of it: its own children count too, and 6 px more all round; chapter 6's stage
+    // pictures (door, chimes, room) are one drawing: the whole box of the work is the work, so every part scales with it
+    const w1 = work.getBoundingClientRect();
+    if (work.classList.contains('ch06-onstage')) u = { l: w1.left, t: w1.top, r: w1.right, b: w1.bottom };
+    else if (u) [].slice.call(work.children).forEach((e) => { const q = e.getBoundingClientRect(); if (q.width < 1 || q.height < 1) return; u = { l: Math.min(u.l, q.left), t: Math.min(u.t, q.top), r: Math.max(u.r, q.right), b: Math.max(u.b, q.bottom) }; });
     if (!u) { box.style.top = Math.round(Math.max(ceil, floor - bh)) + 'px'; return; }
+    u = { l: u.l - 6, t: u.t - 6, r: u.r + 6, b: u.b + 6 };
+    ceil += 6;   // (12 px under the top bar: endPanel gave 4)
     const w0 = work.getBoundingClientRect(), uw = u.r - u.l, uh = u.b - u.t;
     const fw = cs ? st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) : W - 120, fh = floor - ceil;
     const k = Math.max(0.3, Math.min(1.6, fw / uw, (fh - bh - GAP) / uh));
