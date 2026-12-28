@@ -87,6 +87,7 @@ test('layout.cut: the picture covers the board from the middle and the pieces ti
   assert.equal(exact.pos, '0px 0px');
 });
 test('shape: the cloth look has a rounded corner and a white seam; a new shape can replace it', () => {
+  S.use('cloth');   // (the jigsaw is the default now)
   const l = S.look({ w: 80, h: 60 });
   assert.ok(l.radius >= 3 && /#fff/.test(l.seam));
   S.register('test-knob', { look: () => ({ radius: 0, seam: 'none', clip: 'polygon(0 0)' }) });
@@ -178,7 +179,7 @@ test('shape.jigsaw: a tab and the blank of its neighbour are the same curve (the
   S.use('jigsaw'); const w = 90, h = 90;
   const left = S.outline(w, h, { t: 0, r: 1, b: 0, l: 0 }), right = S.outline(w, h, { t: 0, r: 0, b: 0, l: -1 });
   const rightSidePts = (o, dx) => nums(o.d).reduce((a, v, i, arr) => (i % 2 === 0 ? a.concat([[v + dx, arr[i + 1]]]) : a), []);
-  const a = rightSidePts(left, 0).filter(([x]) => x > left.pad + w - 0.01).map(([x, y]) => [Math.round((x - left.pad - w) * 10) / 10, Math.round((y - left.pad) * 10) / 10]);
+  const a = rightSidePts(left, 0).filter(([x]) => x > left.pad + w + 0.01).map(([x, y]) => [Math.round((x - left.pad - w) * 10) / 10, Math.round((y - left.pad) * 10) / 10]);
   const b = rightSidePts(right, 0).filter(([x]) => x > right.pad + 0.01 && x < right.pad + 0.2 * w + 0.01).map(([x, y]) => [Math.round((x - right.pad) * 10) / 10, Math.round((y - right.pad) * 10) / 10]);
   assert.ok(a.length >= 3 && b.length >= 3, 'the knob has curve points on both sides');
   const key = (p) => p.join(','); const A = new Set(a.map(key)), B = new Set(b.map(key));
