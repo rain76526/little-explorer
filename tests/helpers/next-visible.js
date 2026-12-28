@@ -9,7 +9,7 @@
 // The shared part of check-next-visible-water.js and check-next-visible-ch01..ch05.js (each runs in a few minutes: its own browser for every window size).
 // PLAYWRIGHT_CORE=<playwright-core> CHROME=<chrome> node tests/browser/check-next-visible-water.js <port> [WxH]   (or ...-ch03.js <port> [WxH])
 require('./answer-pick.js');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE); require('./static-question.js')(chromium);
 const seed = require('./seed-all.js');
 const stories = require('../../src/content/stories.js');
 require('../../src/content/story-finale.js');   // (the finale's chapter is registered too)
