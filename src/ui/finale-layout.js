@@ -102,7 +102,8 @@
     var ls = clamp(img.w * 0.06, 22, 56), leaves = [];
     var free = function (c) {
       var r = { x: c.x - ls / 2, y: c.y - ls / 2, w: ls, h: ls };
-      if (r.x < img.x || r.y < img.y || r.x + r.w > img.x + img.w || r.y + r.h > img.y + img.h) return false;
+      var m = ls * 0.14;   // (a leaf grows up to 1.25 times this size, centred: it still stays inside the picture, which can touch the screen's edge)
+      if (r.x < img.x + m || r.y < img.y + m || r.x + r.w > img.x + img.w - m || r.y + r.h > img.y + img.h - m) return false;
       if (b.slots.some(function (s) { return hit(r, { x: s.x - s.r, y: s.y - s.r, w: 2 * s.r, h: 2 * s.r }); })) return false;
       if (hit(r, { x: heart.x - heart.r, y: heart.y - heart.r, w: 2 * heart.r, h: 2 * heart.r })) return false;
       return !hit(r, ring) && !hit(r, board) && !placed.some(function (o) { return hit(r, o); });
@@ -122,10 +123,11 @@
     var seed = clamp(img.w * 0.075, 30, 64);
     // the seed starts in the hands of 霧絨 (upper middle of her figure), clear of her face
     var from = { x: mist.x + mist.w * 0.35, y: mist.y + mist.h * 0.58 };
-    var bigB = clamp(Math.min(img.w * 0.42, img.h * 0.4), 120, 260), smallB = clamp(img.w * 0.14, 56, 96);
-    var badge = { big: { x: W / 2 - bigB / 2, y: img.y + img.h * 0.30 - bigB / 2 + bigB * 0.35, w: bigB, h: bigB }, small: { x: img.x + img.w - smallB - 8, y: img.y + 8 + 56, w: smallB, h: smallB } };
-    var skip = { x: W - 12 - 56, y: H - 12 - 56, w: 56, h: 56 };
-    return { W: W, H: H, kind: kind, img: img, slots: b.slots, board: board, boardBelow: kind === 'port', gem: b.gem, heart: heart, mayor: mayor, butter: butter, mist: mist, crowd: crowd, wind: wind, leaves: leaves, leaf: ls, seed: { size: seed, from: from }, badge: badge, ring: ring, skip: skip };
+    var bs = W >= 1200 ? 72 : 56, bigB = clamp(Math.min(img.w * 0.42, img.h * 0.4), 120, 260), smallB = clamp(img.w * 0.14, 56, 96);
+    var badge = { big: { x: W / 2 - bigB / 2, y: img.y + img.h * 0.30 - bigB / 2 + bigB * 0.35, w: bigB, h: bigB }, small: { x: img.x + img.w - smallB - 8, y: img.y + 8 + bs + 8, w: smallB, h: smallB } };
+    // the two buttons (say the ending again from its start, skip the whole ending) at the top right corner of the screen, 56 px (72 px on a window 1200 wide or more)
+    var skip = { x: W - 12 - bs, y: 8, w: bs, h: bs }, replay = { x: skip.x - 10 - bs, y: 8, w: bs, h: bs };
+    return { W: W, H: H, kind: kind, img: img, slots: b.slots, board: board, boardBelow: kind === 'port', gem: b.gem, heart: heart, mayor: mayor, butter: butter, mist: mist, crowd: crowd, wind: wind, leaves: leaves, leaf: ls, seed: { size: seed, from: from }, badge: badge, ring: ring, skip: skip, replay: replay };
   }
 
   return { plan: plan, HEART: HEART };

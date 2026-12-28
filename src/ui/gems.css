@@ -76,6 +76,10 @@ header{position:relative}
 .cer-full .cer-fig,.cer-full .cer-tree,.cer-full .cer-slotgem{position:absolute}
 .cer-full .cer-fig .cer-pic{width:100%;height:100%;object-fit:contain;object-position:bottom;display:block}
 .cer-full .cer-tree .cer-pic{width:100%;height:100%;display:block}
+/* the pictures of the little explorer (all six sets) look to the right; in the ceremony she stands at the right edge, the villager at the left: she is turned to face him */
+.cer-full .cer-hero .cer-pic{transform:scaleX(-1)}
+/* in the ending a figure of the crowd on the right of the others is turned the same way (finale-ui.js sets fin-flip) */
+.fin-show .fin-flip .cer-pic{transform:scaleX(-1)}
 .cer-full .cer-tree.glow{animation:gem-glow .9s ease-out}
 .cer-full .cer-slotgem svg,.cer-full .cer-slotgem img,.cer-full .cer-gem svg,.cer-full .cer-gem img{width:100%;height:100%;display:block}
 .cer-full .cer-gem{position:absolute;z-index:5;pointer-events:none;animation:none}
@@ -89,11 +93,10 @@ header{position:relative}
 .cer-full .cer-box.on-board .cer-name{display:none}
 .cer-full .cer-box.on-board .cer-text{color:#fff6dc;text-align:center;padding-top:0;text-shadow:0 1px 2px #3b210f}
 .cer-full .cer-box[hidden]{display:none}
-/* the pictures of the little explorer (all six sets) look to the right; in the ceremony she stands at the right edge, the villager at the left: she is turned to face him */
-.cer-full .cer-hero .cer-pic{transform:scaleX(-1)}
-/* in the ending a figure of the crowd on the right of the others is turned the same way (finale-ui.js sets fin-flip) */
-.fin-show .fin-flip .cer-pic{transform:scaleX(-1)}
-.cer-full .cer-skip{position:absolute;z-index:7;right:auto;bottom:auto;top:auto;width:auto;height:auto;padding:0}
+.cer-full .cer-skip,.cer-full .cer-replay{position:absolute;z-index:7;right:auto;bottom:auto;top:auto;width:auto;height:auto;padding:0;border:4px solid #3f86d4;border-radius:50%;background:rgba(255,250,240,.96);color:#245d99;box-shadow:0 3px 0 rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cer-full .cer-replay{border-color:#4fb06a}
+.cer-full .cer-skip svg,.cer-full .cer-replay svg{width:62%;height:62%;display:block}
+.cer-full .cer-skip:focus-visible,.cer-full .cer-replay:focus-visible{outline:4px solid #ffd84d;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){.cer-full .cer-gem.lit,.cer-full .cer-gem.pop,.cer-full .cer-tree.glow{animation:none}}
 /* the ending of the game (finale-ui.js): the friends in the meadow, the seed, the lit heart, the badge and the ring */
 .fin-show .fin-fig{transition:filter .3s,opacity .3s}

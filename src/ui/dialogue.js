@@ -4,7 +4,7 @@
      pose), hooks.onEnd() once after the last one. An empty list ends at once.
    - A line without a voice (nothing recorded and no speech in the browser) stays as long as its words need to be read aloud
      (600 ms + 150 ms a character, between 1.2 s and 6 s), then the next follows.
-   - skip(): the next line now (the last line: the end). replay(): say the current line again. stop(): nothing more happens.
+   - skip(): the next line now (the last line: the end). skipAll(): the whole talk is over now (the end is announced). replay(): say the current line again. stop(): nothing more happens.
    - prev(): the line before now (on the first line: that line again). restart(): from the first line again. Both also work
      AFTER the end (the lines are kept until the next start); the end is then not announced a second time (hooks.onEnd fires once
      per start, a run after it ends with hooks.onReplayEnd if there is one), so a page's "he has finished" work never runs twice.
@@ -74,6 +74,8 @@
         show(0);
       },
       skip: function () { if (!running) return; env.stop(); cancelTimer(); show(index + 1); },
+      // the whole talk is skipped: nothing more is said, the end is announced now (once: a talk that has ended already does nothing). Returns true when it ended a running talk.
+      skipAll: function () { if (!running) return false; env.stop(); cancelTimer(); gen += 1; finish(); return true; },
       replay: function () { if (!running || index < 0 || index >= lines.length) return; env.stop(); cancelTimer(); gen += 1; say(gen); },
       // the line before (the first line: itself again); after the end it runs again from the line that was last
       prev: function () {

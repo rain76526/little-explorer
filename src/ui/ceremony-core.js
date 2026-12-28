@@ -44,16 +44,24 @@
     var core = storyPlayer.createCore(env), finish, settled = false;
     var done = new Promise(function (res) { finish = res; });
     function call(name, a, b) { try { if (typeof hooks[name] === 'function') hooks[name](a, b); } catch (e) { /* the picture must not stop the show */ } }
-    var beats = plan(chapter, opts && opts.next), flying = false;
-    core.start(beats, { holdAfterVoice: false }, {
-      onAct: function (i, b) { flying = i === 1; call(['give', 'take', 'set'][i], b); },
-      onLine: function (i, li, line) { call('line', i, line); },
-      onEnd: function (res) {
-        if (settled) return; settled = true;
-        finish({ completed: res.reason === 'end' && res.index === beats.length - 1, reason: res.reason });
-      }
-    });
+    var beats = plan(chapter, opts && opts.next), flying = false, restarting = false;
+    function begin() {
+      core.start(beats, { holdAfterVoice: false }, {
+        onAct: function (i, b) { flying = i === 1; call(['give', 'take', 'set'][i], b); },
+        onLine: function (i, li, line) { call('line', i, line); },
+        onEnd: function (res) {
+          if (settled || restarting) return; settled = true;
+          // skipped by the child: the show is over for her (the gem is hers already), so it counts as seen and does not come again
+          finish({ completed: (res.reason === 'end' && res.index === beats.length - 1) || res.reason === 'skip', reason: res.reason });
+        }
+      });
+    }
+    begin();
     return {
+      // the whole show again from its first beat (the voice of the beat that was on is cut)
+      restart: function () { if (settled) return; restarting = true; try { begin(); } finally { restarting = false; } },
+      // the whole show is skipped: it ends now, as seen
+      skipAll: function () { if (!settled) core.skip(); },
       // shortens the flight only: the voice of beat 1 is already over, beat 3 follows at once
       skipFly: function () { if (flying) core.next(); },
       stop: function () { core.stop(); },

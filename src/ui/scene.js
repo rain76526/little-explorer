@@ -109,14 +109,15 @@
         '<p class="dlg-text" aria-live="polite"></p>' +
         '<div class="dlg-ctl">' +
           '<button type="button" class="dlg-prev" aria-label="上一句"><span class="tri" aria-hidden="true"></span></button>' +
-          '<button type="button" class="dlg-replay" aria-label="從頭再聽一次"></button>' +
-          '<button type="button" class="dlg-next" aria-label="下一句"><span class="tri" aria-hidden="true"></span></button>' +
+          '<button type="button" class="dlg-replay" aria-label="整段從頭再聽一次"></button>' +
+          '<button type="button" class="dlg-next" aria-label="跳過這一段"><span class="tri" aria-hidden="true"></span></button>' +
         '</div>' +
       '</div>';
     return o;
   }
 
-  // The three buttons: the left arrow = the sentence before (orange), the speaker = all of it from the start (green), ▼ the next sentence (blue).
+  // The three buttons: the small pale left arrow = the sentence before (orange), the round arrow = all of this talk from the start (green), the double arrow = skip all of this talk
+  // and go on to what can be played (blue; pale when nothing is left to skip).
   // Held down for a moment, a button says what it is for instead of doing it. With nothing to run again (the screen changed) they
   // say what the page asks again.
   const HOLD_MS = 600, HINT = { prev: 'npc.ui.prev', replay: 'npc.ui.replay', next: 'npc.ui.next' };
@@ -128,7 +129,7 @@
     const act = {
       prev: () => { if (!(dlg && dlg.prev())) speak(); },
       replay: () => { if (replayList) sayGuarded(replayList, null, true); else if (!(dlg && dlg.restart())) speak(); },
-      next: () => { if (dlg && dlg.state().running) dlg.skip(); }
+      next: () => { if (dlg && dlg.state().running) dlg.skipAll(); }   // the double arrow: skip the whole talk, straight to what can be played
     };
     Object.keys(act).forEach((k) => {
       const b = root.querySelector('.dlg-' + k);
@@ -212,12 +213,12 @@
       $('scene-hud').innerHTML = '<span class="scene-balance"></span>';
       hud();
       $('scene-hud').prepend($('roundhud'));   // the stars of the round sit in the top bar
-      root.querySelector('.dlg-replay').innerHTML = LE.glyphs.html('🔈', LE.artMap.icon('speaker'));
+      root.querySelector('.dlg-replay').innerHTML = LE.glyphs.html('svg:say-again');   // a round arrow: say all of it again
       wireControls();
       const U = LE.scenes.UI_ART, dg = root.querySelector('.scene-dialog'), nm = root.querySelector('.dlg-name');
       if (has(U.frame)) { dg.style.setProperty('--frame', 'url("' + new URL(files()[U.frame].file, document.baseURI).href + '")'); dg.classList.add('framed'); }   // stretched in nine parts (CSS)
       if (has(U.name)) { nm.style.setProperty('--plate', 'url("' + new URL(files()[U.name].file, document.baseURI).href + '")'); nm.classList.add('plated'); }
-      if (has(LE.scenes.UI_ART.next)) root.querySelector('.dlg-next').innerHTML = img(LE.scenes.UI_ART.next, 'nextpic');
+      root.querySelector('.dlg-next').innerHTML = LE.glyphs.html('svg:skip-talk');   // two arrows and a bar: skip all of it
       ['header', 'main'].forEach((s) => { const e = document.querySelector(s); if (e) e.inert = true; });
       document.body.classList.add('in-scene');
       root.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'IMG') { const up = t.parentElement; t.remove(); if (up && up.classList.contains('scene-npc')) { up.dataset.art = ''; } } }, true);

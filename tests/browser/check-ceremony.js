@@ -60,17 +60,19 @@ const OWED = save({ ceremonyDone: null, mainlineCeremonyDone: null }), SEEN = sa
   chk('B2 the flight lasts about 3-4 s before the set beat', times.set - times.take >= 2800 && times.set - times.take <= 4600, times);
   await p.context().close();
 
-  // C: the picture button shortens the flight only
+  // C: the two buttons (replay the whole show, skip the whole show), there from the first beat, a plain tap
   p = await open(OWED);
+  await p.waitForSelector('#gem-ceremony[data-beat=give]', { timeout: 15000 });
+  const sk = await p.evaluate(() => { const f = (s) => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return { shown: !e.hidden && r.width > 0, w: r.width, h: r.height, label: e.getAttribute('aria-label') }; }; return { skip: f('.cer-skip'), replay: f('.cer-replay') }; });
+  chk('C1 both buttons are there from the first beat, at least 48 px, with a label', [sk.skip, sk.replay].every((k) => k.shown && k.w >= 48 && k.h >= 48 && !!k.label), sk);
   await p.waitForSelector('#gem-ceremony[data-beat=take]', { timeout: 15000 });
-  const sk = await p.evaluate(() => { const e = document.querySelector('.cer-skip'), r = e.getBoundingClientRect(); return { shown: !e.hidden && r.width > 0, w: r.width, h: r.height, label: e.getAttribute('aria-label') }; });
-  chk('C1 the picture button is there in the flight, at least 48 px, with a label', sk.shown && sk.w >= 48 && sk.h >= 48 && !!sk.label, sk);
+  await p.click('.cer-replay');
+  await p.waitForTimeout(300);
+  chk('C1b the replay button starts the whole show again from the give beat', (await beat(p)) === 'give', await beat(p));
   const tk = Date.now();
-  await p.click('.cer-skip'); await p.waitForSelector('#gem-ceremony[data-beat=set]', { timeout: 2000 });
-  chk('C2 a tap goes straight to the set beat (well before the 3.5 s)', Date.now() - tk < 1500);
-  chk('C3 the set beat is not skippable: the button is gone, the tree shows the gem, the show still ends and writes the flag', await p.evaluate(() => document.querySelector('.cer-skip').hidden === true && (document.querySelector('.cer-tree.glow') !== null || document.querySelector('.gemtree.glow') !== null)));
-  await p.waitForSelector('#gem-ceremony', { state: 'detached', timeout: 15000 });
-  chk('C4 the flag is written only after the end', !!(await saved(p)).story.chapters.ch01.ceremonyDone);
+  await p.click('.cer-skip'); await p.waitForSelector('#gem-ceremony', { state: 'detached', timeout: 2000 });
+  chk('C2 a tap on skip ends the whole show at once (well before the 3.5 s flight)', Date.now() - tk < 1500);
+  chk('C3 the skipped show counts as seen: the flag is written once, the gem is lit in the row, no second gem, star or coin', await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('explorer-v8')); return !!s.story.chapters.ch01.ceremonyDone && s.coins === 40 && s.stars === 12 && Object.keys(s.gems).length === 1; }));
   await p.context().close();
 
   // D: closed half way: nothing written, plays again

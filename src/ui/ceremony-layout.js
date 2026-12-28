@@ -36,10 +36,13 @@
     var w = iw * s, h = ih * s;
     return { x: (W - w) / 2, y: (H - h) / 2, w: w, h: h };
   }
+  // the size of the two buttons: 56 px on a phone, 72 px on a window 1200 px wide or more
+  function btnSize(W) { return W >= 1200 ? 72 : 56; }
   function kindOf(W, H) { return H >= W ? 'port' : 'land'; }
 
   function stageA(W, H, art) {
-    var boxH = clamp(H * 0.22, 84, 150), box = { x: 8, y: H - boxH - 8, w: W - 16, h: boxH };
+    // the two buttons (say it all again, skip it all) stand at the right end of the band of the words; the words have the rest
+    var bs = btnSize(W), gap = 10, reserve = 2 * bs + gap + 24, boxH = clamp(H * 0.22, 84, 150), box = { x: 8, y: H - boxH - 8, w: W - 16 - reserve, h: boxH };
     var floor = box.y - 8, top = 12, avail = floor - top;
     var va = art.villager.w / art.villager.h, ha = art.hero ? art.hero.w / art.hero.h : 0;
     var gem = clamp(Math.min(W * 0.16, H * 0.15), 40, 96);
@@ -53,8 +56,8 @@
     var hand = function (r, side) { return { x: side === 'r' ? r.x + r.w * 0.85 : r.x + r.w * 0.15, y: r.y + r.h * 0.5 }; };
     var from = hand(v, 'r'), to = c ? hand(c, 'l') : { x: W - 12 - gem, y: v.y + v.h * 0.5 };
     var up = { x: c ? c.x + c.w / 2 : to.x, y: Math.max(gem / 2 + 6, (c ? c.y : v.y) - gem * 0.2) };
-    var skip = { x: W - 12 - 56, y: H - 12 - 56, w: 56, h: 56 };   // bottom right: the box is folded away while the gem flies, the figures stand above it
-    return { box: box, villager: v, hero: c, gem: gem, from: from, to: to, up: up, skip: skip };
+    var by = box.y + (boxH - bs) / 2, skip = { x: W - 12 - bs, y: by, w: bs, h: bs }, replay = { x: skip.x - gap - bs, y: by, w: bs, h: bs };   // the band of the words, at its right end: the figures stand above it
+    return { box: box, villager: v, hero: c, gem: gem, from: from, to: to, up: up, skip: skip, replay: replay };
   }
 
   function stageB(W, H, art) {
@@ -64,10 +67,12 @@
     var b = BOARD[kind], board = { x: img.x + img.w * b.x, y: img.y + img.h * b.y, w: img.w * b.w, h: img.h * b.h };
     var m = MAYOR[kind], mh = img.h * m.h, mw = mh * art.mayor.w / art.mayor.h;
     var mayor = { x: img.x + img.w * m.x, y: img.y + img.h * m.bottom - mh, w: mw, h: mh };
-    return { kind: kind, img: img, slots: slots, board: board, mayor: mayor, gem: function (i) { return gemSquare(i, slots[i].r); } };
+    // the two buttons above the right end of the board (the board holds the words; the tree's meadow is under them)
+    var bs = btnSize(W), by = Math.max(4, board.y - bs - 6), skip = { x: W - 12 - bs, y: by, w: bs, h: bs }, replay = { x: skip.x - 10 - bs, y: by, w: bs, h: bs };
+    return { kind: kind, img: img, slots: slots, board: board, mayor: mayor, skip: skip, replay: replay, gem: function (i) { return gemSquare(i, slots[i].r); } };
   }
 
   function plan(W, H, art) { return { W: W, H: H, a: stageA(W, H, art), b: stageB(W, H, art) }; }
 
-  return { gemSquare: gemSquare, BODY: BODY, ORDER: ORDER, plan: plan, stageA: stageA, stageB: stageB, fit: fit, kindOf: kindOf, SLOTS: SLOTS, BOARD: BOARD, MAYOR: MAYOR };
+  return { btnSize: btnSize, gemSquare: gemSquare, BODY: BODY, ORDER: ORDER, plan: plan, stageA: stageA, stageB: stageB, fit: fit, kindOf: kindOf, SLOTS: SLOTS, BOARD: BOARD, MAYOR: MAYOR };
 });

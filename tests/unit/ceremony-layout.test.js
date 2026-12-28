@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const L = require('../../src/ui/ceremony-layout.js');
 
 const ART = { villager: { w: 600, h: 800 }, hero: { w: 168, h: 256 }, mayor: { w: 600, h: 800 }, tree: { land: { w: 1536, h: 1024 }, port: { w: 1024, h: 1536 } } };
-const SIZES = [[320, 568], [390, 844], [568, 320], [1024, 768], [768, 1024], [667, 375]];
+const SIZES = [[320, 568], [390, 844], [568, 320], [1024, 768], [768, 1024], [667, 375], [1280, 800], [2000, 1022]];
 const inside = (r, W, H, m) => r.x >= (m || 0) - 0.5 && r.y >= (m || 0) - 0.5 && r.x + r.w <= W - (m || 0) + 0.5 && r.y + r.h <= H - (m || 0) + 0.5;
 const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
@@ -17,7 +17,9 @@ for (const [W, H] of SIZES) {
     [a.from, a.to, a.up].forEach((p) => assert.ok(p.x - a.gem / 2 >= 0 && p.x + a.gem / 2 <= W && p.y - a.gem / 2 >= 0 && p.y + a.gem / 2 <= H, 'gem on screen'));
     assert.ok(a.from.x < a.to.x);
     const sq = (p) => ({ x: p.x - a.gem / 2, y: p.y - a.gem / 2, w: a.gem, h: a.gem });
-    assert.ok(inside(a.skip, W, H) && !hit(a.skip, a.villager) && !hit(a.skip, a.hero) && !hit(a.skip, sq(a.from)) && !hit(a.skip, sq(a.to)) && !hit(a.skip, sq(a.up)), 'the quick button covers no figure and no gem position');
+    [a.skip, a.replay].forEach((k) => assert.ok(inside(k, W, H) && !hit(k, a.villager) && !hit(k, a.hero) && !hit(k, a.box) && !hit(k, sq(a.from)) && !hit(k, sq(a.to)) && !hit(k, sq(a.up)), 'the skip and the replay button cover no figure, no words and no gem position'));
+    assert.ok(!hit(a.skip, a.replay), 'the two buttons are apart');
+    assert.ok(a.skip.w >= (W >= 1200 ? 64 : 48) && a.replay.w >= (W >= 1200 ? 64 : 48), 'big enough: ' + a.skip.w);
     assert.ok(a.villager.h >= 90, 'figures are not tiny: ' + a.villager.h);
   });
   test(W + 'x' + H + ' stage B: the picture is whole, gems sit in their recesses, the mayor and the board clear of them', () => {
@@ -33,8 +35,8 @@ for (const [W, H] of SIZES) {
       assert.ok(!hit({ x: s.x - s.r, y: s.y - s.r, w: 2 * s.r, h: 2 * s.r }, b.board), 'board clear of recess ' + i);
     });
     assert.ok(inside(b.mayor, W, H) && inside(b.board, W, H));
-    const sk = L.stageA(W, H, ART).skip;
-    assert.ok(!hit(sk, b.mayor) && b.slots.every((s, i) => !hit(sk, { x: s.x - b.gem(i) / 2, y: s.y - b.gem(i) / 2, w: b.gem(i), h: b.gem(i) })), 'the quick button covers no recess and not the mayor');
+    [b.skip, b.replay].forEach((sk) => assert.ok(inside(sk, W, H) && !hit(sk, b.mayor) && !hit(sk, b.board) && b.slots.every((s, i) => !hit(sk, { x: s.x - b.gem(i) / 2, y: s.y - b.gem(i) / 2, w: b.gem(i), h: b.gem(i) })), 'the skip and the replay button cover no recess, not the mayor and not the words'));
+    assert.ok(b.skip.w >= (W >= 1200 ? 64 : 48), 'big enough: ' + b.skip.w);
     assert.ok(!hit(b.mayor, b.board), 'mayor does not stand on the words');
     assert.ok(b.mayor.h >= 80, 'mayor not tiny: ' + b.mayor.h);
   });

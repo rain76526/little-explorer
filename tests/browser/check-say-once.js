@@ -64,7 +64,7 @@ const WAIT = 30000;
     const p = await open(FULL);
     if (blocked) await p.addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'explorer-controls-told-v1') throw new Error('full'); return set.call(this, k, v); }; });
     if (blocked) { await p.reload(); await p.waitForTimeout(1500); }
-    const told = async () => (await p.evaluate(() => window.__ev.filter((e) => e[1] === 'SAY' && /橘色左箭頭/.test(e[2])).length));
+    const told = async () => (await p.evaluate(() => window.__ev.filter((e) => e[1] === 'SAY' && /綠圓箭頭/.test(e[2])).length));
     await p.evaluate(() => { window.__ev.length = 0; });
     await p.click('[data-place=math]', { force: true }); await p.waitForTimeout(6000);
     chk('controls once: ' + label + ': said at the first place', (await told()) === 1, await told());

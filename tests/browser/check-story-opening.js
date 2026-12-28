@@ -59,12 +59,11 @@ const holdSkip = async (p) => { const r = await p.evaluate(() => { const r = doc
     const bars = await p.evaluate(() => { const g = (s) => document.querySelector(s).getBoundingClientRect(); const sk = g('.sp-skip'), nx = g('.sp-next'), pv = g('.sp-prev'), sy = g('.sp-say'); const dist = (a) => Math.hypot((sk.left + sk.width / 2) - (a.left + a.width / 2), (sk.top + sk.height / 2) - (a.top + a.height / 2)); return { d: Math.round(Math.min(dist(nx), dist(pv), dist(sy))), imgClick: (() => { const i = document.querySelector('.sp-img'); return getComputedStyle(i).pointerEvents; })() }; });
     chk(tag + ' A5 skip is far from the other three (at least 150 px) and a tap on the picture does nothing (pointer-events none)', bars.d >= 150 && bars.imgClick === 'none', bars);
     if (OUT) await p.screenshot({ path: OUT + '/opening-' + tag + '-01.png' });
-    // a tap is not a skip
-    const sk = await p.evaluate(() => { const r = document.querySelector('.sp-skip').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-    await p.mouse.move(sk.x, sk.y); await p.mouse.down(); await p.waitForTimeout(120); await p.mouse.up(); await p.waitForTimeout(300);
-    chk(tag + ' A6 a short tap on skip does not skip', await has(p));
-    await p.mouse.move(sk.x, sk.y); await p.mouse.down(); await p.waitForTimeout(350); await p.mouse.move(sk.x - 200, sk.y + 200); await p.mouse.up(); await p.waitForTimeout(600);
-    chk(tag + ' A7 pressing and sliding off before 0.7 s does not skip either', await has(p));
+    // sliding off the button before letting go is not a press; the two big buttons are 64 px (72 px on a wide window)
+    const sk = await p.evaluate(() => { const r = document.querySelector('.sp-skip').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; });
+    chk(tag + ' A6 skip is a big button (at least 64 px, 72 px on a window 1200 wide)', sk.w >= (w >= 1200 ? 72 : 64) - 0.5 && sk.h >= (w >= 1200 ? 72 : 64) - 0.5, sk);
+    await p.mouse.move(sk.x, sk.y); await p.mouse.down(); await p.mouse.move(sk.x - 200, sk.y + 200); await p.mouse.up(); await p.waitForTimeout(400);
+    chk(tag + ' A7 pressing and sliding off does not skip', await has(p));
     // stepping with the forward control: scenes 1..14 in order
     const seen = [await art(p)], caps = [];
     for (let i = 2; i <= 16; i++) {
@@ -99,12 +98,12 @@ const holdSkip = async (p) => { const r = await p.evaluate(() => { const r = doc
     chk(tag + ' Z1 no page errors', errs.length === 0, errs);
     await ctx.close();
 
-    // ---------- F: skipping by holding ----------
+    // ---------- F: skipping by one tap ----------
     ({ p, ctx, errs } = await open(b, w, h));
     await pickGirl(p); await p.waitForSelector('.sp', { timeout: 9000 }); await p.waitForTimeout(800);
-    await holdSkip(p); await p.waitForTimeout(500);
+    await p.click('.sp-skip'); await p.waitForTimeout(500);
     const sf = await story(p);
-    chk(tag + ' F1 holding skip for 0.7 s skips: gone, on the map, prologueSeen = true saved', !(await has(p)) && sf && sf.prologueSeen === true, sf);
+    chk(tag + ' F1 one tap on skip skips: gone, on the map, prologueSeen = true saved', !(await has(p)) && sf && sf.prologueSeen === true, sf);
     chk(tag + ' Z2 no page errors', errs.length === 0, errs);
     await ctx.close();
 

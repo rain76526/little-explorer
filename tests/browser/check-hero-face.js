@@ -32,7 +32,7 @@ const SIZES = [[390, 664], [844, 390], [1280, 800], [2000, 1022]];
         const hq = hero.getBoundingClientRect(), vq = vil.getBoundingClientRect(), m = getComputedStyle(im).transform;
         return { beat: e.dataset.beat, flipped: /^matrix\(-/.test(m), hx: hq.left + hq.width / 2, vx: vq.left + vq.width / 2, shown: hq.width > 0 && getComputedStyle(hero).visibility !== 'hidden', src: im.getAttribute('src') };
       });
-      if (s && s.shown && !seen[s.beat]) seen[s.beat] = s;
+      if (s && s.shown && !seen[s.beat]) { seen[s.beat] = s; if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/hero-' + set + '-' + w + 'x' + h + '-' + s.beat + '.png' }); }
       await p.waitForTimeout(250);
     }
     const beats = Object.keys(seen);

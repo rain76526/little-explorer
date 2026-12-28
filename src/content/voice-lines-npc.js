@@ -20,10 +20,10 @@
     'npc.story.pick': '今天聽哪個故事？點一個。',
     'npc.games.intro': '歡迎來到遊樂室！我是奶油。',
     // the three buttons of the dialogue box: said when a child holds one down, and once when the first scene of the visit opens
-    'npc.ui.prev': '橘色的左箭頭，聽上一句。',
-    'npc.ui.replay': '綠色的喇叭，從頭再聽一次。',
-    'npc.ui.next': '藍色的下箭頭，聽下一句。',
-    'npc.ui.controls': '橘色左箭頭，是上一句。綠色喇叭，是從頭再聽。藍色下箭頭，是下一句。'
+    'npc.ui.prev': '橘色的小箭頭，聽上一句。',
+    'npc.ui.replay': '綠色的圓箭頭，整段從頭再聽一次。',
+    'npc.ui.next': '藍色的雙箭頭，跳過這一段。',
+    'npc.ui.controls': '綠圓箭頭，整段重聽。藍雙箭頭，跳過這段。橘小箭頭，上一句。'
   });
   var PENDING = Object.freeze(Object.keys(LINES));
 

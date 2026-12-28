@@ -5,7 +5,7 @@ const F = require('../../src/ui/finale-layout.js');
 
 const c = () => ({ w: 600, h: 800 });
 const art = { crowd: { mayor: c(), mist: c(), butter: c(), hero: c(), rabbit: c(), fox: c(), bear: c(), bird: c(), goat: c() }, tree: { land: { w: 1536, h: 1024 }, port: { w: 1024, h: 1536 } }, mayor: { w: 600, h: 800 }, butter: { w: 600, h: 800 }, mist: { w: 600, h: 800 }, badge: { w: 512, h: 512 } };
-const SIZES = [[320, 568], [390, 844], [568, 320], [1024, 768], [360, 640], [768, 1024], [1280, 720]];
+const SIZES = [[320, 568], [390, 844], [568, 320], [1024, 768], [360, 640], [768, 1024], [1280, 720], [1280, 800], [2000, 1022]];
 const inside = (r, W, H) => r.x >= -0.5 && r.y >= -0.5 && r.x + r.w <= W + 0.5 && r.y + r.h <= H + 0.5;
 const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
@@ -13,8 +13,17 @@ SIZES.forEach(([W, H]) => {
   test('the ending at ' + W + 'x' + H + ': friends, badge, ring and the skip button are inside the screen; the friends cover no recess, not the heart, not the ring, not the words, and do not overlap', () => {
     const p = F.plan(W, H, art);
     ['mayor', 'butter', 'mist'].forEach((k) => assert.ok(inside(p[k], W, H), k + ' ' + JSON.stringify(p[k])));
-    [p.badge.big, p.badge.small, p.ring, p.skip].forEach((r) => assert.ok(inside(r, W, H), JSON.stringify(r)));
-    assert.ok(p.ring.w >= 48 && p.ring.h >= 48 && p.skip.w >= 48);
+    [p.badge.big, p.badge.small, p.ring, p.skip, p.replay].forEach((r) => assert.ok(inside(r, W, H), JSON.stringify(r)));
+    assert.ok(p.ring.w >= 48 && p.ring.h >= 48);
+    assert.ok(p.skip.w >= (W >= 1200 ? 64 : 48) && p.replay.w >= (W >= 1200 ? 64 : 48), 'the two buttons are big enough: ' + p.skip.w);
+    assert.ok(!hit(p.skip, p.replay), 'the two buttons are apart');
+    [p.skip, p.replay].forEach((r) => {   // the replay and the skip button of the ending cover no recess, no heart, no ring, no words, no figure, not the badge when small
+      p.slots.forEach((s, i) => assert.ok(!hit(r, { x: s.x - s.r, y: s.y - s.r, w: 2 * s.r, h: 2 * s.r }), 'a button covers recess ' + i));
+      assert.ok(!hit(r, { x: p.heart.x - p.heart.r, y: p.heart.y - p.heart.r, w: 2 * p.heart.r, h: 2 * p.heart.r }) && !hit(r, p.ring) && !hit(r, p.board), 'a button covers the heart, the ring or the words');
+      ['mayor', 'butter', 'mist'].forEach((k) => assert.ok(!hit(r, p[k]), 'a button covers ' + k));
+      Object.keys(p.crowd).forEach((k) => assert.ok(!hit(r, p.crowd[k]), 'a button covers ' + k + ' of the crowd'));
+      assert.ok(!hit(r, p.badge.small), 'a button covers the small badge');
+    });
     const circle = (c) => ({ x: c.x - c.r, y: c.y - c.r, w: 2 * c.r, h: 2 * c.r });
     ['mayor', 'butter', 'mist'].forEach((k) => {
       p.slots.forEach((s, i) => assert.ok(!hit(p[k], circle(s)), k + ' covers recess ' + i));

@@ -285,9 +285,10 @@
         '<div class="cer-fig cer-mayor" aria-hidden="true" hidden>' + artImg(art.mayor.talk, 'cer-pic') + '</div></div>' +
       '<div class="cer-gem gembig" data-gem="' + id + '" hidden>' + gemMarkup(id, true) + '<span class="sr-only">' + G.NAMES[id] + '</span></div>' +
       '<div class="cer-box"><span class="cer-name"></span><p class="cer-text"></p></div>' +
-      '<button type="button" class="cer-skip" hidden aria-label="快一點，把寶石放上樹"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 10 L22 24 L8 38 Z M22 10 L36 24 L22 38 Z" fill="currentColor"/></svg></button>';
+      '<button type="button" class="cer-replay" aria-label="整段從頭再看一次">' + LE.glyphs.html('svg:say-again') + '</button>' +
+      '<button type="button" class="cer-skip" aria-label="跳過這一段">' + LE.glyphs.html('svg:skip-talk') + '</button>';
     const q = (c) => box.querySelector(c);
-    const A = q('.cer-a'), B = q('.cer-b'), bgA = q('.cer-bg'), vil = q('.cer-villager'), hero = q('.cer-hero'), gemEl = q('.cer-gem'), boxEl = q('.cer-box'), nameEl = q('.cer-name'), textEl = q('.cer-text'), may = q('.cer-mayor'), gemsB = q('.cer-gems'), treeEl = q('.cer-tree'), backEl = q('.cer-back'), skip = q('.cer-skip');
+    const A = q('.cer-a'), B = q('.cer-b'), bgA = q('.cer-bg'), vil = q('.cer-villager'), hero = q('.cer-hero'), gemEl = q('.cer-gem'), boxEl = q('.cer-box'), nameEl = q('.cer-name'), textEl = q('.cer-text'), may = q('.cer-mayor'), gemsB = q('.cer-gems'), treeEl = q('.cer-tree'), backEl = q('.cer-back'), skip = q('.cer-skip'), replay = q('.cer-replay');
     const idx = G.GEM_IDS.indexOf(id);
     let phase = 'give', lines = 0, timers = [], P = null, side = 'a', pos = 'from';
     const at = (ms, f) => { timers.push(setTimeout(f, ms)); };
@@ -311,7 +312,7 @@
       const t = files()[art.tree[P.b.kind]];
       treeEl.innerHTML = '<img class="cer-pic" src="' + t.file + '" alt="" draggable="false">'; px(treeEl, P.b.img);
       backEl.style.backgroundImage = 'url("' + t.file + '")';
-      px(may, P.b.mayor); px(skip, P.a.skip);
+      px(may, P.b.mayor); px(skip, side === 'a' ? P.a.skip : P.b.skip); px(replay, side === 'a' ? P.a.replay : P.b.replay);
       gemsB.innerHTML = others.map((g) => { const i = G.GEM_IDS.indexOf(g), s = P.b.slots[i], d = P.b.gem(i); return '<span class="cer-slotgem" data-gem="' + g + '" style="left:' + (s.x - d / 2) + 'px;top:' + (s.y - d / 2) + 'px;width:' + d + 'px;height:' + d + 'px">' + gemMarkup(g, true) + '</span>'; }).join('');
       const r = side === 'a' ? P.a.box : P.b.board;
       boxEl.style.left = r.x + 'px'; boxEl.style.top = r.y + 'px'; boxEl.style.width = r.w + 'px'; boxEl.style.height = r.h + 'px';
@@ -330,11 +331,14 @@
     const showBox = (on) => { boxEl.hidden = !on; };
     const hooks = {
       give() {
+        timers.forEach(clearTimeout); timers = []; lines = 0; hero.querySelector('img') && hero.querySelector('img').classList.remove('wait');
+        const stand = heroFrame('stand'), him = stand && hero.querySelector('img'), sf = stand && files()[stand]; if (him && sf) him.src = sf.file;   // (a show run again: she stands again as at the start)
+        may.hidden = true; gemEl.classList.remove('lit'); treeEl.classList.remove('glow');
         phase = 'give'; box.dataset.beat = 'give'; side = 'a'; pos = 'from'; nameEl.textContent = art.name; showBox(false); view('a');
         gemEl.hidden = false; gemEl.classList.add('pop'); sfx.play('sfx.beat.bell');
       },
       take() {
-        phase = 'take'; box.dataset.beat = 'take'; skip.hidden = false; textEl.textContent = ''; showBox(false);
+        phase = 'take'; box.dataset.beat = 'take'; textEl.textContent = ''; showBox(false);
         timers.forEach(clearTimeout); timers = [];
         const cheer = heroFrame('cheer'), im = cheer && hero.querySelector('img'), f = cheer && files()[cheer];
         if (im && f) im.src = f.file;
@@ -347,7 +351,7 @@
       },
       set() {
         timers.forEach(clearTimeout); timers = [];
-        phase = 'set'; box.dataset.beat = 'set'; skip.hidden = true;
+        phase = 'set'; box.dataset.beat = 'set';
         if (side !== 'b') view('b');
         pos = 'slot'; gemAt(P.b.slots[idx], P.b.gem(idx), 0);
         gemEl.classList.add('lit'); treeEl.classList.add('glow'); may.hidden = false; nameEl.textContent = '栗栗'; showBox(!!textEl.textContent);
@@ -360,7 +364,7 @@
         if (phase === 'give' && lines === 1) { const im = hero.querySelector('img'); if (im) im.classList.add('wait'); }
       }
     };
-    return { el: box, hooks: hooks, skipBtn: skip, dispose() { timers.forEach(clearTimeout); removeEventListener('resize', onResize); } };
+    return { el: box, hooks: hooks, skipBtn: skip, replayBtn: replay, dispose() { timers.forEach(clearTimeout); removeEventListener('resize', onResize); } };
   }
 
   // The simple view (a picture of the show is missing): the tree and the gem on a plain screen, no characters; never an emoji.
@@ -412,7 +416,8 @@
       textOf: (i) => (LE.voiceLines && LE.voiceLines.textOf(i)) || '',
       setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (t) => clearTimeout(t), now: () => Date.now(), hidden: () => document.hidden
     }, v.hooks, { next: nextIds(chapterId) });
-    v.skipBtn.onclick = () => handle.skipFly();
+    v.skipBtn.onclick = () => handle.skipAll();
+    if (v.replayBtn) v.replayBtn.onclick = () => handle.restart();
     show = { promise: null, handle };
     show.promise = handle.done.then((res) => {
       let saved = null;

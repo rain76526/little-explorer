@@ -68,12 +68,13 @@
       '<div class="fin-badge" hidden aria-hidden="true">' + img(ART.badge, 'cer-pic') + '</div>' +
       '<button type="button" class="fin-ring" hidden aria-label="樹前的光圈，碰一下，讓寶石再亮一次"><span aria-hidden="true"></span></button></div>' +
       '<div class="cer-box on-board" hidden><span class="cer-name"></span><p class="cer-text"></p></div>' +
-      '<button type="button" class="cer-skip" hidden aria-label="快一點，讓種子飛進樹心"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 10 L22 24 L8 38 Z M22 10 L36 24 L22 38 Z" fill="currentColor"/></svg></button>' +
+      '<button type="button" class="cer-replay" aria-label="整段結局從頭再看一次">' + LE.glyphs.html('svg:say-again') + '</button>' +
+      '<button type="button" class="cer-skip" aria-label="跳過這一段，直接到結局">' + LE.glyphs.html('svg:skip-talk') + '</button>' +
       '<button type="button" class="iconbtn ib-map fin-leave" hidden><span class="ib">' + LE.glyphs.html('svg:arrow-back', LE.artMap.icon('map')) + '</span>回村莊</button>';
     const q = (c) => box.querySelector(c);
     const back = q('.cer-back'), tree = q('.cer-tree'), heart = q('.fin-heart'), gems = [...box.querySelectorAll('.fin-gem')], seed = q('.fin-seed'), badge = q('.fin-badge'), ring = q('.fin-ring');
     const heartSeed = q('.fin-heartseed'), crowdEl = q('.fin-crowd');
-    const figs = { mayor: q('.fin-mayor'), butter: q('.fin-butter'), mist: q('.fin-mist') }, crowdEls = {}, boxEl = q('.cer-box'), textEl = q('.cer-text'), skip = q('.cer-skip:not(.fin-leave)'), leave = q('.fin-leave');
+    const figs = { mayor: q('.fin-mayor'), butter: q('.fin-butter'), mist: q('.fin-mist') }, crowdEls = {}, boxEl = q('.cer-box'), textEl = q('.cer-text'), skip = q('.cer-skip:not(.fin-leave)'), replay = q('.cer-replay'), leave = q('.fin-leave');
     let P = null, phase = 'return', timers = [], lit = false, arrived = false, instant = false;
     // the shared effect layer (fx-layer.js): pictures that move over the tree, with the specs of finale-fx.js
     const have = (id) => !!files()[id];
@@ -110,7 +111,7 @@
       center(heartSeed, P.heart, Math.max(P.heart.r * 4, 44));
       center(heart, P.heart, P.heart.r * 2.6);
       gems.forEach((g, i) => { const s = P.slots[i], d = P.gem(i); g.style.left = (s.x - d / 2) + 'px'; g.style.top = (s.y - d / 2) + 'px'; g.style.width = d + 'px'; g.style.height = d + 'px'; });
-      px(badge, phase === 'friends' || phase === 'over' ? P.badge.small : P.badge.big); px(ring, P.ring); px(skip, P.skip);
+      px(badge, phase === 'friends' || phase === 'over' ? P.badge.small : P.badge.big); px(ring, P.ring); px(skip, P.skip); px(replay, P.replay);
       boxEl.style.left = P.board.x + 'px'; boxEl.style.top = P.board.y + 'px'; boxEl.style.width = P.board.w + 'px'; boxEl.style.height = P.board.h + 'px';
       boxEl.style.paddingRight = leave.hidden ? '' : (Math.ceil(leave.getBoundingClientRect().width) + 24 + Math.max(0, innerWidth - (P.board.x + P.board.w) - 12 < 0 ? 0 : 0)) + 'px';   // (the way back to the village stands over the right end of the speech board: the words keep clear of it)
       center(seed, P.seed.from, P.seed.size); fitText(); if (!keepFx) paintFx();
@@ -143,12 +144,12 @@
     const twinkle = () => { gems.forEach((d) => d.classList.remove('twinkle')); void box.offsetWidth; gems.forEach((d, i) => { if (calm()) d.classList.add('twinkle'); else at(i * 60, () => d.classList.add('twinkle')); }); fxl.pulse('leaf', { scale: 1.4, duration: 700, stagger: 60 }); };
     const hooks = {
       return() {
-        phase = 'return'; box.dataset.beat = 'return'; seed.hidden = false; seed.classList.add('pop'); arrived = false; lightGems(false); speaking(null); box.dataset.wind = 'gray';
+        phase = 'return'; box.dataset.beat = 'return'; skip.hidden = false; leave.hidden = true; seed.hidden = false; seed.classList.add('pop'); arrived = false; lightGems(false); speaking(null); box.dataset.wind = 'gray';
         heartSeed.hidden = true; heartSeed.classList.remove('shine'); Object.keys(crowdEls).forEach((k) => { crowdEls[k].hidden = true; });
-        badge.hidden = true; ring.hidden = true; skip.hidden = true; layout(true); fxl.clear(); fxAll().grayWind(P, have).forEach((x) => fxl.play(x)); sfx.playBeat('bell');
+        badge.hidden = true; ring.hidden = true; layout(true); fxl.clear(); fxAll().grayWind(P, have).forEach((x) => fxl.play(x)); sfx.playBeat('bell');
       },
       fly() {
-        phase = 'fly'; box.dataset.beat = 'fly'; skip.hidden = false; boxEl.hidden = true; textEl.textContent = ''; speaking(null);
+        phase = 'fly'; box.dataset.beat = 'fly'; boxEl.hidden = true; textEl.textContent = ''; speaking(null);
         sfx.play('sfx.feedback.success');
         if (calm()) { arrive(); return; }
         seed.hidden = true; fxAll().seedFlight(P).forEach((x) => fxl.play(x));
@@ -156,7 +157,7 @@
       },
       light() {
         timers.forEach(clearTimeout); timers = [];
-        phase = 'light'; box.dataset.beat = 'light'; skip.hidden = true; arrive();
+        phase = 'light'; box.dataset.beat = 'light'; arrive();
         lightGems(true, true);
       },
       badge() {
@@ -166,6 +167,7 @@
         phase = 'friends'; box.dataset.beat = 'friends'; badge.classList.remove('pop'); layout();   // everyone under the tree
         Object.keys(crowdEls).forEach((k, i) => { const d = crowdEls[k]; if (!P.crowd[k]) return; d.hidden = false; d.style.animationDelay = (calm() ? 0 : i * 140) + 'ms'; d.classList.add('arrive'); });
       },
+      again() { showOver(); },   // the ending was seen again by the replay button and is over: the end state is back (the way home is still there)
       line(i, line) {
         const t = [].concat((line && (line.ids || line.id)) || []).map((x) => (LE.voiceLines && LE.voiceLines.textOf(x)) || '').join('');
         textEl.textContent = t; boxEl.hidden = !t; if (t) fitText();
@@ -175,12 +177,18 @@
       }
     };
     // the ending is over (and saved): the ring stays for her to touch, the arrow takes her back to the village
-    const hold = () => new Promise((res) => {
-      phase = 'over'; box.dataset.beat = 'over'; ring.hidden = false; skip.hidden = true; leave.hidden = false; leave.onclick = () => res(); layout();
+    const showOver = () => {
+      timers.forEach(clearTimeout); timers = [];
+      speaking(null); boxEl.hidden = true;
+      // (the ending may have been skipped: whatever the beats had not shown yet is shown now, the end state of the story)
+      arrive(); if (!lit) lightGems(true, false); badge.hidden = false; badge.classList.remove('pop');
+      phase = 'over'; box.dataset.beat = 'over'; ring.hidden = false; skip.hidden = true; replay.hidden = false; leave.hidden = false; layout();
+      Object.keys(crowdEls).forEach((k) => { if (P.crowd[k]) { crowdEls[k].hidden = false; crowdEls[k].classList.add('arrive'); } });
       // nothing more is said: 栗栗's last sentence is the end of the story; the arrow (a picture and the words, like the other pages) is there for her
-    });
+    };
+    const hold = () => new Promise((res) => { showOver(); leave.onclick = () => res(); });
     ring.onclick = () => { twinkle(); sfx.play('sfx.feedback.success'); if (!calm()) gems.forEach((g, i) => at(i * 120, () => sfx.playBeat('bell'))); };
-    return { el: box, hooks, skipBtn: skip, hold, layout, dispose() { timers.forEach(clearTimeout); fxl.dispose(); removeEventListener('resize', onResize); } };
+    return { el: box, hooks, skipBtn: skip, replayBtn: replay, hold, layout, dispose() { timers.forEach(clearTimeout); fxl.dispose(); removeEventListener('resize', onResize); } };
   }
 
   // ---- the plain view: the words only ----
@@ -218,7 +226,8 @@
       textOf: (i) => (LE.voiceLines && LE.voiceLines.textOf(i)) || '',
       setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (t) => clearTimeout(t), now: () => Date.now(), hidden: () => document.hidden
     }, v.hooks);
-    v.skipBtn.onclick = () => handle.skipFly();
+    v.skipBtn.onclick = () => handle.skipAll();
+    if (v.replayBtn) v.replayBtn.onclick = () => handle.restart();
     show = { promise: null, handle };
     show.promise = handle.done.then((res) => {
       let saved = null;

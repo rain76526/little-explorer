@@ -18,16 +18,13 @@ html.sp-open{overflow:hidden}
 .sp-tri{display:block;width:0;height:0;border-style:solid}
 .sp-prev .sp-tri{border-width:14px 22px 14px 0;border-color:transparent #3a2d52 transparent transparent;margin-right:4px}
 .sp-next .sp-tri{border-width:22px 14px 0 14px;border-color:#3a2d52 transparent transparent transparent;margin-top:4px}
-/* skip: apart from the other three (the opposite corner), and it has to be held: the ring fills while it is */
-.sp-skip{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));width:56px;height:56px;min-width:48px;min-height:48px;border:0;border-radius:50%;background:rgba(20,14,32,.55);color:#fff;padding:9px;cursor:pointer;touch-action:none;-webkit-touch-callout:none}
+/* skip: apart from the other three (the opposite corner); a plain tap, like the skip of the box of every talk */
+.sp-skip{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));width:64px;height:64px;min-width:64px;min-height:64px;border:0;border-radius:50%;background:rgba(20,14,32,.55);color:#fff;padding:9px;cursor:pointer;touch-action:none;-webkit-touch-callout:none}
 .sp-skip svg{display:block}
 .sp-skip>svg:not(.sp-ring){width:100%;height:100%;opacity:.85}
-.sp-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);color:#ffd84d;pointer-events:none}
-.sp-ring circle{stroke-dasharray:100;stroke-dashoffset:100}
-.sp-skip.holding .sp-ring circle{animation:sp-fill .7s linear forwards}
-@keyframes sp-fill{to{stroke-dashoffset:0}}
+.sp-prev,.sp-next{opacity:.6;width:52px;height:52px}
 @media (prefers-reduced-motion:reduce){.sp-img{transition:none}}
-@media (min-width:700px) and (min-height:600px){.sp-btn{width:72px;height:72px}.sp-cap{bottom:calc(110px + env(safe-area-inset-bottom))}}
+@media (min-width:700px) and (min-height:600px){.sp-btn{width:72px;height:72px}.sp-prev,.sp-next{width:56px;height:56px}.sp-skip{width:72px;height:72px;min-width:72px;min-height:72px}.sp-cap{bottom:calc(110px + env(safe-area-inset-bottom))}}
 
 /* the opening's picture button on the map: bottom-left corner */
 .openingbtn.onmap{position:absolute;left:8px;bottom:8px;width:72px;height:54px;z-index:3}

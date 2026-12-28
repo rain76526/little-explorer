@@ -37,16 +37,26 @@
     var core = storyPlayer.createCore(env), finish, settled = false;
     var done = new Promise(function (res) { finish = res; });
     function call(name, a, b) { try { if (typeof hooks[name] === 'function') hooks[name](a, b); } catch (e) { /* the picture must not stop the show */ } }
-    var beats = plan(chapter), flying = false;
-    core.start(beats, { holdAfterVoice: false }, {
-      onAct: function (i, b) { flying = i === 1; call(NAMES[i], b); },
-      onLine: function (i, li, line) { call('line', i, line); },
-      onEnd: function (res) {
-        if (settled) return; settled = true;
-        finish({ completed: res.reason === 'end' && res.index === beats.length - 1, reason: res.reason });
-      }
-    });
+    var beats = plan(chapter), flying = false, restarting = false;
+    function begin() {
+      core.start(beats, { holdAfterVoice: false }, {
+        onAct: function (i, b) { flying = i === 1; call(NAMES[i], b); },
+        onLine: function (i, li, line) { call('line', i, line); },
+        onEnd: function (res) {
+          if (restarting) return;
+          if (settled) { call('again', res); return; }   // seen again after it was over (the replay button): the page puts its end state back
+          settled = true;
+          // skipped by the child: the ending is over for her, so it counts as seen (it does not come again and again)
+          finish({ completed: (res.reason === 'end' && res.index === beats.length - 1) || res.reason === 'skip', reason: res.reason });
+        }
+      });
+    }
+    begin();
     return {
+      // the whole ending again from its first beat
+      restart: function () { restarting = true; try { begin(); } finally { restarting = false; } },
+      // the whole ending skipped: it ends now, as seen
+      skipAll: function () { core.skip(); },
       skipFly: function () { if (flying) core.next(); },
       stop: function () { core.stop(); },
       state: function () { return core.state(); },
