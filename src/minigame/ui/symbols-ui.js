@@ -50,7 +50,7 @@
     const r = room(), row = isRow(r), out = row && r.left >= NAV + 14;
     const z = el('div', 'pz zy zy-v-' + view + (cfg.cls ? ' ' + cfg.cls : '') + (row ? ' row' : '') + (row && out ? ' out' : '')); z.id = 'zy';
     z.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.w + 'px;height:' + r.h + 'px';
-    root.append(z); sizeKey = r.w + 'x' + r.h; return z;
+    root.append(z); sizeKey = r.w + 'x' + r.h + 'k' + bk(); return z;
   }
   function navRow(onBack) {
     const row = el('div', 'pz-nav');
@@ -87,13 +87,14 @@
     if (v === 'list') say(V.pick); else if (v === 'group') say(V.group);
     else if (v === 'play') { const k = kind; say(KIND_VOICE[k], () => startQuestionSound()); }   // (every time a round is entered: the dialog shows its sentence and it is said)
   }
-  function onResize() { if (!$('zy')) { leave(); return; } const r = room(); if (r.w + 'x' + r.h === sizeKey) return; if (view === 'play' || view === 'done') { relayout(); return; } show(view, { silent: true }); }
+  function bk() { return document.body.classList.contains('wide-ui') ? 1.8 : 1; }   // a big window (wide-layout.js): the pictures may be bigger
+  function onResize() { if (!$('zy')) { leave(); return; } const r = room(); if (r.w + 'x' + r.h + 'k' + bk() === sizeKey) return; if (view === 'play' || view === 'done') { relayout(); return; } show(view, { silent: true }); }
 
   // ---- list of groups ----
   function best(n, w, h, gap, minSide, maxSide) {
     let pick = { cols: 1, side: 0 };
     for (let c = 1; c <= n; c++) { const rows = Math.ceil(n / c), s = Math.min((w - gap * (c - 1)) / c, (h - gap * (rows - 1)) / rows); if (s > pick.side) pick = { cols: c, side: s }; }
-    return { cols: pick.cols, side: Math.max(minSide, Math.min(maxSide, Math.floor(pick.side))) };
+    return { cols: pick.cols, side: Math.max(minSide, Math.min(maxSide * bk(), Math.floor(pick.side))) };
   }
   function dot(done) { return '<i class="zy-dot' + (done ? ' on' : '') + '" aria-hidden="true"></i>'; }
   function offered(g) { return engine.kindsOf(g, hasArt); }
@@ -124,7 +125,7 @@
     const wrap = el('div', 'zy-group');
     wrap.append(el('div', 'zy-title', engine.groupIds(grp).map((id) => txt(id)).join('')));
     const rowBox = el('div', 'zy-rounds'); rowBox.setAttribute('role', 'group'); rowBox.setAttribute('aria-label', '玩法');
-    const side = Math.max(84, Math.min(150, Math.floor(Math.min((b.w - 20) / ks.length, b.h - 90))));
+    const side = Math.max(84, Math.min(150 * bk(), Math.floor(Math.min((b.w - 20) / ks.length, b.h - 90))));
     rowBox.style.setProperty('--side', side + 'px');
     ks.forEach((k) => {
       const done = progress().kindsDone(NAME, grp).indexOf(k) >= 0;
@@ -268,14 +269,14 @@
     const z = $('zy'); if (!z) return; const b = body(), gap = 10;
     if (view === 'play' && kind === 'pairs') {
       const tall = b.h >= b.w, cols = tall ? 2 : 3, rows = tall ? 3 : 2;
-      const s = Math.max(64, Math.min(150, Math.floor(Math.min((b.w - gap * (cols - 1)) / cols, (b.h - gap * (rows - 1)) / rows))));
+      const s = Math.max(64, Math.min(150 * bk(), Math.floor(Math.min((b.w - gap * (cols - 1)) / cols, (b.h - gap * (rows - 1)) / rows))));
       z.style.setProperty('--cols', cols); z.style.setProperty('--side', s + 'px');
     } else if (view === 'play') {
-      const ph = Math.min(110, Math.floor(b.h * 0.3)), s = Math.max(72, Math.min(150, Math.floor(Math.min((b.w - gap * 2) / 3, b.h * 0.42))));
+      const ph = Math.min(110 * bk(), Math.floor(b.h * 0.3)), s = Math.max(72, Math.min(150 * bk(), Math.floor(Math.min((b.w - gap * 2) / 3, b.h * 0.42))));
       z.style.setProperty('--ph', Math.max(64, ph) + 'px'); z.style.setProperty('--side', s + 'px');
     } else if (view === 'done') {
       const n = engine.groupIds(grp).length, aw = b.w - (b.row ? 128 : 0), ah = b.h - (b.row ? 0 : 118);
-      const s2 = Math.max(60, Math.min(140, Math.floor(Math.min((aw - gap * (n - 1)) / n, ah * 0.7))));
+      const s2 = Math.max(60, Math.min(140 * bk(), Math.floor(Math.min((aw - gap * (n - 1)) / n, ah * 0.7))));
       z.style.setProperty('--side', s2 + 'px');
     }
     sizeKey = z.style.width + 'x' + z.style.height;
