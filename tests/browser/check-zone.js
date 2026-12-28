@@ -34,16 +34,11 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
 
   await enterPlace(p, '[data-games-place]');
   chk('B zone opens: title, hash #games, balance line hidden', (await text('#title')) === '小遊戲專區' && (await hash()) === '#games' && (await bal()) === 'none');
-  chk('B three cards in order', JSON.stringify(await p.$$eval('.gamecard', (a) => a.map((x) => x.dataset.game))) === '["watersort","puzzle","tangram"]');
+  chk('B two cards in order: the colour water sort and the puzzle (the tangram has no card and no empty place until it is ready)', JSON.stringify(await p.$$eval('.gamecard', (a) => a.map((x) => x.dataset.game))) === '["watersort","puzzle"]' && (await p.$$('.gamecard[data-status="coming-soon"]')).length === 0 && !(await text('#choices')).includes('快要來了') && !(await text('#choices')).includes('七巧板'));
   chk('B each card has a picture and a text (not colour alone)', await p.$$eval('.gamecard', (a) => a.every((x) => x.querySelector('svg, img.art') && x.textContent.trim().length > 2)));
-  chk('B coming-soon cards: focusable, dashed, with a lock picture and the word', await p.$$eval('.gamecard[data-status="coming-soon"]', (a) => a.length === 1 && a.every((x) => x.tabIndex >= 0 && !x.disabled && x.querySelector('small svg, small img.art') && x.textContent.includes('快要來了'))));
+  chk('B both cards are focusable buttons with the word "can play" and no lock', await p.$$eval('.gamecard', (a) => a.length === 2 && a.every((x) => x.tabIndex >= 0 && !x.disabled && x.textContent.includes('可以玩') && !x.querySelector('small svg, small img.art'))));
   chk('B card touch size >= 48', await p.$$eval('.gamecard', (a) => a.every((x) => { const r = x.getBoundingClientRect(); return r.width >= 48 && r.height >= 48; })));
   chk('B the puzzle card is playable now (the pictures, the board)', await p.$eval('.gamecard[data-game=puzzle]', (x) => x.dataset.status === 'playable' && !x.textContent.includes('快要來了')));
-  await p.focus('.gamecard[data-game=tangram]');
-  chk('B a coming-soon card can take focus', await p.evaluate(() => document.activeElement.dataset.game === 'tangram'));
-  await p.click('.gamecard[data-game=tangram]');
-  chk('B tapping coming soon stays on the zone, shows the sentence, no blank page', (await hash()) === '#games' && (await text('#feedback')).includes('快要來了') && (await text('#title')) === '小遊戲專區');
-  chk('B the tangram says its own name', (await text('#feedback')).includes('七巧板'));
 
   // --- the game list
   await p.click('.gamecard[data-game=watersort]');
@@ -95,6 +90,10 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
   chk('F an open level address opens that level', (await hash()) === '#games/watersort/' + firstId);
   await p.goto(base + '#games/nonsense');
   chk('F unknown game name: the zone', (await text('#title')) === '小遊戲專區');
+  await p.goto(base + '#games/tangram'); await p.waitForTimeout(400);
+  chk('F the tangram address (not ready): back to the zone, the address becomes #games, no tangram card', (await text('#title')) === '小遊戲專區' && (await hash()) === '#games' && (await p.$('.gamecard[data-game=tangram]')) === null);
+  await p.evaluate(() => { location.hash = '#games/tangram'; }); await p.waitForTimeout(400);
+  chk('F the tangram address typed while the page is open: the zone, the address becomes #games', (await text('#title')) === '小遊戲專區' && (await hash()) === '#games');
   await p.goto(base + '#games/watersort/%E0%A4%A');
   chk('F a broken address does not throw and shows the list', (await text('#title')) === '色彩倒水');
 
@@ -107,7 +106,7 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
   const afterLoad = await q.evaluate(() => window.__st.length);
   await q.evaluate(() => { window.__st.length = 0; });
   await enterPlace(q, '[data-games-place]'); await q.click('.gamecard[data-game=watersort]'); await q.click('.tierbtn[data-tier=easy]'); await q.click('.levelcard[data-state=open]');
-  await q.goBack(); await q.goBack(); await q.click('.gamecard[data-game=tangram]'); await q.click('#gamesback');
+  await q.goBack(); await q.goBack(); await q.click('#gamesback');
   const st = await q.evaluate(() => window.__st.slice());
   chk('G browsing the zone, the list, a level and back touches the main save keys 0 times (get/set/remove)', st.filter((x) => x[1] && x[1].indexOf('explorer-v') === 0).length === 0, st);
   chk('G the only keys touched are explorer-minigames-v1 and the keep-playing road\'s own key, and only by reading (no write while just looking)', st.every((x) => (x[1] === 'explorer-minigames-v1' || x[1] === 'explorer-water-endless-v1') && x[0] === 'getItem'), st);
