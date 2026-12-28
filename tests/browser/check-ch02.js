@@ -146,7 +146,7 @@ const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另
     const l3 = await p.evaluate(() => ({ cards: document.querySelectorAll('#choices [data-item]').length, baskets: [...document.querySelectorAll('#visual [data-slot]')].map((e) => e.dataset.slot), art: [...document.querySelectorAll('#visual [data-slot] img.art')].map((i) => i.dataset.art) }));
     chk(tag + 'L3 six cards and three baskets with the basket pictures', l3.cards === 6 && l3.baskets.join() === 'basket-animal,basket-food,basket-tool' && ['basket-animal', 'basket-food', 'basket-tool'].every((k) => l3.art.includes('card.ch02.' + k)), l3);
     // the pictures of the baskets: only the hanging tag is shown, big enough to tell (the cut keeps 166 of the 512 px of the card; the picture on the tag is about 0.36 of its width)
-    const tg = await p.evaluate(() => [...document.querySelectorAll('#visual .slot > .g img')].filter((e) => /basket-/.test(e.getAttribute('src') || '')).map((e) => { const r = e.getBoundingClientRect(); return { tag: Math.round(r.width * 166 / 512), clip: getComputedStyle(e).clipPath !== 'none' }; }));
+    const tg = await p.evaluate(() => [...document.querySelectorAll('#visual .slot > .g')].filter((g) => g.querySelector('img[src*="basket-"]')).map((g) => { const c = getComputedStyle(g, '::before'); return { tag: Math.round(parseFloat(c.width)), clip: c.backgroundImage !== 'none' }; }));
     chk(tag + 'L3 the basket tags are shown big (' + tg.map((x) => x.tag).join('/') + ' px; the picture on a tag at least 24 px)', tg.length === 3 && tg.every((x) => x.clip && x.tag >= (w >= 1500 ? 72 : 66) && x.tag * 0.36 >= 23.5), tg);
     if (OUT) await p.screenshot({ path: OUT + '/ch02-L3-' + w + 'x' + h + '.png' });
     await put(p, 'animal-1', 'basket-food');

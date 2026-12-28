@@ -82,7 +82,7 @@ const saveFor = (n, withRecords) => {
       chk(T + 'fits the screen without scrolling', sc.every((v) => v <= 1), sc);
       chk(T + 'no card or place is under the dialogue box', (await covered(p)).length === 0, await covered(p));
       if (n === 2 && tier >= 2) {   // the pictures of the baskets: only the hanging tag is shown, big enough to tell (tag width, the picture on it is about 0.36 of that; the cut keeps 166 of the 512 px of the card)
-        const tg = await p.evaluate(() => [...document.querySelectorAll('#visual .slot > .g img')].filter((e) => /basket-/.test(e.getAttribute('src') || '')).map((e) => { const r = e.getBoundingClientRect(); return { tag: Math.round(r.width * 166 / 512), clip: getComputedStyle(e).clipPath !== 'none' }; }));
+        const tg = await p.evaluate(() => [...document.querySelectorAll('#visual .slot > .g')].filter((g) => g.querySelector('img[src*="basket-"]')).map((g) => { const c = getComputedStyle(g, '::before'); return { tag: Math.round(parseFloat(c.width)), clip: c.backgroundImage !== 'none' }; }));
         const need = vp[0] >= 1500 ? 72 : 66;
         chk(T + 'the basket tags are shown big (' + tg.map((x) => x.tag).join('/') + ' px; picture on it at least 24 px)', tg.length === (tier === 3 ? 3 : 2) && tg.every((x) => x.clip && x.tag >= need && x.tag * 0.36 >= 23.5), tg);
       }
