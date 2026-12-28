@@ -10,7 +10,7 @@ const port = process.argv[2], base = 'http://127.0.0.1:' + port + '/index.html';
 const OUT = process.env.SHOTS || '';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
-const SIZES = [[320, 568], [375, 667], [390, 844], [568, 320], [2000, 1022]].filter((s) => !process.env.ONLY || process.env.ONLY === s[0] + 'x' + s[1]);
+const SIZES = [[320, 568], [375, 667], [390, 844], [568, 320], [1366, 768], [2000, 1022]].filter((s) => !process.env.ONLY || process.env.ONLY === s[0] + 'x' + s[1]);
 const LEVELS = [1, 2, 3, 4].filter((n) => !process.env.LEVEL || +process.env.LEVEL === n);
 const ID = (n) => 'math.count.fruit.L' + n;
 
@@ -81,11 +81,29 @@ const saveFor = (n, withRecords) => {
       const sc = await noScroll(p);
       chk(T + 'fits the screen without scrolling', sc.every((v) => v <= 1), sc);
       chk(T + 'no card or place is under the dialogue box', (await covered(p)).length === 0, await covered(p));
+      if (n === 2 && tier >= 2) {   // the pictures of the baskets: only the hanging tag is shown, big enough to tell (tag width, the picture on it is about 0.36 of that; the cut keeps 166 of the 512 px of the card)
+        const tg = await p.evaluate(() => [...document.querySelectorAll('#visual .slot > .g img')].filter((e) => /basket-/.test(e.getAttribute('src') || '')).map((e) => { const r = e.getBoundingClientRect(); return { tag: Math.round(r.width * 166 / 512), clip: getComputedStyle(e).clipPath !== 'none' }; }));
+        const need = vp[0] >= 1500 ? 72 : 66;
+        chk(T + 'the basket tags are shown big (' + tg.map((x) => x.tag).join('/') + ' px; picture on it at least 24 px)', tg.length === (tier === 3 ? 3 : 2) && tg.every((x) => x.clip && x.tag >= need && x.tag * 0.36 >= 23.5), tg);
+      }
       if (OUT) await p.screenshot({ path: OUT + '/ch1r-' + tag + '-L' + n + '-t' + tier + '.png' });
       const moves = await solve(p);
       await play(p, moves);
       await tap(p, '#done');
       const won = await p.waitForSelector('#choices .ib-forward:not([disabled])', { timeout: 20000 }).then(() => true, () => false);
+      if (won) {   // after the win: the end panel (the two pictures), the finished work, and the ways on (next, again, the village) are all in the window and can be touched
+        await p.waitForTimeout(1200);
+        const e = await p.evaluate(() => {
+          const vw = innerWidth, vh = innerHeight, inside = (r) => r.left >= -0.5 && r.top >= -0.5 && r.right <= vw + 0.5 && r.bottom <= vh + 0.5;
+          const shown = (el) => !!el && el.getClientRects().length > 0;   // (a fixed box has no offsetParent)
+          const look = (el) => { if (!shown(el)) return { missing: true }; const r = el.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { inside: inside(r), hit: !!t && (t === el || el.contains(t)), w: Math.round(r.width), h: Math.round(r.height), at: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)] }; };
+          const vis = (q) => [...document.querySelectorAll(q)].filter(shown)[0];
+          const box = document.querySelector('.storyend');
+          return { box: box ? look(box) : { missing: true }, work: look(document.getElementById('visual')), next: look(vis('.ib-forward')), again: look(vis('.ib-again')), village: look(vis('.ib-map')) };
+        });
+        const okb = (x) => !x.missing && x.inside && x.hit && x.w >= 44 && x.h >= 44;
+        chk(T + 'after the win: the end panel, the finished work, next, again and the village button are in the window and can be touched', !e.box.missing && e.box.inside && !e.work.missing && e.work.inside && okb(e.next) && okb(e.again) && okb(e.village), e);
+      }
       if (!won && OUT) await p.screenshot({ path: OUT + '/ch1r-' + tag + '-L' + n + '-t' + tier + '-notwon.png' });
       chk(T + 'what a child does (' + moves.length + ' touches) wins', won, { moves, state: await p.evaluate(() => { try { const v = round.view(); return { tray: v.tray.length, slots: v.slots.map((s) => s.items.length), can: v.canComplete }; } catch (e) { return String(e); } }) });
       if (vp[0] === 390 && won) {
