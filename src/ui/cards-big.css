@@ -270,11 +270,11 @@ body.card-big .scene-stage .seq:has(> .slot:nth-child(5) > .stepdots) > .slot > 
 @media (min-height:451px){body.card-big .scene-stage #choices[data-cards="5"]{--card:clamp(72px,var(--card-many),112px)}}
 
 /* chapter 1 (random questions) can ask for 7-11 cards: on a short phone screen the small speaker sits on the card's corner instead of under it, so the cards take one row of height, not two */
-@media (max-height:900px) and (max-width:700px){
+@media (max-height:900px) and (min-height:451px) and (max-width:700px){
   body.card-big .scene-stage #choices:is([data-cards="7"],[data-cards="8"],[data-cards="9"],[data-cards="10"],[data-cards="11"]) .opt .replay{position:absolute;right:-5px;top:-7px;width:28px;height:28px;z-index:2}
   body.card-big .scene-stage #choices:is([data-cards="7"],[data-cards="8"],[data-cards="9"],[data-cards="10"],[data-cards="11"]) .opt .replay img.art,body.card-big .scene-stage #choices:is([data-cards="7"],[data-cards="8"],[data-cards="9"],[data-cards="10"],[data-cards="11"]) .opt .replay svg{width:17px;height:17px}
 }
-@media (max-height:900px) and (max-width:700px){
+@media (max-height:900px) and (min-height:451px) and (max-width:700px){
   /* 10-11 cards: six in a row (two rows), a little smaller */
   html body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices:is([data-cards="10"],[data-cards="11"]){--card:clamp(38px,calc((100vw - 56px) / 6.6),54px)}
   /* three baskets one under the other: tighter */
