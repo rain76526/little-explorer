@@ -77,7 +77,7 @@
     const ctl = root.querySelector('.dlg-ctl'), er = el.getBoundingClientRect();
     if (ctl) {
       const cb = [...ctl.querySelectorAll('button')].filter((b) => getComputedStyle(b).visibility !== 'hidden').map((b) => b.getBoundingClientRect());
-      const gh = cb.length ? Math.max(...cb.map((r) => r.bottom)) - er.top + 2 : 0, left = cb.length ? Math.min(...cb.map((r) => r.left)) : er.right;
+      const gh = cb.length ? Math.max(...cb.map((r) => r.bottom)) - er.top + 3 : 0, left = cb.length ? Math.min(...cb.map((r) => r.left)) : er.right;
       if (gh > 0) { el.style.setProperty('--gw', Math.max(0, er.right - left + 2) + 'px'); el.style.setProperty('--gh', gh + 'px'); }
     }
     let px = parseFloat(getComputedStyle(el).fontSize) || 17;
@@ -347,6 +347,7 @@
   // once everything is placed. Only the words of the box; the replay button still says the whole task.
   function showAfter(ids, replayLines) {
     if (replayList && ids && ids.length) replayShow = [].concat(ids).map(text).join('');
+    if (replayShow && root && !(dlg && dlg.state().running)) showText(replayShow);   // nothing is being said: the box shows it now (a card taken out: the pointer is back)
     if (replayList && replayLines && replayLines.length) replayList = replayLines;   // the replay button says the same: the task, or the last sentence once all is placed
   }
   // Keep a mood (a pose name) on the character until hold(null): while a child works on a puzzle whose clue is her face, it does not change. Draws it now.
