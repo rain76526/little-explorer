@@ -85,6 +85,10 @@ const restored = (p) => p.evaluate(() => { const s = JSON.parse(localStorage.get
     chk(tag + 'D2 skipping again gets the end state back, the way home still there, nothing written twice', (await btn(p, '.fin-leave')).shown && (await restored(p)) === r1, await restored(p));
     if (SHOTS) await p.screenshot({ path: SHOTS + '/finale-buttons-' + w + 'x' + h + '.png' });
     await p.click('.fin-leave'); await p.waitForTimeout(600);
+    await p.reload(); await p.waitForTimeout(2500);
+    const after = await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('explorer-v8')); return { show: !!document.getElementById('finale-ceremony'), gems: Object.keys(s.gems).length, restored: s.tree.restoredOn, seen: !!(s.story.chapters.ch07 && s.story.chapters.ch07.mainlineCeremonyDone), coins: s.coins, stars: s.stars }; });
+    chk(tag + 'E2 after a reload: the ending does not play again; six gems, the restored tree and the seen mark are still saved; coins and stars unchanged', !after.show && after.gems === 6 && !!after.restored && after.seen && after.coins === 40 && after.stars === 12, after);
+
     chk(tag + 'E1 the way home leaves the ending', (await beat(p)) === null);
     chk(tag + 'Z no page errors', errs.length === 0, errs);
     await ctx.close();

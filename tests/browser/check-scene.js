@@ -133,6 +133,8 @@ const SAVE = JSON.stringify({ schemaVersion: 8, gems: {}, tree: { restoredOn: nu
     chk('U1 8 seconds of quiet in the list of levels: nothing is said again (a choosing screen is calm; check-calm-voice waits 31 s)', (await said(p)).length === 0, await said(p));
     const sizes = await p.evaluate(() => ['.dlg-prev', '.dlg-replay', '.dlg-next'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
     chk('U2 the replay and the skip button are at least 48 x 48 (the small left arrow may stay small, at least 36)', sizes.length === 3 && sizes.slice(1).every(([w, h]) => w >= 48 && h >= 48) && sizes[0][0] >= 36, sizes);
+    const hit = await p.evaluate(() => { const e = document.querySelector('.dlg-prev'), r = e.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; return [[-23, 0], [23, 0], [0, -23], [0, 23]].map(([dx, dy]) => { const t = document.elementFromPoint(cx + dx, cy + dy); return !!t && (t === e || e.contains(t)); }); });
+    chk('U2b a finger can hit a 48 x 48 square around the small left arrow (23 px each way from its centre)', hit.every(Boolean), hit);
     await p.evaluate(() => welcome()); await p.waitForTimeout(300);
     await enter(p, 'logic'); await p.waitForTimeout(1500);
     chk('U3 the forest: the fox stands on the left and says his own welcome', await p.evaluate(() => document.getElementById('scene').classList.contains('npc-left') && document.querySelector('.dlg-name').textContent === '狐狸橘尾') && (await said(p)).slice(-2).join('|') === '歡迎來到智慧森林！我是狐狸橘尾。|想做哪一關？點一個。', await said(p));

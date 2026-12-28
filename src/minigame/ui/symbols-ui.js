@@ -243,7 +243,9 @@
   }
   function endButton(id, label, cls, icon, fn) {
     const b = el('button', 'iconbtn story-pic ' + cls, '<span class="ib" aria-hidden="true"><img class="art" src="assets/art/icons/' + icon + '.webp" alt="" draggable="false"></span>');
-    b.type = 'button'; b.id = id; b.setAttribute('aria-label', label); b.onclick = fn; return b;
+    b.type = 'button'; b.id = id; b.setAttribute('aria-label', label);
+    b.onclick = () => { try { if (window.LE && LE.scene && LE.scene.hush) LE.scene.hush(); } catch (e) { /* nothing to cut */ } fn(); };   // a press cuts the voice of the win at once
+    return b;
   }
   function renderDone() {
     const z = mount(); z.append(navRow(() => show('group')));

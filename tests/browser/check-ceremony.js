@@ -73,6 +73,8 @@ const OWED = save({ ceremonyDone: null, mainlineCeremonyDone: null }), SEEN = sa
   await p.click('.cer-skip'); await p.waitForSelector('#gem-ceremony', { state: 'detached', timeout: 2000 });
   chk('C2 a tap on skip ends the whole show at once (well before the 3.5 s flight)', Date.now() - tk < 1500);
   chk('C3 the skipped show counts as seen: the flag is written once, the gem is lit in the row, no second gem, star or coin', await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('explorer-v8')); return !!s.story.chapters.ch01.ceremonyDone && s.coins === 40 && s.stars === 12 && Object.keys(s.gems).length === 1; }));
+  await p.reload(); await p.waitForTimeout(1500);
+  chk('C3b after a reload the skipped show is not played again, and the gem, the flag, the coins and the stars are still there', await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('explorer-v8')); return !document.getElementById('gem-ceremony') && !!s.gems.math && !!s.story.chapters.ch01.ceremonyDone && s.coins === 40 && s.stars === 12; }));
   await p.context().close();
 
   // D: closed half way: nothing written, plays again
