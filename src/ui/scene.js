@@ -73,12 +73,22 @@
     const el = root && root.querySelector('.dlg-text');
     if (!el) return;
     el.style.fontSize = ''; el.style.maxHeight = ''; el.style.setProperty('--gw', '0px'); el.style.setProperty('--gh', '0px');
-    // the buttons hang over the top right corner of the box: the first lines of words leave room for them (2 px apart at least), the buttons keep their size
+    // the buttons sit ABOVE the first line of words (their lower edge 2 px over its top; they may cover the character's feet, not its face or the cards):
+    // the first line keeps the whole width. Only a window with no room above (a short one: the buttons would go under the top bar) leaves a place for
+    // them in the first lines of words instead (the float before the words, --gw x --gh) and the buttons keep their own place.
     const ctl = root.querySelector('.dlg-ctl'), er = el.getBoundingClientRect();
     if (ctl) {
-      const cb = [...ctl.querySelectorAll('button')].filter((b) => getComputedStyle(b).visibility !== 'hidden').map((b) => b.getBoundingClientRect());
-      const gh = cb.length ? Math.max(...cb.map((r) => r.bottom)) - er.top + 3 : 0, left = cb.length ? Math.min(...cb.map((r) => r.left)) : er.right;
-      if (gh > 0) { el.style.setProperty('--gw', Math.max(0, er.right - left + 2) + 'px'); el.style.setProperty('--gh', gh + 'px'); }
+      ctl.style.top = '';
+      const all = [...ctl.querySelectorAll('button')], maxH = Math.max(0, ...all.map((b) => b.offsetHeight));
+      const host = ctl.offsetParent || root, hr = host.getBoundingClientRect(), bw = parseFloat(getComputedStyle(host).borderTopWidth) || 0;
+      const bar = root.querySelector('#scene-top, #scene-hud') || document.getElementById('scene-top'), floor = bar ? bar.getBoundingClientRect().bottom + 2 : 0;
+      const want = er.top - 2 - maxH;
+      if (all.length && want >= floor) ctl.style.top = Math.round(want - hr.top - bw) + 'px';
+      else {
+        const cb = all.filter((b) => getComputedStyle(b).visibility !== 'hidden').map((b) => b.getBoundingClientRect());
+        const gh = cb.length ? Math.max(...cb.map((r) => r.bottom)) - er.top + 3 : 0, left = cb.length ? Math.min(...cb.map((r) => r.left)) : er.right;
+        if (gh > 0) { el.style.setProperty('--gw', Math.max(0, er.right - left + 2) + 'px'); el.style.setProperty('--gh', gh + 'px'); }
+      }
     }
     let px = parseFloat(getComputedStyle(el).fontSize) || 17;
     const floor = Math.min(px, 16);   // a long sentence is not made smaller than 16 px (the box grows instead)
