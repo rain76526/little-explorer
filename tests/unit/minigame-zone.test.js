@@ -40,6 +40,15 @@ function reg() {
 }
 const store = (seed) => { const a = createMemoryAdapter(seed || {}); const s = PR.createProgressStore(a, { catalogVersion: C.catalogVersion, games: ['watersort'], knownLevel: C.knownLevel }); s.load(); return { a, s }; };
 
+test('the zone shows only the games that can be played: a game not ready has no card; one set to playable appears', () => {
+  const r = reg();
+  assert.deepEqual(Z.zoneCards(r).map((c) => c.id), ['watersort']);
+  const r2 = REG.createRegistry(); r2.register({ id: 'watersort', title: 'a', status: 'playable', listIcon: 'svg:game-water' }); r2.register({ id: 'puzzle', title: 'b', status: 'playable', listIcon: 'svg:game-puzzle' }); r2.register({ id: 'tangram', title: 'c', status: 'coming-soon', listIcon: 'svg:game-tangram' });
+  assert.deepEqual(Z.zoneCards(r2).map((c) => c.id), ['watersort', 'puzzle']);
+  r2.register({ id: 'next', title: 'd', status: 'playable', listIcon: 'svg:game-tangram' });
+  assert.deepEqual(Z.zoneCards(r2).map((c) => c.id), ['watersort', 'puzzle', 'next']);
+});
+
 test('zone cards: three games, one playable, two coming soon; every card has a picture that exists', () => {
   const cards = Z.gameCards(reg());
   assert.deepEqual(cards.map((c) => [c.id, c.playable]), [['watersort', true], ['puzzle', false], ['tangram', false]]);
@@ -93,4 +102,9 @@ test('the local-storage adapter is lazy (a denied storage throws inside the call
   const win2 = { localStorage: { getItem: (k) => { calls.push(['get', k]); return null; }, setItem: (k) => calls.push(['set', k]), removeItem: (k) => calls.push(['remove', k]) } };
   const s2 = PR.createProgressStore(PR.createLocalStorageAdapter(win2), { catalogVersion: 1, games: ['watersort'], knownLevel: C.knownLevel }); s2.load(); s2.record('watersort', first, 5, true);
   assert.ok(calls.length > 0 && calls.every((c) => c[1] === PR.KEY), JSON.stringify(calls));
+});
+
+test('a typed address of the tangram (not ready, no card) is the zone', () => {
+  assert.deepEqual(R.parse('#games/tangram'), { view: 'zone' });
+  assert.deepEqual(R.parse('#games/tangram/anything'), { view: 'zone' });
 });

@@ -96,13 +96,12 @@ const zone = (function () {
     if (!inScene) { say(spoken, false); backRow([{ glyph: 'svg:arrow-back', label: '回地圖', fn: leaveToMap, id: 'gamesback' }]); }
     const wrap = el('div', 'gamecards');
     wrap.setAttribute('role', 'list');
-    Z().gameCards(zoneRegistry).forEach((c) => {
-      const b = el('button', 'gamecard', icon(c.glyph) + '<strong>' + c.title + '</strong><small>' + (c.playable ? '可以玩' : icon('svg:lock') + '快要來了') + '</small>');
+    const cards = Z().zoneCards(zoneRegistry);   // (only the games that can be played: a game not ready yet has no card and no empty place)
+    wrap.dataset.count = String(cards.length);
+    cards.forEach((c) => {
+      const b = el('button', 'gamecard', icon(c.glyph) + '<strong>' + c.title + '</strong><small>可以玩</small>');
       b.type = 'button'; b.setAttribute('role', 'listitem'); b.dataset.game = c.id; b.dataset.status = c.status;
-      b.onclick = () => {
-        if (c.playable) { say([c.voiceTitle], false); show({ view: 'game', game: c.id }, 'push'); }
-        else { $('feedback').textContent = c.title + '：這個小遊戲快要來了，請期待！'; say(['minigame.coming-soon'], false); }
-      };
+      b.onclick = () => { say([c.voiceTitle], false); show({ view: 'game', game: c.id }, 'push'); };
       wrap.append(b);
     });
     $('choices').append(wrap);
@@ -180,7 +179,7 @@ const zone = (function () {
   window.addEventListener('hashchange', () => {
     if (suppress > 0) { suppress--; return; }
     const route = MG.router.parse(location.hash, known);
-    if (route) show(route, 'none');
+    if (route) show(route, route.view === 'zone' ? 'replace' : 'none');   // (an address of a game that is not here, like the tangram, is made #games)
     else if (active) leaveToMap();
   });
 

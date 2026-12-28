@@ -8,7 +8,6 @@ body.in-games #balance,body.ws-play #balance{display:none}
 .gamecards{display:flex;gap:14px;flex-wrap:wrap}
 .gamecard{min-width:150px;min-height:140px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:20px}
 .gamecard .gicon{font-size:56px}
-.gamecard[data-status="coming-soon"]{border-style:dashed;background:#f1efe6}
 .gamecard small{font-size:16px;color:#5d7a6f;display:inline-flex;align-items:center;gap:4px}
 .gamecard small .gicon{font-size:18px}
 .tiers{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}

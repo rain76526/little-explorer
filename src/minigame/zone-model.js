@@ -23,6 +23,10 @@
     });
   }
 
+  // what the zone shows: only the games that can be played. A game that is not ready yet is kept in the registry (its data and its picture stay) but
+  // has no card and no "coming soon" place; the day its status is 'playable' it appears by itself.
+  function zoneCards(registry) { return gameCards(registry).filter(function (c) { return c.playable; }); }
+
   function tierButtons(catalog, snapshot) {
     var done = doneSet(snapshot);
     return catalog.TIERS.map(function (t) {
@@ -46,5 +50,5 @@
   }
   function tierOf(catalog, levelId) { var l = catalog.get(levelId); return l ? l.tier : null; }
 
-  return { TIER_NAMES: TIER_NAMES, TIER_GLYPH: TIER_GLYPH, gameCards: gameCards, tierButtons: tierButtons, levelCards: levelCards, canOpen: canOpen, tierOf: tierOf };
+  return { TIER_NAMES: TIER_NAMES, TIER_GLYPH: TIER_GLYPH, gameCards: gameCards, zoneCards: zoneCards, tierButtons: tierButtons, levelCards: levelCards, canOpen: canOpen, tierOf: tierOf };
 });
