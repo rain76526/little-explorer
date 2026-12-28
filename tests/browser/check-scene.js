@@ -67,7 +67,7 @@ const SAVE = JSON.stringify({ schemaVersion: 8, gems: {}, tree: { restoredOn: nu
     await p.evaluate(() => play('math.count.fruit.L1')); await p.waitForTimeout(500);
     await applesIn(p);
     await p.evaluate(() => document.getElementById('done').click()); await p.waitForTimeout(2300);
-    chk('S9 a right answer: he is happy (pose), says the praise and which button to press, the box shows it', (await pose(p)) === 'happy' && (await boxText(p)).includes('按綠色的箭頭') , { pose: await pose(p), t: await boxText(p) });
+    chk('S9 a right answer: he is happy (pose), says the praise and which button to press, the box shows it', (await pose(p)) === 'happy' && (await boxText(p)).includes('碰綠色箭頭') , { pose: await pose(p), t: await boxText(p) });
     chk('S10 the result buttons are in the middle, all in view and above the box', await p.evaluate(() => { const d = document.querySelector('.scene-dialog').getBoundingClientRect(), st = document.getElementById('scene-stage'); const bs = [...document.querySelectorAll('#scene-stage .iconbtn:not(.ib-map)')]; return bs.length === 3 && bs.every((x) => { const r = x.getBoundingClientRect(), sr = st.getBoundingClientRect(); return r.bottom <= d.top + 1 && r.top >= sr.top - 1 && r.width >= 72 && r.height >= 88; }); }));
     await shot(p, 'scene-win-375');
     chk('S11 the coin and star counts are in the top bar; the old long line is not', await p.evaluate(() => { const h = document.getElementById('scene-hud'); return !!h.querySelector('.scene-balance .hud-n') && !h.textContent.includes('累計星數'); }));

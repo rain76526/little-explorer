@@ -72,10 +72,18 @@
   function fitText() {
     const el = root && root.querySelector('.dlg-text');
     if (!el) return;
-    el.style.fontSize = ''; el.style.maxHeight = '';
+    el.style.fontSize = ''; el.style.maxHeight = ''; el.style.setProperty('--gw', '0px'); el.style.setProperty('--gh', '0px');
+    // the buttons hang over the top right corner of the box: the first lines of words leave room for them (2 px apart at least), the buttons keep their size
+    const ctl = root.querySelector('.dlg-ctl'), er = el.getBoundingClientRect();
+    if (ctl) {
+      const cb = [...ctl.querySelectorAll('button')].filter((b) => getComputedStyle(b).visibility !== 'hidden').map((b) => b.getBoundingClientRect());
+      const gh = cb.length ? Math.max(...cb.map((r) => r.bottom)) - er.top + 2 : 0, left = cb.length ? Math.min(...cb.map((r) => r.left)) : er.right;
+      if (gh > 0) { el.style.setProperty('--gw', Math.max(0, er.right - left + 2) + 'px'); el.style.setProperty('--gh', gh + 'px'); }
+    }
     let px = parseFloat(getComputedStyle(el).fontSize) || 17;
-    for (let n = 0; n < 12 && el.scrollHeight > el.clientHeight + 1 && px > 13; n++) { px -= 1; el.style.fontSize = px + 'px'; }
-    if (el.scrollHeight > el.clientHeight + 1) el.style.maxHeight = '5.7em';   // still more than three lines at the smallest type (a long sentence on a very narrow window): a fourth line, not cut words
+    const floor = Math.min(px, 16);   // a long sentence is not made smaller than 16 px (the box grows instead)
+    for (let n = 0; n < 12 && el.scrollHeight > el.clientHeight + 1 && px > floor; n++) { px -= 1; el.style.fontSize = px + 'px'; }
+    if (el.scrollHeight > el.clientHeight + 1) el.style.maxHeight = 'none';   // still more than three lines: the box grows (a fourth line, not cut words)
     el.classList.remove('one');
     const rg = document.createRange(); rg.selectNodeContents(el);
     el.classList.toggle('one', rg.getClientRects().length === 1);   // one line: on a short window it is moved to the middle between the stitched seams (scene.css)
