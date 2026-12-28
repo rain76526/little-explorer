@@ -51,3 +51,13 @@ test('no child picture (hero art missing): the villager and the gem still fit', 
   const art = Object.assign({}, ART, { hero: null }), a = L.plan(320, 568, art).a;
   assert.equal(a.hero, null); assert.ok(inside(a.villager, 320, 568));
 });
+
+test('a big window (1200 x 520 and up): the villager is 50 to 60 percent of the height and the two stand together in the middle with the gem between them', () => {
+  [[2000, 1022], [1366, 768], [1536, 864], [2560, 1300]].forEach(([W, H]) => {
+    const a = L.plan(W, H, ART).a, mid = (a.villager.x + a.hero.x + a.hero.w) / 2;
+    assert.ok(a.villager.h >= 0.5 * H - 2 && a.villager.h <= 0.6 * H + 2, W + 'x' + H + ' villager ' + a.villager.h);
+    assert.ok(Math.abs(mid - W / 2) <= 0.03 * W, W + 'x' + H + ' pair centre ' + mid);
+    assert.ok(a.hero.x >= a.villager.x + a.villager.w + a.gem, W + 'x' + H + ' the gem fits between them');
+    assert.ok(a.villager.y + a.villager.h <= a.box.y && inside(a.villager, W, H) && inside(a.hero, W, H));
+  });
+});

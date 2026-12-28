@@ -45,14 +45,19 @@
     var bs = btnSize(W), gap = 10, reserve = 2 * bs + gap + 24, boxH = clamp(H * 0.22, 84, 150), box = { x: 8, y: H - boxH - 8, w: W - 16 - reserve, h: boxH };
     var floor = box.y - 8, top = 12, avail = floor - top;
     var va = art.villager.w / art.villager.h, ha = art.hero ? art.hero.w / art.hero.h : 0;
-    var gem = clamp(Math.min(W * 0.16, H * 0.15), 40, 96);
-    var vh = Math.min(avail, 360);
+    var wide = W >= 1200 && H >= 520;   // a big window: the villager is half the height of the screen or more, and the two stand together in the middle
+    var gem = clamp(Math.min(W * 0.16, H * 0.15), 40, wide ? 150 : 96);
+    var vh = Math.min(avail, wide ? Math.max(360, H * 0.56) : 360);
     // both figures and the gem between them fit the width, and the child is a little smaller than the villager
     var need = function (h) { return h * va + (art.hero ? h * 0.9 * ha : 0) + gem * 1.2 + 24; };
     while (vh > 40 && need(vh) > W) vh -= 4;
     var hh = art.hero ? vh * 0.9 : 0;
     var v = { x: 12, y: floor - vh, w: vh * va, h: vh };
     var c = art.hero ? { x: W - 12 - hh * ha, y: floor - hh, w: hh * ha, h: hh } : null;
+    if (wide && c) {   // the gem goes between them: the pair is in the middle of the window, not at the two edges
+      var between = gem * 1.2 + 24, total = v.w + between + c.w, x0 = Math.max(12, (W - total) / 2);
+      v.x = x0; c.x = x0 + v.w + between;
+    }
     var hand = function (r, side) { return { x: side === 'r' ? r.x + r.w * 0.85 : r.x + r.w * 0.15, y: r.y + r.h * 0.5 }; };
     var from = hand(v, 'r'), to = c ? hand(c, 'l') : { x: W - 12 - gem, y: v.y + v.h * 0.5 };
     var up = { x: c ? c.x + c.w / 2 : to.x, y: Math.max(gem / 2 + 6, (c ? c.y : v.y) - gem * 0.2) };

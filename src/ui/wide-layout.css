@@ -157,3 +157,9 @@ html body.wide-ui .scene-games .scene-stage .wsend,html body.wide-ui #choices .w
 
 /* ---- the two little books on the shelf (zhuyin, letters): bigger buttons ---- */
 html body.wide-ui .zybook{zoom:1.6}
+
+/* ---- the gem ceremony: the words of the box are 24 px or more (ceremony-layout.js stands the two figures big and in the middle) ---- */
+@media (min-width:1200px) and (min-height:520px){
+  html body .cer-full .cer-text{font-size:26px;line-height:1.3}
+  html body .cer-full .cer-name{font-size:22px;top:-20px}
+}
