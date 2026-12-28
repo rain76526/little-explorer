@@ -71,11 +71,11 @@ const WRONG = '測試用的提示句', ENTRY = ['測試問題一。', '測試請
     await p.evaluate(() => { window.__said.length = 0; });
     await p.click('.story-replay'); await p.waitForTimeout(900);
     const rs = await p.evaluate(() => ({ said: window.__said.slice(), ran: window.__ran, ctx: window.__ctx, wrong: round.view().wrongCount, before: window.__before }));
-    chk(tag + 'it says the operation sentence again, then runs what the chapter registered for its key', rs.said.includes(ENTRY[2]) && rs.ran === 1 && rs.ctx.level === 'logic.pattern.abab.L1', rs);
+    chk(tag + 'it hushes the box and runs what the chapter registered for its key at once (the clue by itself, no spoken sentence before it)', rs.ran === 1 && !rs.said.includes(ENTRY[2]) && rs.ctx.level === 'logic.pattern.abab.L1', rs);
     chk(tag + 'it is no mistake and no answer', rs.wrong === rs.before);
     await p.evaluate(() => { window.__said.length = 0; });
     await p.click('.story-replay'); await p.click('.story-replay'); await p.waitForTimeout(900);
-    chk(tag + 'tapped twice in a row it runs once (not while it is running)', (await p.evaluate(() => window.__ran)) === 2 && (await p.evaluate(() => window.__said.filter((t) => t === '測試操作三。').length)) === 1, await p.evaluate(() => window.__said.slice()));
+    chk(tag + 'tapped twice in a row the clue runs once (not stacked twice, not missing), and no sentence is said over it', (await p.evaluate(() => window.__ran)) === 2 && (await p.evaluate(() => window.__said.filter((t) => t === '測試操作三。').length)) === 0, await p.evaluate(() => window.__said.slice()));
     const kind = await p.evaluate(() => { const e = LE.storyUi.addReplay(Object.assign({}, lvl, { replay: { key: 'x', kind: 'listen' } })); return e.getAttribute('aria-label'); });
     chk(tag + 'kind "listen" says 再聽一次', kind === '再聽一次', kind);
     const s3 = await wrongTry(wrongs[2]);

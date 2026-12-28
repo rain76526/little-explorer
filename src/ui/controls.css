@@ -21,4 +21,5 @@
 .dlg-ctl .dlg-next.rest{visibility:hidden}   /* nothing to skip: gone from sight and touch, its place kept so the green arrow does not move */
 .dlg-ctl .dlg-next:not(.rest) svg{animation:none}
 @media (max-height:450px){.dlg-ctl{gap:6px}.dlg-ctl .dlg-replay,.dlg-ctl .dlg-next{width:48px;height:48px;min-width:48px;min-height:48px}.dlg-ctl .dlg-replay img.art,.dlg-ctl .dlg-replay svg,.dlg-ctl .dlg-next svg{width:30px;height:30px}.dlg-ctl .dlg-prev{width:36px;height:36px;min-width:36px;min-height:36px}}
-@media (min-width:1200px){.dlg-ctl{gap:14px}.dlg-ctl .dlg-replay,.dlg-ctl .dlg-next{width:72px;height:72px;min-width:72px;min-height:72px}.dlg-ctl .dlg-replay img.art,.dlg-ctl .dlg-replay svg,.dlg-ctl .dlg-next svg{width:46px;height:46px}.dlg-ctl .dlg-prev{width:48px;height:48px;min-width:48px;min-height:48px}}
+@media (min-width:1200px){.dlg-ctl{gap:14px;top:-44px}   /* 72 px buttons: their lower edge stays above the first line of words (padding-top 34 px) */
+  .dlg-ctl .dlg-replay,.dlg-ctl .dlg-next{width:72px;height:72px;min-width:72px;min-height:72px}.dlg-ctl .dlg-replay img.art,.dlg-ctl .dlg-replay svg,.dlg-ctl .dlg-next svg{width:46px;height:46px}.dlg-ctl .dlg-prev{width:48px;height:48px;min-width:48px;min-height:48px}}

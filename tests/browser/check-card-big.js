@@ -141,9 +141,10 @@ const GEM = (id, kind, label) => ({ id, kind, glyph: 'svg:dot-' + kind, label, v
     const early = await p.evaluate(() => ({ aw: window.__aw.slice(), pics: document.querySelectorAll('.story-pic').length }));
     chk('D ' + mode + ': the action starts after the win (with the picture area as its container)', early.aw[0] === 'start:visual', early);
     if (mode === 'slow') {
-      chk('D slow: the buttons are not there while the action runs', early.pics === 0, early);
+      chk('D slow: the buttons are there at 1.6 s although the action still runs (a press cuts it: check-win-fast)', early.pics === 2 && !early.aw.includes('end'), early);
       await p.waitForSelector('.story-pic', { timeout: 15000 });
-      chk('D slow: the buttons come after done, and only once the action has ended', (await p.evaluate(() => window.__aw.join())) === 'start:visual,end', await p.evaluate(() => window.__aw));
+      await p.waitForFunction(() => window.__aw.includes('end'), null, { timeout: 15000 });
+      chk('D slow: the action ends by itself and the two buttons stay, once each', (await p.evaluate(() => window.__aw.join())) === 'start:visual,end' && (await p.evaluate(() => document.querySelectorAll('.story-pic').length)) === 2, await p.evaluate(() => window.__aw));
     } else {
       await p.waitForSelector('.story-pic', { timeout: 15000 });
       chk('D throws: an action that fails lets the buttons come', true);
