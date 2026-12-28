@@ -280,7 +280,7 @@
       stopped = true;
       if (mo) mo.disconnect(); if (gone) root.clearInterval(gone); if (root.removeEventListener) root.removeEventListener('resize', onResize);
       if (w.parentNode) w.parentNode.removeChild(w);
-      container.classList.remove('ch06-onstage'); delete container.dataset.stage;
+      container.classList.remove('ch06-onstage', 'ch06-won'); delete container.dataset.stage;
       if (oldStyle === null) container.removeAttribute('style'); else container.setAttribute('style', oldStyle);
       var c2 = doc.getElementById('choices'), s2 = doc.getElementById('scene-stage');
       if (c2) { c2.classList.remove('ch06-tray'); delete c2.dataset.ch06; }
@@ -345,5 +345,5 @@
       new root.MutationObserver(function () { if (!queued) { queued = true; root.setTimeout(run, 0); } }).observe(doc.body, { childList: true, attributes: true, attributeFilter: ['class'] });
     }
   }
-  return { install: install, replayChapter: replayChapter, syncTopButtons: syncTopButtons, stage: stage, stageModel: stageModel, chimeWidth: chimeWidth, HOOK_X: HOOK_X, playRhythm: playRhythm, hold: hold, chime: chime, HOLD_MS: HOLD_MS, SWAY_MS: SWAY_MS };
+  return { install: install, replayChapter: replayChapter, syncTopButtons: syncTopButtons, stage: stage, refresh: function () { if (currentStage && currentStage.refresh) currentStage.refresh(true); }, stageModel: stageModel, chimeWidth: chimeWidth, HOOK_X: HOOK_X, playRhythm: playRhythm, hold: hold, chime: chime, HOLD_MS: HOLD_MS, SWAY_MS: SWAY_MS };
 });

@@ -163,3 +163,5 @@ html body.wide-ui .zybook{zoom:1.6}
   html body .cer-full .cer-text{font-size:26px;line-height:1.3}
   html body .cer-full .cer-name{font-size:22px;top:-20px}
 }
+/* chapter 6 after a win in a big window: the yellow frames of the places are gone (story-ui.js endPanelWide) */
+html body.wide-on #visual.ch06-onstage.ch06-won .slot::after,html body.wide-on #visual.ch06-onstage.ch06-won .slot::before{display:none!important}

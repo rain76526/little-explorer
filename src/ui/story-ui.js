@@ -175,6 +175,16 @@
     box.style.left = Math.round(W / 2) + 'px';
     let u = null;
     [].slice.call(work.querySelectorAll('*')).forEach((e) => { if (e.children.length) return; const q = e.getBoundingClientRect(); if (q.width < 1 || q.height < 1) return; u = u ? { l: Math.min(u.l, q.left), t: Math.min(u.t, q.top), r: Math.max(u.r, q.right), b: Math.max(u.b, q.bottom) } : { l: q.left, t: q.top, r: q.right, b: q.bottom }; });
+    // chapter 6's stage picture (door, chimes, room): the box is frozen at the size it has now (inline width and height, not changed by the zoom), the picture is
+    // drawn once more for that size, the yellow frames of the places are hidden, and the whole box is zoomed with one transform: the parts, the frames of the places
+    // and the picture keep one scale. (ch06-ui.js stop() clears the inline size and the class when the screen goes; endPanel() clears them before a new fit.)
+    const stage6 = work.classList.contains('ch06-onstage');
+    if (stage6) {
+      const bw0 = work.offsetWidth, bh0 = work.offsetHeight;
+      work.style.setProperty('width', bw0 + 'px', 'important'); work.style.setProperty('height', bh0 + 'px', 'important'); work.style.setProperty('aspect-ratio', 'auto', 'important');
+      work.classList.add('ch06-won');
+      if (window.LE && LE.ch06Ui && LE.ch06Ui.refresh) LE.ch06Ui.refresh();
+    }
     // the frames of the work (its boxes, borders, shadows) are part of it: its own children count too, and 6 px more all round; chapter 6's stage
     // pictures (door, chimes, room) are one drawing: the whole box of the work is the work, so every part scales with it
     const w1 = work.getBoundingClientRect();
@@ -198,9 +208,10 @@
     const W = innerWidth, H = innerHeight, dg = document.querySelector('.scene-dialog'), st = $('scene-stage'), top0 = $('scene-top');
     if (st) st.scrollTop = 0;
     if (work) work.style.transform = '';
+    if (work && work.classList.contains('ch06-won')) { ['width', 'height', 'aspect-ratio'].forEach((k) => work.style.removeProperty(k)); work.classList.remove('ch06-won'); }   // (a new fit of the window: the box takes its own size again first)
     const floor = dg ? dg.getBoundingClientRect().top - 40 : H - 8, ceil = Math.max(8, top0 ? top0.getBoundingClientRect().bottom + 4 : 8);
     const bw = box.offsetWidth || 220, bh = box.offsetHeight || 130, wide = W > H * 1.2;
-    if (work && document.body.classList.contains('wide-on') && !work.classList.contains('ch06-onstage')) { endPanelWide(box, work, st, ceil, dg ? dg.getBoundingClientRect().top - 14 : H - 8, bw, bh); return; }   // a big window: the finished work stays in the middle, bigger, the two pictures right under it (wide-layout.css)
+    if (work && document.body.classList.contains('wide-on') ) { endPanelWide(box, work, st, ceil, dg ? dg.getBoundingClientRect().top - 14 : H - 8, bw, bh); return; }   // a big window: the finished work stays in the middle, bigger, the two pictures right under it (wide-layout.css)
     let cx, top, free;
     if (wide) { cx = W - bw / 2 - 12; top = Math.max(ceil, Math.min(floor - bh, (ceil + floor) / 2 - bh / 2)); free = { l: 8, t: ceil, r: W - bw - 24, b: floor }; }
     else { cx = W / 2; top = Math.max(8, floor - bh); free = { l: 8, t: ceil, r: W - 8, b: top - 8 }; }
