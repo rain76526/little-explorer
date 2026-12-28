@@ -1,0 +1,21 @@
+/* The buttons a child presses to hear or see something again, and to get on (loaded after scene.css and cards-big.css; only the buttons' own look and size here -
+   where they stand in the scene is scene.css / cards-big.css).
+   - the round button of a level with a clue to look at or listen to (story-ui.js addReplay): an eye or an ear, at least 64 px, 72 px on a big window;
+   - the box's own buttons (scene.js): say all of it again (a round arrow, green), skip all of it (two arrows and a bar, blue; pale when there is nothing
+     left to skip), and the sentence before (small, pale, not to catch the eye). 56 px on a phone, 72 px on a window 1200 px wide or more. */
+.scene-stage .story-replay{width:72px;height:72px;min-width:72px;min-height:72px;border:4px solid #3f86d4;background:#fffaf0;box-shadow:0 3px 0 #0003}
+.scene-stage .story-replay[data-icon=ear]{border-color:#e08a2e}
+.scene-stage .story-replay .ib img.art,.scene-stage .story-replay .ib svg{width:46px;height:46px}
+.scene-stage .story-replay.on{box-shadow:0 0 0 5px #ffd84a,0 3px 0 #0003}
+@media (min-width:1200px){.scene-stage .story-replay{width:84px;height:84px;min-width:84px;min-height:84px}.scene-stage .story-replay .ib img.art,.scene-stage .story-replay .ib svg{width:56px;height:56px}}
+@media (max-height:450px){.scene-stage .story-replay{width:64px;height:64px;min-width:64px;min-height:64px}.scene-stage .story-replay .ib img.art,.scene-stage .story-replay .ib svg{width:40px;height:40px}}
+
+.dlg-ctl{gap:10px;align-items:center}
+.dlg-ctl .dlg-replay,.dlg-ctl .dlg-next{width:56px;height:56px;min-width:56px;min-height:56px}
+.dlg-ctl .dlg-replay img.art,.dlg-ctl .dlg-replay svg,.dlg-ctl .dlg-next svg{width:36px;height:36px;display:block}
+.dlg-ctl .dlg-prev{width:40px;height:40px;min-width:40px;min-height:40px;opacity:.55;border-width:3px}
+.dlg-ctl .dlg-prev .tri{border-top-width:9px;border-bottom-width:9px;border-right-width:13px}
+.dlg-ctl .dlg-next.rest{opacity:.4;box-shadow:none}
+.dlg-ctl .dlg-next:not(.rest) svg{animation:none}
+@media (max-height:450px){.dlg-ctl{gap:6px}.dlg-ctl .dlg-replay,.dlg-ctl .dlg-next{width:48px;height:48px;min-width:48px;min-height:48px}.dlg-ctl .dlg-replay img.art,.dlg-ctl .dlg-replay svg,.dlg-ctl .dlg-next svg{width:30px;height:30px}.dlg-ctl .dlg-prev{width:36px;height:36px;min-width:36px;min-height:36px}}
+@media (min-width:1200px){.dlg-ctl{gap:14px}.dlg-ctl .dlg-replay,.dlg-ctl .dlg-next{width:72px;height:72px;min-width:72px;min-height:72px}.dlg-ctl .dlg-replay img.art,.dlg-ctl .dlg-replay svg,.dlg-ctl .dlg-next svg{width:46px;height:46px}.dlg-ctl .dlg-prev{width:48px;height:48px;min-width:48px;min-height:48px}}

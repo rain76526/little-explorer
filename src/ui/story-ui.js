@@ -28,6 +28,8 @@
     const point = pick('point');
     return (point.length ? point : pick('request')).concat(pick('finish'));
   }
+  // how to play (what the box shows when a short sentence is over): the pointer sentences, a story with none: the request
+  const pointOf = (story) => { const pick = (role) => [].concat(...story.entry.filter((b) => b.role === role).map((b) => b.ids)); const p = pick('point'); return p.length ? p : pick('request'); };
   // the instruction as lines to say: one box, or (story.pages) one sentence to a page - two sentences in one box are three lines on a short screen
   // the whole task of a level, as the box's replay button says it from the start: the request, how to play, the last sentence (not the story's trouble)
   const taskLines = (story) => {
@@ -62,7 +64,7 @@
     // another voice taking the box over, a page that was hidden, must never leave her with a story and no options. Once; and not when she has left.
     const myTell = ++tellToken;
     let begun = false;
-    LE.scene.sayGuarded(lines(beats), () => { if (begun || myTell !== tellToken) return; begun = true; play(s.levelId); LE.scene.setReplay(taskLines(s), instructionOf(s)); });
+    LE.scene.sayGuarded(lines(beats), () => { if (begun || myTell !== tellToken) return; begun = true; play(s.levelId); LE.scene.setReplay(taskLines(s), pointOf(s)); });
   }
 
   // true when the story took the screen
@@ -191,9 +193,10 @@
     work.style.transformOrigin = '0 0'; work.style.transform = 'translate(' + Math.round(tx) + 'px,' + Math.round(ty) + 'px) scale(' + k.toFixed(3) + ')';
   }
 
-  // "look again" / "listen again": a level may carry `replay: { key, kind: 'look' | 'listen' }`. The round shows a speaker button (48 px or more)
-  // that says the level's operation sentences again, then runs what the chapter registered for `key` (the lights of the fireflies, the
-  // call at the door, the beat of the drum ...). It adds nothing to the round: no mistake, no star.
+  // "look again" / "listen again": a level may carry `replay: { key, kind: 'look' | 'listen' }`. The round shows a big button (64 px or more; an eye for
+  // look, an ear for listen) that, at ONE press and in the same moment, shows or plays what the chapter registered for `key` (the lights of the
+  // fireflies, the call at the door, the beat of the drum ...): nothing is said first (the words are the box's own replay), what is being said is
+  // cut. As often as she likes. It adds nothing to the round: no mistake, no star, the cards on the places stay.
   const replays = Object.create(null);
   function registerReplay(key, fn) { replays[key] = fn; }
   let replayBusy = false;   // one replay at a time: the button, the automatic one and the one after a wrong answer never overlap
@@ -241,14 +244,19 @@
     b.className = 'iconbtn story-replay';
     b.dataset.replay = level.replay.key;
     b.setAttribute('aria-label', label);
-    b.innerHTML = '<span class="ib" aria-hidden="true">' + LE.glyphs.html('🔈', LE.artMap.icon('speaker')) + '</span>';
+    const icon = level.replay.kind === 'listen' ? 'ear' : 'eye';
+    b.dataset.icon = icon;
+    b.innerHTML = '<span class="ib" aria-hidden="true">' + LE.glyphs.html(icon === 'ear' ? 'svg:listen-ear' : 'svg:look-eye') + '</span>';
     b.onclick = (e) => {
       e.stopPropagation();
       if (replayBusy) return;
+      const f = replays[level.replay.key];
+      if (!f) return;
       replayBusy = true; b.classList.add('on');
       let ended = false;
       const end = () => { if (!ended) { ended = true; replayBusy = false; b.classList.remove('on'); } };
-      LE.scene.sayGuarded(instructionLines(story), () => { const f = replays[level.replay.key]; if (f) f({ story, level, done: end }); else end(); }, true);
+      if (LE.scene.hush) LE.scene.hush();   // what is being said stops: the clue is heard / seen now, by itself
+      try { f({ story, level, done: end }); } catch (err) { end(); }   // (in this very call: a phone lets a sound out only inside the press)
     };
     $('visual').prepend(b);
     return b;

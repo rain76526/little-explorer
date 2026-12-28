@@ -325,6 +325,8 @@
     say([].concat(ids).map((id) => ({ ids: [id] })), onEnd, true);
     return { via: 'scene' };
   }
+  // what is being said stops now, and nothing of it comes later (the pressed button has something to show or play: a sound, a row of lights)
+  function hush() { if (dlg) dlg.stop(); mark(); }
   function pose(name) { drawNpc(name); }
   // The words of the level that is being played: `list` is what the replay button says from the start (the lines to say, as for say()), `showIds` what the
   // box shows once a short sentence is over. Called when the level begins and when the words after a win begin; the next screen clears it.
@@ -370,5 +372,5 @@
   // LE.sceneHooks.onTaskComplete = fn is set by whoever has a reward (gems-ui.js); hooked tells it that a scene calls it, so the old direct call is skipped
   LE.sceneHooks = LE.sceneHooks || {};
   Object.defineProperty(LE.sceneHooks, 'hooked', { get: () => !!root, configurable: true });
-  LE.scene = { enter, leave, ensure, say, sayGuarded, setReplay, sayIds, pose, hold, said, screenChanged, taskComplete, gen: () => genCount, active: () => !!root, area: () => area, talking: () => !!(dlg && dlg.state().running) };
+  LE.scene = { enter, leave, ensure, say, sayGuarded, setReplay, hush, sayIds, pose, hold, said, screenChanged, taskComplete, gen: () => genCount, active: () => !!root, area: () => area, talking: () => !!(dlg && dlg.state().running) };
 })();

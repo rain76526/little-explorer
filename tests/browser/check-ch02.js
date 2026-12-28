@@ -175,13 +175,13 @@ const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另
     chk(tag + 'L4 after the lights: the four direction cards show, no arrow is left on the fireflies', after.cards === 'visible' && after.ghosts === 0 && after.items === 4, after);
     await fits(p, tag + 'L4 ');
     const rc = await p.evaluate(() => { const b = document.querySelector('.story-replay'), i = b && b.querySelector('img.art, svg'); if (!b || !i) return null; const a = b.getBoundingClientRect(), c = i.getBoundingClientRect(); return { dx: Math.abs((a.left + a.width / 2) - (c.left + c.width / 2)), dy: Math.abs((a.top + a.height / 2) - (c.top + c.height / 2)), w: a.width, h: a.height }; });
-    chk(tag + 'L4 the speaker picture is in the middle of its round button (within 2 px), the button at least 48 px', !!rc && rc.dx <= 2 && rc.dy <= 2 && rc.w >= 47.5 && rc.h >= 47.5, rc);
+    chk(tag + 'L4 the picture (an eye) is in the middle of its round button (within 2 px), the button at least 64 px', !!rc && rc.dx <= 2 && rc.dy <= 2 && rc.w >= 63.5 && rc.h >= 63.5, rc);
     if (OUT) await p.screenshot({ path: OUT + '/ch02-L4-' + w + 'x' + h + '.png' });
-    // a replay: says the instruction, shows the lights again, changes nothing of the round
+    // a replay: shows the lights again at once (nothing said), changes nothing of the round
     await put(p, 'arrow-up', 'gap1');
     const wrongBefore = await p.evaluate(() => round.view().wrongCount);
     await p.evaluate(() => { window.__said.length = 0; }); await p.click('.story-replay'); await p.waitForTimeout(400);
-    chk(tag + 'L4 "look again" hides the cards and says the instruction', await p.evaluate(() => document.body.classList.contains('previewing')) && (await said(p)).includes(HEAR[4][1]), await said(p));
+    chk(tag + 'L4 "look again" hides the cards at once and says nothing (the lights are the clue)', await p.evaluate(() => document.body.classList.contains('previewing')) && (await said(p)).length === 0, await said(p));
     await lightsDone(p); await p.waitForTimeout(200);
     chk(tag + 'L4 after the replay the card put before is still there and no mistake was made', (await p.evaluate(() => round.view().wrongCount)) === wrongBefore && !!(await p.$('#visual [data-slot="gap1"] [data-item="arrow-up"]')));
     await put(p, 'arrow-left', 'gap2'); await put(p, 'arrow-right', 'gap3');

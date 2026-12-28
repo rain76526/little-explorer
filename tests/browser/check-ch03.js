@@ -109,14 +109,14 @@ const BAD = { 1: [['soap', 'water', 'rinse'], ['rinse', 'soap', 'water'], ['wate
       if (n === 2) {   // (level 4 has no replay: its train is the reward at the win)
         const rb = await p.$('.story-replay');
         const bb = rb ? await rb.boundingBox() : null;
-        chk(tag + 'L' + n + ': the speaker button is there, 48 px or more', !!bb && bb.width >= 48 && bb.height >= 48, bb);
+        chk(tag + 'L' + n + ': the ear button is there, 64 px or more', !!bb && bb.width >= 63.5 && bb.height >= 63.5, bb);
         const log0 = await p.evaluate(() => LE.sfx.log.slice());
         chk(tag + 'L' + n + ': the sound played once by itself after the entry lines (replay.auto)', log0.some((x) => (n === 2 ? /sfx\.call\./ : /sfx\.train/).test(x)), log0);
         await p.waitForTimeout(n === 2 ? 3000 : 4000);   // the automatic sound runs first; one replay at a time
         await clear();
-        await rb.click(); await p.waitForTimeout(n === 2 ? 2600 : 3300);
+        await rb.click(); await p.waitForTimeout(n === 2 ? 1800 : 3300);
         const s = await said(), lg = await p.evaluate(() => LE.sfx.log.slice());
-        chk(tag + 'L' + n + ': the speaker button says the sentences, then plays ' + (n === 2 ? 'the owl call' : 'the train'), lg.includes(n === 2 ? 'sfx.call.owl' : 'sfx.train.chug') && s.length >= 1, { s, lg });
+        chk(tag + 'L' + n + ': one press plays the owl call at once and says nothing', lg.includes('sfx.call.owl') && s.length === 0, { s, lg });
         if (n === 2) chk(tag + 'L2: the call is the owl\'s and nobody says an animal name', lg.filter((x) => /sfx\.call\./.test(x)).every((x) => x === 'sfx.call.owl') && !s.some((t) => /貓頭鷹|青蛙|小狗/.test(t)), { lg, s });
       }
       if (n === 2) {   // a tap on an animal says nothing, and the animals have no little speaker
