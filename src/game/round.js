@@ -47,6 +47,8 @@
   //   one-of     { slot, kinds:[...] }              the slot holds exactly one item and its kind is listed
   //   sequence   { slots:[...], expect:[kind...] }  slot i holds exactly one item of kind expect[i] (an exact order)
   //   match      { pairs:[{slot, kind}...] }        same as sequence, written pair by pair
+  //   any-of     { slots:[...], solutions:[[kind|null,...],...] }   the slots (in that order) hold exactly one of the listed arrangements: a kind is one item of that kind,
+  //                                                  null is an empty slot (a level with many right answers lists them all: the stage of chapter 6; the list is made by sea-view.js)
   // Items with the same kind are interchangeable; items that mean different things need different kinds.
   function clausesOf(level) {
     var a = level.answer;
@@ -97,6 +99,9 @@
         if (!sids[c.slot] || !isNonEmptyString(c.kind) || !Number.isInteger(c.atLeast) || c.atLeast < 0 || c.atLeast > def[c.slot].capacity) throw new Error('answer min-kind');
       } else if (c.type === 'kind-count') {
         if (!sids[c.slot] || !isNonEmptyString(c.kind) || !Number.isInteger(c.equals) || c.equals < 0 || c.equals > def[c.slot].capacity) throw new Error('answer kind-count');
+      } else if (c.type === 'any-of') {
+        if (!Array.isArray(c.slots) || !c.slots.length || !c.slots.every(function (s) { return sids[s]; })) throw new Error('answer any-of slots');
+        if (!Array.isArray(c.solutions) || !c.solutions.length || !c.solutions.every(function (r) { return Array.isArray(r) && r.length === c.slots.length && r.every(function (k) { return k === null || isNonEmptyString(k); }); })) throw new Error('answer any-of solutions');
       } else if (c.type === 'one-of') {
         if (!sids[c.slot]) throw new Error('answer slot');
         if (!Array.isArray(c.kinds) || !c.kinds.length) throw new Error('answer kinds');
@@ -114,6 +119,11 @@
   }
 
   function clauseHolds(c, placement) {
+    if (c.type === 'any-of') {
+      return c.solutions.some(function (sol) {
+        return c.slots.every(function (sl, i) { var g = placement[sl] || []; return sol[i] === null ? g.length === 0 : (g.length === 1 && g[0].kind === sol[i]); });
+      });
+    }
     var got = placement[c.slot] || [];
     if (c.type === 'count') {
       return got.length === c.equals && (c.kind === undefined || got.every(function (it) { return it.kind === c.kind; }));
@@ -154,6 +164,7 @@
     function surplus(slotId, list, equals) { list.slice(equals).forEach(function (it) { add('extra', slotId, it); }); }
     clausesOf(level).forEach(function (c) {
       if (clauseHolds(c, placement)) return;
+      if (c.type === 'any-of') { add('wrong-slot', c.slots[0]); return; }   // (the stage never lets a wrong arrangement be handed in: the curtain is tried first)
       var got = placement[c.slot] || [];
       if (c.type === 'count') {
         var mine = movable(got);
@@ -215,6 +226,9 @@
     var startIn = level.startIn || {};
     Object.keys(startIn).forEach(function (id) { if (byId[id] && slotDef[startIn[id]] && slotItems[startIn[id]].length < slotDef[startIn[id]].capacity) slotItems[startIn[id]].push(id); });
     var status = 'playing'; // 'playing' | 'won' | 'failed'
+    // level.gate: the green tick needs one more thing than the places being filled - a try that the page makes (the curtain of the stage: the page calls openGate(true) when the
+    // try showed the arrangement is right, openGate(false) when something moved). A level without a gate is never held by it.
+    var gateOpen = !level.gate;
     var seen = {}; // wrong arrangement signature -> hint index shown for it
     var wrong = 0;
     var hints = (level.voice && level.voice.hints) || [];
@@ -296,7 +310,8 @@
           return { id: s.id, capacity: s.capacity, min: s.min, items: p[s.id], fixed: p[s.id].map(function (it) { return it.fixedIn !== undefined; }) };
         }),
         need: missing(),
-        canComplete: status === 'playing' && missing() === 0
+        gate: level.gate ? (gateOpen ? 'open' : 'closed') : null,
+        canComplete: status === 'playing' && missing() === 0 && gateOpen
       };
     }
 
@@ -311,6 +326,7 @@
         if (target.capacity !== 1 || isFixed(slotItems[slotId][0])) {
           return { action: 'full', itemId: itemId, slotId: slotId, speak: target.capacity !== 1 ? ['common.full'] : [] };
         }
+        gateOpen = !level.gate;   // (anything moved: the try has to be made again)
         var other = slotItems[slotId][0], otherItem = byId[other];
         slotItems[slotId].length = 0;
         if (from !== null) slotItems[from].splice(slotItems[from].indexOf(itemId), 1);
@@ -320,6 +336,7 @@
         if (back) slotItems[from].push(other);
         return { action: from !== null && back ? 'swapped' : 'replaced', itemId: itemId, slotId: slotId, replacedId: other, speak: speakOf(it) };
       }
+      gateOpen = !level.gate;
       if (from !== null) slotItems[from].splice(slotItems[from].indexOf(itemId), 1);
       slotItems[slotId].push(itemId);
       return { action: from !== null ? 'moved' : 'placed', itemId: itemId, slotId: slotId, speak: speakOf(it) };
@@ -332,6 +349,7 @@
       var it = byId[itemId], at = slotOf(itemId);
       if (isFixed(itemId)) return { action: 'ignored', speak: [] };
       if (at !== null) {
+        gateOpen = !level.gate;
         slotItems[at].splice(slotItems[at].indexOf(itemId), 1);
         return { action: 'removed', itemId: itemId, slotId: at, speak: speakOf(it) };
       }
@@ -348,7 +366,7 @@
     function complete() {
       if (status !== 'playing') return { outcome: 'ignored', speak: [] };
       var need = missing();
-      if (need > 0) return { outcome: 'not-ready', need: need, speak: level.voice && level.voice.complete ? [level.voice.complete] : [] };
+      if (need > 0 || !gateOpen) return { outcome: 'not-ready', need: need, speak: level.voice && level.voice.complete ? [level.voice.complete] : [] };
       if (judge(level, placement())) {
         status = 'won';
         return { outcome: 'correct', wrongCount: wrong, stars: rewards.roundStars(wrong), speak: [level.voice && level.voice.correct ? level.voice.correct : 'common.correct'] };
@@ -373,7 +391,9 @@
       return { outcome: 'wrong', repeated: repeated, newWrong: !repeated, wrongCount: wrong, hint: h, hintId: hintId, speak: hintId ? [hintId] : [], feedbackTargets: feedbackTargets(level, placement(), hintId) };
     }
 
-    return { seed: seed, levelId: level.levelId, view: view, tap: tap, place: place, targetsFor: targetsFor, acceptingSlots: acceptingSlots, complete: complete };
+    function openGate(open) { if (level.gate && status === 'playing') gateOpen = !!open; return gateOpen; }
+
+    return { seed: seed, levelId: level.levelId, view: view, openGate: openGate, tap: tap, place: place, targetsFor: targetsFor, acceptingSlots: acceptingSlots, complete: complete };
   }
 
   return { createRound: createRound, judge: judge, feedbackTargets: feedbackTargets, checkLevel: checkLevel, clausesOf: clausesOf, mulberry32: mulberry32 };
