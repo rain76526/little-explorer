@@ -1,0 +1,84 @@
+/* Chapter 6, level 3 (自己編一首歌): the six cells of the song, 波波 and the frogs under them, and the play button. Shares the box of things, the wanted-sound chips and the
+   waves with the shaker (shaker-stage.css) and the layout of the sea levels (sea-stage.css). One variable (--sng) sets the size of a cell. */
+.sng-stage{--sng:min(calc(var(--sea-cell) * 1.4),calc((100vw - calc(var(--sea-card) * 3 + 24px) - 90px) / 6.6));min-height:calc(var(--sea-cell) * 4 + 24px);--shk:calc(var(--sng) * 1.35);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;padding:6px 4px;box-sizing:border-box}
+.sng-cells{display:grid;grid-template-columns:repeat(6,var(--sng));gap:6px calc(var(--sng) * .1);justify-content:center;align-items:end}
+.sng-cell{display:flex;flex-direction:column;align-items:center;gap:4px;width:var(--sng);position:relative}
+.sng-cell .shk-want{margin-bottom:0;min-width:0;width:100%;height:max(26px,calc(var(--sng) * .3));min-height:0;padding:1px 4px}
+.sng-cell .shk-want .g{height:92%}
+.sng-cell .shk-want .shk-w{height:78%;width:42%}
+.sng-cell .shk-blank{visibility:hidden}
+.sng-stage .slot.sng-slot{position:relative;display:block!important;width:var(--sng);height:var(--sng);min-width:0!important;min-height:0!important;max-width:none;flex:none;margin:0;padding:0;border-radius:16px;border:3px dashed #c9a46a!important;background:rgba(255,248,225,.88)!important;box-shadow:none!important;cursor:pointer;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.sng-slot .empty,.sng-slot .cap{display:none}
+.sng-stage .sng-slot .item,.sng-stage .sng-slot .item.sel{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;padding:0;border:0!important;outline:0!important;background:none!important;box-shadow:none!important;display:flex;align-items:center;justify-content:center}
+.sng-slot .item .g{display:flex;width:100%;height:100%;align-items:center;justify-content:center}
+.sng-slot .item .g img.art{width:84%;height:84%;object-fit:contain;filter:drop-shadow(0 3px 2px rgba(70,45,10,.3))}
+.sng-slot .item small{display:none}
+.sng-n{position:absolute;left:5px;top:3px;font-size:max(10px,calc(var(--sng) * .13));line-height:1;font-weight:700;color:rgba(110,78,40,.55);pointer-events:none}   /* (small: the lights, not the numbers, show the order) */
+.sng-res{width:70%;height:max(18px,calc(var(--sng) * .2));min-height:0;border-width:2px;visibility:hidden}
+.sng-res[data-level]{visibility:visible}
+.sng-res .shk-w{height:84%;width:84%}
+/* the play: the cell whose turn it is is lit and its picture jumps; a cell that did not get what it asked for shakes in its turn */
+.sng-cell.lit .sng-slot{border-style:solid!important;border-color:#f5a623!important;background:#fff3c8!important;box-shadow:0 0 0 4px rgba(245,166,35,.45)!important}
+.sng-cell.beat .sng-slot .item .g{animation:sngJump .3s ease-out 1}
+.sng-cell.miss .sng-slot{animation:seaShake .45s ease-in-out 1}
+.sng-cell[data-fit="yes"] .sng-slot{border-style:solid!important;border-color:#2e9c4c!important;background:#eaf7e6!important}
+.sng-cell[data-fit="yes"] .shk-want,.sng-cell[data-fit="yes"] .sng-res{border-color:#2e9c4c;border-style:solid;background:#eaf7e6}
+.sng-cell.off .sng-slot{border-style:solid!important;border-color:#e0782a!important;background:#fff0dc!important}
+.sng-cell.off .shk-want,.sng-cell.off .sng-res{border-color:#e0782a;border-style:solid;background:#fff0dc}
+@keyframes sngJump{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-12%) scale(1.12)}100%{transform:translateY(0) scale(1)}}
+body.calm .sng-cell.beat .sng-slot .item .g,body.calm .sng-cell.miss .sng-slot{animation:none}
+@media (prefers-reduced-motion:reduce){.sng-cell.beat .sng-slot .item .g,.sng-cell.miss .sng-slot{animation:none}}
+/* 波波 and the frogs */
+.sng-folk{margin-top:2px;--shk:calc(var(--sng) * 1.1)}
+.sng-folk .shk-bobo,.sng-folk .shk-frog{height:calc(var(--sng) * 1)}
+.sng-folk{gap:calc(var(--sng) * .12)}
+.scene-stage:has(.sng-stage) #visual{width:max-content!important;max-width:none!important;flex:0 0 auto}   /* (as wide as the six cells: the box of things stands beside it) */
+/* the play button, in the box of things, beside the green tick */
+#songplay{position:static!important;order:0;flex:0 0 auto;margin:0;width:84px;height:88px;min-width:0;min-height:0;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:700}
+#songplay .sng-tri{display:block;width:0;height:0;border-style:solid;border-width:16px 0 16px 28px;border-color:transparent transparent transparent #2e9c4c;margin-left:6px}
+#songplay.playing .sng-tri{width:26px;height:26px;border:0;background:#e0782a;border-radius:5px;margin-left:0}
+/* the four instruments: two and two (the box of the sea levels takes three in a row) */
+.scene-stage:has(.sng-stage) .sea-tray{max-width:calc(var(--sea-card) * 2 + 6px)}
+/* an instrument card that has sounded: its little wave (the same mark as the shaker's cards) */
+.sng-mark{width:max(60%,40px)}
+/* a narrow window, tall (a phone upright): two rows of three; the box of things in one row under them; the folk go when the window is not tall (the lights and the frames say it) */
+@media (max-width:520px) and (max-aspect-ratio:5/4) and (min-height:481px){
+  .scene-stage:has(.sng-stage){flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:6px;padding-left:4px;padding-right:4px}
+  .scene-stage:has(.sng-stage)::before{display:none}
+  .scene-stage:has(.sng-stage) #visual{flex:0 0 auto;width:100%!important}
+  .scene-stage:has(.sng-stage) #choices{width:100%;max-width:none;align-self:stretch;margin-top:0;flex:0 0 auto}
+  .scene-stage:has(.sng-stage) .sea-tray{max-width:none;flex-wrap:nowrap;gap:6px;min-height:0}
+  .scene-stage:has(.sng-stage) .sea-tray .opt,.scene-stage:has(.sng-stage) .sea-tray .opt .item{--sea-card:min(calc(var(--sea-cell) * .8),calc((100vw - 56px) / 5))}
+  .scene-stage:has(.sng-stage) .sea-tray .opt{width:max(44px,min(calc(var(--sea-cell) * .9),calc((100vw - 56px) / 4.5)))!important}
+  .scene-stage:has(.sng-stage) .sea-tray .opt .item{width:max(44px,min(calc(var(--sea-cell) * .9),calc((100vw - 56px) / 4.5)))!important;height:max(44px,min(calc(var(--sea-cell) * .9),calc((100vw - 56px) / 4.5)))!important}
+  .scene-stage:has(.sng-stage) #done,#songplay{width:76px;height:76px}
+  :root{--sea-cell:clamp(44px,min(29vw,calc((var(--sea-mid) - 232px) / 4)),124px)}
+  .sng-stage{--sng:clamp(48px,min(calc((100vw - 44px) / 3.5),calc((var(--sea-mid) - 370px) / 2.6)),112px);gap:6px}
+  .sng-stage{min-height:0}
+  .sng-folk{gap:calc(var(--sng) * .08)}
+  .sng-folk .shk-bobo,.sng-folk .shk-frog{height:calc(var(--sng) * .72)}
+  .sng-cells{grid-template-columns:repeat(3,var(--sng));gap:8px calc(var(--sng) * .12)}
+}
+@media (max-width:520px) and (max-aspect-ratio:5/4) and (min-height:481px) and (max-height:760px){
+  .sng-folk{display:none}
+}
+@media (max-width:520px) and (max-aspect-ratio:5/4) and (min-height:481px) and (max-height:620px){
+  .scene-stage:has(.sng-stage) #done,#songplay{width:56px;height:56px;font-size:11px}
+  #songplay .sng-tri{border-width:11px 0 11px 19px;margin-left:4px}
+  #songplay.playing .sng-tri{width:18px;height:18px}
+  .scene-stage:has(.sng-stage){gap:2px}
+  .scene-stage:has(.sng-stage) #choices{gap:4px}
+}
+/* a short window (a phone on its side): six cells in a row, the sound drawings small, no folk */
+@media (max-height:480px){
+  .sng-stage{--sng:min(calc(var(--sea-cell) * 1.15),calc((100vw - calc(var(--sea-card) * 3 + 12px) - 40px) / 6.4));gap:4px;padding:2px 4px;min-height:0}
+  .sng-folk{display:none}
+  .sng-cell{gap:2px}
+  .sng-cell .shk-want{height:22px;min-height:0;padding:0 2px}
+  .sng-n{font-size:9px}
+  .sng-res{height:16px;width:80%}
+  #songplay,.scene-stage:has(.sng-stage) #done{width:56px;height:56px;font-size:11px}
+  #songplay .sng-tri{border-width:11px 0 11px 19px;margin-left:4px}
+  #songplay.playing .sng-tri{width:18px;height:18px}
+  .scene-stage:has(.sng-stage) #choices{gap:6px 8px}
+}

@@ -327,6 +327,8 @@ function renderRound(keepFeedback) {
     LE.seaStage.draw(v, slotView, defOf);
   } else if (lvl.shaker && LE.shakerStage) {   // chapter 6, level 2: the shaker with 波波 and the frogs (shaker-stage.js)
     LE.shakerStage.draw(v, slotView, defOf);
+  } else if (lvl.song && LE.songStage) {   // chapter 6, level 3: the six cells of the song with 波波 and the frogs (song-stage.js)
+    LE.songStage.draw(v, slotView, defOf);
   } else if (lvl.layout) {
     lvl.layout.forEach(block => {
       const b = document.createElement('div');
@@ -382,7 +384,7 @@ function renderRound(keepFeedback) {
         $('choices').append(trayOption(left[0] || lvl.items.find(i => i.kind === k && !i.fixed) || lvl.items.find(i => i.kind === k), { left: left.length }));
       });
       $('choices').dataset.cards = String(kinds.length);
-    } else if (lvl.stage || lvl.shaker) {   // the stage's (and the shaker's) things wait in one row of their own, the curtain below it (sea-stage.css)
+    } else if (lvl.stage || lvl.shaker || lvl.song) {   // the stage's (and the shaker's) things wait in one row of their own, the curtain below it (sea-stage.css)
       const tr = document.createElement('div');
       tr.className = 'sea-tray';
       tr.dataset.n = String(lvl.items.filter(i => i.fixedIn === undefined).length);   // (how many things there were: the row keeps its height while they leave it)
@@ -390,7 +392,8 @@ function renderRound(keepFeedback) {
       $('choices').append(tr);
     } else v.tray.forEach(it => $('choices').append(trayOption(it)));
   }
-  if (lvl.shaker && LE.shakerStage) LE.shakerStage.afterChoices($('choices'));   // the little waves of the materials that have been shaken
+  if (lvl.shaker && LE.shakerStage) LE.shakerStage.afterChoices($('choices'));
+  if (lvl.song && LE.songStage) LE.songStage.afterChoices($('choices'));   // one card for each instrument, the play button   // the little waves of the materials that have been shaken
   if (lvl.stage && LE.seaStage) LE.seaStage.curtainButton($('choices'));   // the try before the green tick
   const done = document.createElement('button');
   done.id = 'done';
@@ -607,6 +610,7 @@ function win(c) {
   // every settled win: the scene may show a reward before the buttons come (sceneHooks.onTaskComplete decides if there is one)
   const gate = LE.scene && r.settled ? LE.scene.taskComplete({ taskId: current.taskId, area, result: r }) : null;
   const seq = LE.scene ? LE.scene.gen() : 0;
+  if (r.settled && lvl.song && LE.songStage) r.state = LE.songStage.afterWin(r.state, store);   // the child's song is kept in the save (the `song` field)
   if (r.settled) { state = r.state; if (r.saved === 'failed') warnSave(); balance(); $('feedback').innerHTML = winHtml(r); if (LE.gemsUi) LE.gemsUi.afterWin(r); }
   else $('feedback').textContent = '任務完成！目前存檔無法使用，這次先不計分。';
   const starLine = LE.voiceLinesStory.starLine(c.stars);   // the stars of this round, in Ryder's words (a round only ever gives)
