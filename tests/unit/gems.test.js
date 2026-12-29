@@ -55,31 +55,31 @@ test('never twice: with the gem already there nothing changes (same state object
   assert.equal(again.gem, null); assert.equal(again.state, first.state);
   assert.equal(again.state.gems.cognition.date, D);
 });
-test('creative: needs all five floor places filled (the wall does not count); one missing is not enough', () => {
+test('creative (F): since v9 a furnished home gives NO gem - all five floor places filled, one missing, any order: nothing; check() and afterHome() agree', () => {
   G.FLOOR_SLOTS.forEach((missing) => assert.equal(G.afterHome(furnished(missing), D).gem, null, missing));
   assert.equal(G.afterHome(base(), D).gem, null);
-  const r = G.afterHome(furnished(), D);
-  assert.deepEqual(r.gem, { id: 'creative', change: 'new' });
-  assert.deepEqual(r.state.gems.creative, { date: D, source: 'home' });
+  const f = furnished(), r = G.afterHome(f, D);
+  assert.equal(r.gem, null); assert.equal(r.state, f, 'the very same state object, nothing written'); assert.equal(G.owned(r.state, 'creative'), false);
+  assert.equal(G.check(f, 'creative', D).gem, null); assert.equal(G.check(f, 'creative', D).state, f);
+  assert.equal(G.homeFurnished(f), true, 'the furnished-home rule is still known (the v8 -> v9 migration uses it once)');
 });
-test('creative is never taken back: pieces recalled later leave the gem; filling again gives nothing more', () => {
-  const r = G.afterHome(furnished(), D);
-  const after = Object.assign({}, r.state, { placements: {} });
+test('creative (F): the sea chapter is what gives it - a furnished home does not stand in for it, four sea levels do', () => {
+  const f = furnished();
+  const sea = Object.assign({}, f, { levels: Object.assign({}, f.levels, withLevels('sea.concert', 1).levels) });
+  const r = G.chapterAward(sea, 'ch06', D, [{ id: 'ch06', gemId: 'creative', levelIds: T.levelIdsOf('sea.concert') }]);
+  assert.deepEqual(r.gem, { id: 'creative', change: 'new' }); assert.deepEqual(r.state.gems.creative, { date: D, source: 'chapter:sea.concert' });
+});
+test('creative that was given is never taken back: pieces recalled later leave the gem', () => {
+  const f = Object.assign(furnished(), { gems: { creative: { date: D, source: 'home' } } });
+  const after = Object.assign({}, f, { placements: {} });
   assert.equal(G.owned(after, 'creative'), true);
-  const again = G.afterHome(Object.assign({}, after, { placements: r.state.placements }), '2028-01-01T00:00:00.000Z');
-  assert.equal(again.gem, null); assert.equal(again.state.gems.creative.date, D);
-});
-test('a piece that is placed but not owned, or in the wrong place, does not count', () => {
-  const s = furnished(); s.furniture = s.furniture.filter((f) => !f.startsWith('rug.'));
-  assert.equal(G.afterHome(s, D).gem, null);
-  const w = furnished(); w.placements.rug = 'lamp.sun'; w.furniture.push('lamp.sun');
-  assert.equal(G.afterHome(w, D).gem, null);
+  assert.equal(G.afterHome(after, '2028-01-01T00:00:00.000Z').state.gems.creative.date, D);
 });
 test('inputs are never mutated (deep-frozen state works)', () => {
   const s = deepFreeze(withLevels('story.social.help-friend', 2));
   const r = G.afterWin(s, 'story.social.help-friend', D);
   assert.equal(r.gem.id, 'social'); assert.deepEqual(s.gems, {});
-  const h = deepFreeze(furnished()); assert.equal(G.afterHome(h, D).gem.id, 'creative');
+  const h = deepFreeze(furnished()); assert.equal(G.afterHome(h, D).gem, null);
   assert.deepEqual(h.gems, {});
 });
 test('bad input: an unknown gem id or a missing date gives nothing', () => {

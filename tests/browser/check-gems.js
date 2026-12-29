@@ -81,7 +81,7 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
 
   // D: the tree
   p = await open(true);
-  // D0: the real home screen: placing the fifth floor piece gives the creative gem (and it is saved)
+  // D0 (F): the real home screen: placing the fifth floor piece gives NO gem since v9 (the purple gem is the sea chapter's); nothing is saved, nothing shows in the row
   const h = await p.evaluate(() => {
     const cat = LE.home.CATALOG, pick = (sl) => cat.find((c) => c.slot === sl).id, sl = LE.gems.FLOOR_SLOTS;
     const pl = {}; sl.slice(0, 4).forEach((x) => { pl[x] = pick(x); });
@@ -91,7 +91,7 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
   await p.waitForTimeout(300);
   await p.evaluate((id) => homeTap(id), h.last); await p.waitForTimeout(1700);
   const hs = await p.evaluate(() => ({ owned: LE.gems.owned(state, 'creative'), stored: !!JSON.parse(localStorage.getItem('explorer-v9')).gems.creative, row: !!document.querySelector('#gemrow [data-gem=creative].got') }));
-  chk('D0 placing the fifth floor piece on the real home screen gives the creative gem, saved, shown in the row', h.n === 0 && hs.owned && hs.stored && hs.row, hs);
+  chk('D0 placing the fifth floor piece on the real home screen gives no gem: not owned, not saved, not in the row', h.n === 0 && !hs.owned && !hs.stored && !hs.row, hs);
   await p.evaluate(() => { state = Object.assign({}, state, { gems: {} }); });
   await p.evaluate(() => welcome()); await p.waitForTimeout(300);   // the home is a scene now: the child goes back to the village, where the row of gems is
   await p.click('#gemrow');
@@ -105,8 +105,8 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
   await p.evaluate(() => welcome());
   const all = Object.keys({ 'math.count.fruit': 1, 'logic.pattern.abab': 1, 'story.sequence.wash-hands': 1, 'story.social.help-friend': 1, 'story.cause-effect.grow-plant': 1 });
   await seed(p, all, false);
-  const six = await p.evaluate(() => { const f = LE.home.CATALOG; let s = state; LE.gems.FLOOR_SLOTS.forEach((sl) => { const c = f.find((x) => x.slot === sl); s = Object.assign({}, s, { furniture: s.furniture.includes(c.id) ? s.furniture : s.furniture.concat([c.id]), placements: Object.assign({}, s.placements, { [sl]: c.id }) }); }); const g = LE.gems.afterHome(s, new Date().toISOString()); state = g.state; const sv = store.save(state); balance(); return { got: g.gem, n: LE.gems.count(state), sv }; });
-  chk('D4 five tasks + the furnished room: six gems, the creative one came from the room', six.n === 6 && six.sv === 'saved' && six.got && six.got.id === 'creative', six);
+  const six = await p.evaluate(() => { const f = LE.home.CATALOG; let s = state; LE.gems.FLOOR_SLOTS.forEach((sl) => { const c = f.find((x) => x.slot === sl); s = Object.assign({}, s, { furniture: s.furniture.includes(c.id) ? s.furniture : s.furniture.concat([c.id]), placements: Object.assign({}, s.placements, { [sl]: c.id }) }); }); const g = { state: Object.assign({}, s, { gems: Object.assign({}, s.gems, { creative: { date: new Date().toISOString(), source: 'home' } }) }), gem: { id: 'creative' } }; state = g.state; const sv = store.save(state); balance(); return { got: g.gem, n: LE.gems.count(state), sv }; });   // the creative gem as an old save holds it (source home)
+  chk('D4 five tasks + a creative gem held with the old source (home): six gems', six.n === 6 && six.sv === 'saved' && six.got && six.got.id === 'creative', six);
   await p.click('#gemrow'); await p.waitForTimeout(300);
   // The finale is in the game: the tree is not lit by a button here. With six gems the page always has a next step: the cloud house when the six chapters are done,
   // else the place that is next in the story (the cloud house is not on the map yet); and the way back to the village.

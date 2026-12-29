@@ -4,8 +4,9 @@
    - five gems belong to a task: math <- math.count.fruit, cognition <- logic.pattern.abab, language <- story.sequence.wash-hands,
      social <- story.social.help-friend, nature <- story.cause-effect.grow-plant. The gem comes the moment all four levels of that
      task have been won at least once (any star count: the gems follow "finish", the certificate follows "perfect").
-   - creative belongs to the home: it comes the moment all five floor places (rug, table, chair, lamp, plant) have a piece standing.
-     Taking pieces away later never takes the gem back.
+   - creative used to belong to the home: it came the moment all five floor places (rug, table, chair, lamp, plant) had a piece standing (a gem
+     given so keeps its source 'home' for ever, and migrate.js v8 -> v9 gave it once to a child who had furnished the home before). From v9 on the home
+     gives nothing: creative is the sea chapter's gem (chapter:sea.concert). Taking pieces away never takes a gem back.
    A gem is written in the same state change as the win (or the placing) that earned it, with the date and where it came from.
    Replaying never gives it again; the tree is restored once all six are there (restoreTree), also only once.
    The task-to-gem table is the only place that says which task makes which gem: a later task can take over a gem here without
@@ -81,7 +82,8 @@
   function check(state, gemId, nowIso) {
     if (!isGemId(gemId) || owned(state, gemId) || typeof nowIso !== 'string') return { state: state, gem: null };
     var task = taskOfGem(gemId);
-    var ok = task ? taskCleared(state, task) : homeFurnished(state);
+    // creative belongs to no task: since v9 it is given by the sea chapter only (chapterAward). A furnished home used to give it; migrate.js v8 -> v9 settles that once.
+    var ok = task ? taskCleared(state, task) : false;
     if (!ok) return { state: state, gem: null };
     return { state: give(state, gemId, sourceOfGem(gemId), nowIso), gem: { id: gemId, change: 'new' } };
   }
@@ -99,8 +101,8 @@
     var lv = tasks.getLevel(levelId), r = lv ? afterWin(state, lv.taskId, nowIso) : { state: state, gem: null };
     return { state: r.state, gem: r.gem, chapterDone: false };
   }
-  // after anything that changed the home
-  function afterHome(state, nowIso) { return check(state, 'creative', nowIso); }
+  // after anything that changed the home: nothing (since v9 the home gives no gem; it only keeps the coins' furniture). Kept so that a caller need not change.
+  function afterHome(state, nowIso) { return { state: state, gem: null }; }
 
   // ---- chapters (the story flow) ----
   // A chapter is data: { id: 'chNN', gemId, levelIds[] }. The table comes from LE.stories.chapters when the content has
