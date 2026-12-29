@@ -704,8 +704,9 @@ function idleLines() {
 function start(area) {
   active = area;
   if (store.mode() === 'blocked') { active = ''; clear('需要更新遊戲', '這份存檔來自較新版本，請家長先更新遊戲。'); return; }
-  if (area === 'home') {   // my home always opens: chapter 6's turn tells its story (the room is one tap away in the top bar), otherwise the room
-    if (LE.storyFlow && LE.stories && LE.stories.chapter('ch06') && LE.storyFlow.currentMainline(state).chapterId === 'ch06') { showArea('home'); return; }
+  if (area === 'home') {   // my home always opens, and is only the room (chapter 6 is at the sea now; a build that still tells chapter 6 at the home door says its story there)
+    const c6 = LE.stories && LE.stories.chapter('ch06');
+    if (c6 && c6.area === 'home' && LE.storyFlow && LE.storyFlow.currentMainline(state).chapterId === 'ch06') { showArea('home'); return; }
     showHome(); return;
   }
   showArea(area);

@@ -101,7 +101,7 @@
   // Fixed places, in this order: the five old tasks (the old three areas, in task order), then the six mainline tasks (chapters 2 to 6 and the
   // finale). The old five never move or disappear; a mainline place shows up once tasks.js knows its task. A place is filled when that
   // task has its certificate.
-  var MAINLINE_TASKS = Object.freeze(['story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends', 'story.farm.care-life', 'home.make-together', 'sea.concert', 'cloudhouse.restore-star']);
+  var MAINLINE_TASKS = Object.freeze(['story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends', 'story.farm.care-life', 'sea.concert', 'cloudhouse.restore-star']);
   // A mainline place appears only when its chapter is released (the page asks the story flow) or the child already holds that certificate;
   // `isReleased(taskId)` can be given (tests, other callers). A chapter that is not released leaves the wall as it was.
   function releasedEntry(match) {
@@ -124,8 +124,15 @@
     (state.certificates || []).forEach(function (c) { got[c.taskId] = c; });
     var hid = typeof isHidden === 'function' ? isHidden : hiddenOld;
     var old = tasks.LEGACY_DEFINITIONS.filter(function (d) { return !!got[d.id] || !hid(d.id); }), rel = typeof isReleased === 'function' ? isReleased : taskReleased;
-    var fresh = MAINLINE_TASKS.map(function (id) { return tasks.getDefinition(id); }).filter(function (d) { return d !== null && (!!got[d.id] || rel(d.id)); });
-    return old.concat(fresh).map(function (d) { return { taskId: d.id, title: d.title, filled: !!got[d.id] }; });
+    // Chapter 6 is one place on the wall: the sea concert. A child who earned the certificate of the old chapter 6 (my home) has that place filled too
+    // (it was the same chapter), and the wall never grows a twelfth cell.
+    var LEGACY_OF = { 'sea.concert': 'home.make-together' };
+    var fresh = MAINLINE_TASKS.map(function (id) { return tasks.getDefinition(id); }).filter(function (d) {
+      if (d === null) return false;
+      var l = LEGACY_OF[d.id];
+      return !!got[d.id] || (!!l && !!got[l]) || rel(d.id) || (!!l && rel(l));
+    });
+    return old.concat(fresh).map(function (d) { var l = LEGACY_OF[d.id]; return { taskId: d.id, title: d.title, filled: !!got[d.id] || (!!l && !!got[l]) }; });
   }
 
   // Placements the save may hold: any position name and any id are allowed (unknown ones are kept, not drawn),
