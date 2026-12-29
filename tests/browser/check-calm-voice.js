@@ -63,10 +63,11 @@ const FULL = (() => { const v = JSON.parse(seed.SAVE); for (let k = 1; k <= 4; k
     chk('a level: after 20 s without a touch the reminder still speaks (' + s.length + ' sentence(s))', s.length >= 1, s);
     await p.context().close();
   }
-  // chapter 6 (my home): the same, a level at the door keeps its reminder, and the room after the replay is calm
+  // chapter 6 (the sea): the same, a level keeps its reminder
   {
     const p = await open(seed.before('ch06'));
-    await p.click('[data-place=home]', { force: true });
+    await p.click('[data-place=sea]', { force: true });
+    await p.waitForTimeout(700); await p.click('[data-place=sea]', { force: true }).catch(() => {});
     await p.waitForFunction(() => typeof lvl !== 'undefined' && lvl && lvl.levelId, null, { timeout: 30000 });
     await settle(p);
     await p.waitForTimeout(20000);
