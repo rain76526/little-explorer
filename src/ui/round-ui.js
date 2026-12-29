@@ -325,6 +325,8 @@ function renderRound(keepFeedback) {
     $('visual').append(row);
   } else if (lvl.stage && LE.seaStage) {   // chapter 6, level 1: the stage with the frogs and 波波 (sea-stage.js)
     LE.seaStage.draw(v, slotView, defOf);
+  } else if (lvl.shaker && LE.shakerStage) {   // chapter 6, level 2: the shaker with 波波 and the frogs (shaker-stage.js)
+    LE.shakerStage.draw(v, slotView, defOf);
   } else if (lvl.layout) {
     lvl.layout.forEach(block => {
       const b = document.createElement('div');
@@ -380,7 +382,7 @@ function renderRound(keepFeedback) {
         $('choices').append(trayOption(left[0] || lvl.items.find(i => i.kind === k && !i.fixed) || lvl.items.find(i => i.kind === k), { left: left.length }));
       });
       $('choices').dataset.cards = String(kinds.length);
-    } else if (lvl.stage) {   // the stage's things wait in one row of their own, the curtain below it (sea-stage.css)
+    } else if (lvl.stage || lvl.shaker) {   // the stage's (and the shaker's) things wait in one row of their own, the curtain below it (sea-stage.css)
       const tr = document.createElement('div');
       tr.className = 'sea-tray';
       tr.dataset.n = String(lvl.items.filter(i => i.fixedIn === undefined).length);   // (how many things there were: the row keeps its height while they leave it)
@@ -388,6 +390,7 @@ function renderRound(keepFeedback) {
       $('choices').append(tr);
     } else v.tray.forEach(it => $('choices').append(trayOption(it)));
   }
+  if (lvl.shaker && LE.shakerStage) LE.shakerStage.afterChoices($('choices'));   // the little waves of the materials that have been shaken
   if (lvl.stage && LE.seaStage) LE.seaStage.curtainButton($('choices'));   // the try before the green tick
   const done = document.createElement('button');
   done.id = 'done';

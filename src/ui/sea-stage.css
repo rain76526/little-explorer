@@ -39,10 +39,10 @@ body.calm .sea-glow{animation:none}
 @media (prefers-reduced-motion:reduce){.sea-glow{animation:none}}
 
 /* the big 波波 on the side is put away while the stage is on the screen (the little one in the box of words stays): two 波波 at once were mixed up */
-.scene:has(.sea-stage) .scene-npc,body:has(.sea-stage) .scene-npc{display:none!important}
+.scene:has(.sea-stage,.shk-stage) .scene-npc,body:has(.sea-stage,.shk-stage) .scene-npc{display:none!important}
 
 /* the box of the things: the things in a row (or two), under them the curtain handle and the green tick side by side, always in the same place */
-.scene-stage:has(.sea-stage) #choices{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;align-content:flex-start;gap:8px 10px}
+.scene-stage:has(.sea-stage,.shk-stage) #choices{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;align-content:flex-start;gap:8px 10px}
 .sea-tray{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;flex:0 0 100%;width:100%;min-height:var(--sea-card);align-content:flex-start}
 .sea-tray[data-n="5"],.sea-tray[data-n="6"]{min-height:calc(var(--sea-card) * 2 + 6px)}
 .sea-tray .opt{flex:0 0 auto;width:var(--sea-card)!important;min-width:0!important;padding:0!important;margin:0!important}
@@ -52,42 +52,42 @@ body.calm .sea-glow{animation:none}
 .sea-tray .opt .item small{display:none}
 .sea-tray .opt .replay{display:none}
 /* the curtain handle and the green tick: the same size, side by side, the tick on the right of the curtain */
-#curtain,.scene-stage:has(.sea-stage) #done{position:static!important;inset:auto!important;order:0;flex:0 0 auto;margin:0;width:84px;height:88px;min-width:0;min-height:0;padding:2px}
-.scene-stage:has(.sea-stage) #done{order:1}
+#curtain,.scene-stage:has(.sea-stage,.shk-stage) #done{position:static!important;inset:auto!important;order:0;flex:0 0 auto;margin:0;width:84px;height:88px;min-width:0;min-height:0;padding:2px}
+.scene-stage:has(.sea-stage,.shk-stage) #done{order:1}
 #curtain{align-self:center}
 #curtain .ib{display:flex;align-items:center;justify-content:center;width:64px;height:44px}
 #curtain .ib img.art{width:64px;height:32px;object-fit:contain}
 #curtain.ready:not(.open){box-shadow:0 0 0 4px rgba(245,166,35,.7)}
 #curtain[aria-disabled="true"]{opacity:.45}
-.scene-stage:has(.sea-stage) #why{display:none}   /* no words under the curtain (a child who cannot read): touching the curtain too early says what to do */
-.scene-stage:has(.sea-stage){padding-top:6px}
+.scene-stage:has(.sea-stage,.shk-stage) #why{display:none}   /* no words under the curtain (a child who cannot read): touching the curtain too early says what to do */
+.scene-stage:has(.sea-stage,.shk-stage){padding-top:6px}
 
 /* a wide window: the stage in the middle of the window, the things and the curtain on its right */
 @media (min-aspect-ratio:5/4),(max-height:720px){
   :root{--sea-cell:clamp(44px,min(calc(var(--sea-mid) * .2),calc((100vw - 56px) / 6.2)),150px);--sea-card:max(44px,calc(var(--sea-cell) * .85))}   /* (a thing is never smaller than a finger) */
-  .scene-stage:has(.sea-stage){flex-direction:row!important;align-items:flex-start!important;justify-content:center;gap:28px}
-  .scene-stage:has(.sea-stage)::before{content:"";flex:0 1 calc(var(--sea-card) * 3 + 24px);min-width:0}   /* (as wide as the box of the things: the stage stands in the middle of the window) */
-  .scene-stage:has(.sea-stage) #feedback{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden;clip:rect(0 0 0 0)}   /* (still read aloud by a screen reader; it takes no room) */
-  .scene-stage:has(.sea-stage) #visual{flex:0 0 auto;width:auto}
+  .scene-stage:has(.sea-stage,.shk-stage){flex-direction:row!important;align-items:flex-start!important;justify-content:center;gap:28px}
+  .scene-stage:has(.sea-stage,.shk-stage)::before{content:"";flex:0 1 calc(var(--sea-card) * 3 + 24px);min-width:0}   /* (as wide as the box of the things: the stage stands in the middle of the window) */
+  .scene-stage:has(.sea-stage,.shk-stage) #feedback{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden;clip:rect(0 0 0 0)}   /* (still read aloud by a screen reader; it takes no room) */
+  .scene-stage:has(.sea-stage,.shk-stage) #visual{flex:0 0 auto;width:auto}
   /* the box of the things stands at a fixed height beside the stage (a sentence of one or two lines in the box of words changes the height of the middle: nothing here may follow it),
      in the middle of the stage's height: two rows of things (four or more) or one */
-  .scene-stage:has(.sea-stage) #choices{flex:0 0 auto;width:calc(var(--sea-card) * 3 + 24px);max-width:none;align-self:flex-start;margin-top:max(0px,calc((var(--sea-cell) * 4 + 24px - (var(--sea-card) * 2 + 6px + 8px + 88px)) / 2))}
+  .scene-stage:has(.sea-stage,.shk-stage) #choices{flex:0 0 auto;width:calc(var(--sea-card) * 3 + 24px);max-width:none;align-self:flex-start;margin-top:max(0px,calc((var(--sea-cell) * 4 + 24px - (var(--sea-card) * 2 + 6px + 8px + 88px)) / 2))}
   .scene-stage:has(.sea-tray[data-n="3"]) #choices{margin-top:max(0px,calc((var(--sea-cell) * 4 + 24px - (var(--sea-card) + 8px + 88px)) / 2))}
   .sea-tray{max-width:calc(var(--sea-card) * 3 + 18px)}
   .sea-tray[data-n="4"]{min-height:calc(var(--sea-card) * 2 + 6px)}
 }
 /* a small window that is wide in shape (a phone held small, 320 px): the stage and the things side by side need every pixel, the gaps are closer */
 @media ((min-aspect-ratio:5/4) or (max-height:720px)) and (max-width:420px){
-  .scene-stage:has(.sea-stage){gap:6px;padding-left:4px;padding-right:4px}
-  .scene-stage:has(.sea-stage)::before{display:none}
-  .scene-stage:has(.sea-stage) #choices{width:calc(var(--sea-card) * 3 + 12px)}
+  .scene-stage:has(.sea-stage,.shk-stage){gap:6px;padding-left:4px;padding-right:4px}
+  .scene-stage:has(.sea-stage,.shk-stage)::before{display:none}
+  .scene-stage:has(.sea-stage,.shk-stage) #choices{width:calc(var(--sea-card) * 3 + 12px)}
   .sea-tray{max-width:calc(var(--sea-card) * 3 + 12px);gap:6px}
 }
 /* a narrow window: the stage, under it the things in one row, under them the curtain and the tick */
 @media not all and ((min-aspect-ratio:5/4) or (max-height:720px)){
-  .scene-stage:has(.sea-stage){justify-content:flex-start!important}
-  #curtain,.scene-stage:has(.sea-stage) #done{width:76px;height:76px}
-  .scene-stage:has(.sea-stage) #choices{width:100%;align-self:stretch}   /* (as wide as the window: the curtain and the tick do not move when the row of things gets shorter) */
+  .scene-stage:has(.sea-stage,.shk-stage){justify-content:flex-start!important}
+  #curtain,.scene-stage:has(.sea-stage,.shk-stage) #done{width:76px;height:76px}
+  .scene-stage:has(.sea-stage,.shk-stage) #choices{width:100%;align-self:stretch}   /* (as wide as the window: the curtain and the tick do not move when the row of things gets shorter) */
   .sea-tray{flex-wrap:nowrap}
   .sea-tray[data-n="5"],.sea-tray[data-n="6"]{min-height:var(--sea-card)}
   .sea-tray .opt,.sea-tray .opt .item{--sea-card:min(calc(var(--sea-cell) * .8),calc((100vw - 56px) / 5))}
@@ -96,7 +96,10 @@ body.calm .sea-glow{animation:none}
   .sea-tray{min-height:min(calc(var(--sea-cell) * .8),calc((100vw - 56px) / 5))}
 }
 /* a window under 650 px tall: the box of words can grow to three lines after a try and takes more of the middle, so the stage is a little smaller there */
-@media (max-height:650px){
+@media (max-height:650px) and (min-height:540px){
+  :root{--sea-cell:clamp(44px,min(calc((var(--sea-mid) - 12px) * .2),calc((100vw - 56px) / 6.2)),150px)}
+}
+@media (max-height:539px) and (min-height:481px){
   :root{--sea-cell:clamp(44px,min(calc((var(--sea-mid) - 56px) * .2),calc((100vw - 56px) / 6.2)),150px)}
 }
 /* a short window (a phone on its side, a small laptop zoomed in): the cells are the smallest a finger can touch, the bands close together, so the whole stage fits in the middle */
@@ -104,9 +107,9 @@ body.calm .sea-glow{animation:none}
   :root{--sea-cell:44px;--sea-card:44px}
   .sea-stage{gap:2px;padding:2px 4px}
   .sea-row,.sea-bobo-row,.sea-frog-row{gap:4px}
-  .scene-stage:has(.sea-stage){padding-top:2px;padding-bottom:8px}
-  .scene-stage:has(.sea-stage)::before{display:none}
-  #curtain,.scene-stage:has(.sea-stage) #done{width:60px;height:56px}
+  .scene-stage:has(.sea-stage,.shk-stage){padding-top:2px;padding-bottom:8px}
+  .scene-stage:has(.sea-stage,.shk-stage)::before{display:none}
+  #curtain,.scene-stage:has(.sea-stage,.shk-stage) #done{width:60px;height:56px}
   #curtain .ib{width:44px;height:26px}
   #curtain .ib img.art{width:44px;height:22px}
 }

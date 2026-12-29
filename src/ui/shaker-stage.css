@@ -1,0 +1,67 @@
+/* chapter 6, level 2: the shaker (src/ui/shaker-stage.js). One shaker (two on the last difficulty) with the wanted sound over it (the little moon and a small wave, or the big
+   sun and a big wave), the picture of the sound that came out under it (only after a shake), 波波 and the frogs at the bottom. The things to put in and the green tick are in
+   the box of the sea levels (sea-stage.css: it also says where the stage stands in the window). One variable (--sea-cell, set in sea-stage.css) sets every size here.
+   The waves are drawn like seams: thick, dashed, round ends, on a cream stitched panel (the colours of the felt pictures), never a thin black line. */
+.shk-stage{--shk:calc(var(--sea-cell) * 1.75);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;min-height:calc(var(--sea-cell) * 4 + 24px);padding:6px 4px;box-sizing:border-box}
+.shk-stage[data-n="2"]{--shk:calc(var(--sea-cell) * 1.45)}
+.shk-units{display:flex;gap:calc(var(--shk) * .12);justify-content:center;align-items:flex-end}
+.shk-unit{display:flex;flex-direction:column;align-items:center;gap:5px;width:var(--shk);position:relative}
+.shk-want,.shk-res{display:flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:999px;background:#fff4d6;border:3px dashed #c9a46a;height:calc(var(--shk) * .27);min-height:30px}
+.shk-want{gap:4px;padding:2px 8px;min-width:calc(var(--shk) * .62)}
+.shk-want .g{display:flex;height:100%}
+.shk-want .g img.art{height:100%;width:auto;object-fit:contain}
+.shk-want .shk-w{height:80%;width:calc(var(--shk) * .34)}
+.shk-blank{visibility:hidden}
+.shk-res{width:calc(var(--shk) * .9);visibility:hidden}
+.shk-res[data-level]{visibility:visible}
+.shk-w{display:block}
+.shk-w path{stroke:#8a5a2b;stroke-width:6.5;stroke-dasharray:11 8}
+.shk-res .shk-w{height:84%;width:84%}
+.shk-unit[data-fit="yes"] .shk-want,.shk-res[data-fit="yes"]{border-color:#2e9c4c;border-style:solid;background:#eaf7e6}
+.shk-unit.off .shk-want,.shk-res[data-fit="no"]{border-color:#e0782a;border-style:solid;background:#fff0dc}
+.shk-unit.off .shk-want,.shk-unit.off .shk-res{animation:seaShake .45s ease-in-out 2}
+/* the shaker itself: a button */
+.shk-stage .slot.shk-shaker{position:relative;display:block!important;width:var(--shk);height:var(--shk);min-width:0!important;min-height:0!important;max-width:none;flex:none;margin:0;padding:0;border:0!important;background:none!important;box-shadow:none!important;cursor:pointer;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.shk-pic{position:absolute;inset:-18% -16% -8%;display:block;transform-origin:50% 90%;pointer-events:none}
+.shk-pic img.art{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 3px rgba(70,45,10,.3))}
+.shk-shaker .empty,.shk-shaker .cap{display:none}
+.shk-stage .shk-shaker .item,.shk-stage .shk-shaker .item.sel{outline:0!important;position:absolute;right:-8%;bottom:2%;width:max(48%,46px);height:max(48%,46px);min-width:0;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;border-radius:14px;background:#fff4d6!important;border:3px dashed #c9a46a!important;box-shadow:0 3px 4px rgba(70,45,10,.25)!important;z-index:2}
+.shk-shaker .item .g{display:flex;width:100%;height:100%;align-items:center;justify-content:center}
+.shk-shaker .item .g img.art{width:100%;height:100%;object-fit:contain}
+.shk-shaker .item small{display:none}
+.shk-shaker.shaking .shk-pic{animation:shkShake .75s ease-in-out 1}
+.shk-shaker.invite .shk-pic{animation:shkInvite 2.6s ease-in-out infinite}
+@keyframes shkShake{0%,100%{transform:rotate(0)}12%{transform:rotate(-14deg)}25%{transform:rotate(12deg)}38%{transform:rotate(-12deg)}50%{transform:rotate(10deg)}62%{transform:rotate(-8deg)}75%{transform:rotate(6deg)}88%{transform:rotate(-3deg)}}
+@keyframes shkInvite{0%,55%,100%{transform:rotate(0)}62%{transform:rotate(-7deg)}70%{transform:rotate(6deg)}78%{transform:rotate(-5deg)}86%{transform:rotate(3deg)}}
+body.calm .shk-shaker.invite .shk-pic,body.calm .shk-shaker.shaking .shk-pic,body.calm .shk-unit.off .shk-want,body.calm .shk-unit.off .shk-res{animation:none}
+@media (prefers-reduced-motion:reduce){.shk-shaker.invite .shk-pic,.shk-shaker.shaking .shk-pic,.shk-unit.off .shk-want,.shk-unit.off .shk-res{animation:none}}
+body.calm .shk-shaker.invite{outline:4px solid rgba(245,166,35,.7);outline-offset:-6px;border-radius:24px}   /* (no motion: a soft ring instead of the rocking) */
+/* 波波 and the frogs */
+.shk-folk{display:flex;gap:calc(var(--shk) * .06);align-items:flex-end;justify-content:center}
+.shk-bobo,.shk-frog{display:flex;align-items:flex-end;justify-content:center;height:calc(var(--shk) * .66);aspect-ratio:1;position:relative}
+.shk-bobo img.art,.shk-frog img.art{width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 2px rgba(70,45,10,.35))}
+/* a card of the box that has been shaken in this question: its little wave (the same drawing as the shaker's) */
+.sea-tray .opt .item{position:relative}
+.shk-mark{position:absolute;right:-8px;top:-10px;width:70%;aspect-ratio:2.4/1;height:auto;display:block;overflow:hidden;border-radius:999px;background:#fff4d6;border:2px dashed #c9a46a;box-sizing:border-box;z-index:2}
+.shk-mark .shk-w{position:absolute!important;left:4px;top:2px;width:calc(100% - 8px)!important;height:calc(100% - 4px)!important;max-width:none!important;max-height:none!important}
+.shk-mark .shk-w path{stroke-width:15;stroke-dasharray:22 14}
+/* a short window (a phone on its side): the cells are the smallest a finger can touch, so the shaker gets a size of its own, and the wanted sound and the sound that came out stand
+   beside the shaker (not above and under it): the stage is wide, not high */
+@media (max-height:480px){
+  .shk-stage{--shk:104px;gap:4px;min-height:0}
+  .shk-stage[data-n="2"]{--shk:74px}
+  .shk-stage[data-n="2"] .shk-units{flex-direction:column;gap:6px;align-items:flex-start}   /* two shakers: one over the other */
+  .shk-units{gap:14px;align-items:center}
+  .shk-folk{display:none}   /* (no room: 波波 is in the box of words, the frames and the waves carry the answer) */
+  .shk-unit{display:grid;grid-template-columns:var(--shk) auto;grid-template-rows:1fr 1fr;column-gap:6px;row-gap:4px;align-items:center;width:auto}
+  .shk-unit .shk-shaker{grid-column:1;grid-row:1 / span 2}
+  .shk-unit .shk-want{grid-column:2;grid-row:1;align-self:end;height:30px;min-width:0;width:max-content}
+  .shk-unit .shk-res{grid-column:2;grid-row:2;align-self:start;height:30px;width:max-content;min-width:64px}
+  .shk-unit .shk-want .shk-w{width:36px}
+  .shk-want,.shk-res{min-height:24px;border-width:2px}
+  .shk-unit{column-gap:30px}
+  .shk-stage .shk-shaker .item,.shk-stage .shk-shaker .item.sel{right:-32%;bottom:4%}   /* the thing in the shaker hangs out to its right, so the shaker itself stays in view (and a touch on its left part shakes it) */
+  .scene-stage:has(.shk-stage)::before{display:none}
+}
+/* the things wait in rows of three over the full width of the box, so the green tick always goes on a line of its own under them */
+.scene-stage:has(.shk-stage) .sea-tray{max-width:none}
