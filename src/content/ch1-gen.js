@@ -80,6 +80,9 @@
     l3total: function (n) { return line(V + '3.v.request.total.' + n, '架子上要有' + w(n) + '顆紅蘋果，可以請你幫我補齊嗎？'); },
     l3have: function (n) { return line(V + '3.v.point.have.' + n, '架上已經有' + w(n) + '顆了。數數看，還差幾顆？'); },
     l3look: function () { return line(V + '3.v.point.look', '你看，水果架上還有空空的位置。'); },
+    l3short: function () { return line(V + '3.v.hint.short', '咦，架子上好像還不夠耶。我們再數數看嘛。'); },   // the shelf has more places than the answer: "where is it empty" would send a child to fill them all
+    l3over: function () { return line(V + '3.v.hint.extra', '咦，架子上好像太多了耶。多的可以拿下來喔。'); },
+    l3kind: function () { return line(V + '3.v.hint.kind', '嗯……這裡要放的是紅蘋果喔。你看看桌上，哪些是紅蘋果呀？'); },
     l3put: function () { return line(V + '3.v.point.put', '把紅蘋果放回去吧。'); },
     // level 4
     l4problem: function (t) { return line(V + '4.v.problem.' + t, '我們要準備' + w(t) + '個水果，大家才有東西一起分享。'); },
@@ -151,7 +154,7 @@
     cap = tier === 3 ? total + pick(r, 1, 2) : total;
     var bananas = Math.min(pick(r, 2, 3), 11 - (fixed + need + extra));
     var items = redApples('shelf-apple-', fixed, { fixedIn: 'shelf' }).concat(redApples('apple-', need + extra), pieces('banana', bananas));
-    say = tier === 1 ? { request: [S.l3need(need)], point: [S.l3look(), S.l3put()] } : { request: [S.l3total(total)], point: [S.l3look(), S.l3have(fixed)] };
+    say = tier === 1 ? { request: [S.l3need(need)], point: [S.l3look(), S.l3put()] } : { request: [S.l3total(total)], point: (cap > total ? [S.l3have(fixed)] : [S.l3look(), S.l3have(fixed)]) };   // (a shelf with more places than the answer is not "empty places to fill")
     say.finish = [tier === 3 ? S.sure(3) : line(V + '3.v.finish', '蘋果架補好了，就碰一碰綠色勾勾吧。')];
     return { items: items, slots: [{ id: 'shelf', capacity: cap, min: 0, glyph: '🗄️', label: '架子' }], minPlaced: 1, slotLook: 'rows',
       answer: [{ type: 'count', slot: 'shelf', equals: total, kind: 'apple' }], prompt: '架上已經有' + w(fixed) + '顆紅蘋果，請補到' + w(total) + '顆。',
@@ -194,7 +197,18 @@
       if (q.key !== lastKey && q.items.length <= MAX_CARDS) break;
     }
     q.levelId = P + 'L' + n; q.tier = tier; q.seed = seed >>> 0; q.vars = varsOf(n, q.counts);
+    q.voice = { hintsBy: hintsBy(n, q) };
     return q;
+  }
+  // The helper's line for a wrong answer, by where it went wrong (round.js: kind = something of the wrong kind is there, extra = too many, short = not enough).
+  // A question never says a sentence of the old fixed levels (math.count.fruit.Ln.hint.*: "exactly three apples"): every id here is this question's own, a
+  // line of the finished script that has no number or fruit in it, or the question's own instruction. Both mistakes at once: the wrong kind comes first (round.js).
+  function hintsBy(n, q) {
+    var instr = P + 'L' + n + '.instruction';
+    if (n === 1) return { kind: S.l1kind(q.counts.kind).id, extra: S.l4over().id, short: S.l4short().id };
+    if (n === 2) return { kind: S.l2kindCards().id, extra: instr, short: instr };
+    if (n === 3) return { kind: S.l3kind().id, extra: S.l3over().id, short: q.slots[0].capacity > q.counts.total ? S.l3short().id : 'npc.rabbit.m03.hint.kind' };   // short with places to spare: count again; the shelf exactly full: where is it empty
+    return { kind: instr, extra: S.l4over().id, short: S.l4short().id };
   }
   function varsOf(n, c) {
     var v = {};
@@ -217,7 +231,7 @@
     put(S.l2baskets3()); put(S.l2askFruit()); put(S.l2askCards()); put(S.l2pointFruit()); put(S.l2pointCards()); put(S.l2problemCards());
     put(S.l2finish('fruit')); put(S.l2finish('cards')); put(S.l2idleCards()); put(S.l2kindCards()); put(S.l2done1Cards()); put(line('npc.rabbit.m02.complete.02', '真是太感謝你了。'));
     for (n = 1; n <= 7; n++) { put(S.l3need(n)); put(S.l3total(n)); put(S.l3have(n)); }
-    put(S.sure(1)); put(S.sure(3)); put(S.sure(4)); put(S.l3look()); put(S.l3put()); put(line(V + '3.v.finish', '蘋果架補好了，就碰一碰綠色勾勾吧。'));
+    put(S.sure(1)); put(S.sure(3)); put(S.sure(4)); put(S.l3look()); put(S.l3put()); put(S.l3short()); put(S.l3over()); put(S.l3kind()); put(line(V + '3.v.finish', '蘋果架補好了，就碰一碰綠色勾勾吧。'));
     for (t = 4; t <= 7; t++) { put(S.l4problem(t)); put(S.l4finish(t)); for (a = 1; a < t; a++) { b = t - a; put(S.l4ask(a, b, t)); } }
     for (a = 0; a <= 5; a++) for (b = 0; b <= 5; b++) if (a + b >= 2 && a + b <= 4) put(S.l4has(a, b));
     put(S.l4pick()); put(S.l4check()); put(S.l4idle()); put(S.l4over()); put(S.l4short());
