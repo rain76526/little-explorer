@@ -57,10 +57,10 @@
     });
     return n;
   }
-  var phoneKey = '', phoneH = 0, phoneZ = 1;
+  var phoneKey = '';
   function phoneFit(st) {
     var ch = $('choices'), vis = $('visual');
-    if (!st || !ch || !vis || !doc.body.classList.contains('in-scene') || !doc.body.classList.contains('card-big') || doc.body.classList.contains('story-won') || doc.body.classList.contains('fin-lv') || ch.classList.contains('ch06-tray')) { if (ch) ch.style.removeProperty('min-height'); return; }   // (the old home chapter lays out its own tray)
+    if (!st || !ch || !vis || !doc.body.classList.contains('in-scene') || !doc.body.classList.contains('card-big') || doc.body.classList.contains('story-won') || doc.body.classList.contains('fin-lv') || ch.classList.contains('ch06-tray')) return;   // (the old home chapter lays out its own tray)
     var opts = [].slice.call(ch.querySelectorAll('.opt')).filter(function (e) { return e.getBoundingClientRect().width > 1; });
     // 1. the rows (measured with no limit of ours)
     ch.style.removeProperty('max-width');
@@ -78,13 +78,6 @@
         }
       }
     }
-    // 2. the tray keeps the tallest height it has had in this level at this size: the places above do not move when a card goes in and the rows close up
-    var lid = (typeof lvl !== 'undefined' && lvl && lvl.levelId) || '', inst = (root.LE && root.LE.levelInstances && root.LE.levelInstances.current && lid && (root.LE.levelInstances.current(lid) || {}).instance) || null;
-    var key = lid + '|' + (inst ? inst.key + '#' + inst.seed : '') + '|' + win.innerWidth + 'x' + win.innerHeight;
-    ch.style.removeProperty('min-height');
-    var h = Math.ceil(ch.getBoundingClientRect().height);
-    if (phoneKey !== key) { phoneKey = key; phoneH = h; } else if (h > phoneH) phoneH = h;
-    if (opts.length) ch.style.setProperty('min-height', phoneH + 'px');   // (set at once, at the opening: the tray may shrink before the next drawing)
     if (st.scrollTop !== 0) st.scrollTop = 0;
   }
   function overflowX(st) {
@@ -155,7 +148,6 @@
     if (!st || !doc.body.classList.contains('in-scene') || !doc.body.classList.contains('card-big') || !isWide(win.innerWidth, win.innerHeight)) { clear(st); phoneFit(st); return; }
     var ch = $('choices');
     if (!ch) { clear(st); return; }
-    ch.style.removeProperty('min-height');   // (what a phone window did to the last level is not carried into a big one)
     if (doc.body.classList.contains('story-won')) { ch.style.removeProperty('--cols'); ch.style.removeProperty('--trayw'); return; }   // the level is won: the finished work keeps its size (story-ui.js endPanel moves and enlarges it)
     busy = true;
     setCls(doc.body, 'wide-on', true);
