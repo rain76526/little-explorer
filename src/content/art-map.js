@@ -31,7 +31,8 @@
   var CROSS = {
     'grow-plant': { 'g3-adult': 'card.help-friend.adult-help' },   // a picture from another task
     // chapter 6, the sea concert (level 1: the things of the stage)
-    'concert': { tree: 'card.ch06.sea-tree', flag: 'card.ch06.sea-flag', lamp: 'card.ch06.sea-lamp', flower: 'card.ch06.sea-flower', shell: 'card.ch06.sea-shell', speaker: 'card.ch06.sea-speaker' },
+    'concert': { tree: 'card.ch06.sea-tree', flag: 'card.ch06.sea-flag', lamp: 'card.ch06.sea-lamp', flower: 'card.ch06.sea-flower', shell: 'card.ch06.sea-shell', speaker: 'card.ch06.sea-speaker',
+      'mat-rice': 'card.ch06.mat-rice', 'mat-bean': 'card.ch06.mat-bean', 'mat-stone': 'card.ch06.mat-stone', 'mat-shell': 'card.ch06.mat-shell', 'mat-feather': 'card.ch06.mat-feather', 'mat-cotton': 'card.ch06.mat-cotton' },   // (level 2: the six materials)
     // chapter 3, the story house: the washing cards of the wash-hands task, and the nine pictures drawn for the chapter (card.ch03.*)
     'complete-stories': { water: 'card.wash-hands.tap-on', soap: 'card.wash-hands.wash', rinse: 'card.wash-hands.rinse',
       owl: 'card.ch03.owl', frog: 'card.ch03.frog', dog: 'card.ch03.dog', 'dark-sky': 'card.ch03.rain-dark', rain: 'card.ch03.rain', 'umbrella-home': 'card.ch03.umbrella-home',

@@ -19,7 +19,7 @@ test('every picture id the table can answer with is in the manifest, and its fil
 
 test('cards in the manifest that no level uses (kept for later): only these', () => {
   const unused = Object.keys(ART.files).filter((id) => /^card\./.test(id) && !/^card\.(zy|en)\./.test(id) && !M.allIds().includes(id))   // (card.zy.* are the zhuyin book's, card.en.* the letters book's: src/minigame/symbols/content-zhuyin.js names them.sort();
-  assert.deepEqual(unused, ['card.ch06.curtain-closed', 'card.ch06.curtain-open', 'card.ch06.frog-cheer', 'card.ch06.frog-look', 'card.ch06.frog-puzzled', 'card.ch06.windchime-frame', 'card.logic.gap', 'card.wash-hands.soap']);   // windchime-frame is drawn by src/ui/ch06-ui.js, the curtain and the frogs by src/ui/sea-stage.js, not by a level
+  assert.deepEqual(unused, ['card.ch06.curtain-closed', 'card.ch06.curtain-open', 'card.ch06.frog-cheer', 'card.ch06.frog-look', 'card.ch06.frog-puzzled', 'card.ch06.mark-loud', 'card.ch06.mark-soft', 'card.ch06.shaker', 'card.ch06.shaker-open', 'card.ch06.windchime-frame', 'card.logic.gap', 'card.wash-hands.soap']);   // windchime-frame is drawn by src/ui/ch06-ui.js, the curtain and the frogs by src/ui/sea-stage.js, not by a level
 });
 
 test('every item, slot, group, layout block, sequence cell and goal glyph with a drawing has a picture (the gap slots draw the question-mark icon)', () => {
