@@ -379,14 +379,16 @@
   function pose(name) { drawNpc(name); }
   // The words of the level that is being played: `list` is what the replay button says from the start (the lines to say, as for say()), `showIds` what the
   // box shows once a short sentence is over. Called when the level begins and when the words after a win begin; the next screen clears it.
+  // the box shows the last sentence of the ones it was given (the last one said, as at the end of the story); the others were said before it and are not put in the box together
+  const lastText = (ids) => text([].concat(ids).slice(-1)[0]);
   function setReplay(list, showIds) {
     replayList = list && list.length ? list : null;
-    replayShow = replayList && showIds && showIds.length ? [].concat(showIds).map(text).join('') : null;
+    replayShow = replayList && showIds && showIds.length ? lastText(showIds) : null;
   }
   // What the box shows after a short sentence changes while the level is played: the pointer while there is work to do, the last sentence (touch the green tick)
   // once everything is placed. Only the words of the box; the replay button still says the whole task.
   function showAfter(ids, replayLines, now) {
-    if (replayList && ids && ids.length) replayShow = [].concat(ids).map(text).join('');
+    if (replayList && ids && ids.length) replayShow = lastText(ids);
     if (replayShow && root && (now || !(dlg && dlg.state().running))) showText(replayShow);   // (now: a card has just been put down, the box changes its words at once, the voice that is running goes on and is not said again)   // nothing is being said: the box shows it now (a card taken out: the pointer is back)
     if (replayList && replayLines && replayLines.length) replayList = replayLines;   // the replay button says the same: the task, or the last sentence once all is placed
   }

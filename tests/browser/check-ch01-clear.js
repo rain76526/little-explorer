@@ -120,6 +120,15 @@ const saveFor = (n) => {
     await pick(p, 'apple-1', 'basket-apple');
     chk(tag + ' L2 a card in: no frame moves', sameFrames(f0, await frames(p)), [f0, await frames(p)]);
     await shot(p, 'ch01-L2-' + tag + '-1-one');
+    // the box keeps the sentence that was said (a card put down early does not bring the long task sentence in unsaid); the replay button still says the whole task
+    await p.waitForTimeout(2500);
+    const LONG = '請看這些籃子的水果圖';
+    chk(tag + ' L2 a card in: the box has not changed to the long task sentence', !(await p.evaluate(() => document.querySelector('.dlg-text').textContent)).includes(LONG));
+    await p.evaluate(() => { window.__seen = []; clearInterval(window.__iv); window.__iv = setInterval(() => window.__seen.push(document.querySelector('.dlg-text').textContent), 50); });
+    await p.click('.dlg-replay'); await p.waitForTimeout(9000);
+    const seen = await p.evaluate(() => { clearInterval(window.__iv); return window.__seen; });
+    chk(tag + ' L2 after an early card the replay button says the long task sentence', seen.some((t) => t.includes(LONG)), seen.filter((t, i) => t !== seen[i - 1]).map((t) => t.slice(0, 8)));
+    await p.waitForTimeout(1500);
     await p.click('#choices [data-item="apple-2"]');
     chk(tag + ' L2 a card in the hand: the frames that take it hop', await p.evaluate(() => { const t = document.querySelector('#visual .slot.target .empty'); return !!t && getComputedStyle(t).animationName === 'frameHop'; }));
     await p.click('[data-slot="basket-apple"]', { force: true });
