@@ -20,10 +20,11 @@ function look() {
   const ch = document.getElementById('choices'), dn = document.getElementById('done');
   const cards = ch ? [...ch.querySelectorAll('[data-item]')].filter(vis).map((e) => Object.assign({ id: e.dataset.item }, R(e))) : [];
   const spk = ch ? [...ch.querySelectorAll('.replay')].filter(vis).map((e) => { const it = e.closest('.opt') && e.closest('.opt').querySelector('[data-item]'); return Object.assign({ own: it ? it.dataset.item : 'x' }, R(e)); }) : [];
-  return { cards, spk, done: dn && vis(dn) ? R(dn) : null, free: [...document.querySelectorAll('#visual [data-slot]')].filter((e) => !e.querySelector('[data-item]')).length };
+  const ctl = [...document.querySelectorAll('.dlg-ctl button')].filter(vis).map((e, i) => Object.assign({ own: 'dialog button ' + i }, R(e)));
+  return { cards, spk, ctl, done: dn && vis(dn) ? R(dn) : null, free: [...document.querySelectorAll('#visual [data-slot]')].filter((e) => !e.querySelector('[data-item]')).length };
 }
 function overlaps(s) {
-  const out = [], boxes = s.cards.map((c) => ({ n: 'card ' + c.id, own: c.id, b: c })).concat(s.spk.map((c) => ({ n: 'speaker of ' + c.own, own: c.own, b: c })), s.done ? [{ n: 'done', own: 'done', b: s.done }] : []);
+  const out = [], boxes = s.cards.map((c) => ({ n: 'card ' + c.id, own: c.id, b: c })).concat(s.spk.map((c) => ({ n: 'speaker of ' + c.own, own: c.own, b: c })), (s.ctl || []).map((c) => ({ n: c.own, own: c.own, b: c })), s.done ? [{ n: 'done', own: 'done', b: s.done }] : []);
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
     const a = boxes[i], c = boxes[j];
     if (a.own === c.own) continue;   // a card and its own speaker belong together
