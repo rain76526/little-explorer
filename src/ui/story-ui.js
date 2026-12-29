@@ -140,11 +140,28 @@
   const again = (story) => () => tell(story.id);
   // "go on": the next level of the chapter (a replay too, won before or not); after level 4 the first time through: the village (the ceremony comes
   // from there); after level 4 in a replay: the place's own list of levels
+  // The old chapter 6 ("my home", before the sea chapter) is not a next chapter for a replay: this one line is the whole rule (explorer takes it out when the sea chapter is in).
+  const isOldHome = (e) => e.chapterId === 'ch06';
+  // A replay of a chapter's last level goes on along the main line, whatever way the level was begun (the list, "again", the footprints of the level before):
+  // { storyId } the next chapter was finished: its first level; { area } it is the next chapter's turn: the way the map goes in; null: the list of this place's levels.
+  // The finale (needsAll) is not a next chapter; the chapters are taken from the main line, no chapter's name is written here.
+  function replayStop(story) {
+    const list = LE.stories.mainline().filter((e) => !e.needsAll), i = list.findIndex((e) => e.chapterId === story.chapterId), e = i >= 0 ? list[i + 1] : null;
+    if (!e || isOldHome(e) || !LE.stories.chapter(e.chapterId) || !LE.storyFlow.released(e)) return null;
+    if (LE.storyFlow.chapterDone(state, e.chapterId)) { const c = LE.stories.chapter(e.chapterId); return c.stories.length ? { storyId: c.stories[0].id } : null; }
+    const cur = LE.storyFlow.currentMainline(state);
+    return cur && cur.chapterId === e.chapterId ? { area: e.placeId } : null;   // (the place's own name, as a tap on the map gives it)
+  }
+  // is there a next stop after this win? (what the character asks: story.choose, or story.choose.end when there is none) - the same answer as where "go on" goes
+  const hasNextStop = (story, info) => !!(info && info.nextStoryId) || (!!wonBefore.get(story.id) && !LE.storyFlow.nextStory(state, story.id) && !!replayStop(story));
   const forward = (story) => () => {
     const nx = LE.storyFlow.nextStory(state, story.id);
-    if (nx) tell(nx);
-    else if (wonBefore.get(story.id)) { const pl = LE.stories.chapter(story.chapterId).area; if (pl === 'home') showHome(); else showArea(pl); }   // my home has no list of levels: the room
-    else welcome();
+    if (nx) { tell(nx); return; }
+    if (!wonBefore.get(story.id)) { welcome(); return; }
+    const st = replayStop(story);
+    if (st && st.storyId) tell(st.storyId);
+    else if (st && st.area) { if (LE.scene.active()) LE.scene.leave(); showArea(st.area); }   // (the way the map goes in: the scene of this place is left first)
+    else { const pl = LE.stories.chapter(story.chapterId).area; if (pl === 'home') showHome(); else showArea(pl); }   // my home has no list of levels: the room
   };
   // The two pictures after a win. `early`: they are drawn while the question is still being asked (so its words can light them), not yet pressable;
   // the call without `early` (the question is over) makes them pressable. "go on" is the big one, with a big arrow after the footprints.
@@ -321,5 +338,7 @@
     return true;
   }
 
-  LE.storyUi = { keepQuestionOf: (id) => { keepQuestion = id; }, pointOf, taskLines, finishLines: (story) => { const f = finishLine(story); return f ? [{ ids: f, pose: 'talk' }] : null; }, prefetch, registerReplay, registerWrongCue, registerAfterWin, runAfterWin, addReplay, autoReplay, afterWrong, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, endPanel, told: () => [...told], forget: () => told.clear() };
+  // a level begins (from tell(), or straight from the list of levels: play() in round-ui.js): was it won before? (decides where "go on" goes after it)
+  const began = (levelId) => { const s = storyOf(levelId); if (s) wonBefore.set(s.id, !!LE.storyFlow.isDone(state, s.id)); };
+  LE.storyUi = { began, hasNextStop, replayStop, keepQuestionOf: (id) => { keepQuestion = id; }, pointOf, taskLines, finishLines: (story) => { const f = finishLine(story); return f ? [{ ids: f, pose: 'talk' }] : null; }, prefetch, registerReplay, registerWrongCue, registerAfterWin, runAfterWin, addReplay, autoReplay, afterWrong, enter, storyOf, tell, sayResult, finishLine, instructionOf, placeLines, hintLines, showChoices, endPanel, told: () => [...told], forget: () => told.clear() };
 })();

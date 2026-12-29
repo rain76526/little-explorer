@@ -88,3 +88,19 @@ test('level 3: the shelf with places to spare never sends the child to fill them
   } });
   assert.ok(spare > 20 && exact > 20, spare + '/' + exact);
 });
+
+test('level 4: a leaf in the basket says so first (not "too few"); level 2 cards left on the table say they have not gone home', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    I.forget();
+    const lv = levelOf(4, 2, seed), R = require('../../src/game/round.js');
+    const rd = R.createRound(lv, { seed: 1 }), leaf = lv.items.find((it) => it.kind === 'leaf');
+    rd.tap(leaf.id, 'basket');
+    const r = rd.complete();
+    assert.equal(r.outcome, 'wrong');
+    assert.equal(V.textOf(r.hintId), '咦，籃子裡有葉子耶。葉子不是水果，要拿出來喔。', 'seed ' + seed);
+  }
+  I.forget();
+  assert.equal(V.textOf(levelOf(2, 1, 3).voice.hintsBy.short), '還有水果沒有回家耶。看看籃子上的圖案，把它放進去吧。');
+  assert.equal(V.textOf(levelOf(2, 2, 3).voice.hintsBy.short), '還有圖卡沒有回家耶。看看籃子上的圖案，把它放進去吧。');
+  assert.equal(V.textOf(levelOf(2, 3, 3).voice.hintsBy.short), '還有圖卡沒有回家耶。看看籃子上的圖案，把它放進去吧。');
+});
