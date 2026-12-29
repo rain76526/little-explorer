@@ -239,7 +239,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
     chk('G1 a damaged save (read only): no choosing screen is forced on a child who cannot be saved', (await picker(p)) === null);
     await goHome(p); await openWardrobe(p);
     await tapItem(p, 'princess-a');
-    chk('G2 the wardrobe says it cannot save, buys nothing, writes nothing', (await msg(p)) === '目前存檔無法使用，暫時不能買或換衣服。' && (await stored(p)) === '{bad' && (await writes(p)) === 0, { m: await msg(p) });
+    chk('G2 the wardrobe says it cannot save, buys nothing, writes nothing', (await msg(p)) === '目前存檔無法使用，暫時不能買或換衣服。' && (await p.evaluate(() => localStorage.getItem('explorer-v8'))) === '{bad' && (await stored(p)) === null && (await writes(p)) === 0, { m: await msg(p) });
     await p.context().close();
   }
 
