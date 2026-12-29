@@ -15,7 +15,7 @@ const SCREEN = () => {
   const R = (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
   const art = (e) => { const i = e.querySelector('img.art'); return i ? i.dataset.art : null; };
   const cell = (e) => ({ id: e.dataset.slot, art: art(e), ...R(e) });
-  const vis = (e) => { if (!e) return null; const s = getComputedStyle(e); return { ...R(e), disabled: !!e.disabled, shown: s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05 }; };
+  const vis = (e) => { if (!e) return null; const s = getComputedStyle(e); return { ...R(e), disabled: !!e.disabled || e.getAttribute('aria-disabled') === 'true', shown: s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05 }; };
   const dlg = (() => { const a = document.querySelector('.scene-dialog'), n = document.querySelector('.dlg-name'); if (!a) return null; const x = a.getBoundingClientRect(), y = n ? n.getBoundingClientRect() : x; return { getBoundingClientRect: () => ({ left: Math.min(x.left, y.left), right: Math.max(x.right, y.right), top: Math.min(x.top, y.top), bottom: Math.max(x.bottom, y.bottom), width: 0, height: 0 }) }; })();   // (the box and its name plate, which stands on the box)
   return {
     back: [...document.querySelectorAll('.sea-back .slot')].map(cell), front: [...document.querySelectorAll('.sea-front .slot')].map(cell),

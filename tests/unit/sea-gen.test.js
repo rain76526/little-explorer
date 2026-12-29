@@ -80,3 +80,17 @@ test('the gate: the round cannot be completed until the page opens it, and any m
   assert.strictEqual(r.view().canComplete, false, 'a move closes the gate');
   assert.ok(items.length >= 3);
 });
+
+// what a child can tell apart on the first screen of tier 2: where 波波 stands, which columns the frogs sit in, and the things in the row where they wait
+// (which pictures, in which order from the left). A run of questions as the game plays them (each one made knowing the one before): 40 or more different
+// screens, and never the same combination twice in a row.
+test('tier 2: at least 40 different first screens, never the same combination twice in a row', () => {
+  const screens = new Set(); let last = null, run = 0;
+  for (let s = 1; s <= 600; s++) {
+    const q = G.make(2, s * 7919, last);
+    assert.notStrictEqual(q.key, last, 'the same combination twice in a row at ' + s);
+    last = q.key; run += 1;
+    screens.add([q.stage.bobo, q.stage.frogs.join(''), q.items.filter((i) => !i.fixedIn).map((i) => i.kind).join(',')].join('|'));
+  }
+  assert.ok(screens.size >= 40, 'only ' + screens.size + ' different screens in ' + run + ' questions');
+});

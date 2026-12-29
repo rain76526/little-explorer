@@ -9,7 +9,7 @@
   'use strict';
   const V = LE.seaView;
   const ART = { frog: { look: 'card.ch06.frog-look', puzzled: 'card.ch06.frog-puzzled', cheer: 'card.ch06.frog-cheer' }, curtain: { closed: 'card.ch06.curtain-closed', open: 'card.ch06.curtain-open' } };
-  const BOBO = { talk: 'npc.otter.head.talk', happy: 'npc.otter.head.happy', puzzled: 'npc.otter.head.puzzled' };
+  const BOBO = { talk: 'npc.otter.talk', happy: 'npc.otter.happy', puzzled: 'npc.otter.puzzled' };   // the whole 波波, standing (the head pictures are for the box of words)
   let S = { rnd: null, sig: '', res: null, fails: 0, said: false };   // res: what the last try showed for the arrangement on the stage now
 
   const arrangementOf = (v) => { const a = {}; V.CELLS.forEach((c) => { a[c] = null; }); v.slots.forEach((s) => { if (s.items[0]) a[s.id] = s.items[0].kind; }); return a; };
@@ -90,9 +90,16 @@
     b.setAttribute('aria-label', '拉開布幕，試試看');
     b.innerHTML = '<span class="ib">' + LE.glyphs.html('⭐', ART.curtain[S.res ? 'open' : 'closed']) + '</span>';
     b.append(document.createTextNode('拉開布幕'));
-    b.disabled = !ready;
-    b.onclick = pull;
+    if (!ready) b.setAttribute('aria-disabled', 'true');   // not disabled: a touch before there is anything on the stage says what to do (there is no written reason)
+    b.onclick = ready ? pull : early;
     box.append(b);
+  }
+
+  // the curtain touched too early: 波波 says again how to play (the sentences of the level's own pointer; nothing new is said)
+  function early() {
+    const sty = LE.storyUi && LE.storyUi.storyOf(lvl.levelId);
+    if (!sty || !LE.scene || !LE.scene.active()) return;
+    LE.scene.say([{ ids: LE.storyUi.pointOf(sty), pose: 'talk' }], () => { if (LE.coach) LE.coach.rest(); }, true);
   }
 
   function pull() {
