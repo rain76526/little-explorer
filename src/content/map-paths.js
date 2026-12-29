@@ -62,8 +62,8 @@
       places: [], buildings: { story: { x: 72, y: 41, hw: 5.5, hh: 6.5 } }
     },
     farm: { needs: ['storyMoved'], nodes: { stop_farm: [80.5, 28.6] }, edges: [['n5', 'stop_farm']], places: ['farm'], buildings: { farm: { x: 82, y: 20, hw: 6.5, hh: 7.5 } } },
-    // sea: the sea concert (chapter 6), on the free ground at the lower left: a road leaves the middle of the village south of the orange house, along the bank of the stream
-    sea: { nodes: { a1: [40, 79.5], a2: [31, 80], a3: [22, 68], stop_sea: [15, 57] }, edges: [['mid', 'a1'], ['a1', 'a2'], ['a2', 'a3'], ['a3', 'stop_sea']], places: ['sea'], buildings: { sea: { x: 9, y: 53, hw: 5.5, hh: 7 } } },
+    // sea: the sea concert (chapter 6), on the beach at the lower left (the map picture has a sand beach with shells there): a road leaves the middle of the village south of the orange house, along the bank of the stream
+    sea: { nodes: { a1: [40, 79.5], a2: [31, 79], a3: [22, 74], stop_sea: [13, 70] }, edges: [['mid', 'a1'], ['a1', 'a2'], ['a2', 'a3'], ['a3', 'stop_sea']], places: ['sea'], buildings: { sea: { x: 9.5, y: 53, hw: 5.5, hh: 7.5 } } },
     cloudhouse: { needs: ['farm'], nodes: { c1: [37, 29], c2: [42, 26.5], c3: [46.5, 25.5], stop_cloudhouse: [50, 24.8] }, edges: [['w5', 'c1'], ['c1', 'c2'], ['c2', 'c3'], ['c3', 'stop_cloudhouse']], places: ['cloudhouse'], buildings: { cloudhouse: { x: 50, y: 18, hw: 5.5, hh: 6 } } }
   };
   var ACTIVE_ORDER = ['garden', 'storyMoved', 'farm', 'sea', 'cloudhouse'];
