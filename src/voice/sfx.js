@@ -63,7 +63,7 @@
   SOUNDS['sfx.shaker.rice'] = shakeRow(18, 0.75, { f: 5200, q: 1.1, d: 0.035, g: 0.05 });
   SOUNDS['sfx.shaker.bean'] = shakeRow(10, 0.75, { f: 2300, q: 1.2, d: 0.05, g: 0.075 });
   SOUNDS['sfx.shaker.stone'] = shakeRow(7, 0.75, { f: 900, q: 1.3, d: 0.07, g: 0.3, low: 180 });
-  SOUNDS['sfx.shaker.shell'] = shakeRow(12, 0.75, { f: 3300, q: 0.9, d: 0.06, g: 0.3 });
+  SOUNDS['sfx.shaker.shell'] = shakeRow(24, 0.75, { f: 3300, q: 0.9, d: 0.045, g: 0.12 });
   SOUNDS['sfx.shaker.put'] = [{ f: 330, f2: 220, t: 0, d: 0.09, g: 0.1 }];   // a thing drops into the shaker
   SOUNDS['sfx.shaker.pour'] = [{ noise: true, f: 1400, q: 0.5, t: 0, d: 0.28, g: 0.08 }];   // it is poured out again
   var BEATS = { drum: 'sfx.beat.drum', bell: 'sfx.beat.bell', clap: 'sfx.beat.clap' };
@@ -101,7 +101,7 @@
   // The clues a child has to hear (the call at the door, the little train) are made louder than the small jingles: measured against the recorded voice (mean about
   // -18 dB, peak about -2.5 dB) the calls were 14 dB under it (mean -32 dB, peak -21 dB) and hard to hear next to it; the beats of the rhythm levels likewise. Peaks stay under -5 dB.
   var BOOST = { 'sfx.call.owl': 4, 'sfx.call.frog': 6, 'sfx.call.dog': 6, 'sfx.train.chug': 5, 'sfx.beat.drum': 1.5, 'sfx.beat.bell': 4, 'sfx.beat.clap': 5,
-    'sfx.shaker.rice': 4, 'sfx.shaker.bean': 4, 'sfx.shaker.stone': 1.7, 'sfx.shaker.shell': 2.1 };   // (the shaker: the soft pair 8 dB or more under the loud pair, the loud pair under the loudest sound above; measured, tests/browser/check-shaker-sound.js)
+    'sfx.shaker.rice': 7.2, 'sfx.shaker.bean': 7.2, 'sfx.shaker.stone': 2.16, 'sfx.shaker.shell': 8.8 };   // (the shaker: the soft pair 8 dB or more under the loud pair, the loud pair under the loudest sound above; measured, tests/browser/check-shaker-sound.js)
   function boost(id) { return BOOST[id] || 1; }
 
   function play(id) {

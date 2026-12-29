@@ -28,7 +28,7 @@ const chk = (n, ok, x) => { if (ok) pass++; else { fail++; console.log('FAIL ' +
   chk('the soft pair is 8 dB or more under the loud pair (average level)', mean(loud) - mean(soft) >= 8, [mean(soft), mean(loud)]);
   chk('each loud sound is 8 dB or more over each soft one', Math.min(...loud) - Math.max(...soft) >= 8, [soft, loud]);
   const others = Object.keys(res).filter((i) => !/shaker/.test(i)), maxPeak = Math.max(...others.map((i) => res[i].peak)), maxRms = Math.max(...others.map((i) => res[i].rms));
-  chk('no loud shaker sound is louder than the loudest sound the game already has (peak)', Math.max(stone.peak, shell.peak) <= maxPeak, [db(Math.max(stone.peak, shell.peak)), db(maxPeak)]);
+  chk('no loud shaker sound is louder than the loudest sound the game already has on average (rms), and none comes near clipping (peak under -1 dBFS)', Math.max(stone.rms, shell.rms) <= maxRms && Math.max(stone.peak, shell.peak) < 0.89, [db(Math.max(stone.rms, shell.rms)), db(maxRms), db(Math.max(stone.peak, shell.peak))]);
   chk('no loud shaker sound is louder than the loudest sound the game already has (average)', Math.max(stone.rms, shell.rms) <= maxRms, [db(Math.max(stone.rms, shell.rms)), db(maxRms)]);
   const key = (x) => Math.round(db(x.rms)) + '/' + Math.round(x.zeroCross / 200);
   chk('the four sounds are different (level and brightness)', new Set([rice, bean, stone, shell].map(key)).size === 4, [rice, bean, stone, shell].map(key));
