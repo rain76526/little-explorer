@@ -20,7 +20,7 @@
     ch05: ['農場的山羊阿禾，正在替乾乾的土找水。', '去看看能怎麼幫他吧！'],
     ch06: ['奶油正在家裡等你，一起把新家整理好。', '我們回家看看吧！'],
     // chapter 6 at the sea (SEA-SPEC: the plan names the sea as chapter 6 once story-ch06sea.js is loaded)
-    sea: ['海邊的海獺波波，正在辦音樂會，等你去幫忙。', '我們一起去看看吧！'],
+    sea: ['海獺波波想在海邊辦音樂會，他需要你幫忙。', '我們一起去看看吧！'],
     tree: ['六顆寶石都回來了，栗栗正在智慧之樹等你。', '小冒險家，我們一起去看看星光島吧！']
   });
   var KEYS = Object.keys(SENTENCES);
