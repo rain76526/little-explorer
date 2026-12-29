@@ -11,7 +11,7 @@
 .sea-stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:6px 4px;box-sizing:border-box}
 .sea-row,.sea-bobo-row,.sea-frog-row{display:grid;grid-template-columns:repeat(3,var(--sea-cell));gap:6px;justify-content:center;position:relative}
 .sea-back{z-index:1}.sea-bobo-row{z-index:2}.sea-front{z-index:3}.sea-frog-row{z-index:4}   /* the order in depth: back row, 波波, front row, frogs */
-.sea-stage .sea-row .slot{width:var(--sea-cell);height:var(--sea-cell);min-width:0!important;min-height:0!important;max-width:none;flex:none;margin:0;padding:0;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:center;position:relative;border-radius:14px;background:rgba(255,248,225,.5);border:2px dashed rgba(150,105,40,.55)}
+.sea-stage .sea-row .slot{width:var(--sea-cell);height:var(--sea-cell);min-width:0!important;min-height:0!important;max-width:none;flex:none;margin:0;padding:0;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:center;position:relative;border-radius:14px;background:rgba(255,248,225,.5);border:2px dashed rgba(130,85,25,.7)}
 .sea-row .slot.filled{border-color:transparent;background:rgba(255,248,225,.2)}
 .sea-row .slot.target{border-color:#f5a623;background:rgba(255,236,170,.7)}
 .sea-row .slot .item,.sea-row .slot .item.sel{border:0!important;outline:0!important;box-shadow:none!important;width:100%;height:100%;min-height:0;padding:0;display:flex;align-items:flex-end;justify-content:center;background:none;border:0;box-shadow:none}
@@ -19,12 +19,16 @@
 .sea-row .slot .item .g img.art{width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 2px rgba(70,45,10,.3))}
 .sea-row .slot .item small{display:none}
 .sea-row .slot .empty{display:none}
-.sea-back .slot{border-color:rgba(120,80,30,.35)}
+.sea-stage .sea-back .slot{border-color:rgba(130,85,25,.75);background:rgba(255,248,225,.6)}   /* as clear as the front row (it stands on the sea and on the wooden stage) */
 .sea-bobo-row .sea-bobo,.sea-frog-row .sea-frog{width:var(--sea-cell);height:var(--sea-cell);display:flex;align-items:flex-end;justify-content:center;position:relative;isolation:isolate}
 .sea-bobo img.art,.sea-frog img.art{width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 2px rgba(70,45,10,.35))}
 .sea-bobo::after,.sea-frog::after{content:"";position:absolute;left:14%;right:14%;bottom:0;height:9%;border-radius:50%;background:rgba(90,55,15,.28);z-index:-1}   /* a little shadow on the ground */
 .sea-frog img.art,.sea-bobo img.art{transform:scale(1.1);transform-origin:center bottom}
-.sea-frog .qm{position:absolute;top:-4px;right:6px;font-size:22px;font-weight:700;color:#d2531c;font-style:normal}
+.sea-frog .qm{position:absolute;top:-6%;right:-14%;display:flex;align-items:center;justify-content:center;width:max(30px,calc(var(--sea-cell) * .3));height:max(30px,calc(var(--sea-cell) * .3));border-radius:50%;background:#e0782a;border:2px solid #fff;font-size:max(20px,calc(var(--sea-cell) * .2));font-weight:700;line-height:1;color:#fff;font-style:normal;z-index:3}   /* a clear question mark beside the head, not on the face */
+.sea-row .slot .item.sea-block{border-radius:12px!important;box-shadow:0 0 0 4px #e0782a!important;animation:seaShake .45s ease-in-out 2}
+@keyframes seaShake{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+body.calm .sea-row .slot .item.sea-block{animation:none}
+@media (prefers-reduced-motion:reduce){.sea-row .slot .item.sea-block{animation:none}}
 .sea-lines{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:5}
 .sea-line{stroke-width:5;stroke-linecap:round;fill:none;stroke-dasharray:9 8}
 .sea-line.seen{stroke:#2e9c4c}

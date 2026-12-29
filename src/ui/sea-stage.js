@@ -33,7 +33,12 @@
 
   function draw(v, slotView, defOf) {
     const q = lvl.stage, arr = arrangementOf(v), sig = sigOf(arr);
-    if (S.rnd !== round) S = { rnd: round, sig, res: null, fails: 0, said: false };
+    if (S.rnd !== round) {
+      S = { rnd: round, sig, res: null, fails: 0, said: false };
+      // the story has told the task and the level has begun: the box stops on the whole pointer (as it does after the first thing is placed), not on its last sentence
+      const mine = round;
+      setTimeout(() => { if (round === mine && LE.scene && LE.scene.active() && LE.scene.showAfter) LE.scene.showAfter(); }, 80);
+    }
     if (S.sig !== sig) { S.sig = sig; S.res = null; }   // something moved: the curtain is closed again
     const st = document.createElement('div');
     st.className = 'sea-stage';
@@ -61,6 +66,7 @@
     st.lastChild.setAttribute('class', 'sea-lines'); st.lastChild.setAttribute('aria-hidden', 'true');
     $('visual').append(st);
     lines(st, res);
+    if (res && !ok) res.forEach((r) => { if (!r.seen) { const it = st.querySelector('[data-slot="' + r.cell + '"] .item'); if (it) it.classList.add('sea-block'); } });   // what stops the line shakes a little and has an orange frame
     if (res && S.fails >= 2) res.forEach((r) => { if (!r.seen) { const it = st.querySelector('[data-slot="' + r.cell + '"] .item'); if (it) it.classList.add('sea-glow'); } });   // two tries in a row: the thing in the way glows
   }
 
@@ -74,7 +80,7 @@
     frogs.forEach((f, i) => {
       const a = at(f), r = res[i];
       let ex = bobo.x, ey = bobo.y;
-      if (!r.seen) { const cell = at(st.querySelector('.sea-front [data-slot="' + r.cell + '"]')); const t = (a.y - cell.b) / (a.y - bobo.y); ex = a.x + (bobo.x - a.x) * t; ey = cell.b; }
+      if (!r.seen) { const cell = at(st.querySelector('.sea-front [data-slot="' + r.cell + '"]')); const t = (a.y - cell.y) / (a.y - bobo.y); ex = a.x + (bobo.x - a.x) * t; ey = cell.y; }   // the line ends in the middle of the thing that stops it
       const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
       l.setAttribute('x1', a.x); l.setAttribute('y1', a.y - 10); l.setAttribute('x2', ex); l.setAttribute('y2', ey);
       l.setAttribute('class', 'sea-line ' + (r.seen ? 'seen' : 'blocked'));
