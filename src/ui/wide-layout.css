@@ -12,7 +12,7 @@ body.wide-on .npc-left .scene-stage,body.wide-on .npc-right .scene-stage{padding
 html body.wide-on .scene-stage:has(.seq[data-look="rows"]){justify-content:flex-start}
 html body.wide-on .scene-stage #visual,html body.wide-on .scene-stage #choices{width:auto;max-width:100%;flex:0 0 auto}
 body.wide-on .scene-stage #visual{gap:calc(var(--ow) * .05);align-items:center}
-html body.wide-on .scene-stage #choices[style*="--cols"]{min-width:calc(var(--cols) * (var(--ow) + 8px + 12px) - 12px)}
+html body.wide-on:not(.story-won) .scene-stage #choices[style*="--cols"]:has(.opt){min-width:calc(var(--cols) * (var(--ow) + 8px + 12px) - 18px)}
 html body.wide-on .scene-stage #choices{position:relative;width:max-content;gap:calc(var(--ow) * .04) 12px;justify-content:center;align-items:flex-start;max-width:calc(var(--per) * (var(--ow) + 8px + 12px))!important}
 
 /* ---- the cards of the box ---- */
@@ -170,3 +170,7 @@ html body.wide-on #visual.ch06-onstage.ch06-won .slot,html body.wide-on #visual.
 /* the mark of a place that wants more (after a wrong answer) stands on the corner of the place, it takes no room: a mark in the row made the row wider than the group, the places wrapped under the question and the cards went down under the box of words */
 body.wide-on .scene-stage .slot{position:relative}
 body.wide-on .scene-stage .slot > .shortmark{position:absolute;right:calc(var(--qp) * -.12);top:calc(var(--qp) * -.2);margin:0;font-size:calc(var(--qp) * .5);z-index:3;pointer-events:none}
+/* a card in the hand: the places that take it glow, but their border stays 3 px (index.html makes it 4 px: every place grows 2 px, the stage grows a scroll bar and the group moves) */
+html body.wide-on .scene-stage .slot.target{border-width:3px;box-shadow:0 0 0 5px rgba(36,93,153,.28)}
+/* the group is made to fit and the stage never scrolls in a big window: a card in the hand that lifts or grows a pixel past the edge must not bring a scroll bar (it would take 15 px of width and move everything) */
+html body.wide-on .scene-stage{overflow-y:hidden}

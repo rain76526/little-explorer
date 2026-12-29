@@ -59,7 +59,11 @@
       if (order.length > 1 && last < first - 1) {
         var per = balanced(opts.length, first), r0 = opts[0].getBoundingClientRect(), r1 = opts[1].getBoundingClientRect();
         var step = r1.top < r0.top + 4 ? r1.left - r0.left : r0.width + 8;
-        if (per < first && step > 0) ch.style.setProperty('max-width', Math.ceil(per * step + 2) + 'px', 'important');
+        if (per < first && step > 0) {
+          var over0 = st.scrollHeight - st.clientHeight;
+          ch.style.setProperty('max-width', Math.ceil(per * step + 2) + 'px', 'important');
+          if (st.scrollHeight - st.clientHeight > Math.max(over0, 0)) ch.style.removeProperty('max-width');   // tidy rows must not make the level taller than the screen
+        }
       }
     }
     if (st.scrollTop !== 0) st.scrollTop = 0;
@@ -91,7 +95,7 @@
     setVar(st, '--ow', ow.toFixed(1) + 'px');
     setVar(st, '--qp', (ow / ASPECT).toFixed(1) + 'px');
     setVar(st, '--per', String(per));
-    var chn = $('choices'); if (chn) { if (hold.back > 0) setVar(chn, '--cols', String(Math.min(hold.n, per))); else chn.style.removeProperty('--cols'); }   // (a tray that gets cards back from the baskets keeps the width of the full tray: the group does not narrow when a card is lifted)
+    var chn = $('choices'); if (chn) { if (chn.querySelector('.opt')) setVar(chn, '--cols', String(Math.min(hold.n, per))); else chn.style.removeProperty('--cols'); }   // (the tray keeps the width of the full tray: the group and the tick do not move when a card is lifted or put in)
   }
   // The stage's own size changing (the box of words takes a second line, a bar appears) draws the group again. (The body's class used to do this by accident: fit() wrote
   // it at every call, which woke the observer below and made fit() run at every frame, for ever.)
@@ -113,7 +117,7 @@
     if (!st || !doc.body.classList.contains('in-scene') || !doc.body.classList.contains('card-big') || !isWide(win.innerWidth, win.innerHeight)) { clear(st); phoneFit(st); return; }
     var ch = $('choices');
     if (!ch) { clear(st); return; }
-    if (doc.body.classList.contains('story-won')) return;   // the level is won: the finished work keeps its size (story-ui.js endPanel moves and enlarges it)
+    if (doc.body.classList.contains('story-won')) { ch.style.removeProperty('--cols'); return; }   // the level is won: the finished work keeps its size (story-ui.js endPanel moves and enlarges it)
     busy = true;
     setCls(doc.body, 'wide-on', true);
     var n = parseInt(ch.dataset.cards || '0', 10) || ch.querySelectorAll('.opt').length || 1;
