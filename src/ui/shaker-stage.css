@@ -55,7 +55,7 @@ body.calm .shk-shaker.invite{outline:4px solid rgba(245,166,35,.7);outline-offse
   .shk-folk{display:none}   /* (no room: 波波 is in the box of words, the frames and the waves carry the answer) */
   .shk-unit{display:grid;grid-template-columns:var(--shk) auto;grid-template-rows:1fr 1fr;column-gap:6px;row-gap:4px;align-items:center;width:auto}
   .shk-unit .shk-shaker{grid-column:1;grid-row:1 / span 2}
-  .shk-unit .shk-want{grid-column:2;grid-row:1;align-self:end;height:30px;min-width:0;width:max-content}
+  .shk-unit .shk-want{margin-bottom:0;grid-column:2;grid-row:1;align-self:end;height:30px;min-width:0;width:max-content}
   .shk-unit .shk-res{grid-column:2;grid-row:2;align-self:start;height:30px;width:max-content;min-width:64px}
   .shk-unit .shk-want .shk-w{width:36px}
   .shk-want,.shk-res{min-height:24px;border-width:2px}
