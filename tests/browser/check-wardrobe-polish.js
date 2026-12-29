@@ -11,7 +11,7 @@ const OUT = process.env.SHOTS || '';
 const FRAMES = ['stand', 'cheer', 'walk-1', 'walk-2', 'walk-3', 'walk-4'];
 const WIDTH = { boy: 150, 'princess-a': 190, 'princess-b': 200, 'prince-a': 160, 'prince-b': 170 };
 const ALL = Object.keys(WIDTH);
-const KEY = 'explorer-v8';
+const KEY = 'explorer-v9';
 const save5 = (o) => JSON.stringify(Object.assign({ schemaVersion: 8, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: true, chapters: {} }, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: null, outfits: [], worn: null }, migration: null }, o));
 const saveHero = (hero, coins) => save5({ coins: coins || 0, hero: Object.assign({ gender: null, outfits: [], worn: null }, hero) });
 const T = { hint: '點一件衣服，穿上它。想換成另一位探險家，就按藍色框、有小人的那顆。', title: '想換成哪一位探險家？', nowGirl: '你現在是女孩探險家。', nowBoy: '你現在是男孩探險家。', cancel: '不想換，就按藍色、往左的箭頭。', stay: '好，不換了。', done: '換好了！', girl: '女孩探險家', boy: '男孩探險家', again: '再點一下，就是這一位。', current: '你現在就是這一位。' };
@@ -62,7 +62,7 @@ const T = { hint: '點一件衣服，穿上它。想換成另一位探險家，�
   const picker = (p) => p.evaluate(() => { const o = document.getElementById('rolepick'); return o ? { title: o.querySelector('h2').textContent, cards: [...o.querySelectorAll('.rolecard')].map((c) => c.dataset.role + (c.classList.contains('current') ? '!' : '') + (c.classList.contains('picked') ? '^' : '')), cancel: (() => { const c = o.querySelector('.ib-back'); if (!c) return null; const r = c.getBoundingClientRect(); return { w: r.width, h: r.height, word: c.textContent.trim(), pic: !!c.querySelector('svg,img') }; })() } : null; });
   const clickCard = async (p, role) => { await p.click('#rolepick .rolecard[data-role="' + role + '"]'); await p.waitForTimeout(350); };
   const shot = async (p, name) => { if (OUT) await p.screenshot({ path: OUT + '/' + name + '.png', fullPage: true }); };
-  const girlSeed = (coins, extra) => ({ [KEY]: saveHero(Object.assign({ gender: 'girl' }, extra || {}), coins) });
+  const girlSeed = (coins, extra) => ({ 'explorer-v8': saveHero(Object.assign({ gender: 'girl' }, extra || {}), coins) });
 
   // ---- W. the swap button and the choosing screen from the wardrobe ----
   {
@@ -179,7 +179,7 @@ const T = { hint: '點一件衣服，穿上它。想換成另一位探險家，�
     await p.context().close();
   }
   {   // furniture: the flying piece is its real picture
-    const p = await open({ seed: { [KEY]: saveHero({ gender: 'girl' }, 30) } });
+    const p = await open({ seed: { 'explorer-v8': saveHero({ gender: 'girl' }, 30) } });
     await goHome(p);
     await p.evaluate(() => { window.__fl.length = 0; });
     await p.click('.style[data-furniture="chair.red"]'); await p.waitForTimeout(150);

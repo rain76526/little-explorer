@@ -175,7 +175,7 @@ const BAD = { 1: [['soap', 'water', 'rinse'], ['rinse', 'soap', 'water'], ['wate
     const seen = []; const t0 = Date.now();
     while (Date.now() - t0 < 60000) { const x = await p.evaluate(() => { const e = document.getElementById('gem-ceremony'); return e ? e.dataset.beat : null; }); if (x && seen[seen.length - 1] !== x) seen.push(x); if (!x && seen.length) break; await p.waitForTimeout(80); }
     chk(tag + 'the yellow gem ceremony plays: give, take, set', seen.join() === 'give,take,set', seen);
-    const fin = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')));
+    const fin = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v9')));
     chk(tag + 'the language gem is held; the ceremony is marked done', !!(fin.gems && fin.gems.language) && !!(fin.story.chapters.ch03 && fin.story.chapters.ch03.mainlineCeremonyDone), { gems: Object.keys(fin.gems || {}), ch: fin.story.chapters });
     await ctx.close();
   }

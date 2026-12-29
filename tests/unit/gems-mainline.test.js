@@ -17,7 +17,7 @@ const TABLE = [
   { id: 'ch06', gemId: 'creative', levelIds: T.levelIdsOf(HOMEMAKE) }
 ];
 const lvl = (ids, stars) => ids.reduce((o, id) => Object.assign(o, { [id]: { bestStars: stars || 1, coinsEarned: 1 } }), {});
-const st = (o) => Object.assign(S.freshSaveV8(), o);
+const st = (o) => Object.assign(S.freshSaveV9(), o);
 let seq = 0;
 const inst = (id) => { const l = T.getLevel(id); seq += 1; return { instanceId: id + '@t-' + seq + '-aaaaaa', taskId: l.taskId, levelId: id, area: l.area, params: {} }; };
 const freeze = (o) => { Object.freeze(o); Object.values(o).forEach((v) => { if (v && typeof v === 'object' && !Object.isFrozen(v)) freeze(v); }); return o; };
@@ -29,7 +29,7 @@ test('chapterAward: not before the four levels; then the gem with the chapter so
   const r = G.chapterAward(full, 'ch02', D, TABLE);
   assert.deepEqual(r.gem, { id: 'cognition', change: 'new' }); assert.equal(r.chapterDone, true);
   assert.deepEqual(r.state.gems.cognition, { date: D, source: 'chapter:' + FOREST });
-  assert.equal(S.validateV8(r.state), true);
+  assert.equal(S.validateV9(r.state), true);
   const again = G.chapterAward(r.state, 'ch02', D2, TABLE);
   assert.equal(again.state, r.state); assert.equal(again.gem, null); assert.equal(again.chapterDone, true);
   assert.equal(G.chapterAward(full, 'ch99', D, TABLE).chapterDone, false);
@@ -40,7 +40,7 @@ test('chapterAward: chapter 1 keeps the old source; the home gem from the new ch
   const r1 = G.chapterAward(st({ levels: lvl(T.levelIdsOf(FRUIT)) }), 'ch01', D, TABLE);
   assert.equal(r1.state.gems.math.source, 'task:' + FRUIT);
   const r6 = G.chapterAward(st({ levels: lvl(T.levelIdsOf(HOMEMAKE)) }), 'ch06', D, TABLE);
-  assert.equal(r6.state.gems.creative.source, 'chapter:' + HOMEMAKE); assert.equal(S.validateV8(r6.state), true);
+  assert.equal(r6.state.gems.creative.source, 'chapter:' + HOMEMAKE); assert.equal(S.validateV9(r6.state), true);
 });
 
 test('a child who already holds the gem from the OLD task: the new chapter gives no second gem, keeps the old source, and still counts as finished', () => {
@@ -84,7 +84,7 @@ test('ceremony flags: a ceremonyDone an old migration wrote for ch02 never count
   assert.deepEqual(done.story.chapters.ch02, { ceremonyDone: D, mainlineCeremonyDone: D2 }, 'the old flag is kept as it was');
   assert.deepEqual(G.ceremonyPending(done, TABLE), []);
   assert.equal(G.markCeremonyDone(done, 'ch02', '2030-01-01T00:00:00.000Z', TABLE), done, 'once done, never moved');
-  assert.equal(S.validateV8(done), true);
+  assert.equal(S.validateV9(done), true);
 });
 
 test('markCeremonyDone: refused (same object) for a chapter that is not finished, one without the gem, an unknown one, no clock', () => {
@@ -103,7 +103,7 @@ test('settleLevelWin with the new tasks: the 4th level gives the gem and chapter
     assert.deepEqual(last.gem, { id: 'cognition', change: 'new' });
     assert.deepEqual(last.chapterDone, { chapterId: 'ch02', gemId: 'cognition', gemNew: true });
     assert.equal(s.gems.cognition.source, 'chapter:' + FOREST); assert.equal(s.stars, 12); assert.equal(s.coins, 20);
-    assert.equal(S.validateV8(s), true);
+    assert.equal(S.validateV9(s), true);
     const rep = R.settleLevelWin(s, inst(FOREST + '.L4'), 0, D2);
     assert.equal(rep.chapterDone, null); assert.equal(rep.gem, null); assert.equal(rep.state.gems.cognition.date, D);
     assert.equal(rep.state.stars, s.stars + 3, 'stars keep adding up');

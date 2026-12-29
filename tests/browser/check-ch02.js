@@ -246,7 +246,7 @@ const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另
     await p.waitForSelector('#gem-ceremony', { timeout: 20000 });
     chk(tag + '3 the red gem show plays', true);
     await p.waitForSelector('#gem-ceremony', { state: 'detached', timeout: 40000 });
-    chk(tag + '4 the show is over and its flag written', !!(await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')).story.chapters.ch01.ceremonyDone)));
+    chk(tag + '4 the show is over and its flag written', !!(await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v9')).story.chapters.ch01.ceremonyDone)));
     await p.evaluate(() => { window.__said.length = 0; });
     await p.waitForTimeout(500);
     await p.click('[data-place=logic]'); await p.waitForFunction(() => document.body.classList.contains('in-scene'), null, { timeout: 15000 });
@@ -274,7 +274,7 @@ const WRONG = { 1: '慢慢看，紅色、藍色要輪流走，下一張要換另
     const s = await said(p);
     chk(tag + '7 the blue gem show: give, take, set', seen.join() === 'give,take,set', seen);
     chk(tag + '8 the show says the fox\'s two sentences and 栗栗\'s gem line, then where to go (by the save), in that order', NEXT_SAID(s) && ['謝謝你，村民們都找到回家的路了。', '這顆藍寶石送給你吧。', '藍色的寶石回到樹上了。'].every((t) => s.includes(t)) && s.indexOf('這顆藍寶石送給你吧。') < s.indexOf('藍色的寶石回到樹上了。'), s);
-    const sv = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')));
+    const sv = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v9')));
     chk(tag + '9 the blue (cognition) gem is held, chapter 2\'s flag is written once, chapter 1\'s untouched', !!sv.gems.cognition && !!sv.story.chapters.ch02.mainlineCeremonyDone && sv.story.chapters.ch02.ceremonyDone === null && !!sv.story.chapters.ch01.ceremonyDone, sv.story);
     await p.waitForTimeout(800);
     await p.evaluate(() => { window.__said.length = 0; });

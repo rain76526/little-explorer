@@ -55,7 +55,7 @@ const SZ = [[390, 664], [844, 390], [1280, 800], [2000, 1022]];
 const texts = (p) => p.evaluate(() => window.__said.map((x) => x.text));
 const beat = (p) => p.evaluate(() => { const e = document.getElementById('finale-ceremony'); return e ? e.dataset.beat : null; });
 const btn = (p, s) => p.evaluate((s) => { const e = document.querySelector('#finale-ceremony ' + s); if (!e) return null; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return { shown: !e.hidden && r.width > 0 && cs.visibility !== 'hidden', w: Math.round(r.width), h: Math.round(r.height), x: r.left, y: r.top, label: e.getAttribute('aria-label') }; }, s);
-const restored = (p) => p.evaluate(() => { const s = JSON.parse(localStorage.getItem('explorer-v8')); return s.tree && s.tree.restoredOn; });
+const restored = (p) => p.evaluate(() => { const s = JSON.parse(localStorage.getItem('explorer-v9')); return s.tree && s.tree.restoredOn; });
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
   for (const [w, h] of SZ) {
@@ -86,7 +86,7 @@ const restored = (p) => p.evaluate(() => { const s = JSON.parse(localStorage.get
     if (SHOTS) await p.screenshot({ path: SHOTS + '/finale-buttons-' + w + 'x' + h + '.png' });
     await p.click('.fin-leave'); await p.waitForTimeout(600);
     await p.reload(); await p.waitForTimeout(2500);
-    const after = await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('explorer-v8')); return { show: !!document.getElementById('finale-ceremony'), gems: Object.keys(s.gems).length, restored: s.tree.restoredOn, seen: !!(s.story.chapters.ch07 && s.story.chapters.ch07.mainlineCeremonyDone), coins: s.coins, stars: s.stars }; });
+    const after = await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('explorer-v9')); return { show: !!document.getElementById('finale-ceremony'), gems: Object.keys(s.gems).length, restored: s.tree.restoredOn, seen: !!(s.story.chapters.ch07 && s.story.chapters.ch07.mainlineCeremonyDone), coins: s.coins, stars: s.stars }; });
     chk(tag + 'E2 after a reload: the ending does not play again; six gems, the restored tree and the seen mark are still saved; coins and stars unchanged', !after.show && after.gems === 6 && !!after.restored && after.seen && after.coins === 40 && after.stars === 12, after);
 
     chk(tag + 'E1 the way home leaves the ending', (await beat(p)) === null);

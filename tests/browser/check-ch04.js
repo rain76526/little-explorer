@@ -232,7 +232,7 @@ const WRONG = { 1: '先陪小羽坐好，再去找大人。', 2: '一個人玩�
     chk(tag + '4 the pink gem show: give, take, set', seen.join() === 'give,take,set', seen);
     const order = ['謝謝你，花園裡的村民又一起笑了。', '這顆粉紅寶石送給你吧。', '粉紅色的寶石回到樹上了。'];
     chk(tag + '5 the show says the bird\'s two sentences and 栗栗\'s gem line, then where to go (by the save), in that order', NEXT_SAID(s) && order.every((t) => s.includes(t)) && order.every((t, i) => i === 0 || s.indexOf(t) > s.indexOf(order[i - 1])), s);
-    const sv = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')));
+    const sv = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v9')));
     chk(tag + '6 the pink (social) gem is held, chapter 4\'s flag is written, chapter 2\'s untouched', !!sv.gems.social && !!sv.story.chapters.ch04 && !!sv.story.chapters.ch04.mainlineCeremonyDone && !!sv.story.chapters.ch02.mainlineCeremonyDone, sv.story);
     await p.waitForTimeout(800);
     await p.click('[data-place=garden]', { force: true }); await p.waitForTimeout(800);

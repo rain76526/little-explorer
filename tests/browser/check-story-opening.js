@@ -7,7 +7,7 @@ const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const OUT = process.env.SHOTS || '';
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
-const KEY = 'explorer-v8';
+const KEY = 'explorer-v9';
 const two = (n) => String(n).padStart(2, '0');
 const ART = ['01', '02', '03', '04', '05', '06', '07', '08', '08a', '08b', '09', '10', '11', '12', '13', '14'];   // the picture of each of the 16 scenes (8a, 8b have their own)
 

@@ -227,7 +227,7 @@ async function runSize(b, w, h) {
     todo(tag + 'the ending starts by itself after level 4 and its forward button', !!end);
     if (!end) { await p.evaluate(() => welcome()); end = await p.waitForSelector('#finale-ceremony', { timeout: 15000 }).catch(() => null); }
     chk(tag + 'the ending of the game plays after the four levels are won (no gem ceremony instead)', !!end && !(await p.$('#gem-ceremony')));
-    const fin = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')));
+    const fin = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v9')));
     chk(tag + 'the four levels are saved, no gem is added (six stay six)', [1, 2, 3, 4].every((n) => !!(fin.levels[TASK + '.L' + n])) && Object.keys(fin.gems).length === 6, Object.keys(fin.levels).filter((k) => /cloud/.test(k)));
     await ctx.close();
   }

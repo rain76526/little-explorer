@@ -76,7 +76,7 @@ async function level(ctx, ch, n, kind) {
     chk(T + 'the button is there and can be pressed at ' + LIMIT + ' ms', !!st && !st.disabled && st.w > 0, st);
     chk(T + 'the words after the win are still being said then (the check is about cutting them)', !!st && st.talking, st);
     if (!st || st.disabled) return;
-    const saved = await p.evaluate((l) => JSON.parse(localStorage.getItem('explorer-v8')).levels[l] && JSON.parse(localStorage.getItem('explorer-v8')).levels[l].bestStars, id);
+    const saved = await p.evaluate((l) => JSON.parse(localStorage.getItem('explorer-v9')).levels[l] && JSON.parse(localStorage.getItem('explorer-v9')).levels[l].bestStars, id);
     chk(T + 'the win is saved', saved >= 1, saved);
     const mark = await p.evaluate(() => { window.__plays.length = 0; return window.__says.length; });
     await p.evaluate((s) => document.querySelector(s).click(), sel);

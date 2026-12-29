@@ -57,7 +57,7 @@ async function run(b, w, h) {
   // ---- all ten groups, pictures for every word that begins with its sound ----
   const { c, p, f, errs } = await open(b, w, h, ALL, { art: HEADS });
   await toHouse(p);
-  const mainBefore = await p.evaluate(() => localStorage.getItem('explorer-v8'));
+  const mainBefore = await p.evaluate(() => localStorage.getItem('explorer-v9'));
   // the entry
   const bk = await box(p, '#zybook'), cards = await p.evaluate(() => [...document.querySelectorAll('.taskrow.cards .node.card')].map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }));
   const others = await p.evaluate(() => ['.scene-npc', '.scene-dialog', '.dlg-name', '.dlg-ctl'].map((s) => document.querySelector(s)).filter(Boolean).map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, s: e.className }; }));
@@ -184,7 +184,7 @@ async function run(b, w, h) {
   const eb2 = { a: await box(p, '#zyagain'), n: await box(p, '#zynext') };
   chk(T + 'end of the last way: the two buttons in the window and reached', inside(eb2.a, w, h) && inside(eb2.n, w, h) && (await reach(p, '#zyagain')) && (await reach(p, '#zynext')), eb2);
   // remembered; the last way's forward goes to the list
-  const kept = await p.evaluate(() => ({ s: localStorage.getItem('explorer-symbols-v1'), main: localStorage.getItem('explorer-v8') }));
+  const kept = await p.evaluate(() => ({ s: localStorage.getItem('explorer-symbols-v1'), main: localStorage.getItem('explorer-v9') }));
   chk(T + 'what is remembered is in its own key and the main save is as it was', !!kept.s && JSON.parse(kept.s).done.zhuyin['0'].sort().join() === 'pairs,picture,sound' && kept.main === mainBefore, kept.s);
   await p.click('#zynext'); await p.waitForSelector('.zy-tile'); await p.waitForTimeout(400);
   chk(T + 'the last way\'s forward goes to the list, and the finished group has its dot', await p.evaluate(() => document.querySelector('.zy-tile[data-group="0"] .zy-dot.on') !== null && document.querySelector('.zy-tile[data-group="1"] .zy-dot.on') === null));

@@ -1,5 +1,5 @@
 /* UI: the parent page (records, levels, certificates, save problems and rebuild). */
-const reasonText={'v8-damaged':'目前的進度檔損壞，原檔已保留不動。','v7-damaged':'上一版（v7）的進度檔損壞，已保留不動。','v6-damaged':'舊版（v6）的進度檔損壞，已保留不動。','v5-damaged':'舊版（v5）的進度檔損壞，已保留不動。','v4-damaged':'舊版（v4）的進度檔損壞，已保留不動。','v3-damaged':'舊版（v3）的進度檔損壞，已保留不動。','v2-damaged':'舊版（v2）的進度檔損壞，已保留不動。','unsupported':'進度檔含有這個版本看不懂的內容，已保留不動。','v1-damaged':'舊的進度檔損壞，已保留不動。','v1-unmigratable':'舊進度檔無法轉換，已保留不動。','read-failed':'讀不到舊的進度檔，先不動它。','quota':'儲存空間不足，升級後的進度沒有保存，舊進度保持原樣。','write-failed':'無法寫入存檔，升級後的進度沒有保存，舊進度保持原樣。','verify-failed':'存檔寫入後檢查不一致，升級後的進度沒有保存，舊進度保持原樣。'};
+const reasonText={'v9-damaged':'目前的進度檔損壞，原檔已保留不動。','v8-damaged':'上一版（v8）的進度檔損壞，已保留不動。','v7-damaged':'舊版（v7）的進度檔損壞，已保留不動。','v6-damaged':'舊版（v6）的進度檔損壞，已保留不動。','v5-damaged':'舊版（v5）的進度檔損壞，已保留不動。','v4-damaged':'舊版（v4）的進度檔損壞，已保留不動。','v3-damaged':'舊版（v3）的進度檔損壞，已保留不動。','v2-damaged':'舊版（v2）的進度檔損壞，已保留不動。','unsupported':'進度檔含有這個版本看不懂的內容，已保留不動。','v1-damaged':'舊的進度檔損壞，已保留不動。','v1-unmigratable':'舊進度檔無法轉換，已保留不動。','read-failed':'讀不到舊的進度檔，先不動它。','quota':'儲存空間不足，升級後的進度沒有保存，舊進度保持原樣。','write-failed':'無法寫入存檔，升級後的進度沒有保存，舊進度保持原樣。','verify-failed':'存檔寫入後檢查不一致，升級後的進度沒有保存，舊進度保持原樣。'};
 const fieldName={coins:'金幣',stars:'累計星數',furniture:'家具',records:'完成紀錄',levels:'關卡進度',certificates:'獎狀',placements:'家具擺放',hero:'角色與衣服',gems:'智慧寶石',tree:'智慧之樹'},statusText={same:'相同','candidate-more':'重建後較多',loss:'⚠ 損壞檔有重建後沒有的內容',unreadable:'⚠ 讀不到，無法比較'},planFail={unavailable:'暫時讀不到存檔。','no-source':'找不到完整的舊進度。',changed:'存檔剛剛有變動。','not-allowed':''},rebuildFail={changed:'存檔在確認期間有變動，已停止，沒有改動任何東西。請重新進入家長紀錄再看一次。','backup-mismatch':'已有一份內容不同的備份佔用了位置，已停止，沒有改動任何東西。','backup-full':'備份空間已滿，已停止，沒有改動任何東西。','backup-failed':'無法備份損壞的存檔，已停止，沒有改動任何東西。'};
 const showVal=v=>v===null?'讀不到':Array.isArray(v)?v.length+' 項':String(v);
 function rebuildSection(note){const p=store.rebuildPlan();if(!p.ok){note('目前無法重建。'+(planFail[p.reason]||''));return}
@@ -15,7 +15,7 @@ if(window.LE&&LE.bgmWire)LE.bgmWire.parentRow(note,$('visual'));
 {const gv=LE.gems.view(state),got=gv.filter(g=>g.owned);note('智慧寶石：'+got.length+' / 6'+(got.length?'（'+got.map(g=>g.name).join('、')+'）':'')+'；智慧之樹：'+(LE.gems.restored(state)?'已復甦':'還沒復甦'))}
 const cs=state.certificates||[];note('獲得的獎狀（四關全部三顆星才有）：'+(cs.length?'':'還沒有'));cs.forEach(c=>note(taskTitle(c.taskId)));
 const lk=Object.keys(state.levels||{});note('關卡進度：'+(lk.length?'':'還沒有'));lk.forEach(k=>{const l=LE.tasks.getLevel(k),e=state.levels[k];note(taskTitle(l.taskId)+' 第 '+l.order+' 關　最佳 '+starsText(e.bestStars)+'　金幣 '+e.coinsEarned+' / 5')});
-if(info.v1Changed||info.v2Changed||info.v3Changed||info.v4Changed||info.v5Changed||info.v6Changed||info.v7Changed)note('偵測到舊版存檔在升級後又被改過，兩邊的進度可能不同。目前顯示的是新版進度，尚未合併。');
+if(info.v1Changed||info.v2Changed||info.v3Changed||info.v4Changed||info.v5Changed||info.v6Changed||info.v7Changed||info.v8Changed)note('偵測到舊版存檔在升級後又被改過，兩邊的進度可能不同。目前顯示的是新版進度，尚未合併。');
 const m=store.mode();
 if(m==='blocked')note('這份存檔來自較新版本，請先更新遊戲。存檔沒有被改動。');
 else if(m==='readonly'){note((reasonText[info.reason]||'存檔暫時無法使用。')+'現在玩的不會計分、也不會保存。');

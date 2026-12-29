@@ -29,12 +29,12 @@ const seed = JSON.stringify({ schemaVersion: 8, coins: 3, stars: 2, records: [],
     chk(tag + ' 2 inside the map and inside the screen, touches no place and not the hero', !!r && r.inMap && r.inView && !r.overlap, r);
     chk(tag + ' 3 thumbnail loaded', !!r && r.imgOk, r);
     if (OUT) await p.screenshot({ path: OUT + '/home-btn-' + tag + '.png' });
-    const before = await p.evaluate(() => localStorage.getItem('explorer-v8'));
+    const before = await p.evaluate(() => localStorage.getItem('explorer-v9'));
     await p.click('#mapopening'); await p.waitForSelector('.sp', { timeout: 6000 }).catch(() => {});
     const on = await p.evaluate(() => !!document.querySelector('.sp') && document.querySelector('.sp-img').getAttribute('data-art'));
     chk(tag + ' 4 a tap plays it from scene 1 at once', on === 'storyboard.opening.01.' + (h > w ? 'portrait' : 'landscape'), on);
     await p.evaluate(() => document.querySelector('.sp-skip').click()); await p.waitForTimeout(600);
-    const after = await p.evaluate(() => ({ ls: localStorage.getItem('explorer-v8'), sp: !!document.querySelector('.sp'), map: !!document.getElementById('mapopening') && document.getElementById('map').offsetWidth > 0 }));
+    const after = await p.evaluate(() => ({ ls: localStorage.getItem('explorer-v9'), sp: !!document.querySelector('.sp'), map: !!document.getElementById('mapopening') && document.getElementById('map').offsetWidth > 0 }));
     chk(tag + ' 5 after it the player is gone, the child is on the map, the save is byte-equal (nothing written)', !after.sp && after.map && after.ls === before, after);
     // an opening already playing is not started twice
     await p.click('#mapopening'); await p.waitForSelector('.sp', { timeout: 6000 }).catch(() => {});

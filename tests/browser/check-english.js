@@ -69,7 +69,7 @@ async function run(b, w, h) {
 
   // ---- English 1 only: the four groups A-M ----
   const o = await open(b, w, h, { zh: [0, 1], en: FIRST, seedZh: true }); const p = o.p, f = o.fe;
-  await toHouse(p); const mainBefore = await p.evaluate(() => localStorage.getItem('explorer-v8'));
+  await toHouse(p); const mainBefore = await p.evaluate(() => localStorage.getItem('explorer-v9'));
   await p.click('#enbook'); await p.waitForSelector('.zy-tile'); await p.waitForTimeout(800);
   const sc = await p.evaluate(() => ({ area: LE.scene.area(), npc: document.querySelector('.dlg-name').textContent, title: document.getElementById('title') && document.getElementById('title').textContent }));
   chk(T + 'the letters book stands in the games room with 奶油', sc.area === 'games' && sc.npc === '奶油', sc);
@@ -146,7 +146,7 @@ async function run(b, w, h) {
   chk(T + 'pairs: all matched, the end screen says the group is done (奶油\'s sentence)', (await said(p)).some((t) => /這一組字母，你都認識了/.test(t)));
   const sv2 = JSON.parse(await saveOf(p)).done;
   chk(T + 'remembered: the letters group 1 has all three; the zhuyin entry is still word for word what it was', JSON.stringify(sv2.english) === JSON.stringify({ 0: ['sound', 'picture', 'pairs'] }) && JSON.stringify(sv2.zhuyin) === JSON.stringify({ 0: ['sound', 'picture'], 3: ['pairs'] }), sv2);
-  chk(T + 'the main save, coins, stars and gems are not touched', (await p.evaluate(() => localStorage.getItem('explorer-v8'))) === mainBefore);
+  chk(T + 'the main save, coins, stars and gems are not touched', (await p.evaluate(() => localStorage.getItem('explorer-v9'))) === mainBefore);
   chk(T + 'no page error in a whole visit', o.errs.length === 0, o.errs);
   // the way back from the list goes to the story house, with both books
   await p.click('#zyback'); await p.waitForSelector('.zy-round'); await p.click('#zyback'); await p.waitForSelector('.zy-tile'); await p.click('#zyback'); await p.waitForSelector('.taskrow.cards .node.card'); await p.waitForTimeout(800);

@@ -94,7 +94,7 @@ async function open(b, w, h, save) {
   await p.goto(base); await p.waitForTimeout(1800);
   return p;
 }
-const stored = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')));
+const stored = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v9')));
 async function leave(p, T) {
   await p.waitForFunction(() => { const e = document.getElementById('finale-ceremony'); return e && e.dataset.beat === 'over'; }, null, { timeout: 90000 }).catch(() => {});
   await press(p, '#finale-ceremony .fin-leave', T + 'the ending');

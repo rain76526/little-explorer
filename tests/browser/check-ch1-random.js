@@ -151,7 +151,7 @@ const saveFor = (n, withRecords) => {
     const p = await open(4, [390, 844], undefined, saveFor(4));
     const i = await info(p);
     chk('an old save comes in; level 4 has a question (tier ' + (i && i.tier) + ' of 1 to 3, a level won long ago counts once)', i && i.tier >= 1 && i.tier <= 3, i);
-    const keys = await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('explorer-v8'))).sort());
+    const keys = await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('explorer-v9'))).sort());
     chk('the save has no new field', !keys.some((k) => /question|instance|tier|seed/i.test(k)), keys);
     await p.context().close();
   }

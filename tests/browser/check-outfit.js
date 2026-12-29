@@ -11,7 +11,7 @@ const OUT = process.env.SHOTS || '';
 const FRAMES = ['stand', 'cheer', 'walk-1', 'walk-2', 'walk-3', 'walk-4'];
 const WIDTH = { boy: 150, 'princess-a': 190, 'princess-b': 200, 'prince-a': 160, 'prince-b': 170 };
 const ALL = Object.keys(WIDTH);
-const KEY = 'explorer-v8';
+const KEY = 'explorer-v9';
 const save5 = (o) => JSON.stringify(Object.assign({ schemaVersion: 8, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: true, chapters: {} }, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: null, outfits: [], worn: null }, migration: null }, o));
 const saveHero = (hero, coins) => save5({ coins: coins || 0, hero: Object.assign({ gender: null, outfits: [], worn: null }, hero) });
 const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furniture: ['rug.rainbow'], records: [], levels: {}, certificates: [], placements: { rug: 'rug.rainbow' }, migration: { v1Fingerprint: null, v2Fingerprint: null, v3Fingerprint: 'abcdef12-55', v4Fingerprint: null, v5Fingerprint: null, v6Fingerprint: null, at: '2026-12-20T00:00:00.000Z' } });
@@ -139,7 +139,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
 
   // ---- D. the wardrobe: buy, wear, take off, coins and outfit in one write ----
   {
-    const p = await open({ sets: ALL, seed: { [KEY]: saveHero({ gender: 'girl' }, 20) } });
+    const p = await open({ sets: ALL, seed: { 'explorer-v8': saveHero({ gender: 'girl' }, 20) } });
     chk('D1 a chosen girl is not asked again', (await picker(p)) === null);
     await goHome(p);
     chk('D2 my home has a wardrobe button', await wardrobeBtn(p));
@@ -169,7 +169,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
     await p.context().close();
   }
   {
-    const p = await open({ sets: ALL, seed: { [KEY]: saveHero({ gender: 'girl' }, 5) } });
+    const p = await open({ sets: ALL, seed: { 'explorer-v8': saveHero({ gender: 'girl' }, 5) } });
     await goHome(p); await openWardrobe(p);
     const w0 = await writes(p);
     await tapItem(p, 'princess-a');
@@ -178,7 +178,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
     await p.context().close();
   }
   {
-    const p = await open({ sets: ALL, seed: { [KEY]: saveHero({ gender: 'boy' }, 30) } });
+    const p = await open({ sets: ALL, seed: { 'explorer-v8': saveHero({ gender: 'boy' }, 30) } });
     await goHome(p); await openWardrobe(p);
     chk('D15 the boy\'s wardrobe: explorer, prince-a, prince-b (no princess outfits)', (await items(p)).join() === 'explorer,prince-a,prince-b', await items(p));
     await tapItem(p, 'prince-b');
@@ -189,14 +189,14 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
   }
   {
     // an outfit with a missing frame is neither shown nor sold
-    const p = await open({ sets: ALL, without: { 'princess-b': ['walk-3'] }, seed: { [KEY]: saveHero({ gender: 'girl' }, 30) } });
+    const p = await open({ sets: ALL, without: { 'princess-b': ['walk-3'] }, seed: { 'explorer-v8': saveHero({ gender: 'girl' }, 30) } });
     await goHome(p); await openWardrobe(p);
     chk('D18 princess-b has only five frames: not in the wardrobe, princess-a is', (await items(p)).join() === 'explorer,princess-a', await items(p));
     await p.context().close();
   }
   {
     // nothing complete to sell: no wardrobe button at all
-    const p = await open({ sets: ['princess-a'], without: { 'princess-a': ['cheer'] }, seed: { [KEY]: saveHero({ gender: 'girl' }, 30) } });
+    const p = await open({ sets: ['princess-a'], without: { 'princess-a': ['cheer'] }, seed: { 'explorer-v8': saveHero({ gender: 'girl' }, 30) } });
     await goHome(p);
     chk('D19 the only outfit is incomplete: no wardrobe button', !(await wardrobeBtn(p)));
     await p.context().close();
@@ -204,17 +204,17 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
 
   // ---- E. what is saved is respected: worn outfit at start, not-owned / wrong-gender / unknown ids ----
   {
-    const p = await open({ sets: ALL, seed: { [KEY]: saveHero({ gender: 'girl', outfits: ['princess-a'], worn: 'princess-a' }, 3) } });
+    const p = await open({ sets: ALL, seed: { 'explorer-v8': saveHero({ gender: 'girl', outfits: ['princess-a'], worn: 'princess-a' }, 3) } });
     chk('E1 she starts the game wearing what she wore', (await heroSet(p))[0] === 'princess-a', await heroSet(p));
     await p.context().close();
   }
   {
-    const p = await open({ sets: ALL, seed: { [KEY]: saveHero({ gender: 'girl', outfits: [], worn: 'princess-a' }, 3) } });
+    const p = await open({ sets: ALL, seed: { 'explorer-v8': saveHero({ gender: 'girl', outfits: [], worn: 'princess-a' }, 3) } });
     chk('E2 worn but never bought: she is the plain explorer, the save is not touched', (await heroSet(p))[0] === 'girl' && (await writes(p)) === 0);
     await p.context().close();
   }
   {
-    const p = await open({ sets: ALL, seed: { [KEY]: saveHero({ gender: 'girl', outfits: ['prince-a', 'a-newer-outfit'], worn: 'a-newer-outfit' }, 3) } });
+    const p = await open({ sets: ALL, seed: { 'explorer-v8': saveHero({ gender: 'girl', outfits: ['prince-a', 'a-newer-outfit'], worn: 'a-newer-outfit' }, 3) } });
     chk('E3 an id this version does not know, or the other character\'s outfit: plain explorer, no crash, nothing rewritten', (await heroSet(p))[0] === 'girl' && (await writes(p)) === 0);
     await goHome(p); await openWardrobe(p);
     chk('E4 the wardrobe does not show ids it does not know', (await items(p)).join() === 'explorer,princess-a,princess-b');
@@ -235,7 +235,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
 
   // ---- G. storage that cannot be used ----
   {
-    const p = await open({ sets: ALL, seed: { [KEY]: '{bad' } });
+    const p = await open({ sets: ALL, seed: { 'explorer-v8': '{bad' } });
     chk('G1 a damaged save (read only): no choosing screen is forced on a child who cannot be saved', (await picker(p)) === null);
     await goHome(p); await openWardrobe(p);
     await tapItem(p, 'princess-a');
@@ -245,7 +245,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
 
   // ---- H. a picture fails while she wears it ----
   {
-    const p = await open({ sets: ALL, expectErrors: true, block: '**/hero/princess-a/walk-2.png', seed: { [KEY]: saveHero({ gender: 'girl', outfits: ['princess-a'], worn: 'princess-a' }, 3) } });
+    const p = await open({ sets: ALL, expectErrors: true, block: '**/hero/princess-a/walk-2.png', seed: { 'explorer-v8': saveHero({ gender: 'girl', outfits: ['princess-a'], worn: 'princess-a' }, 3) } });
     chk('H1 one frame of the worn outfit cannot load: she is the plain explorer, the page works', (await heroSet(p))[0] === 'girl', await heroSet(p));
     chk('H2 the save still says she owns and wears it (a network problem is not a loss)', (await stored(p)) === null || (await stored(p)).hero.worn === 'princess-a', await stored(p));
     await goHome(p);
@@ -254,7 +254,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
   }
   {
     // the walk with an outfit: every frame of the set, never a frame of another set
-    const p = await open({ sets: ALL, seed: { [KEY]: saveHero({ gender: 'boy', outfits: ['prince-a'], worn: 'prince-a' }, 3) } });
+    const p = await open({ sets: ALL, seed: { 'explorer-v8': saveHero({ gender: 'boy', outfits: ['prince-a'], worn: 'prince-a' }, 3) } });
     await p.evaluate(() => { window.__seen = []; const i = document.querySelector('#hero img'); new MutationObserver(() => window.__seen.push([i.dataset.set, i.dataset.frame, i.getAttribute('src')])).observe(i, { attributes: true, attributeFilter: ['src'] }); });
     await p.evaluate(() => document.querySelector('[data-place=math]').click());
     await p.waitForTimeout(1500);
@@ -265,7 +265,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
 
   {
     // the standing picture of an outfit cannot load (the one shown in the wardrobe and the choosing screen): that set is dropped everywhere
-    const p = await open({ sets: ALL, expectErrors: true, block: '**/hero/princess-b/stand.png', seed: { [KEY]: saveHero({ gender: 'girl' }, 30) } });
+    const p = await open({ sets: ALL, expectErrors: true, block: '**/hero/princess-b/stand.png', seed: { 'explorer-v8': saveHero({ gender: 'girl' }, 30) } });
     await goHome(p);
     await p.waitForTimeout(300);
     let there = await wardrobeBtn(p);
@@ -284,7 +284,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
 
   {
     // she changes only when every picture of the new set is there: while the last one is still coming she keeps her old look
-    const p = await open({ sets: ALL, delay: '**/hero/princess-a/walk-4.png', seed: { [KEY]: saveHero({ gender: 'girl', outfits: ['princess-a'], worn: 'princess-a' }, 3) } });
+    const p = await open({ sets: ALL, delay: '**/hero/princess-a/walk-4.png', seed: { 'explorer-v8': saveHero({ gender: 'girl', outfits: ['princess-a'], worn: 'princess-a' }, 3) } });
     const early = (await heroSet(p))[0];
     await p.waitForTimeout(1600);
     const late = (await heroSet(p))[0];
@@ -293,7 +293,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
   }
   {
     // a picture of the worn outfit fails AFTER she put it on: she goes back to the plain explorer (not the old drawing) and the outfit is not offered
-    const p = await open({ sets: ALL, seed: { [KEY]: saveHero({ gender: 'girl', outfits: ['princess-a'], worn: 'princess-a' }, 3) } });
+    const p = await open({ sets: ALL, seed: { 'explorer-v8': saveHero({ gender: 'girl', outfits: ['princess-a'], worn: 'princess-a' }, 3) } });
     const before = (await heroSet(p))[0];
     await p.evaluate(() => document.querySelector('#hero img').dispatchEvent(new Event('error')));
     await p.waitForTimeout(300);
@@ -360,7 +360,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
   }
   {
     // the wardrobe and every outfit worn, with the real pictures
-    const p = await open({ seed: { [KEY]: saveHero({ gender: 'girl' }, 40) } });
+    const p = await open({ seed: { 'explorer-v8': saveHero({ gender: 'girl' }, 40) } });
     await goHome(p); await openWardrobe(p);
     chk('R9 real wardrobe: explorer + two princess outfits, all pictures loaded', (await items(p)).join() === 'explorer,princess-a,princess-b' && await p.evaluate(() => [...document.querySelectorAll('#wardrobe img')].every((i) => i.complete && i.naturalWidth > 0)));
     await shot(p, 'real-wardrobe-girl-375');
@@ -371,7 +371,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
     await p.context().close();
   }
   {
-    const p = await open({ seed: { [KEY]: saveHero({ gender: 'boy' }, 40) } });
+    const p = await open({ seed: { 'explorer-v8': saveHero({ gender: 'boy' }, 40) } });
     await goHome(p); await openWardrobe(p);
     chk('R11 real boy wardrobe: explorer + two prince outfits, pictures loaded', (await items(p)).join() === 'explorer,prince-a,prince-b' && await p.evaluate(() => [...document.querySelectorAll('#wardrobe img')].every((i) => i.complete && i.naturalWidth > 0)));
     await shot(p, 'real-wardrobe-boy-375');

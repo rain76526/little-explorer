@@ -257,7 +257,7 @@ async function runSize(b, w, h) {
     const seen = []; const t0 = Date.now();
     while (Date.now() - t0 < 60000) { const x = await p.evaluate(() => { const e = document.getElementById('gem-ceremony'); return e ? e.dataset.beat : null; }); if (x && seen[seen.length - 1] !== x) seen.push(x); if (!x && seen.length) break; await p.waitForTimeout(250); }
     chk(tag + 'the purple gem ceremony plays: give, take, set', seen.join() === 'give,take,set', seen);
-    const fin = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')));
+    const fin = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v9')));
     chk(tag + 'the creative gem is held; the ceremony is marked done', !!(fin.gems && fin.gems.creative) && !!(fin.story.chapters.ch06 && fin.story.chapters.ch06.mainlineCeremonyDone), { gems: Object.keys(fin.gems || {}), ch: fin.story.chapters });
     todo(tag + 'every card and slot can be tapped by a finger (nothing covers it)', blocked === 0, blocked + ' taps ' + JSON.stringify(covered.slice(0, 4)) + ' were covered');
     await ctx.close();

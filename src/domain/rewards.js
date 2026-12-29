@@ -44,7 +44,7 @@
   // `instance` must be a level instance: { instanceId, levelId, taskId, area, params }.
   function settleLevelWin(state, instance, wrongCount, nowIso) {
     if (!saveRules.isNonNegInt(wrongCount) || typeof nowIso !== 'string') return reject(state, 'bad-input');
-    if (!saveRules.validateV8(state)) return reject(state, 'bad-state');
+    if (!saveRules.validateV9(state)) return reject(state, 'bad-state');
     var lv = instance && typeof instance === 'object' ? tasks.getLevel(instance.levelId) : null;
     if (!lv || lv.taskId !== instance.taskId || lv.area !== instance.area || !tasks.isInstanceIdOf(instance.instanceId, lv.id)) {
       return reject(state, 'unknown-level');

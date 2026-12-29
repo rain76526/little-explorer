@@ -26,13 +26,13 @@ const SAVE = JSON.stringify(seed);
     return p;
   }
   const list = (p) => p.evaluate(() => { showArea('story'); return [...document.querySelectorAll('[data-task]')].map((e) => e.dataset.task); });
-  const saved = (p) => p.evaluate(() => { const v = JSON.parse(localStorage.getItem('explorer-v8')); const o = {}; Object.keys(v.levels).filter((k) => k.indexOf('story.social') === 0).forEach((k) => { o[k] = v.levels[k]; }); return { lv: o, cert: v.certificates.filter((c) => c.taskId === 'story.social.help-friend').length, gem: v.gems.social }; });
+  const saved = (p) => p.evaluate(() => { const v = JSON.parse(localStorage.getItem('explorer-v9')); const o = {}; Object.keys(v.levels).filter((k) => k.indexOf('story.social') === 0).forEach((k) => { o[k] = v.levels[k]; }); return { lv: o, cert: v.certificates.filter((c) => c.taskId === 'story.social.help-friend').length, gem: v.gems.social }; });
   const p = await open('');
   const before = await saved(p);
   const ids = await list(p);
   chk('the story house no longer lists the old social story (chapter 4 is released)', !ids.includes(S) && ids.length > 0, ids);
   chk('the old plant story is hidden too (chapter 5), and the washing-hands story (chapter 3 replaces it): the list is chapter 3\'s four levels', !ids.includes('story.sequence.wash-hands') && !ids.includes(GP) && ids.join() === 'story.storyhouse.complete-stories', ids);
-  const gpOf = (pg) => pg.evaluate((t) => { const v = JSON.parse(localStorage.getItem('explorer-v8')); const o = {}; Object.keys(v.levels).filter((k) => k.indexOf(t) === 0).forEach((k) => { o[k] = v.levels[k]; }); return JSON.stringify([o, v.certificates.filter((c) => c.taskId === t).length]); }, GP);
+  const gpOf = (pg) => pg.evaluate((t) => { const v = JSON.parse(localStorage.getItem('explorer-v9')); const o = {}; Object.keys(v.levels).filter((k) => k.indexOf(t) === 0).forEach((k) => { o[k] = v.levels[k]; }); return JSON.stringify([o, v.certificates.filter((c) => c.taskId === t).length]); }, GP);
   const gpBefore = await gpOf(p);
   const after = await saved(p);
   chk('the save is read back as it was: four levels with stars and coins, the certificate, the gem and its source', JSON.stringify(before) === JSON.stringify(after) && Object.keys(after.lv).length === 4 && after.cert === 1 && after.gem && after.gem.source === 'task:' + S && after.lv[S + '.L4'].bestStars === 3 && after.lv[S + '.L3'].coinsEarned === 3, after);

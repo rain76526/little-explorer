@@ -19,7 +19,7 @@ const deepFreeze = (o) => { Object.freeze(o); Object.values(o).forEach((v) => { 
 const lv = (taskId, stars, n) => T.levelIdsOf(taskId).slice(0, n === undefined ? 4 : n).reduce((o, id) => Object.assign(o, { [id]: { bestStars: stars, coinsEarned: S.COINS_BY_STARS[stars] } }), {});
 const rec = (taskId, n, date) => { const levelId = taskId + '.L' + n; return { area: T.getLevel(levelId).area, taskId, levelId, instanceId: levelId + '@t-' + n + '-aaaaaa', attempts: 1, date }; };
 const v6 = (o) => Object.assign(S.freshSaveV6(), o);
-const v7 = (o) => Object.assign(S.freshSaveV8(), o);
+const v7 = (o) => Object.assign(S.freshSaveV9(), o);
 const floor = () => { const furniture = [], placements = {}; G.FLOOR_SLOTS.forEach((slot) => { const p = H.CATALOG.find((c) => c.slot === slot); furniture.push(p.id); placements[slot] = p.id; }); return { furniture, placements }; };
 // a real-shaped v5 save: fruit won at 2 stars (all four levels), wash-hands only two levels, home half furnished
 const realV5 = () => Object.assign(S.freshSaveV5(), {
@@ -153,7 +153,7 @@ test('a win of the last unfinished level gives the gem in the same state change 
       assert.equal(s.records.length, 4);
     }
   });
-  assert.equal(S.validateV8(s), true);
+  assert.equal(S.validateV9(s), true);
 });
 test('G07: replaying never gives the gem again, never changes its date; 3 stars on top gives the certificate but still no second gem', () => {
   let s = v7({}), n = 0;

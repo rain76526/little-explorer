@@ -3,12 +3,12 @@
    Adapter interface: { get(key) -> string|null, set(key, value), remove(key), keys() -> string[] }.
    Any adapter method may throw (storage denied, quota full); the store handles it.
 
-   Keys (the key name is the version): data lives in `explorer-v8`. `explorer-v7`, `explorer-v6`, `explorer-v5`, `explorer-v4`, `explorer-v3`, `explorer-v2`
+   Keys (the key name is the version): data lives in `explorer-v9`. `explorer-v8`, `explorer-v7`, `explorer-v6`, `explorer-v5`, `explorer-v4`, `explorer-v3`, `explorer-v2`
    and `explorer-v1` are only ever READ (to migrate from them); this store never writes, removes or backs
-   them up, so each stays a complete copy of what an older build saved. Load order: v8, else the
-   newest older key (v7, then v6, then v5, then v4, then v3, then v2; migrated in memory, written to v8 only when something is really
-   saved), else v1 (migrated and written at once). A valid v8 always wins; an older key that changed
-   afterwards only raises a note (v1Changed / v2Changed / v3Changed / v4Changed / v5Changed / v6Changed / v7Changed), nothing is merged.
+   them up, so each stays a complete copy of what an older build saved. Load order: v9, else the
+   newest older key (v8, then v7, then v6, then v5, then v4, then v3, then v2; migrated in memory, written to v9 only when something is really
+   saved), else v1 (migrated and written at once). A valid v9 always wins; an older key that changed
+   afterwards only raises a note (v1Changed / v2Changed / v3Changed / v4Changed / v5Changed / v6Changed / v7Changed / v8Changed), nothing is merged.
 
    Modes (store.mode()):
      'rw'        normal: settle and save.
@@ -158,17 +158,18 @@
 
   function createSaveStore(adapter, opts) {
     opts = opts || {};
-    var HEAD = saveRules.SAVE_KEY_V8;
+    var HEAD = saveRules.SAVE_KEY_V9;
     // Older keys, newest first. `ver` is the kind classify() must return for the text under that key;
-    // `fp` names the fingerprint field in the v8 migration note; `immediate` = migrate and write at once.
+    // `fp` names the fingerprint field in the v9 migration note; `immediate` = migrate and write at once.
     var SOURCES = [
-      { key: saveRules.SAVE_KEY_V7, ver: 'v7', fp: 'v7Fingerprint', immediate: false, migrate: migrator.migrateV7toV8 },
-      { key: saveRules.SAVE_KEY_V6, ver: 'v6', fp: 'v6Fingerprint', immediate: false, migrate: migrator.migrateV6toV8 },
-      { key: saveRules.SAVE_KEY_V5, ver: 'v5', fp: 'v5Fingerprint', immediate: false, migrate: migrator.migrateV5toV8 },
-      { key: saveRules.SAVE_KEY_V4, ver: 'v4', fp: 'v4Fingerprint', immediate: false, migrate: migrator.migrateV4toV8 },
-      { key: saveRules.SAVE_KEY_V3, ver: 'v3', fp: 'v3Fingerprint', immediate: false, migrate: migrator.migrateV3toV8 },
-      { key: saveRules.SAVE_KEY_V2, ver: 'v2', fp: 'v2Fingerprint', immediate: false, migrate: migrator.migrateV2toV8 },
-      { key: saveRules.LEGACY_KEY, ver: 'v1', fp: 'v1Fingerprint', immediate: true, migrate: migrator.migrateV1toV8 }
+      { key: saveRules.SAVE_KEY_V8, ver: 'v8', fp: 'v8Fingerprint', immediate: false, migrate: migrator.migrateV8toV9 },
+      { key: saveRules.SAVE_KEY_V7, ver: 'v7', fp: 'v7Fingerprint', immediate: false, migrate: migrator.migrateV7toV9 },
+      { key: saveRules.SAVE_KEY_V6, ver: 'v6', fp: 'v6Fingerprint', immediate: false, migrate: migrator.migrateV6toV9 },
+      { key: saveRules.SAVE_KEY_V5, ver: 'v5', fp: 'v5Fingerprint', immediate: false, migrate: migrator.migrateV5toV9 },
+      { key: saveRules.SAVE_KEY_V4, ver: 'v4', fp: 'v4Fingerprint', immediate: false, migrate: migrator.migrateV4toV9 },
+      { key: saveRules.SAVE_KEY_V3, ver: 'v3', fp: 'v3Fingerprint', immediate: false, migrate: migrator.migrateV3toV9 },
+      { key: saveRules.SAVE_KEY_V2, ver: 'v2', fp: 'v2Fingerprint', immediate: false, migrate: migrator.migrateV2toV9 },
+      { key: saveRules.LEGACY_KEY, ver: 'v1', fp: 'v1Fingerprint', immediate: true, migrate: migrator.migrateV1toV9 }
     ];
     var maxDamaged = opts.keepDamaged >= 1 ? opts.keepDamaged : 3;
     var now = opts.now || Date.now;
@@ -177,7 +178,7 @@
     var mode = 'rw';
     var last = null; // last load() result, kept for action preconditions
     var lastFail = null; // reason of the last failed save(): write/quota/verify-failed/conflict/invalid-state, null after a good one
-    var pending = null; // { index, raw }: the in-memory state came from SOURCES[index] and explorer-v8 does not exist yet
+    var pending = null; // { index, raw }: the in-memory state came from SOURCES[index] and explorer-v9 does not exist yet
     var plan = null; // snapshot taken by rebuildPlan(), checked again by rebuild()
 
     function nowIso() { return new Date(now()).toISOString(); }
@@ -234,7 +235,7 @@
     function result(state, status, extra) {
       var r = Object.assign({
         state: state, status: status, mode: mode, reason: null,
-        v1Changed: false, v2Changed: false, v3Changed: false, v4Changed: false, v5Changed: false, v6Changed: false, v7Changed: false,
+        v1Changed: false, v2Changed: false, v3Changed: false, v4Changed: false, v5Changed: false, v6Changed: false, v7Changed: false, v8Changed: false,
         actions: { rebuild: false, startFresh: false, continueWithoutSaving: false }
       }, extra || {});
       r.mode = mode;
@@ -254,7 +255,7 @@
       return parsed === undefined ? { kind: 'damaged', parsed: undefined } : { kind: saveRules.classify(parsed), parsed: parsed };
     }
 
-    // Migrates the text under SOURCES[i] to a v8 state, or { ok:false }.
+    // Migrates the text under SOURCES[i] to a v9 state, or { ok:false }.
     function migrateSource(i, raw) {
       var k = kindOf(raw);
       if (k.kind !== SOURCES[i].ver) return { ok: false, kind: k.kind };
@@ -291,9 +292,9 @@
       lastFail = null;
       pending = null;
       plan = null;
-      var fresh = saveRules.freshSaveV8;
-      // The v8 key unreadable = storage is not usable (V0.1 behaviour). Older keys unreadable are
-      // separate cases: they must not hide a valid v8, and without v7 we cannot tell whether an
+      var fresh = saveRules.freshSaveV9;
+      // The v9 key unreadable = storage is not usable (V0.1 behaviour). Older keys unreadable are
+      // separate cases: they must not hide a valid v9, and without v8 we cannot tell whether an
       // older save exists.
       var r4 = readKey(HEAD);
       if (!r4.ok) {
@@ -305,14 +306,14 @@
 
       if (r4.value !== null) {
         var k4 = kindOf(r4.value);
-        if (k4.kind === 'v8') return result(k4.parsed, 'ok', changeFlags(k4.parsed.migration, rs));
+        if (k4.kind === 'v9') return result(k4.parsed, 'ok', changeFlags(k4.parsed.migration, rs));
         if (k4.kind === 'future') {
           mode = 'blocked';
           return result(fresh(), 'blocked', { reason: 'future' });
         }
         if (k4.kind === 'unsupported') return readonly(fresh(), 'unsupported');
-        // Anything else under the v8 key (broken, or an older shape) is unusable. It is kept as it is.
-        return readonly(fresh(), 'v8-damaged', { actions: { rebuild: candidateFrom(raws, 0).ok }, damaged: { index: -1 } });
+        // Anything else under the v9 key (broken, or an older shape) is unusable. It is kept as it is.
+        return readonly(fresh(), 'v9-damaged', { actions: { rebuild: candidateFrom(raws, 0).ok }, damaged: { index: -1 } });
       }
 
       for (var i = 0; i < SOURCES.length; i++) {
@@ -338,7 +339,7 @@
           pending = { index: i, raw: r.value }; // nothing is written until something is really saved
           return result(mig.state, 'migrated-pending', flags);
         }
-        // Write only if v8 is still absent, no newer key has appeared and the source is still the text this state was made from.
+        // Write only if v9 is still absent, no newer key has appeared and the source is still the text this state was made from.
         var again = [readKey(HEAD)].concat(SOURCES.map(function (s) { return readKey(s.key); }));
         if (again.some(function (a) { return !a.ok; })) return readonly(mig.state, 'verify-failed');
         if (again[0].value !== null || again.slice(1).some(function (a, j) { return j < i ? a.value !== null : (j === i && a.value !== r.value); })) {
@@ -354,16 +355,16 @@
     // 'saved' | 'skipped' (ephemeral: by design) | 'blocked' (readonly/blocked) | 'failed'
     // A write counts as saved only after reading it back. A failed write leaves the mode at 'rw'
     // (V0.1 behaviour: warn the parent and keep playing); the previous good text is put back.
-    // Only a valid v8 state is ever written, and only to the v8 key.
+    // Only a valid v9 state is ever written, and only to the v9 key.
     function save(state) {
       if (mode === 'blocked' || mode === 'readonly') return 'blocked';
       if (mode === 'ephemeral') return 'skipped';
-      if (!saveRules.validateV8(state)) { lastFail = 'invalid-state'; return 'failed'; }
+      if (!saveRules.validateV9(state)) { lastFail = 'invalid-state'; return 'failed'; }
       var prev = readKey(HEAD);
       // What the key holds now must be known before anything is written: without it a failed read-back
       // could not be undone, and an unreadable key may hold a good save. Touch nothing.
       if (!prev.ok) { lastFail = 'verify-failed'; return 'failed'; }
-      // The v8 key was absent when this state was made from an older save. If it exists now, another tab made it.
+      // The v9 key was absent when this state was made from an older save. If it exists now, another tab made it.
       if (pending) {
         if (prev.value !== null) { lastFail = 'conflict'; return 'failed'; }
         // The state was made from this older text. If a newer key has appeared since, or the source
@@ -414,13 +415,13 @@
       return true;
     }
 
-    // Parent action for v1-damaged: start a fresh v8 save. v1 is untouched, so nothing on disk is lost.
+    // Parent action for v1-damaged: start a fresh v9 save. v1 is untouched, so nothing on disk is lost.
     function startFresh() {
       if (!last || !last.actions.startFresh) return { ok: false, reason: 'not-allowed' };
       var cur = readKey(HEAD);
       if (!cur.ok) return { ok: false, reason: 'unavailable' };
       if (cur.value !== null) return { ok: false, reason: 'changed' };
-      var fresh = saveRules.freshSaveV8();
+      var fresh = saveRules.freshSaveV9();
       var fail = writeVerified(HEAD, JSON.stringify(fresh), null);
       lastFail = fail;
       if (fail) return { ok: false, reason: fail };
@@ -448,10 +449,10 @@
       if (!last || !last.actions.rebuild || !last.damaged) return { ok: false, reason: 'not-allowed' };
       var snap = snapshot();
       if (!snap) return { ok: false, reason: 'unavailable' };
-      var di = last.damaged.index; // -1: the v8 key itself; else the index of the damaged older key
+      var di = last.damaged.index; // -1: the v9 key itself; else the index of the damaged older key
       var cand = candidateFrom(snap.raws, di + 1);
       if (!cand.ok) return { ok: false, reason: 'no-source' };
-      var overwrites = di === -1; // a damaged v8 would be replaced; a damaged older key is left alone
+      var overwrites = di === -1; // a damaged v9 would be replaced; a damaged older key is left alone
       var damagedRaw = overwrites ? snap.raw4 : snap.raws[di];
       if (damagedRaw === null) return { ok: false, reason: 'changed' };
       var cmp = compare(peek(damagedRaw), cand.state);
@@ -463,8 +464,8 @@
     }
 
     // Parent action for a damaged save when an older complete save exists. Order: re-read all keys
-    // and stop if anything changed since the plan; keep the damaged v8 text (required, verified);
-    // then write the rebuilt v8. Fails closed: any step failing leaves the damaged text where it was.
+    // and stop if anything changed since the plan; keep the damaged v9 text (required, verified);
+    // then write the rebuilt v9. Fails closed: any step failing leaves the damaged text where it was.
     // The older keys are never written.
     function rebuild() {
       if (!plan || !last || !last.actions.rebuild || !last.damaged) return { ok: false, reason: 'not-allowed' };

@@ -30,14 +30,14 @@ const RAW7 = JSON.stringify(v7);
   await p.goto(base); await p.waitForTimeout(800);
   const st = await p.evaluate(() => ({ coins: state.coins, stars: state.stars, v: state.schemaVersion, gems: Object.keys(state.gems), certs: state.certificates.length, furn: state.furniture, mode: store.mode() }));
   chk('A1 the v7 save is read in the v8 build: version 8 in memory, coins, stars, gems, certificate and furniture all there', st.v === 8 && st.coins === 77 && st.stars === 91 && st.gems.join() === 'math,cognition' && st.certs === 1 && st.furn.join() === 'rug.rainbow' && st.mode === 'rw', st);
-  chk('A2 reading wrote nothing: no explorer-v8 yet, the v7 text is byte for byte the same', await p.evaluate((raw) => localStorage.getItem('explorer-v8') === null && localStorage.getItem('explorer-v7') === raw, RAW7));
+  chk('A2 reading wrote nothing: no explorer-v8 yet, the v7 text is byte for byte the same', await p.evaluate((raw) => localStorage.getItem('explorer-v9') === null && localStorage.getItem('explorer-v7') === raw, RAW7));
   // the opening is owed (prologueSeen false): skip it, which writes the one flag = the first real save
   await p.waitForSelector('.sp', { timeout: 9000 });
   const r = await p.evaluate(() => { const r = document.querySelector('.sp-skip').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
   await p.mouse.move(r.x, r.y); await p.mouse.down(); await p.waitForTimeout(950); await p.mouse.up();
   await p.waitForSelector('.sp', { state: 'detached', timeout: 4000 });
   await p.waitForTimeout(300);
-  const out = await p.evaluate(() => ({ v8: localStorage.getItem('explorer-v8'), v7: localStorage.getItem('explorer-v7') }));
+  const out = await p.evaluate(() => ({ v8: localStorage.getItem('explorer-v9'), v7: localStorage.getItem('explorer-v7') }));
   const s8 = out.v8 ? JSON.parse(out.v8) : null;
   chk('B1 the first real save wrote explorer-v8 (schemaVersion 8) and left the v7 text byte for byte', !!s8 && s8.schemaVersion === 8 && out.v7 === RAW7, s8 && s8.schemaVersion);
   const same = ['coins', 'stars', 'furniture', 'placements', 'levels', 'certificates', 'hero', 'gems', 'tree'].every((k) => JSON.stringify(s8[k]) === JSON.stringify(v7[k]));

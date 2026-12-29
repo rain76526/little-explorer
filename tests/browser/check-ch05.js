@@ -112,7 +112,7 @@ const COUNT = { 1: 3, 2: 5, 3: 3, 4: 3 };
     const seen = []; const t0 = Date.now();
     while (Date.now() - t0 < 60000) { const x = await p.evaluate(() => { const e = document.getElementById('gem-ceremony'); return e ? e.dataset.beat : null; }); if (x && seen[seen.length - 1] !== x) seen.push(x); if (!x && seen.length) break; await p.waitForTimeout(80); }
     chk(tag + 'the green gem ceremony plays: give, take, set', seen.join() === 'give,take,set', seen);
-    const fin = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')));
+    const fin = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v9')));
     chk(tag + 'the nature gem is held; the ceremony is marked done', !!(fin.gems && fin.gems.nature) && !!(fin.story.chapters.ch05 && fin.story.chapters.ch05.mainlineCeremonyDone), { gems: Object.keys(fin.gems || {}), ch: fin.story.chapters });
     await ctx.close();
   }

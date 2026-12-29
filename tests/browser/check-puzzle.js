@@ -303,7 +303,7 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
     const [w, h] = SIZES.some((s) => s[0] === 390) ? [390, 844] : SIZES[0];
     const T = w + 'x' + h + ' ';
     let p = await open(w, h, FULL);
-    const before = await p.evaluate(() => localStorage.getItem('explorer-v8'));
+    const before = await p.evaluate(() => localStorage.getItem('explorer-v9'));
     await toPuzzle(p);
     const th = await p.evaluate(() => [...document.querySelectorAll('.pz-thumb')].map((e) => [e.dataset.pic, e.dataset.state, Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)]));
     // six chapters done but the finale not played yet: the finale's picture waits (it is the one picture that is locked); every other one is open
@@ -328,7 +328,7 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
     // finish one game and look at what was written
     for (let q = 0; q < 4; q++) { const s = await st(p); if (s.board[q] === null) await tapTap(p, q, q); await p.waitForTimeout(150); }
     await p.waitForSelector('#pzagain', { timeout: 8000 });
-    const after = await p.evaluate(() => localStorage.getItem('explorer-v8'));
+    const after = await p.evaluate(() => localStorage.getItem('explorer-v9'));
     chk(T + 'finishing a puzzle writes nothing to the main save (byte for byte)', before === after);
     chk(T + 'the mark is under its own key: ' + await p.evaluate(() => localStorage.getItem('le-puzzle-v1')), await p.evaluate(() => JSON.parse(localStorage.getItem('le-puzzle-v1')).done.ch02.join() === '4'));
     // back to the pictures: the dot is lit; a reload keeps it

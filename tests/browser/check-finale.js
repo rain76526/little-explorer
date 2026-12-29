@@ -89,7 +89,7 @@ const texts = (p) => p.evaluate(() => window.__said.map((x) => x.text));
       if (s.beat === 'over' && !ringClicked) {
         ringClicked = true; await p.waitForTimeout(300);
         {
-          const fin0 = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')));
+          const fin0 = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v9')));
           chk(tag + 'the ending is saved as soon as the last sentence is over (the screen waits for her)', !!(fin0.tree && fin0.tree.restoredOn), fin0.tree);
           chk(tag + 'the ending screen stays after the last sentence: the ring is there to touch', !!s.ring, { ring: s.ring });
           { const hero = s.crowd.filter((x) => x.who === 'hero')[0], others = s.crowd.filter((x) => x.who !== 'hero');   // she faces the others: turned when she stands on their right
@@ -134,7 +134,7 @@ const texts = (p) => p.evaluate(() => window.__said.map((x) => x.text));
     chk(tag + 'the big badge is on the screen at its beat', !!(geo.badge && geo.badge.badge && ok(geo.badge.badge, geo.badge)), geo.badge && geo.badge.badge);
     chk(tag + 'the skip button is there during the flight, on the screen, 48 px or more', !!(geo.fly && geo.fly.skip && ok(geo.fly.skip, geo.fly) && geo.fly.skip.w >= 48), geo.fly && geo.fly.skip);
     chk(tag + 'the words are never clipped', Object.values(geo).every((g) => !g.words || !g.words.clipped), Object.values(geo).map((g) => g.words));
-    const fin = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')));
+    const fin = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v9')));
     chk(tag + 'tree.restoredOn is written after the whole ending, and only then', !!(fin.tree && fin.tree.restoredOn), fin.tree);
     chk(tag + 'no gem, star or coin is given by the ending', fin.stars === 12 && fin.coins === 40 && Object.keys(fin.gems).length === 6, { stars: fin.stars, coins: fin.coins });
     await p.reload(); await p.waitForTimeout(4000);
@@ -147,14 +147,14 @@ const texts = (p) => p.evaluate(() => window.__said.map((x) => x.text));
   {
     const { ctx, p, errs: e2 } = await open(b, 390, 844, save(true));
     await p.waitForFunction(() => { const e = document.getElementById('finale-ceremony'); return e && e.dataset.beat === 'light'; }, null, { timeout: 30000 });
-    let mid = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')));
+    let mid = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v9')));
     chk('half way: nothing written yet', mid.tree.restoredOn === null, mid.tree);
     await p.reload();
     await p.waitForSelector('#finale-ceremony', { timeout: 20000 });
     const b1 = await p.evaluate(() => document.getElementById('finale-ceremony').dataset.beat);
     chk('closed half way: the ending starts again from its first beat', b1 === 'return', b1);
     await p.waitForFunction(() => { const e = document.getElementById('finale-ceremony'); return e && e.dataset.beat === 'over'; }, null, { timeout: 60000 });
-    mid = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')));
+    mid = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v9')));
     chk('and played whole the second time: restoredOn is written', !!mid.tree.restoredOn, mid.tree);
     errs.push(...e2); await ctx.close();
   }
@@ -172,7 +172,7 @@ const texts = (p) => p.evaluate(() => window.__said.map((x) => x.text));
       await p.waitForTimeout(80);
     }
     chk('reduced motion: the same five beats, the seed does not fly (hidden at the flight), all six gems lit at once', seen.slice(0, 5).join() === 'return,fly,light,badge,friends' && !sawSeedMid && litAtLight === 6, { seen, sawSeedMid, litAtLight });
-    const fin = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v8')));
+    const fin = await p.evaluate(() => JSON.parse(localStorage.getItem('explorer-v9')));
     chk('reduced motion: restoredOn written after the whole ending', !!fin.tree.restoredOn);
     errs.push(...e3); await ctx.close();
   }
