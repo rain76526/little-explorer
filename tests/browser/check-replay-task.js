@@ -66,7 +66,7 @@ async function level(ctx, ch, n, kind) {
       const s = LE.stories.story(sid), pick = (r) => [].concat(...s.entry.filter((b) => b.role === r).map((b) => b.ids)), tx = (ids) => ids.map((i) => LE.voiceLines.textOf(i)).join('');
       const sc = LE.scenes.forArea(s.sceneArea || LE.stories.chapter(s.chapterId).area);
       // no pointer sentence: the box rests on the last request sentence (the replay still says the whole request)
-      return { task: tx(pick('request').concat(pick('point'))), finish: tx(pick('finish')), shown: tx((() => { const p = pick('point'); if (p.length) return p; const rq = s.entry.filter((b) => b.role === 'request'); return rq.length ? rq[rq.length - 1].ids : []; })()), name: sc.npc.name, win: tx([].concat(...s.complete.map((b) => b.ids))) };
+      return { task: tx(pick('request').concat(pick('point'))), finish: tx(pick('finish')), shown: tx((() => { const p = pick('point'); if (p.length) return p.slice(-1) /* the box keeps the last sentence of the point, the one said last; the replay says all of them */; const rq = s.entry.filter((b) => b.role === 'request'); return rq.length ? rq[rq.length - 1].ids : []; })()), name: sc.npc.name, win: tx([].concat(...s.complete.map((b) => b.ids))) };
     }, mine.id);
     const say = async (ms) => { await p.clock.runFor(ms); };
     if (kind === 'task') {
