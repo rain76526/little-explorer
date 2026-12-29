@@ -270,7 +270,8 @@
       w.addEventListener('resize', schedule);
       doc.addEventListener('load', function (e) { if (e.target && e.target.tagName === 'IMG' && !hold.locked) schedule(); }, true);   // a picture that arrives late may change a height: drawn again (until the child begins)
       doc.addEventListener('pointerdown', function (e) { if (e.target && e.target.closest && e.target.closest('#scene-stage') && !hold.locked) { if (!(hold.ow > 0 && hold.last === hold.ow)) fit(); hold.locked = true; } }, true);   // (a size that has settled is kept as it is: the held card and the places it leaves would only give another size)   // (drawn once more as it is now, then kept)
-      obs = new w.MutationObserver(function () { schedule(); });
+      // (a phone window: the rows of the tray are tidied at once, in the same turn as the cards change, not a frame later: the tick does not move under a finger that is already on it)
+      obs = new w.MutationObserver(function () { if (!busy && !doc.body.classList.contains('wide-on') && doc.body.classList.contains('card-big')) { if (raf) { win.cancelAnimationFrame(raf); raf = 0; } fit(); } else schedule(); });
       [$('visual'), $('choices')].forEach(function (b) { if (b) obs.observe(b, { childList: true }); });
       obs.observe(doc.body, { attributes: true, attributeFilter: ['class'] });   // a scene opens / a level changes its look
       schedule();
