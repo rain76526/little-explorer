@@ -181,6 +181,9 @@ body.card-big .scene-stage .seq[data-look="plates"] .platebox .item{width:auto;h
 body.card-big .scene-stage .seq[data-look="plates"] .platebox .item .g{display:flex;width:100%;height:100%;align-items:center;justify-content:center}
 body.card-big .scene-stage .seq[data-look="plates"] .platebox .item img.art,body.card-big .scene-stage .seq[data-look="plates"] .platebox .item svg{width:100%;height:100%;object-fit:contain}
 body.card-big .scene-stage .seq[data-look="plates"] .slot .dots{display:none}
+/* a snack on a small plate is drawn small; the part that answers a touch is at least 44 x 44 px (the picture does not change) */
+body.card-big .scene-stage .seq[data-look="plates"] .platebox .item{position:relative}
+body.card-big .scene-stage .seq[data-look="plates"] .platebox .item::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 body.card-big .scene-stage .seq[data-look="plates"] .slot .g.hop{animation:guestHop .5s ease-out 1}
 @keyframes guestHop{0%{transform:translateY(0)}40%{transform:translateY(-9px)}100%{transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){body.card-big .scene-stage .seq[data-look="plates"] .slot .g.hop{animation:none}}
@@ -313,3 +316,9 @@ html body.card-big .scene-stage .seq[data-look="rows"] .slot:has(> .g img[src*="
   html body.card-big .scene-stage .seq[data-look]{--tag:clamp(66px,min(20vw,17vh),96px)}
   html body.card-big .scene-stage .seq[data-look="baskets"] .slot > .g:has(img[src*="card.ch02.basket-"]){flex:0 0 auto}
 }
+
+/* the "?" stamp of a wrong answer is a small stamp at the corner of the card or the place, never bigger than the one on a colour card (about 110 px): on a big card
+   (the two guests' pictures of chapter 4 level 1) it was as big as the card and hid the picture */
+body.card-big .scene-stage .qm{width:min(100%,110px);height:min(100%,110px)}
+html body.card-big .scene-stage .qm img.art,html body.card-big .scene-stage .qm svg{width:100%;height:100%;max-width:110px;max-height:110px}
+
