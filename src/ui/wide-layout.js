@@ -112,11 +112,19 @@
     var pe = balanced(vis, per);
     var full = Math.min(hold.n, per);   // the width stays that of the full tray (the tick and the group do not move when a fruit is taken out); the rows are of the cards that are there: the tray is padded on both sides to the width of those rows
     setVar(chn, '--per', String(pe)); setVar(chn, '--cols', String(full));
-    if (full > pe) setVar(chn, '--padc', String(full - pe)); else chn.style.removeProperty('--padc');
+    // measured, not worked out: the width the full tray has, and the padding that puts the rows of the cards that are there in the middle of it
+    chn.style.removeProperty('--padc'); chn.style.removeProperty('--padpx'); chn.style.removeProperty('--trayw');
+    var o = chn.querySelector('.opt'); if (!o) return;
+    var ow = o.getBoundingClientRect().width, ccs = win.getComputedStyle(chn), gC = parseFloat(ccs.columnGap) || 0;
+    // a tray with more cards than a row holds wraps and then is as wide as its largest width; one that is one row is as wide as its cards
+    var tw = hold.n > full ? full * (ow + 12) : full * ow + (full - 1) * gC;   // (12: the gap the wide tray is given in its largest width)
+    setVar(chn, '--trayw', tw.toFixed(1) + 'px');
+    if (full > pe) { setVar(chn, '--padc', String(full - pe)); setVar(chn, '--padpx', Math.max(0, (tw - (pe * ow + (pe - 1) * gC)) / 2 - 0.5).toFixed(1) + 'px'); }
   }
   // The tray keeps the widest width it has had at this size (the full row of cards): the group and the tick do not move when a card is lifted or put in.
   function trayWidth(ch, ow) {
-    if (!ch || hold.back > 0 || doc.body.classList.contains('fin-lv')) { if (ch) ch.style.removeProperty('--trayw'); return; }
+    if (!ch || hold.back > 0) return;   // (a tray with fruit in the baskets: visPer sets its width)
+    if (doc.body.classList.contains('fin-lv')) { ch.style.removeProperty('--trayw'); return; }
     if (!ch.querySelector('.opt')) return;
     var w = Math.ceil(ch.getBoundingClientRect().width);
     if (hold.trayOw !== ow || !hold.trayW) { hold.trayOw = ow; hold.trayW = w; } else if (w > hold.trayW) hold.trayW = w;

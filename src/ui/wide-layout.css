@@ -174,6 +174,10 @@ html body.wide-on .scene-stage .slot.target{border-width:3px;box-shadow:0 0 0 5p
 /* the group is made to fit and the stage never scrolls in a big window: a card in the hand that lifts or grows a pixel past the edge must not bring a scroll bar (it would take 15 px of width and move everything) */
 html body.wide-on .scene-stage{overflow-y:hidden}
 /* fewer cards in the tray than its full width (fruit still in the baskets): the tray keeps its full width, padded to the width of the rows of the cards that are there */
-html body.wide-on:not(.story-won):not(.fin-lv) .scene-stage #choices[style*="--padc"]{box-sizing:border-box;padding-left:calc(var(--padc) * (var(--ow) + 20px) / 2);padding-right:calc(var(--padc) * (var(--ow) + 20px) / 2)}
-html body.wide-on:not(.story-won):not(.fin-lv) .scene-stage #choices[style*="--padc"]:has(.opt){min-width:calc(var(--cols) * (var(--ow) + 8px + 12px) - 12px)}   /* (exactly the width of the full row: the tick does not move when a fruit comes back) */
+html body.wide-on:not(.story-won):not(.fin-lv) .scene-stage #choices[style*="--padc"]{box-sizing:border-box;padding-left:var(--padpx,0px);padding-right:var(--padpx,0px)}
 html body.wide-on:not(.story-won):not(.fin-lv) .scene-stage #choices[style*="--trayw"]{min-width:var(--trayw)}
+
+/* the 44 px touch area of the replay button hung 12 px below a 32 px button: on the last row of the tray it was 3 px outside the stage (a stage that scrolls by 3 px). Centred on the button it stays inside. */
+html body.wide-on.card-big .scene-stage .opt .replay::after{top:-6px}
+/* a won level: the tray is empty (the finish box is fixed); it does not keep the height of its cards (15 px of stage that nobody sees, but the stage scrolled by them) */
+html body.wide-on.story-won .scene-stage #choices:not(:has(.opt)){min-height:0;height:0}
