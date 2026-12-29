@@ -45,3 +45,11 @@ test('the picture of a card is the head of the one who gives that chapter\'s gem
   const q = F.gen(3, null);
   q.items.forEach((it) => assert.equal(M.artFor(LEVEL, 'item', it), 'npc.' + S.chapter(GEM_OF[it.id]).npcId + '.head.talk'));
 });
+
+test('each villager card is named after its giver (not one word for all six)', () => {
+  require('../../src/content/scenes.js');
+  const g = F.gen(7, null);
+  const names = g.items.map((i) => i.label);
+  assert.equal(new Set(names).size, 6, JSON.stringify(names));
+  assert.ok(names.includes('兔子跳跳') && names.includes('狐狸橘尾') && names.includes('熊熊棕棕') && names.includes('小鳥小羽') && names.includes('山羊阿禾') && names.includes('奶油'), JSON.stringify(names));
+});

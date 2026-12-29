@@ -6,7 +6,7 @@
    Classic script: window.LE.finaleInstances and require() in node. */
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
-  var deps = node ? { inst: require('./level-instances.js'), stories: require('./stories.js'), levels: require('./levels-finale.js'), ch1: require('./ch1-gen.js') } : { inst: root.LE.levelInstances, stories: root.LE.stories, levels: root.LE.levelsFinale, ch1: root.LE.ch1Gen };
+  var deps = node ? { inst: require('./level-instances.js'), stories: require('./stories.js'), levels: require('./levels-finale.js'), scenes: require('./scenes.js'), ch1: require('./ch1-gen.js') } : { inst: root.LE.levelInstances, stories: root.LE.stories, levels: root.LE.levelsFinale, scenes: root.LE.scenes, ch1: root.LE.ch1Gen };
   var api = factory(deps);
   if (node) module.exports = api;
   else { root.LE = root.LE || {}; root.LE.finaleInstances = api; }
@@ -19,6 +19,11 @@
   function gemOf(i) { var c = d.stories.chapter(CHAPTER_IDS[i]); return c ? c.gemId : null; }
   // the picture of the card: the head of the one who gives that chapter's gem (the chapter's npcId; a chapter that changes its giver changes the card)
   function giverArt(i) { var c = d.stories.chapter(CHAPTER_IDS[i]); return c && c.npcId ? 'npc.' + c.npcId + '.head.talk' : null; }
+  // the name on the card (what a screen reader says): the giver's own name from the scene of the chapter ('兔子跳跳'), not one word for all six
+  function giverName(i) {
+    var c = d.stories.chapter(CHAPTER_IDS[i]), sc = c && d.scenes && (d.scenes.get(c.area) || d.scenes.byNpc(c.npcId));
+    return sc && sc.npc && sc.npc.name ? sc.npc.name : null;
+  }
   function shuffle(r, list) { var o = list.slice(), i, j, t; for (i = o.length - 1; i > 0; i--) { j = Math.floor(r() * (i + 1)); t = o[i]; o[i] = o[j]; o[j] = t; } return o; }
 
   // gen(seed, lastKey) -> the level's own parts: items (the cards, in the order of the tray), slots (the gems, in the order of the row), answer, key
@@ -37,7 +42,7 @@
       tries += 1;
     } while ((same > 2 || key === lastKey) && tries < 500);
     return {
-      items: kindOrder.map(function (c) { var it = Object.assign({}, itemOf[c]), a = giverArt(kinds.indexOf(c)); if (a) it.art = a; return it; }),
+      items: kindOrder.map(function (c) { var it = Object.assign({}, itemOf[c]), a = giverArt(kinds.indexOf(c)), nm = giverName(kinds.indexOf(c)); if (a) it.art = a; if (nm) it.label = nm; return it; }),
       slots: gemOrder.map(function (g) { return slotOf[g]; }),
       answer: [{ type: 'match', pairs: gems.map(function (g, i) { return { slot: g, kind: kinds[i] }; }) }],
       trayOrder: kindOrder.slice(),   // the tray keeps this order (round.js), so "under its own gem" is what the child sees
