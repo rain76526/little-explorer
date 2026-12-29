@@ -183,7 +183,7 @@ body.card-big .scene-stage .seq[data-look="plates"] .platebox .item img.art,body
 body.card-big .scene-stage .seq[data-look="plates"] .slot .dots{display:none}
 /* a snack on a small plate is drawn small; the part that answers a touch is at least 44 x 44 px (the picture does not change) */
 body.card-big .scene-stage .seq[data-look="plates"] .platebox .item{position:relative}
-body.card-big .scene-stage .seq[data-look="plates"] .platebox .item::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+body.card-big .scene-stage .seq[data-look="plates"] .platebox .item::after{content:"";position:absolute;left:50%;top:0;width:max(100%,44px);height:max(100%,44px);transform:translateX(-50%)}   /* wider to both sides and lower, never higher than the snack: the guest's face is above the plate and a touch there must not take the snack back */
 body.card-big .scene-stage .seq[data-look="plates"] .slot .g.hop{animation:guestHop .5s ease-out 1}
 @keyframes guestHop{0%{transform:translateY(0)}40%{transform:translateY(-9px)}100%{transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){body.card-big .scene-stage .seq[data-look="plates"] .slot .g.hop{animation:none}}
