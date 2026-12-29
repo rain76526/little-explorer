@@ -1,6 +1,6 @@
 /* Chapter 6, level 3 (自己編一首歌): the six cells of a song. A level with `song` draws six cells in a row (two rows of three in a narrow window), 波波 and the frogs under
    them. The four instruments wait in the box on the side (the box of the sea levels): a touch on one picks it up and sounds it (the card then wears the little wave of its
-   sound: small = soft, big = loud), a touch on a cell puts it there (what was in the cell goes back to the box); a touch on a cell with nothing in hand takes its instrument out.
+   sound: small = soft, big = loud), a touch on a cell puts it there (what was in the cell goes back to the box); a touch on a full cell with nothing in hand picks its instrument up (it sounds and the cell is lit; it stays visible): then a touch on another cell moves it there (a full cell trades places), on the same cell puts it down unchanged, on the box gives it back.
    Some cells ask for a sound: the little moon (soft) or the big sun (loud), the same drawings as level 2; the others are free (the child's own song).
    THE PLAY BUTTON plays the six cells one after the other on the audio clock (the cell that sounds is lit; sound or no sound, the picture jumps). A cell that asks for what
    it did not get shakes and wears an orange frame when its turn comes; a cell that got what it asked for (or asks nothing) is lit green. Touching a cell or a card while it
@@ -16,7 +16,7 @@
   const LABEL_OF = { soft: '小小聲', loud: '大聲' };
   const STEP = 0.55;   // seconds a cell lasts
   // what is known about the question on the screen: tried = the instruments that have sounded (this question only), res = what the last play of the song as it is now showed
-  let S = { rnd: null, tried: {}, res: null, prev: null, run: null, cur: -1 };
+  let S = { rnd: null, tried: {}, res: null, prev: null, run: null, cur: -1, hand: null };
 
   function wave(level) {
     const amp = level === 'loud' ? 17 : 6, pts = [];
@@ -34,14 +34,16 @@
   }
 
   function draw(v, slotView, defOf) {
+    if (LE.seaFit) LE.seaFit.watch();
     const q = lvl.song;
     if (S.rnd !== round) {
       stop();
-      S = { rnd: round, tried: {}, res: null, prev: null, run: null, cur: -1 };
+      S = { rnd: round, tried: {}, res: null, prev: null, run: null, cur: -1, hand: null };
       const mine = round;
       setTimeout(() => { if (round === mine && LE.scene && LE.scene.active() && LE.scene.showAfter) LE.scene.showAfter(); }, 80);   // the box of words stops on the whole pointer
     }
     const song = songOf(v), sig = sigOf(song);
+    if (S.hand && song[S.hand.i] !== S.hand.kind) S.hand = null;   // (what was picked up is not there any more)
     // a cell changed: the song is another song (the last play does not count any more), a song that is playing stops, and a placed instrument makes a small sound
     if (S.prev !== null && S.prev !== sig) {
       if (S.run) stop();
@@ -66,6 +68,8 @@
       d.classList.add('sng-slot');
       d.setAttribute('aria-label', '第' + (i + 1) + '格' + (kind ? '，' + G.LABEL[kind] : '，空的'));
       d.insertAdjacentHTML('beforeend', '<span class="sng-n" aria-hidden="true">' + (i + 1) + '</span>');
+      d.addEventListener('click', (e) => cellTap(i, e), true);
+      if (S.hand && S.hand.i === i) { cell.classList.add('carry'); d.setAttribute('aria-label', d.getAttribute('aria-label') + '，拿在手上'); }
       cell.append(d);
       const r = document.createElement('span');
       r.className = 'shk-res sng-res';
@@ -106,17 +110,39 @@
       b.dataset.kind = it.kind;
       const lv = S.tried[it.kind];
       if (lv) b.insertAdjacentHTML('beforeend', '<span class="shk-mark sng-mark" data-level="' + lv + '" aria-hidden="true">' + wave(lv) + '</span>');
-      b.addEventListener('click', () => sound(it.kind), true);
+      b.addEventListener('click', (e) => {
+        if (S.run) { e.stopImmediatePropagation(); stop(); renderRound(); return; }   // a touch while it plays only stops the song
+        if (S.hand) { e.stopImmediatePropagation(); const h = S.hand; S.hand = null; afterMove(round.tap(h.id)); return; }   // the box takes back what is in the hand
+        sound(it.kind);
+      }, true);
     });
     // the cards always stand in the order of the question (the round shuffles its tray, and a card that comes back would land at the end)
     const tray = box.querySelector('.sea-tray');
     if (tray) lvl.song.order.forEach((k) => { if (seen[k]) tray.append(seen[k]); });
     const play = document.createElement('button');
     play.id = 'songplay'; play.className = 'iconbtn ib-play' + (S.run ? ' playing' : '');
-    play.setAttribute('aria-label', S.run ? '停下來' : '把歌放出來聽聽看');
-    play.innerHTML = '<span class="ib sng-tri" aria-hidden="true"></span>播放';
-    play.onclick = () => (S.run ? (stop(), renderRound()) : play_());
+    play.setAttribute('aria-label', S.run ? '停止' : '播放');
+    play.innerHTML = '<span class="ib sng-tri" aria-hidden="true"></span>' + (S.run ? '停止' : '播放');
+    play.onclick = () => { S.hand = null; if (S.run) { stop(); renderRound(); } else play_(); };
     box.append(play);
+  }
+
+  // a touch on a cell. Nothing in the hand and the cell full: the instrument is picked up (it sounds, the cell is lit, it stays where it is). Something in the hand: on the same cell it is
+  // put down unchanged; on another cell it moves there (a full cell trades places with it); a card from the box that is held goes through the round's own placing. While the song plays a touch
+  // only stops it.
+  function cellTap(i, e) {
+    if (!round || !lvl || !lvl.song) return;
+    if (S.run) { e.stopPropagation(); stop(); renderRound(); return; }
+    if (held) return;
+    e.stopPropagation();
+    const v = round.view(), here = v.slots[i].items[0] || null;
+    if (!S.hand) { if (!here) return; S.hand = { i, id: here.id, kind: here.kind }; sound(here.kind); renderRound(); return; }
+    const h = S.hand; S.hand = null;
+    if (h.i === i) { renderRound(); return; }
+    let r;
+    if (here) { round.tap(here.id); r = round.place(h.id, 'song-' + (i + 1)); const back = round.place(here.id, 'song-' + (h.i + 1)); r = back.action === 'full' ? r : back; }
+    else r = round.place(h.id, 'song-' + (i + 1));
+    afterMove(r);
   }
 
   // an instrument touched in the box: it sounds, and from now on its card and its cells wear the wave of that sound
@@ -134,6 +160,7 @@
     const v = round.view(), song = songOf(v), sig = sigOf(song), q = lvl.song;
     if (!song.some(Boolean)) return early();
     stop();
+    S.res = null; round.openGate(false);   // (a new play: what the last one showed goes)
     const kinds = song.map((k) => k);
     const ok = G.cellsOk(q.wants, song.map((k) => k || ''));   // an asking cell with nothing in it is not right; a free one is
     const cellsRes = q.wants.map((w, i) => (!w ? (song[i] ? true : null) : !!song[i] && G.fits(w, song[i])));

@@ -6,6 +6,7 @@
 // one) plays right: green, the tick wakes; changing one cell shuts it again; the tick finishes the level and the song is in the save (`song` field) and is played once more;
 // nothing scrolls (sideways too, real scrollbars), nothing is under the box of words, everything touched is 44 px or more (48 where the window allows), no page error.
 require('../helpers/answer-pick.js');
+const dialogOf = require('../helpers/sea-dialog.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const open = require('../helpers/sea-open.js');
 const port = +process.argv[2] || 8844, N = +(process.env.N || 3), SILENT = !!process.env.SILENT;
@@ -24,10 +25,10 @@ const snap = (p) => p.evaluate(() => {
   return {
     vw: innerWidth, vh: innerHeight, xScroll: x, stageScroll: st ? Math.max(st.scrollHeight - st.clientHeight, st.scrollWidth - st.clientWidth) : 0,
     dialog: dlg ? (() => { const a = R(dlg), b = nm ? R(nm) : a; return { t: Math.min(a.t, b.t) }; })() : null,
-    cells: [...document.querySelectorAll('.sng-cell')].map((c) => ({ i: +c.dataset.i, want: c.dataset.want || null, fit: c.dataset.fit || null, off: c.classList.contains('off'), lit: c.classList.contains('lit'), box: R(c.querySelector('.sng-slot')), chip: c.querySelector('.shk-want:not(.shk-blank)') ? R(c.querySelector('.shk-want')) : null,
+    cells: [...document.querySelectorAll('.sng-cell')].map((c) => ({ i: +c.dataset.i, want: c.dataset.want || null, fit: c.dataset.fit || null, off: c.classList.contains('off'), lit: c.classList.contains('lit'), carry: c.classList.contains('carry'), box: R(c.querySelector('.sng-slot')), chip: c.querySelector('.shk-want:not(.shk-blank)') ? R(c.querySelector('.shk-want')) : null,
       kind: (v.slots[+c.dataset.i].items[0] || {}).kind || null, wave: c.querySelector('.sng-res') ? c.querySelector('.sng-res').dataset.level || null : null })),
     cards: [...document.querySelectorAll('#choices .opt .item')].map((e) => ({ kind: e.dataset.kind || null, id: e.dataset.item, box: R(e), mark: e.querySelector('.sng-mark') ? e.querySelector('.sng-mark').dataset.level : null })),
-    play: document.getElementById('songplay') ? R(document.getElementById('songplay')) : null, playing: !!(document.getElementById('songplay') && document.getElementById('songplay').classList.contains('playing')),
+    play: document.getElementById('songplay') ? R(document.getElementById('songplay')) : null, playing: !!(document.getElementById('songplay') && document.getElementById('songplay').classList.contains('playing')), playText: document.getElementById('songplay') ? document.getElementById('songplay').innerText.trim() + '|' + document.getElementById('songplay').getAttribute('aria-label') : null,
     done: document.getElementById('done') ? R(document.getElementById('done')) : null,
     canComplete: !!v.canComplete, status: v.status, log: LE.sfx.log.slice(), said: window.__said.slice(), saved: (typeof state !== 'undefined' && state) ? state.song : 'n/a'
   };
@@ -63,6 +64,7 @@ async function level(b, w, h, tier, seed) {
   chk(T + 'everything is in the window', s.cells.every((c) => c.box.l >= -0.5 && c.box.r <= s.vw + 0.5 && c.box.t >= -0.5) && s.cards.every((c) => c.box.l >= -0.5 && c.box.r <= s.vw + 0.5));
   // a touch on every card: its sound, then its wave on the card
   for (const k of q.order) {
+    s = await snap(p);   // (a card that is held is a little bigger and the others move: the place is read again each time)
     const before = s.log.length;
     await p.mouse.click(...cardCentre(s, k)); await p.waitForTimeout(250);
     s = await snap(p);
@@ -77,6 +79,29 @@ async function level(b, w, h, tier, seed) {
   s = await snap(p);
   chk(T + 'the cells hold the wrong song and show the wave of what they hold', s.cells.every((c, i) => c.kind === wrong[i] && c.wave === LEVEL[wrong[i]]), s.cells.map((c) => [c.kind, c.wave]));
   chk(T + 'the tick is shut before the play', !s.canComplete);
+  // picking up what is in a cell: it stays, sounds, is lit; no touch on a filled cell ever empties it
+  const kinds = () => snap(p).then((x) => x.cells.map((c) => c.kind));
+  const tapCell = async (i) => { const x = await snap(p); await p.mouse.click(...cellCentre(x, i)); await p.waitForTimeout(260); return snap(p); };
+  const start = await kinds();
+  let lg = (await snap(p)).log.length;
+  s = await tapCell(0);
+  chk(T + 'a touch on a filled cell picks it up: it stays in the cell, the cell is lit, it sounds', s.cells[0].kind === start[0] && s.cells[0].carry && (SILENT || s.log.slice(lg).includes(SFX[start[0]])), [s.cells[0].kind, s.cells[0].carry, s.log.slice(lg)]);
+  s = await tapCell(0);
+  chk(T + 'two touches on the same cell leave the song unchanged (nothing lit, nothing cleared)', JSON.stringify(await kinds()) === JSON.stringify(start) && s.cells.every((c) => !c.carry), s.cells.map((c) => [c.kind, c.carry]));
+  s = await tapCell(0); s = await tapCell(1);
+  const sw = start.slice(); [sw[0], sw[1]] = [sw[1], sw[0]];
+  chk(T + 'picked up, a touch on a full cell trades places with it', JSON.stringify(await kinds()) === JSON.stringify(sw) && s.cells.every((c) => !c.carry), s.cells.map((c) => c.kind));
+  s = await tapCell(0); s = await tapCell(1);
+  chk(T + 'and back again', JSON.stringify(await kinds()) === JSON.stringify(start), s.cells.map((c) => c.kind));
+  s = await tapCell(5);
+  { const x = await snap(p); await p.mouse.click(...cardCentre(x, q.order[0])); await p.waitForTimeout(260); }
+  s = await snap(p); const after = s.cells.map((c) => c.kind);
+  chk(T + 'picked up, a touch on the box gives it back (only that cell is empty)', after[5] === null && after.slice(0, 5).every((k, i) => k === start[i]) && s.cells.every((c) => !c.carry), after);
+  s = await tapCell(4); s = await tapCell(5);
+  chk(T + 'picked up, a touch on an empty cell moves it there', (await kinds()).join() === [...start.slice(0, 4), null, start[4]].join(), (await kinds()));
+  await put(p, start[4], 4);
+  s = await snap(p); await put(p, start[5], 5); s = await snap(p);
+  chk(T + 'the song is as it was again', s.cells.every((c, i) => c.kind === start[i]), s.cells.map((c) => c.kind));
   const seq = await playAndWatch(p);
   s = await snap(p);
   chk(T + 'the play lights the six cells one after the other, in order', JSON.stringify(seq.map((x) => x.i)) === '[0,1,2,3,4,5]', seq.map((x) => x.i));
@@ -90,10 +115,10 @@ async function level(b, w, h, tier, seed) {
   // a touch on a cell while it plays: it stops
   await p.click('#songplay'); await p.waitForTimeout(700);
   s = await snap(p);
-  chk(T + 'while it plays the button says stop', s.playing);
+  chk(T + 'while it plays the button says 停止 (text and label), and not 播放', s.playing && s.playText === '停止|停止', s.playText);
   await p.mouse.click(...cellCentre(s, 5)); await p.waitForTimeout(900);
   s = await snap(p);
-  chk(T + 'a touch on a cell stops the song (nothing is lit, no frames, button back to play)', !s.playing && s.cells.every((c) => !c.lit && !c.off), s.cells.map((c) => [c.lit, c.off]));
+  chk(T + 'a touch on a cell stops the song and changes nothing (nothing lit, no frames, no cell emptied or picked up, button says 播放 again)', !s.playing && s.cells.every((c) => !c.lit && !c.off && !c.carry) && JSON.stringify(s.cells.map((c) => c.kind)) === JSON.stringify(wrong) && s.playText === '播放|播放', [s.cells.map((c) => [c.lit, c.off, c.carry, c.kind]), s.playText]);
   await p.waitForTimeout(3500);
   s = await snap(p);
   chk(T + 'it stays stopped', !s.playing && s.cells.every((c) => !c.lit));
