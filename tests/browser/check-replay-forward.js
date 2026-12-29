@@ -23,7 +23,7 @@ const CHAPTERS = (process.env.CHAPTERS || 'ch01,ch02,ch03,ch04,ch05').split(',')
 const entry = (c) => stories.mainline().filter((e) => e.chapterId === c)[0];
 const levelsOf = (c) => stories.chapter(c).stories.map((s) => s.levelId);
 // where "go on" after level 4 of chapter c must go (the rule, written once more here from the same main line): the next chapter unless it is the old home
-const nextChapter = (c) => { const i = MAIN.findIndex((e) => e.chapterId === c), e = MAIN[i + 1]; return e ? e.chapterId : null;   // (chapter 6 is the sea now: a replay of chapter 5 goes on to it) };
+const nextChapter = (c) => { const i = MAIN.findIndex((e) => e.chapterId === c), e = MAIN[i + 1]; return e ? e.chapterId : null; };   // (chapter 6 is the sea now: a replay of chapter 5 goes on to it);
 const errs = [];
 
 (async () => {
