@@ -323,6 +323,8 @@ function renderRound(keepFeedback) {
       row.append(cellEl);
     });
     $('visual').append(row);
+  } else if (lvl.stage && LE.seaStage) {   // chapter 6, level 1: the stage with the frogs and 波波 (sea-stage.js)
+    LE.seaStage.draw(v, slotView, defOf);
   } else if (lvl.layout) {
     lvl.layout.forEach(block => {
       const b = document.createElement('div');
@@ -380,6 +382,7 @@ function renderRound(keepFeedback) {
       $('choices').dataset.cards = String(kinds.length);
     } else v.tray.forEach(it => $('choices').append(trayOption(it)));
   }
+  if (lvl.stage && LE.seaStage) LE.seaStage.curtainButton($('choices'));   // the try before the green tick
   const done = document.createElement('button');
   done.id = 'done';
   done.className = 'iconbtn ib-done';
@@ -390,7 +393,7 @@ function renderRound(keepFeedback) {
   $('choices').append(done);
   const why = document.createElement('span');
   why.id = 'why';
-  why.textContent = v.canComplete ? '' : needText(v);
+  why.textContent = v.canComplete || (lvl.gate && v.need === 0) ? '' : needText(v);
   why.style.cssText = 'font-size:16px;align-self:center';
   $('choices').append(why);
   renderHud();

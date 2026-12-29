@@ -1,0 +1,31 @@
+/* chapter 6, level 1: the stage (src/ui/sea-stage.js). Six places in two rows of three, 波波 between the rows, the frogs under the front row. Every place is the same
+   size square and what stands in it is bottom-aligned (tall things reach the top of the square, short ones about 40 %): the picture decides the height, nothing is scaled
+   one by one. The sizes come from one variable (--sea-cell) so the stage keeps its size when words change. */
+.sea-stage{--sea-cell:clamp(52px,min(22vw,12vh),104px);position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:6px 4px;box-sizing:border-box}
+.sea-row,.sea-bobo-row,.sea-frog-row{display:grid;grid-template-columns:repeat(3,var(--sea-cell));gap:6px;justify-content:center}
+.sea-stage .sea-row .slot{width:var(--sea-cell);height:var(--sea-cell);min-width:0!important;min-height:0!important;max-width:none;flex:none;margin:0;padding:0;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:center;position:relative;border-radius:14px;background:rgba(255,248,225,.55);border:2px dashed rgba(150,105,40,.55)}
+.sea-row .slot.filled{border-color:transparent;background:rgba(255,248,225,.25)}
+.sea-row .slot.target{border-color:#f5a623;background:rgba(255,236,170,.7)}
+.sea-row .slot .item{width:100%;height:100%;min-height:0;padding:0;display:flex;align-items:flex-end;justify-content:center;background:none;border:0;box-shadow:none}
+.sea-row .slot .item .g{display:flex;align-items:flex-end;justify-content:center;width:100%;height:100%}
+.sea-row .slot .item .g img.art{width:100%;height:100%;object-fit:contain;object-position:center bottom}
+.sea-row .slot .item small{display:none}
+.sea-row .slot .empty{display:none}
+.sea-back .slot{border-color:rgba(120,80,30,.35)}
+.sea-bobo-row .sea-bobo,.sea-frog-row .sea-frog{width:var(--sea-cell);height:var(--sea-cell);display:flex;align-items:flex-end;justify-content:center;position:relative}
+.sea-bobo img.art,.sea-frog img.art{width:100%;height:100%;object-fit:contain;object-position:center bottom}
+.sea-bobo{height:calc(var(--sea-cell) * .9)!important}
+.sea-frog .qm{position:absolute;top:-4px;right:6px;font-size:22px;font-weight:700;color:#d2531c;font-style:normal}
+.sea-lines{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.sea-line{stroke-width:5;stroke-linecap:round;fill:none;stroke-dasharray:9 8}
+.sea-line.seen{stroke:#2e9c4c}
+.sea-line.blocked{stroke:#e0782a}
+.sea-glow{animation:seaGlow 1.4s ease-in-out infinite;filter:drop-shadow(0 0 8px rgba(255,210,80,.95))}
+@keyframes seaGlow{50%{filter:drop-shadow(0 0 16px rgba(255,210,80,1))}}
+body.calm .sea-glow{animation:none}
+@media (prefers-reduced-motion:reduce){.sea-glow{animation:none}}
+/* the curtain handle, in the box with the cards (the same size as the green tick) */
+#curtain{min-width:72px}
+#curtain .ib img.art{width:56px;height:28px;object-fit:contain}
+#curtain.ready:not(.open){box-shadow:0 0 0 4px rgba(245,166,35,.7)}
+#curtain:disabled{opacity:.45}
