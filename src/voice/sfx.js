@@ -64,6 +64,12 @@
   SOUNDS['sfx.shaker.bean'] = shakeRow(10, 0.75, { f: 2300, q: 1.2, d: 0.05, g: 0.075 });
   SOUNDS['sfx.shaker.stone'] = shakeRow(7, 0.75, { f: 900, q: 1.3, d: 0.07, g: 0.3, low: 180 });
   SOUNDS['sfx.shaker.shell'] = shakeRow(24, 0.75, { f: 3300, q: 0.9, d: 0.045, g: 0.12 });
+  // the four instruments of the song (chapter 6, level 3): bell and shaker are soft, drum and clap are loud. Told apart by pitch (bell high with a ring, drum low),
+  // texture (the two noises: a rustle that goes on, two quick slaps) and length (the bell rings longest, the clap is shortest).
+  SOUNDS['sfx.song.bell'] = [{ f: 1318, t: 0, d: 0.7, g: 0.07 }, { f: 1976, t: 0, d: 0.55, g: 0.05 }, { f: 3322, t: 0, d: 0.25, g: 0.02 }];
+  SOUNDS['sfx.song.shaker'] = shakeRow(14, 0.42, { f: 5200, q: 1.1, d: 0.04, g: 0.05 });
+  SOUNDS['sfx.song.drum'] = [{ f: 150, f2: 55, t: 0, d: 0.26, g: 0.2 }, { f: 80, f2: 48, t: 0, d: 0.22, g: 0.1 }];
+  SOUNDS['sfx.song.clap'] = [{ noise: true, f: 1900, q: 0.8, t: 0, d: 0.04, g: 0.22 }, { noise: true, f: 1500, q: 0.8, t: 0.06, d: 0.07, g: 0.18 }];
   SOUNDS['sfx.shaker.put'] = [{ f: 330, f2: 220, t: 0, d: 0.09, g: 0.1 }];   // a thing drops into the shaker
   SOUNDS['sfx.shaker.pour'] = [{ noise: true, f: 1400, q: 0.5, t: 0, d: 0.28, g: 0.08 }];   // it is poured out again
   var BEATS = { drum: 'sfx.beat.drum', bell: 'sfx.beat.bell', clap: 'sfx.beat.clap' };
@@ -101,17 +107,17 @@
   // The clues a child has to hear (the call at the door, the little train) are made louder than the small jingles: measured against the recorded voice (mean about
   // -18 dB, peak about -2.5 dB) the calls were 14 dB under it (mean -32 dB, peak -21 dB) and hard to hear next to it; the beats of the rhythm levels likewise. Peaks stay under -5 dB.
   var BOOST = { 'sfx.call.owl': 4, 'sfx.call.frog': 6, 'sfx.call.dog': 6, 'sfx.train.chug': 5, 'sfx.beat.drum': 1.5, 'sfx.beat.bell': 4, 'sfx.beat.clap': 5,
-    'sfx.shaker.rice': 7.2, 'sfx.shaker.bean': 7.2, 'sfx.shaker.stone': 2.16, 'sfx.shaker.shell': 8.8 };   // (the shaker: the soft pair 8 dB or more under the loud pair, the loud pair under the loudest sound above; measured, tests/browser/check-shaker-sound.js)
+    'sfx.song.bell': 0.95, 'sfx.song.shaker': 5.25, 'sfx.song.drum': 1.3, 'sfx.song.clap': 5.8, 'sfx.shaker.rice': 7.2, 'sfx.shaker.bean': 7.2, 'sfx.shaker.stone': 2.16, 'sfx.shaker.shell': 8.8 };   // (the shaker: the soft pair 8 dB or more under the loud pair, the loud pair under the loudest sound above; measured, tests/browser/check-shaker-sound.js)
   function boost(id) { return BOOST[id] || 1; }
 
-  function play(id) {
+  function play(id, delay, keep) {
     log.push(id);
     try {
       var notes = SOUNDS[id];
       var c = notes && context();
       if (!c) return false;
       if (c.state === 'suspended' && c.resume) c.resume();
-      var now = c.currentTime;
+      var now = c.currentTime + (delay > 0 ? delay : 0);   // delay: seconds on the audio clock (a song is scheduled on it, never with timers)
       holdBgm(Math.ceil(notes.reduce(function (m, n) { return Math.max(m, n.t + n.d); }, 0) * 1000) + 250);
       notes.forEach(function (n) {
         var g = c.createGain(), peak = (n.g || 0.06) * boost(id), src;
@@ -134,6 +140,7 @@
         g.connect(c.destination);
         src.start(now + n.t);
         src.stop(now + n.t + n.d + 0.05);
+        if (keep) keep.push(src);
       });
       return true;
     } catch (e) {
@@ -198,8 +205,47 @@
     return { stop: function () { end(true); }, done: done };
   }
 
+  // A song: a list of sound ids (null = a cell with nothing in it, silent), one every `step` seconds, all scheduled at once on the audio clock (the beat is as steady as the
+  // clock, whatever the page is busy with). onCell(i) is called when the cell i's turn comes (found out by watching the same clock, one frame at a time), onEnd() after the last.
+  // Without sound (no audio, or a context the browser has not let start) the same turns come from the page's own clock, silent. Returns { stop() }.
+  function playSong(list, opts) {
+    opts = opts || {};
+    var step = opts.step > 0 ? opts.step : 0.55, n = list.length, over = false, kept = [], raf = null;
+    var perf = root.performance && root.performance.now ? function () { return root.performance.now() / 1000; } : function () { return Date.now() / 1000; };
+    var c = null;
+    try { c = context(); if (c && c.state === 'suspended' && c.resume) c.resume(); } catch (e) { c = null; }
+    var useAudio = !!(c && c.state === 'running');
+    var lead = 0.06;   // the first cell starts a moment after the press, so the lights and the sound begin together
+    var t0 = useAudio ? c.currentTime + lead : perf() + lead;
+    var clock = useAudio ? function () { return c.currentTime; } : perf;
+    var releaseBgm = holdBgm(0);
+    if (useAudio) list.forEach(function (id, i) { if (id) play(id, lead + i * step, kept); });
+    else list.forEach(function (id) { if (id) log.push(id); });
+    var lit = -1;
+    var raf_ = root.requestAnimationFrame ? root.requestAnimationFrame.bind(root) : function (f) { return root.setTimeout(f, 16); };
+    var caf_ = root.cancelAnimationFrame ? root.cancelAnimationFrame.bind(root) : root.clearTimeout;
+    function end(stopped) {
+      if (over) return;
+      over = true;
+      if (raf !== null) { caf_(raf); raf = null; }
+      if (stopped) kept.forEach(function (s) { try { s.stop(0); } catch (e) { /* already over */ } });
+      root.setTimeout(releaseBgm, stopped ? 0 : 500);
+      if (!stopped && typeof opts.onEnd === 'function') { try { opts.onEnd(); } catch (e) { /* none */ } }
+    }
+    function frame() {
+      raf = null;
+      if (over) return;
+      var t = clock() - t0, i = Math.min(n - 1, Math.floor(t / step));
+      if (t >= 0 && i !== lit) { lit = i; try { if (typeof opts.onCell === 'function') opts.onCell(i); } catch (e) { /* a picture that cannot light up must not stop the song */ } }
+      if (t >= n * step) { end(false); return; }
+      raf = raf_(frame);
+    }
+    raf = raf_(frame);
+    return { stop: function () { end(true); }, steps: n, step: step };
+  }
+
   return {
-    play: play, playCall: playCall, playTrain: playTrain, playBeat: playBeat, playPattern: playPattern, signature: signature,
+    play: play, playSong: playSong, playCall: playCall, playTrain: playTrain, playBeat: playBeat, playPattern: playPattern, signature: signature,
     log: log, ids: function () { return Object.keys(SOUNDS); }, CALLS: CALLS, BEATS: BEATS, STEP_MS: STEP_MS
   };
 });
