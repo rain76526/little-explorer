@@ -74,7 +74,7 @@
   function fitOnce() {
     const el = root && root.querySelector('.dlg-text');
     if (!el) return;
-    el.style.fontSize = ''; el.style.maxHeight = ''; el.style.setProperty('--gw', '0px'); el.style.setProperty('--gh', '0px');
+    el.style.fontSize = ''; el.style.lineHeight = ''; el.style.minHeight = ''; el.style.maxHeight = ''; el.style.setProperty('--gw', '0px'); el.style.setProperty('--gh', '0px');
     // the buttons sit ABOVE the first line of words (their lower edge 2 px over its top; they may cover the character's feet, not its face or the cards):
     // the first line keeps the whole width. Only a window with no room above (a short one: the buttons would go under the top bar) leaves a place for
     // them in the first lines of words instead (the float before the words, --gw x --gh) and the buttons keep their own place.
@@ -98,6 +98,13 @@
         const gh = cb.length ? Math.max(...cb.map((r) => r.bottom)) - er.top + 3 : 0, left = cb.length ? Math.min(...cb.map((r) => r.left)) : er.right;
         if (gh > 0) { el.style.setProperty('--gw', Math.max(0, er.right - left + 2) + 'px'); el.style.setProperty('--gh', gh + 'px'); }
       }
+    }
+    // a short window (a phone on its side): the stitched seams lie 17 px in from the top and the bottom of the box, and two lines of 15 px do not fit
+    // between them. Two lines (or more) are set in 13 px with a closer line, so both lines lie between the seams; one line keeps its size.
+    if (window.matchMedia && window.matchMedia('(max-height:450px)').matches) {
+      const r0 = document.createRange(); r0.selectNodeContents(el);
+      const lines = () => new Set([...r0.getClientRects()].map((r) => Math.round(r.top))).size;
+      if (lines() >= 2) { el.style.fontSize = '13px'; el.style.lineHeight = '1.15'; el.style.minHeight = '0'; if (lines() < 2) { el.style.fontSize = ''; el.style.lineHeight = ''; el.style.minHeight = ''; } }
     }
     let px = parseFloat(getComputedStyle(el).fontSize) || 17;
     const floor = Math.min(px, 16);   // a long sentence is not made smaller than 16 px (the box grows instead)
