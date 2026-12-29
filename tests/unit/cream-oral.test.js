@@ -30,7 +30,7 @@ const CREAM = [
   ['npc.fox.m01.hint.wrong', '慢慢看喔，紅色、藍色要輪流。那下一張，要換什麼顏色呀？'],
   ['npc.fox.m02.hint.wrong', '你先看看洞的兩邊嘛。哪一張卡，兩邊都接得起來呀？'],
   ['npc.fox.m03.hint.wrong', '看清楚圖案喔。它要回到哪一家的籃子呀？'],
-  ['npc.fox.m04.hint.wrong', '你看，光往哪個方向走呀？我們陪螢火蟲一起走嘛。'],
+  ['npc.fox.m04.hint.wrong', '你看，箭頭指著哪個方向呀？我們陪螢火蟲一起走嘛。'],
   ['npc.bear.c3m01.hint.wrong', '你看，手上還有泥土耶。哪一張圖，有泥土的情況我們該怎麼做呢？'],
   ['npc.bear.c3m02.hint.wrong', '沒關係啦，我們再聽一次。這是哪一個朋友的聲音呀？'],
   ['npc.bear.c3m03.hint.wrong', '想一想喔，哪一件事最先發生呀？'],
