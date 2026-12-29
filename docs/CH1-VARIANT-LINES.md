@@ -2,7 +2,7 @@
 
 由 `node tools/dump-ch1-lines.js` 產生。每句一個固定 id，供日後配音；目前走機器語音。{villagerName} 會換成村民名字。
 
-共 112 句。
+共 115 句。
 
 | id | 句子 | 出現在 |
 |---|---|---|
@@ -43,6 +43,8 @@
 | npc.rabbit.m02.v.finish.fruit | 水果分好了，就碰一碰綠色勾勾吧。 | 第2關 級1 finish |
 | npc.rabbit.m02.v.hint.idle.cards | 我們一起看看籃子上的圖案，好不好呀？ | 第2關 級2 hints、第2關 級3 hints |
 | npc.rabbit.m02.v.hint.kind.cards | 啊，再看看籃子上的圖案嘛。不急喔，慢慢想。 | 第2關 級1 答錯提示-kind、第2關 級2 hints、第2關 級2 答錯提示-kind、第2關 級3 hints、第2關 級3 答錯提示-kind |
+| npc.rabbit.m02.v.hint.left.cards | 還有圖卡沒有回家耶。看看籃子上的圖案，把它放進去吧。 | 第2關 級2 答錯提示-short、第2關 級3 答錯提示-short |
+| npc.rabbit.m02.v.hint.left.fruit | 還有水果沒有回家耶。看看籃子上的圖案，把它放進去吧。 | 第2關 級1 答錯提示-short |
 | npc.rabbit.m02.v.point.sort | 你看籃子上的水果圖案，找和它一樣的水果。 | 第2關 級1 point |
 | npc.rabbit.m02.v.point.sort.cards | 你看籃子上的圖案，想一想，每張圖卡是哪一個籃子的？ | 第2關 級2 point、第2關 級3 point |
 | npc.rabbit.m02.v.problem.cards | 風把圖卡吹得亂七八糟，全都混在一起了。 | 第2關 級2 problem、第2關 級3 problem |
@@ -82,6 +84,7 @@
 | npc.rabbit.m04.v.hint.idle | 我們一起數數看嘛，每一種各要幾個呀？ | 第4關 級3 hints |
 | npc.rabbit.m04.v.hint.kind.over | 咦，籃子裡好像太多了耶。多的可以拿出來喔。 | 第1關 級1 答錯提示-extra、第1關 級2 答錯提示-extra、第1關 級3 答錯提示-extra、第4關 級1 答錯提示-extra、第4關 級2 答錯提示-extra、第4關 級3 hints、第4關 級3 答錯提示-extra |
 | npc.rabbit.m04.v.hint.kind.short | 咦，籃子裡好像還不夠耶。少的再放進去就好啦。 | 第1關 級1 答錯提示-short、第1關 級2 答錯提示-short、第1關 級3 答錯提示-short、第4關 級1 答錯提示-short、第4關 級2 答錯提示-short、第4關 級3 hints、第4關 級3 答錯提示-short |
+| npc.rabbit.m04.v.hint.leaf | 咦，籃子裡有葉子耶。葉子不是水果，要拿出來喔。 | 第4關 級1 答錯提示-foreign、第4關 級2 答錯提示-foreign、第4關 級3 答錯提示-foreign |
 | npc.rabbit.m04.v.point.check | 再數數看，每一種都剛剛好嗎？ | 第4關 級3 point |
 | npc.rabbit.m04.v.point.has.0.2 | 籃子裡已經有兩根香蕉了。 | 第4關 級3 point |
 | npc.rabbit.m04.v.point.has.0.3 | 籃子裡已經有三根香蕉了。 | 第4關 級3 point |

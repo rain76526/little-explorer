@@ -73,6 +73,9 @@
     l2problemCards: function () { return line(V + '2.v.problem.cards', '風把圖卡吹得亂七八糟，全都混在一起了。'); },
     l2finish: function (kind) { return line(V + '2.v.finish.' + kind, (kind === 'fruit' ? '水果' : '圖卡') + '分好了，就碰一碰綠色勾勾吧。'); },
     l2idleCards: function () { return line(V + '2.v.hint.idle.cards', '我們一起看看籃子上的圖案，好不好呀？'); },
+    l2leftCards: function () { return line(V + '2.v.hint.left.cards', '還有圖卡沒有回家耶。看看籃子上的圖案，把它放進去吧。'); },   // some cards are still on the table
+    l2leftFruit: function () { return line(V + '2.v.hint.left.fruit', '還有水果沒有回家耶。看看籃子上的圖案，把它放進去吧。'); },
+    l4leaf: function () { return line(V + '4.v.hint.leaf', '咦，籃子裡有葉子耶。葉子不是水果，要拿出來喔。'); },   // a leaf in the basket, whatever the numbers
     l2kindCards: function () { return line(V + '2.v.hint.kind.cards', '啊，再看看籃子上的圖案嘛。不急喔，慢慢想。'); },
     l2done1Cards: function () { return line(V + '2.v.complete.cards.01', '圖卡都分好了，現在一眼就能找到。'); },
     // level 3
@@ -206,9 +209,9 @@
   function hintsBy(n, q) {
     var instr = P + 'L' + n + '.instruction';
     if (n === 1) return { kind: S.l1kind(q.counts.kind).id, extra: S.l4over().id, short: S.l4short().id };
-    if (n === 2) return { kind: S.l2kindCards().id, extra: instr, short: instr };
+    if (n === 2) return { kind: S.l2kindCards().id, extra: instr, short: (q.tier === 1 ? S.l2leftFruit() : S.l2leftCards()).id };
     if (n === 3) return { kind: S.l3kind().id, extra: S.l3over().id, short: q.slots[0].capacity > q.counts.total ? S.l3short().id : 'npc.rabbit.m03.hint.kind' };   // short with places to spare: count again; the shelf exactly full: where is it empty
-    return { kind: instr, extra: S.l4over().id, short: S.l4short().id };
+    return { kind: instr, extra: S.l4over().id, short: S.l4short().id, foreign: S.l4leaf().id };
   }
   function varsOf(n, c) {
     var v = {};
@@ -229,7 +232,7 @@
     var all = ['apple', 'banana'].concat(CAT_IDS);
     all.forEach(function (x) { all.forEach(function (y) { if (x !== y) put(S.l2baskets(x, y)); }); });
     put(S.l2baskets3()); put(S.l2askFruit()); put(S.l2askCards()); put(S.l2pointFruit()); put(S.l2pointCards()); put(S.l2problemCards());
-    put(S.l2finish('fruit')); put(S.l2finish('cards')); put(S.l2idleCards()); put(S.l2kindCards()); put(S.l2done1Cards()); put(line('npc.rabbit.m02.complete.02', '真是太感謝你了。'));
+    put(S.l2finish('fruit')); put(S.l2finish('cards')); put(S.l2idleCards()); put(S.l2kindCards()); put(S.l2leftCards()); put(S.l2leftFruit()); put(S.l4leaf()); put(S.l2done1Cards()); put(line('npc.rabbit.m02.complete.02', '真是太感謝你了。'));
     for (n = 1; n <= 7; n++) { put(S.l3need(n)); put(S.l3total(n)); put(S.l3have(n)); }
     put(S.sure(1)); put(S.sure(3)); put(S.sure(4)); put(S.l3look()); put(S.l3put()); put(S.l3short()); put(S.l3over()); put(S.l3kind()); put(line(V + '3.v.finish', '蘋果架補好了，就碰一碰綠色勾勾吧。'));
     for (t = 4; t <= 7; t++) { put(S.l4problem(t)); put(S.l4finish(t)); for (a = 1; a < t; a++) { b = t - a; put(S.l4ask(a, b, t)); } }

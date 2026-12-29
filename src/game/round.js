@@ -369,6 +369,10 @@
       if (by) {   // the line depends on WHERE it went wrong (not on how many wrong answers came before); a kind with no line says nothing
         var cat = mistakeKind(feedbackTargets(level, placement()));
         hintId = by[cat] || null;
+        if (by.foreign) {   // something that is not of the question's world (a leaf in the fruit basket) is said first, whatever the numbers
+          var pl = placement();
+          if (Object.keys(pl).some(function (k) { return pl[k].some(function (it) { return it.kind === 'leaf'; }); })) hintId = by.foreign;
+        }
       }
       return { outcome: 'wrong', repeated: repeated, newWrong: !repeated, wrongCount: wrong, hint: h, hintId: hintId, speak: hintId ? [hintId] : [], feedbackTargets: feedbackTargets(level, placement(), hintId) };
     }
