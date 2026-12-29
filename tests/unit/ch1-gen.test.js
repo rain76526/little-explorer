@@ -65,7 +65,7 @@ for (const n of [1, 2, 3, 4]) {
           const sa = q.counts.startApples, sb = q.counts.startBananas, a = q.counts.apples, b = q.counts.bananas;
           assert.ok(sa + sb >= 2 && sa + sb <= 4, T + ' starts with ' + (sa + sb));
           assert.ok(Math.max(0, a - sa) + Math.max(0, b - sb) + Math.max(0, sa - a) + Math.max(0, sb - b) >= 2, T + ' needs fewer than 2 moves');
-          if (sa > a || sb > b) assert.ok(/多的可以拿出來唷。/.test(words), T + ' too many, but no hint to take out');
+          if (sa > a || sb > b) assert.ok(/多的可以拿出來喔。/.test(words), T + ' too many, but no hint to take out');
           assert.equal(Object.keys(q.startIn).length, sa + sb);
         }
         assert.ok(!/[二]顆|[二]根|[二]樣/.test(words), T + ' says 二 before a measure word');

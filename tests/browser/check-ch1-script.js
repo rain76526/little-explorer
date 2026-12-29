@@ -50,7 +50,7 @@ const INSTR = '兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。';
   // a wrong kind: the second hint, by the helper, and not the old "wrong" line
   await tap('banana-1'); await tap('apple-3');
   m = await mark(); await p.evaluate(() => onDone()); await p.waitForTimeout(600); s = await since(m);
-  chk('C5 wrong (a banana among the apples): the story\'s second hint (butter), no common wrong line', JSON.stringify(s) === JSON.stringify(['再看看桌上的圖片，跟著紅色的蘋果找。']), s);
+  chk('C5 wrong (a banana among the apples): the story\'s second hint (butter), no common wrong line', JSON.stringify(s) === JSON.stringify(['嗯……客人要的是紅蘋果喔。你看看桌上，哪些是紅蘋果呀？']), s);
   const who = await p.evaluate(() => (LE.stories.speakerOf('npc.rabbit.m01.hint.kind')));
   chk('C6 the hint lines are the helper\'s (butter)', who === 'butter' && (await p.evaluate(() => LE.stories.speakerOf('npc.rabbit.m01.hint.idle'))) === 'butter', who);
 
@@ -58,7 +58,7 @@ const INSTR = '兔子要三顆蘋果。請從桌上挑出蘋果放進籃子。';
   await p.evaluate(() => play('math.count.fruit.L1')); await p.waitForTimeout(400);
   await p.evaluate(() => { LE.coach.setIdleMs(300); LE.coach.arm(() => spoken); LE.coach.use(levelIdle); });
   m = await mark(); await p.waitForTimeout(1500); s = await since(m);
-  chk('C7 quiet for long, no mistake yet: the helper\'s first hint', s[0] === '慢慢看，紅紅的蘋果在這裡。', s);
+  chk('C7 quiet for long, no mistake yet: the helper\'s first hint', s[0] === '慢慢看喔，紅紅的蘋果就在這裡。', s);
   await p.evaluate(() => LE.coach.setIdleMs(8000));
 
   // win

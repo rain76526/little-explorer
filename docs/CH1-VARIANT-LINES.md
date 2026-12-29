@@ -2,17 +2,17 @@
 
 由 `node tools/dump-ch1-lines.js` 產生。每句一個固定 id，供日後配音；目前走機器語音。{villagerName} 會換成村民名字。
 
-共 109 句。
+共 112 句。
 
 | id | 句子 | 出現在 |
 |---|---|---|
 | npc.rabbit.m01.v.finish.apple | 紅蘋果放好了，就碰一碰綠色勾勾吧。 | 第1關 級1 finish、第1關 級2 finish |
 | npc.rabbit.m01.v.finish.banana | 香蕉放好了，就碰一碰綠色勾勾吧。 | 第1關 級1 finish、第1關 級2 finish |
 | npc.rabbit.m01.v.finish.sure | 覺得剛剛好了，就碰一碰綠色勾勾吧。 | 第1關 級3 finish |
-| npc.rabbit.m01.v.hint.idle.apple | 慢慢看，紅紅的蘋果在這裡。 | 第1關 級1 hints、第1關 級2 hints、第1關 級3 hints |
-| npc.rabbit.m01.v.hint.idle.banana | 慢慢看，黃黃的香蕉在這裡。 | 第1關 級1 hints、第1關 級2 hints、第1關 級3 hints |
-| npc.rabbit.m01.v.hint.kind.apple | 客人要的是紅蘋果。看看桌上，哪些是紅蘋果？ | 第1關 級1 hints、第1關 級2 hints、第1關 級3 hints |
-| npc.rabbit.m01.v.hint.kind.banana | 客人要的是香蕉。看看桌上，哪些是香蕉？ | 第1關 級1 hints、第1關 級2 hints、第1關 級3 hints |
+| npc.rabbit.m01.v.hint.idle.apple | 慢慢看喔，紅紅的蘋果就在這裡。 | 第1關 級1 hints、第1關 級2 hints、第1關 級3 hints |
+| npc.rabbit.m01.v.hint.idle.banana | 慢慢看喔，黃黃的香蕉就在這裡。 | 第1關 級1 hints、第1關 級2 hints、第1關 級3 hints |
+| npc.rabbit.m01.v.hint.kind.apple | 嗯……客人要的是紅蘋果喔。你看看桌上，哪些是紅蘋果呀？ | 第1關 級1 hints、第1關 級1 答錯提示-kind、第1關 級2 hints、第1關 級2 答錯提示-kind、第1關 級3 hints、第1關 級3 答錯提示-kind |
+| npc.rabbit.m01.v.hint.kind.banana | 嗯……客人要的是香蕉喔。你看看桌上，哪些是香蕉呀？ | 第1關 級1 hints、第1關 級1 答錯提示-kind、第1關 級2 hints、第1關 級2 答錯提示-kind、第1關 級3 hints、第1關 級3 答錯提示-kind |
 | npc.rabbit.m01.v.point.have.apple.1 | 籃子裡已經有一顆紅蘋果了。 | 第1關 級3 point |
 | npc.rabbit.m01.v.point.have.apple.2 | 籃子裡已經有兩顆紅蘋果了。 | 第1關 級3 point |
 | npc.rabbit.m01.v.point.have.banana.1 | 籃子裡已經有一根香蕉了。 | 第1關 級3 point |
@@ -41,8 +41,8 @@
 | npc.rabbit.m02.v.complete.cards.01 | 圖卡都分好了，現在一眼就能找到。 | 第2關 級2 complete、第2關 級3 complete |
 | npc.rabbit.m02.v.finish.cards | 圖卡分好了，就碰一碰綠色勾勾吧。 | 第2關 級2 finish、第2關 級3 finish |
 | npc.rabbit.m02.v.finish.fruit | 水果分好了，就碰一碰綠色勾勾吧。 | 第2關 級1 finish |
-| npc.rabbit.m02.v.hint.idle.cards | 我們一起看看籃子上的圖案，好嗎？ | 第2關 級2 hints、第2關 級3 hints |
-| npc.rabbit.m02.v.hint.kind.cards | 再看看籃子的圖案，慢慢想，跟著圖片。 | 第2關 級2 hints、第2關 級3 hints |
+| npc.rabbit.m02.v.hint.idle.cards | 我們一起看看籃子上的圖案，好不好呀？ | 第2關 級2 hints、第2關 級3 hints |
+| npc.rabbit.m02.v.hint.kind.cards | 啊，再看看籃子上的圖案嘛。不急喔，慢慢想。 | 第2關 級1 答錯提示-kind、第2關 級2 hints、第2關 級2 答錯提示-kind、第2關 級3 hints、第2關 級3 答錯提示-kind |
 | npc.rabbit.m02.v.point.sort | 你看籃子上的水果圖案，找和它一樣的水果。 | 第2關 級1 point |
 | npc.rabbit.m02.v.point.sort.cards | 你看籃子上的圖案，想一想，每張圖卡是哪一個籃子的？ | 第2關 級2 point、第2關 級3 point |
 | npc.rabbit.m02.v.problem.cards | 風把圖卡吹得亂七八糟，全都混在一起了。 | 第2關 級2 problem、第2關 級3 problem |
@@ -59,10 +59,13 @@
 | npc.rabbit.m02.v.request.tool.food | 我有兩個籃子，一個裝工具，一個裝食物。 | 第2關 級2 request |
 | npc.rabbit.m03.v.finish | 蘋果架補好了，就碰一碰綠色勾勾吧。 | 第3關 級1 finish、第3關 級2 finish |
 | npc.rabbit.m03.v.finish.sure | 覺得剛剛好了，就碰一碰綠色勾勾吧。 | 第3關 級3 finish |
+| npc.rabbit.m03.v.hint.extra | 咦，架子上好像太多了耶。多的可以拿下來喔。 | 第3關 級1 答錯提示-extra、第3關 級2 答錯提示-extra、第3關 級3 答錯提示-extra |
+| npc.rabbit.m03.v.hint.kind | 嗯……這裡要放的是紅蘋果喔。你看看桌上，哪些是紅蘋果呀？ | 第3關 級1 答錯提示-kind、第3關 級2 答錯提示-kind、第3關 級3 答錯提示-kind |
+| npc.rabbit.m03.v.hint.short | 咦，架子上好像還不夠耶。我們再數數看嘛。 | 第3關 級3 答錯提示-short |
 | npc.rabbit.m03.v.point.have.1 | 架上已經有一顆了。數數看，還差幾顆？ | 第3關 級2 point、第3關 級3 point |
 | npc.rabbit.m03.v.point.have.2 | 架上已經有兩顆了。數數看，還差幾顆？ | 第3關 級2 point、第3關 級3 point |
 | npc.rabbit.m03.v.point.have.3 | 架上已經有三顆了。數數看，還差幾顆？ | 第3關 級2 point、第3關 級3 point |
-| npc.rabbit.m03.v.point.look | 你看，水果架上還有空空的位置。 | 第3關 級1 point、第3關 級2 point、第3關 級3 point |
+| npc.rabbit.m03.v.point.look | 你看，水果架上還有空空的位置。 | 第3關 級1 point、第3關 級2 point |
 | npc.rabbit.m03.v.point.put | 把紅蘋果放回去吧。 | 第3關 級1 point |
 | npc.rabbit.m03.v.request.need.2 | 可以請你先數一數，再陪我把兩顆紅蘋果放回空的位置嗎？ | 第3關 級1 request |
 | npc.rabbit.m03.v.request.need.3 | 可以請你先數一數，再陪我把三顆紅蘋果放回空的位置嗎？ | 第3關 級1 request |
@@ -76,9 +79,9 @@
 | npc.rabbit.m04.v.finish.6 | 六個水果放好了，就碰一碰綠色勾勾吧。 | 第4關 級2 finish |
 | npc.rabbit.m04.v.finish.7 | 七個水果放好了，就碰一碰綠色勾勾吧。 | 第4關 級2 finish |
 | npc.rabbit.m04.v.finish.sure | 覺得剛剛好了，就碰一碰綠色勾勾吧。 | 第4關 級3 finish |
-| npc.rabbit.m04.v.hint.idle | 我們一起數數看，每一種各要幾個，好嗎？ | 第4關 級3 hints |
-| npc.rabbit.m04.v.hint.kind.over | 看看籃子裡，多的可以拿出來唷。 | 第4關 級3 hints |
-| npc.rabbit.m04.v.hint.kind.short | 看看籃子裡，少的可以再放進去唷。 | 第4關 級3 hints |
+| npc.rabbit.m04.v.hint.idle | 我們一起數數看嘛，每一種各要幾個呀？ | 第4關 級3 hints |
+| npc.rabbit.m04.v.hint.kind.over | 咦，籃子裡好像太多了耶。多的可以拿出來喔。 | 第1關 級1 答錯提示-extra、第1關 級2 答錯提示-extra、第1關 級3 答錯提示-extra、第4關 級1 答錯提示-extra、第4關 級2 答錯提示-extra、第4關 級3 hints、第4關 級3 答錯提示-extra |
+| npc.rabbit.m04.v.hint.kind.short | 咦，籃子裡好像還不夠耶。少的再放進去就好啦。 | 第1關 級1 答錯提示-short、第1關 級2 答錯提示-short、第1關 級3 答錯提示-short、第4關 級1 答錯提示-short、第4關 級2 答錯提示-short、第4關 級3 hints、第4關 級3 答錯提示-short |
 | npc.rabbit.m04.v.point.check | 再數數看，每一種都剛剛好嗎？ | 第4關 級3 point |
 | npc.rabbit.m04.v.point.has.0.2 | 籃子裡已經有兩根香蕉了。 | 第4關 級3 point |
 | npc.rabbit.m04.v.point.has.0.3 | 籃子裡已經有三根香蕉了。 | 第4關 級3 point |

@@ -72,7 +72,7 @@ async function full(b, mode) {
   const total = (Date.now() - t0) / 1000;
   await p.waitForTimeout(400);
   const d = await p.evaluate(() => ({ au: window.__au, said: window.__said, ev: window.__ev, acts: window.__acts, fetched: window.__fetch }));
-  d.said = d.said.slice(Math.max(0, d.said.indexOf('小冒險家，歡迎你。') >= 0 ? d.said.indexOf('小冒險家，歡迎你。') : d.said.indexOf('冒險家，我是奶油，我也是位冒險家。')));
+  d.said = d.said.slice(Math.max(0, d.said.indexOf('小冒險家，歡迎你。') >= 0 ? d.said.indexOf('小冒險家，歡迎你。') : d.said.indexOf('嘿，冒險家！我是奶油，我也是冒險家喔！')));
   const out = { mode, total, errs, mp3, seen: await seen(p), d };
   await ctx.close();
   return out;
@@ -120,7 +120,7 @@ async function full(b, mode) {
   chk('A1 the opening played to the end by itself and wrote the flag', A.seen === true, A.seen);
   chk('A2 16 scenes were shown', A.d.acts.length === 16, A.d.acts.map((a) => a.id));
   chk('A3 26 recordings were started, one for each of the mayor\'s sentences, each file once, in order', ids.length === 26 && new Set(ids).size === 26 && ids.every((s) => /^story-opening\/mayor-.*\.mp3$/.test(s)), ids);
-  chk('A4 the dog\'s 3 sentences (and only those) were said by the device voice', A.d.said.length === 3 && A.d.said[0] === '冒險家，我是奶油，我也是位冒險家。' && A.d.said[2] === '這條紅圍巾送給你，陪你一起出發。', A.d.said);
+  chk('A4 the dog\'s 3 sentences (and only those) were said by the device voice', A.d.said.length === 3 && A.d.said[0] === '嘿，冒險家！我是奶油，我也是冒險家喔！' && A.d.said[2] === '來，這條紅圍巾送給你。戴好了，我們就出發囉！', A.d.said);
   chk('A5 no two sounds at once (audio and device voice never overlap)', overlap(A.d.ev) === 0, overlap(A.d.ev));
   chk('A6 every recording that started also ended (the scene waited for it)', A.d.ev.filter((e) => e.k === 'audio-start').length === A.d.ev.filter((e) => e.k === 'audio-end').length);
   chk('A7 console: no error', A.errs.length === 0, A.errs);

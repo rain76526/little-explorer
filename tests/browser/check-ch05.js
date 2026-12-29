@@ -17,7 +17,7 @@ const SIZES = [[320, 568], [390, 844], [568, 320], [1024, 768]].filter((z) => !p
 const lv = (t) => [1, 2, 3, 4].reduce((o, n) => Object.assign(o, { [t + '.L' + n]: { bestStars: 3, coinsEarned: 5 } }), {});
 // every chapter before the farm is done (the shared save, seed-all.before), so the farm is the chapter of the day
 const SAVE = require('../helpers/seed-all.js').before('ch05');
-const WRONG = { 1: '慢慢看，乾乾的土需要水唷。', 2: '先看看哪一張是最早發生的事，再往後排。', 3: '先看植物哪裡不舒服，再找能幫忙的圖。', 4: '先看今天的天氣，再找能保護身體的衣服。' };
+const WRONG = { 1: '慢慢看喔，乾乾的土，小種子是不是想喝水呀？', 2: '想一想喔，哪一張最先發生呀？再一張一張往後排。', 3: '咦，這株植物哪裡不舒服呀？我們找找能幫助它的圖。', 4: '你看看今天的天氣嘛。出門要穿戴什麼，身體才不會不舒服呀？' };
 const RIGHT = { 1: ['watering-can'], 2: ['seed', 'water', 'wet-soil', 'sprout', 'flower'], 3: ['water', 'sun', 'adult'], 4: ['sun-hat'] };
 const BAD = { 1: [['stone'], ['sun-hat']], 2: [['water', 'seed', 'wet-soil', 'sprout', 'flower'], ['seed', 'water', 'wet-soil', 'flower', 'sprout'], ['flower', 'sprout', 'wet-soil', 'water', 'seed']],
   3: [['sun', 'water', 'adult'], ['water', 'adult', 'sun'], ['adult', 'sun', 'water']], 4: [['thick-coat'], ['rain-boots']] };

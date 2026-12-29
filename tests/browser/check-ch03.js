@@ -24,7 +24,7 @@ const SAVE = JSON.stringify({
   gems: { math: { date: D, source: 'task:math.count.fruit' }, cognition: { date: D, source: 'chapter:story.forest.return-home' } }, tree: { restoredOn: null },
   story: { prologueSeen: true, chapters: { ch01: { ceremonyDone: D, mainlineCeremonyDone: D }, ch02: { ceremonyDone: null, mainlineCeremonyDone: D } } }, migration: null
 });
-const WRONG = { 1: '看看手上的泥土，哪一張圖是先讓手碰到水？', 2: '再聽一次，找和聲音一樣的朋友。', 3: '想一想，哪一張是最先發生的事？', 4: '看看天空。太陽剛出來的時候，小火車在哪裡？' };
+const WRONG = { 1: '你看，手上還有泥土耶。哪一張圖，有泥土的情況我們該怎麼做呢？', 2: '沒關係啦，我們再聽一次。這是哪一個朋友的聲音呀？', 3: '想一想喔，哪一件事最先發生呀？', 4: '你看看天空嘛。太陽剛出來的時候，小火車在哪裡呀？' };
 const RIGHT = { 1: ['water', 'soap', 'rinse'], 2: ['owl'], 3: ['dark-sky', 'rain', 'umbrella-home'], 4: ['leave', 'move', 'arrive'] };
 const BAD = { 1: [['soap', 'water', 'rinse'], ['rinse', 'soap', 'water'], ['water', 'rinse', 'soap']], 2: [['frog'], ['dog']], 3: [['rain', 'dark-sky', 'umbrella-home'], ['umbrella-home', 'rain', 'dark-sky'], ['dark-sky', 'umbrella-home', 'rain']], 4: [['arrive', 'move', 'leave'], ['move', 'leave', 'arrive'], ['leave', 'arrive', 'move']] };
 

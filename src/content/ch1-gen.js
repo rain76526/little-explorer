@@ -61,8 +61,8 @@
     l1more: function (k) { var f = FRUIT[k]; return line(V + '1.v.point.more.' + k, '再數數看，還差幾' + f.m + '？'); },
     sure: function (n) { return line(V + n + '.v.finish.sure', '覺得剛剛好了，就碰一碰綠色勾勾吧。'); },   // tier 3 of levels 1, 3, 4: the places are more than the number asked for, so the last sentence does not say it is done
     l1finish: function (k) { var f = FRUIT[k]; return line(V + '1.v.finish.' + k, f.red + '放好了，就碰一碰綠色勾勾吧。'); },
-    l1idle: function (k) { var f = FRUIT[k]; return line(V + '1.v.hint.idle.' + k, '慢慢看，' + f.color + '的' + f.name + '在這裡。'); },
-    l1kind: function (k) { var f = FRUIT[k]; return line(V + '1.v.hint.kind.' + k, '客人要的是' + f.red + '。看看桌上，哪些是' + f.red + '？'); },
+    l1idle: function (k) { var f = FRUIT[k]; return line(V + '1.v.hint.idle.' + k, '慢慢看喔，' + f.color + '的' + f.name + '就在這裡。'); },
+    l1kind: function (k) { var f = FRUIT[k]; return line(V + '1.v.hint.kind.' + k, '嗯……客人要的是' + f.red + '喔。你看看桌上，哪些是' + f.red + '呀？'); },
     // level 2 (level 2 of the tiers: fruit; the others: cards of animals, food and tools - no word 水果 there)
     l2baskets: function (a, b) { return line(V + '2.v.request.' + a + '.' + b, '我有兩個籃子，一個裝' + (FRUIT[a] || CATS[a]).name + '，一個裝' + (FRUIT[b] || CATS[b]).name + '。'); },
     l2baskets3: function () { return line(V + '2.v.request.three', '我有三個籃子，分別裝動物、食物和工具。'); },
@@ -72,14 +72,17 @@
     l2pointCards: function () { return line(V + '2.v.point.sort.cards', '你看籃子上的圖案，想一想，每張圖卡是哪一個籃子的？'); },
     l2problemCards: function () { return line(V + '2.v.problem.cards', '風把圖卡吹得亂七八糟，全都混在一起了。'); },
     l2finish: function (kind) { return line(V + '2.v.finish.' + kind, (kind === 'fruit' ? '水果' : '圖卡') + '分好了，就碰一碰綠色勾勾吧。'); },
-    l2idleCards: function () { return line(V + '2.v.hint.idle.cards', '我們一起看看籃子上的圖案，好嗎？'); },
-    l2kindCards: function () { return line(V + '2.v.hint.kind.cards', '再看看籃子的圖案，慢慢想，跟著圖片。'); },
+    l2idleCards: function () { return line(V + '2.v.hint.idle.cards', '我們一起看看籃子上的圖案，好不好呀？'); },
+    l2kindCards: function () { return line(V + '2.v.hint.kind.cards', '啊，再看看籃子上的圖案嘛。不急喔，慢慢想。'); },
     l2done1Cards: function () { return line(V + '2.v.complete.cards.01', '圖卡都分好了，現在一眼就能找到。'); },
     // level 3
     l3need: function (n) { return line(V + '3.v.request.need.' + n, '可以請你先數一數，再陪我把' + w(n) + '顆紅蘋果放回空的位置嗎？'); },
     l3total: function (n) { return line(V + '3.v.request.total.' + n, '架子上要有' + w(n) + '顆紅蘋果，可以請你幫我補齊嗎？'); },
     l3have: function (n) { return line(V + '3.v.point.have.' + n, '架上已經有' + w(n) + '顆了。數數看，還差幾顆？'); },
     l3look: function () { return line(V + '3.v.point.look', '你看，水果架上還有空空的位置。'); },
+    l3short: function () { return line(V + '3.v.hint.short', '咦，架子上好像還不夠耶。我們再數數看嘛。'); },   // the shelf has more places than the answer: "where is it empty" would send a child to fill them all
+    l3over: function () { return line(V + '3.v.hint.extra', '咦，架子上好像太多了耶。多的可以拿下來喔。'); },
+    l3kind: function () { return line(V + '3.v.hint.kind', '嗯……這裡要放的是紅蘋果喔。你看看桌上，哪些是紅蘋果呀？'); },
     l3put: function () { return line(V + '3.v.point.put', '把紅蘋果放回去吧。'); },
     // level 4
     l4problem: function (t) { return line(V + '4.v.problem.' + t, '我們要準備' + w(t) + '個水果，大家才有東西一起分享。'); },
@@ -87,9 +90,9 @@
     l4pick: function () { return line(V + '4.v.request.pick', '你看桌上的水果，把野餐籃裝得剛剛好吧。'); },
     l4has: function (a, b) { return line(V + '4.v.point.has.' + a + '.' + b, '籃子裡已經有' + (a ? w(a) + '顆蘋果' : '') + (a && b ? '和' : '') + (b ? w(b) + '根香蕉' : '') + '了。'); },
     l4check: function () { return line(V + '4.v.point.check', '再數數看，每一種都剛剛好嗎？'); },
-    l4idle: function () { return line(V + '4.v.hint.idle', '我們一起數數看，每一種各要幾個，好嗎？'); },
-    l4over: function () { return line(V + '4.v.hint.kind.over', '看看籃子裡，多的可以拿出來唷。'); },
-    l4short: function () { return line(V + '4.v.hint.kind.short', '看看籃子裡，少的可以再放進去唷。'); },
+    l4idle: function () { return line(V + '4.v.hint.idle', '我們一起數數看嘛，每一種各要幾個呀？'); },
+    l4over: function () { return line(V + '4.v.hint.kind.over', '咦，籃子裡好像太多了耶。多的可以拿出來喔。'); },
+    l4short: function () { return line(V + '4.v.hint.kind.short', '咦，籃子裡好像還不夠耶。少的再放進去就好啦。'); },
     l4finish: function (t) { return line(V + '4.v.finish.' + t, w(t) + '個水果放好了，就碰一碰綠色勾勾吧。'); }
   };
 
@@ -151,7 +154,7 @@
     cap = tier === 3 ? total + pick(r, 1, 2) : total;
     var bananas = Math.min(pick(r, 2, 3), 11 - (fixed + need + extra));
     var items = redApples('shelf-apple-', fixed, { fixedIn: 'shelf' }).concat(redApples('apple-', need + extra), pieces('banana', bananas));
-    say = tier === 1 ? { request: [S.l3need(need)], point: [S.l3look(), S.l3put()] } : { request: [S.l3total(total)], point: [S.l3look(), S.l3have(fixed)] };
+    say = tier === 1 ? { request: [S.l3need(need)], point: [S.l3look(), S.l3put()] } : { request: [S.l3total(total)], point: (cap > total ? [S.l3have(fixed)] : [S.l3look(), S.l3have(fixed)]) };   // (a shelf with more places than the answer is not "empty places to fill")
     say.finish = [tier === 3 ? S.sure(3) : line(V + '3.v.finish', '蘋果架補好了，就碰一碰綠色勾勾吧。')];
     return { items: items, slots: [{ id: 'shelf', capacity: cap, min: 0, glyph: '🗄️', label: '架子' }], minPlaced: 1, slotLook: 'rows',
       answer: [{ type: 'count', slot: 'shelf', equals: total, kind: 'apple' }], prompt: '架上已經有' + w(fixed) + '顆紅蘋果，請補到' + w(total) + '顆。',
@@ -194,7 +197,18 @@
       if (q.key !== lastKey && q.items.length <= MAX_CARDS) break;
     }
     q.levelId = P + 'L' + n; q.tier = tier; q.seed = seed >>> 0; q.vars = varsOf(n, q.counts);
+    q.voice = { hintsBy: hintsBy(n, q) };
     return q;
+  }
+  // The helper's line for a wrong answer, by where it went wrong (round.js: kind = something of the wrong kind is there, extra = too many, short = not enough).
+  // A question never says a sentence of the old fixed levels (math.count.fruit.Ln.hint.*: "exactly three apples"): every id here is this question's own, a
+  // line of the finished script that has no number or fruit in it, or the question's own instruction. Both mistakes at once: the wrong kind comes first (round.js).
+  function hintsBy(n, q) {
+    var instr = P + 'L' + n + '.instruction';
+    if (n === 1) return { kind: S.l1kind(q.counts.kind).id, extra: S.l4over().id, short: S.l4short().id };
+    if (n === 2) return { kind: S.l2kindCards().id, extra: instr, short: instr };
+    if (n === 3) return { kind: S.l3kind().id, extra: S.l3over().id, short: q.slots[0].capacity > q.counts.total ? S.l3short().id : 'npc.rabbit.m03.hint.kind' };   // short with places to spare: count again; the shelf exactly full: where is it empty
+    return { kind: instr, extra: S.l4over().id, short: S.l4short().id };
   }
   function varsOf(n, c) {
     var v = {};
@@ -217,7 +231,7 @@
     put(S.l2baskets3()); put(S.l2askFruit()); put(S.l2askCards()); put(S.l2pointFruit()); put(S.l2pointCards()); put(S.l2problemCards());
     put(S.l2finish('fruit')); put(S.l2finish('cards')); put(S.l2idleCards()); put(S.l2kindCards()); put(S.l2done1Cards()); put(line('npc.rabbit.m02.complete.02', '真是太感謝你了。'));
     for (n = 1; n <= 7; n++) { put(S.l3need(n)); put(S.l3total(n)); put(S.l3have(n)); }
-    put(S.sure(1)); put(S.sure(3)); put(S.sure(4)); put(S.l3look()); put(S.l3put()); put(line(V + '3.v.finish', '蘋果架補好了，就碰一碰綠色勾勾吧。'));
+    put(S.sure(1)); put(S.sure(3)); put(S.sure(4)); put(S.l3look()); put(S.l3put()); put(S.l3short()); put(S.l3over()); put(S.l3kind()); put(line(V + '3.v.finish', '蘋果架補好了，就碰一碰綠色勾勾吧。'));
     for (t = 4; t <= 7; t++) { put(S.l4problem(t)); put(S.l4finish(t)); for (a = 1; a < t; a++) { b = t - a; put(S.l4ask(a, b, t)); } }
     for (a = 0; a <= 5; a++) for (b = 0; b <= 5; b++) if (a + b >= 2 && a + b <= 4) put(S.l4has(a, b));
     put(S.l4pick()); put(S.l4check()); put(S.l4idle()); put(S.l4over()); put(S.l4short());

@@ -18,10 +18,10 @@ const RAW = Object.fromEntries(CH.DEF.stories.map((s) => [s.id, s]));
 const joined = (lines) => norm(lines.map((l) => l.text).join(''));
 
 const SCRIPT = {
-  'farm.thirsty-seed': { entry: '我是山羊阿禾。農場的風把水壺吹到一邊，{seedName}躺在乾乾的土裡。土一直乾著，{seedName}就長不大。可以請你幫我找到水壺，陪我替它澆水嗎？你看{seedName}旁邊乾乾的土，找找水壺在哪裡。水澆好了，就碰一碰綠色勾勾吧。', wrong: '慢慢看，乾乾的土需要水唷。', complete: '土變濕了，{seedName}可以在土裡長大了。真是感謝你。' },
-  'farm.seed-to-flower': { entry: '風把{seedName}長大的圖卡吹散了，我記不起來它先喝水，還是先長出花。可以請你陪我把{seedName}長大的圖排回去嗎？排好以後，我們就知道它怎麼慢慢長大了。你看五張{seedName}長大的圖，想一想，哪一張最先發生？{seedName}的故事排好了，就碰一碰綠色勾勾吧。', wrong: '先看看哪一張是最早發生的事，再往後排。', complete: '小花開了！我們看見{seedName}一步一步長大了。真是感謝你。' },
-  'farm.plant-needs': { entry: '農場裡有三株植物需要幫忙。有的土乾了，有的地方太暗，還有一片葉子被小蟲咬了。可以請你幫我看看每株植物需要什麼嗎？找到對的方法，植物才會慢慢變好。你看每株植物的樣子，找出它需要的水、陽光或照顧葉子的圖。植物的幫忙找好了，就碰一碰綠色勾勾吧。', wrong: '先看植物哪裡不舒服，再找能幫忙的圖。', complete: '你找對方法了！植物喝到水、看見陽光，葉子也有人照顧了。真是感謝你。' },
-  'farm.safe-day': { entry: '今天是{weatherName}，農場的衣服被風吹混了，小動物也在等大家準備好一起回家。可以請你幫我挑一件適合今天的衣服嗎？穿好以後，我們就沿著安全腳印走回家。你看看天空，今天太陽好大。小動物出門要戴什麼，才不會曬傷？適合的衣服找到了，就碰一碰綠色勾勾吧。', wrong: '先看今天的天氣，再找能保護身體的衣服。', complete: '小動物戴好帽子了，可以安心回家了。真是感謝你。' }
+  'farm.thirsty-seed': { entry: '我是山羊阿禾。農場的風把水壺吹到一邊，{seedName}躺在乾乾的土裡。土一直乾著，{seedName}就長不大。可以請你幫我找到水壺，陪我替它澆水嗎？你看{seedName}旁邊乾乾的土，找找水壺在哪裡。水澆好了，就碰一碰綠色勾勾吧。', wrong: '慢慢看喔，乾乾的土，小種子是不是想喝水呀？', complete: '土變濕了，{seedName}可以在土裡長大了。真是感謝你。' },
+  'farm.seed-to-flower': { entry: '風把{seedName}長大的圖卡吹散了，我記不起來它先喝水，還是先長出花。可以請你陪我把{seedName}長大的圖排回去嗎？排好以後，我們就知道它怎麼慢慢長大了。你看五張{seedName}長大的圖，想一想，哪一張最先發生？{seedName}的故事排好了，就碰一碰綠色勾勾吧。', wrong: '想一想喔，哪一張最先發生呀？再一張一張往後排。', complete: '小花開了！我們看見{seedName}一步一步長大了。真是感謝你。' },
+  'farm.plant-needs': { entry: '農場裡有三株植物需要幫忙。有的土乾了，有的地方太暗，還有一片葉子被小蟲咬了。可以請你幫我看看每株植物需要什麼嗎？找到對的方法，植物才會慢慢變好。你看每株植物的樣子，找出它需要的水、陽光或照顧葉子的圖。植物的幫忙找好了，就碰一碰綠色勾勾吧。', wrong: '咦，這株植物哪裡不舒服呀？我們找找能幫助它的圖。', complete: '你找對方法了！植物喝到水、看見陽光，葉子也有人照顧了。真是感謝你。' },
+  'farm.safe-day': { entry: '今天是{weatherName}，農場的衣服被風吹混了，小動物也在等大家準備好一起回家。可以請你幫我挑一件適合今天的衣服嗎？穿好以後，我們就沿著安全腳印走回家。你看看天空，今天太陽好大。小動物出門要戴什麼，才不會曬傷？適合的衣服找到了，就碰一碰綠色勾勾吧。', wrong: '你看看今天的天氣嘛。出門要穿戴什麼，身體才不會不舒服呀？', complete: '小動物戴好帽子了，可以安心回家了。真是感謝你。' }
 };
 
 test('the four stories say the script word for word (names not yet filled), and 奶油 says one line for a wrong answer', () => {
@@ -33,10 +33,10 @@ test('the four stories say the script word for word (names not yet filled), and 
   });
 });
 
-test('the names are filled in: the seed is 小芽芽 and the day is 大晴天', () => {
+test('the names are filled in: the seed is 小種子 and the day is 大晴天', () => {
   const said = (id) => ST[id].entry.concat(ST[id].complete).map((b) => b.ids.map((i) => VL.textOf(i)).join('')).join('');
-  assert.match(said('farm.thirsty-seed'), /小芽芽躺在乾乾的土裡/);
-  assert.match(said('farm.seed-to-flower'), /小芽芽長大的圖卡/);
+  assert.match(said('farm.thirsty-seed'), /小種子躺在乾乾的土裡/);
+  assert.match(said('farm.seed-to-flower'), /小種子長大的圖卡/);
   assert.match(said('farm.safe-day'), /今天是大晴天/);
   Object.keys(ST).forEach((id) => assert.doesNotMatch(said(id), /[{}]/, id));
 });

@@ -1,6 +1,6 @@
 /* Chapter 5, the nature farm: 山羊阿禾的自然農場 (the green gem). The words are Ryder's final script, word for word (the same words are in
    tests/unit/story-ch05.test.js, which compares them). Every sentence is a voice line of its own (a sentence ends at 。 ！ or ？). None is
-   recorded yet (speech synthesis). {seedName} = 小芽芽 and {weatherName} = 大晴天 (the level's data: the sky of level 4 is the sunny one).
+   recorded yet (speech synthesis). {seedName} = 小種子 and {weatherName} = 大晴天 (the level's data: the sky of level 4 is the sunny one).
    奶油's one line per level is the story's `hints.wrong`. Registers the chapter and the farm scene when loaded (index.html loads it when the
    chapter goes live). Classic script: window.LE.storyCh05 and require() in node. */
 (function (root, factory) {
@@ -12,7 +12,7 @@
   'use strict';
 
   var P = 'story.farm.care-life.';
-  var SEED = '小芽芽', WEATHER = '大晴天';
+  var SEED = '小種子', WEATHER = '大晴天';
 
   function part(n, name, role, pose, texts) {
     return texts.map(function (t, i) {
@@ -46,7 +46,7 @@
         request: ['土一直乾著，{seedName}就長不大。', '可以請你幫我找到水壺，陪我替它澆水嗎？'],
         point: ['你看{seedName}旁邊乾乾的土，找找水壺在哪裡。'],
         finish: '水澆好了，就碰一碰綠色勾勾吧。',
-        wrong: '慢慢看，乾乾的土需要水唷。',
+        wrong: '慢慢看喔，乾乾的土，小種子是不是想喝水呀？',
         complete: ['土變濕了，{seedName}可以在土裡長大了。', '真是感謝你。']
       }),
       story(2, 'farm.seed-to-flower', {
@@ -56,7 +56,7 @@
         request: ['可以請你陪我把{seedName}長大的圖排回去嗎？', '排好以後，我們就知道它怎麼慢慢長大了。'],
         point: ['你看五張{seedName}長大的圖，想一想，哪一張最先發生？'],
         finish: '{seedName}的故事排好了，就碰一碰綠色勾勾吧。',
-        wrong: '先看看哪一張是最早發生的事，再往後排。',
+        wrong: '想一想喔，哪一張最先發生呀？再一張一張往後排。',
         complete: ['小花開了！', '我們看見{seedName}一步一步長大了。', '真是感謝你。']
       }),
       story(3, 'farm.plant-needs', {
@@ -64,7 +64,7 @@
         request: ['可以請你幫我看看每株植物需要什麼嗎？', '找到對的方法，植物才會慢慢變好。'],
         point: ['你看每株植物的樣子，找出它需要的水、陽光或照顧葉子的圖。'],
         finish: '植物的幫忙找好了，就碰一碰綠色勾勾吧。',
-        wrong: '先看植物哪裡不舒服，再找能幫忙的圖。',
+        wrong: '咦，這株植物哪裡不舒服呀？我們找找能幫助它的圖。',
         complete: ['你找對方法了！', '植物喝到水、看見陽光，葉子也有人照顧了。', '真是感謝你。']
       }),
       story(4, 'farm.safe-day', {
@@ -73,7 +73,7 @@
         request: ['可以請你幫我挑一件適合今天的衣服嗎？', '穿好以後，我們就沿著安全腳印走回家。'],
         point: ['你看看天空，今天太陽好大。', '小動物出門要戴什麼，才不會曬傷？'],
         finish: '適合的衣服找到了，就碰一碰綠色勾勾吧。',
-        wrong: '先看今天的天氣，再找能保護身體的衣服。',
+        wrong: '你看看今天的天氣嘛。出門要穿戴什麼，身體才不會不舒服呀？',
         complete: ['小動物戴好帽子了，可以安心回家了。', '真是感謝你。']
       })
     ],

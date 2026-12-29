@@ -95,7 +95,7 @@
 
   // --- the finale (the cloud house): the six coloured lights with their sign, and the three instruments of the rainbow wind ---
   // A light is a colour AND a sign (star, wave, leaf, heart, seed, cloud): the colour is never the only way to tell them apart.
-  // 'light-<colour>' is the card (filled), 'branch-<colour>' the empty branch it goes to (the same sign, pale, with the colour's ring).
+  // 'light-<colour>' is the villager card's badge (level 1), 'branch-<colour>' the empty place it goes to (the same sign, pale, with the colour's ring); level 4 draws its dots on a branch.
   var LIGHT_SIGNS = {
     star: 'M24 12 L27.500 20.500 L37 21 L29.500 27 L32 36 L24 31 L16 36 L18.500 27 L11 21 L20.500 20.500 Z',
     wave: 'M10 28 C14 18 19 18 24 26 C29 34 34 34 38 22 M10 36 C14 28 19 28 24 34 C29 40 34 40 38 32',
@@ -110,6 +110,9 @@
     var f = LIGHT_COLORS[c][0], d = LIGHT_COLORS[c][1], path = LIGHT_SIGNS[LIGHT_PAIRS[c]];
     SVG['light-' + c] = svg('<circle cx="24" cy="24" r="21" fill="' + f + '" stroke="' + d + '" stroke-width="3"/><path d="' + path + '" fill="#fff" fill-opacity=".9" stroke="#fff" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"/>');
     SVG['branch-' + c] = svg('<circle cx="24" cy="24" r="21" fill="#fbf6e8" stroke="' + f + '" stroke-width="4" stroke-dasharray="5 3"/><path d="' + path + '" fill="none" stroke="' + d + '" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"/>');
+    // 'twig-<colour>': the branch of a gem (level 3 of the finale): the colour's dashed ring, and the shape of the gem it takes inside, pale
+    var gem = { red: 'math', blue: 'cognition', yellow: 'language', pink: 'social', green: 'nature', purple: 'creative' }[c];
+    SVG['twig-' + c] = svg('<circle cx="24" cy="24" r="21" fill="#fbf6e8" stroke="' + f + '" stroke-width="4" stroke-dasharray="5 3"/><g transform="translate(10.800 10.800) scale(.55)">' + GEM_SHAPES[gem]('#fbf6e8', d) + '</g>');
   });
   SVG['drum'] = svg('<ellipse cx="24" cy="15" rx="17" ry="6" fill="#f3d9a4" stroke="#8a5a2b" stroke-width="3"/><path d="M7 15 V32 C7 36 15 40 24 40 C33 40 41 36 41 32 V15 C41 19 33 21 24 21 C15 21 7 19 7 15 Z" fill="#e0584b" stroke="#8a5a2b" stroke-width="3" stroke-linejoin="round"/><path d="M13 24 L20 38 M24 24 V40 M35 24 L28 38" stroke="#fbe9c8" stroke-width="2" fill="none"/>');
   SVG['bell'] = svg('<path d="M24 5 C14 5 12 15 12 24 C12 31 8 33 8 36 H40 C40 33 36 31 36 24 C36 15 34 5 24 5 Z" fill="#f5cf3b" stroke="#b08f1c" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="40" r="4" fill="#b08f1c"/><path d="M17 14 C17 18 17 22 16 26" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>');

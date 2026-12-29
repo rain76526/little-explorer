@@ -3,9 +3,11 @@
 // node tools/dump-ch1-lines.js
 const fs = require('fs'), path = require('path');
 const gen = require('../src/content/ch1-gen.js');
+const cat = gen.catalog();
 const seen = {};   // id -> { text, where:Set }
 for (const n of [1, 2, 3, 4]) for (const tier of [1, 2, 3]) for (let s = 1; s <= 600; s++) {
   const q = gen.gen(n, tier, s * 7919, null);
+  Object.keys(q.voice.hintsBy).forEach((k) => { const id = q.voice.hintsBy[k]; if (!cat[id]) return; const e = seen[id] || (seen[id] = { text: cat[id], where: new Set() }); e.where.add('第' + n + '關 級' + tier + ' 答錯提示-' + k); });   // (the helper's line for a wrong answer, by what went wrong)
   Object.keys(q.say).forEach((part) => q.say[part].forEach((l) => { const e = seen[l.id] || (seen[l.id] = { text: l.text, where: new Set() }); e.where.add('第' + n + '關 級' + tier + ' ' + part); }));
 }
 const ids = Object.keys(seen).sort();

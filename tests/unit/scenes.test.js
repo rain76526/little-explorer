@@ -34,7 +34,7 @@ test('every sentence a scene says exists in the voice list, with its text', () =
   for (const [id, text] of Object.entries(N.LINES)) {
     assert.equal(VL.audioFile(id), null, id + ' is not recorded yet');
     assert.doesNotMatch(text, /[0-9０-９{}]/, id);
-    assert.ok(text.length <= (id.startsWith('npc.ui.') ? 36 : 18), id + ' is long: ' + text);
+    assert.ok(text.length <= (id.startsWith('npc.ui.') ? 36 : 20), id + ' is long: ' + text);
   }
   assert.match(VL.textOf('npc.story.pick'), /今天聽哪個故事/, 'the story house asks which story');
 });

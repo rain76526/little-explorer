@@ -80,7 +80,7 @@
         request: ['{villagerName}需要{appleCount}顆紅蘋果，可以請你幫我挑出{appleCount}顆紅蘋果嗎？'],
         point: ['客人想要{appleCount}顆紅蘋果。', '碰一碰紅蘋果，再碰一碰籃子，蘋果就會跳進去唷。'],
         finish: '蘋果放好了，就碰一碰綠色勾勾吧。',
-        hints: ['慢慢看，紅紅的蘋果在這裡。', '再看看桌上的圖片，跟著紅色的蘋果找。'],
+        hints: ['慢慢看喔，紅紅的蘋果就在這裡。', '嗯……客人要的是紅蘋果喔。你看看桌上，哪些是紅蘋果呀？'],
         place: [{ when: { slot: 'basket', kind: 'apple', op: 'eq', n: 1 }, lines: [{ id: 'npc.rabbit.m01.place.found', text: '找到一顆了！', pose: 'happy' }, { id: 'npc.rabbit.m01.place.more', text: '再看看，還需要幾顆？', pose: 'talk' }] }],
         complete: ['水果準備好了，{villagerName}可以來拿了。', '訂單籃裝好了，我可以把它交給{villagerName}了。', '太棒了，謝謝你的幫忙。']
       }),
@@ -89,7 +89,7 @@
         request: ['我有{basketCount}個籃子，一個裝蘋果，一個裝香蕉。', '可以請你幫我把水果分到籃子裡嗎？'],
         point: ['請看這些籃子的水果圖，水果要回到相同圖案旁。', '蘋果請放到蘋果的圖案旁邊，香蕉請放到香蕉的圖案旁邊。', HOW_TO.sort],
         finish: '水果分好了，就碰一碰綠色勾勾吧。',
-        hints: ['我們一起看看籃子上的水果圖，好嗎？', '再看看籃子的圖案，慢慢想，跟著圖片。'],
+        hints: ['我們一起看看籃子上的水果圖，好不好呀？', '啊，再看看籃子上的圖案嘛。不急喔，慢慢想。'],
         place: [{ when: { slot: 'basket-apple', kind: 'apple', op: 'gte', n: 1 }, lines: [{ id: 'npc.rabbit.m02.place.apple', text: '蘋果放進籃子了！', pose: 'happy' }] },
           { when: { slot: 'basket-banana', kind: 'banana', op: 'gte', n: 1 }, lines: [{ id: 'npc.rabbit.m02.place.banana', text: '香蕉也放進籃子了！', pose: 'happy' }] }],
         complete: ['客人的水果都分好了，現在一眼就能找到。', '真是太感謝你了。']
@@ -99,7 +99,7 @@
         request: ['客人走進店裡時，看不見完整的蘋果架，也不知道要挑哪一顆。', '可以請你先數一數，再陪我把{needCount}顆紅蘋果放回空的位置嗎？'],
         point: ['你看，水果架上還有空空的位置。', HOW_TO.restock, '每放一顆，就數一數，現在有幾顆了？'],
         finish: '蘋果架補好了，就碰一碰綠色勾勾吧。',
-        hints: ['我們一起數架上的水果，好嗎？', '再看看哪裡是空的，紅蘋果要回到那裡。'],
+        hints: ['我們一起數數看架子上的水果，好不好呀？', '咦，還有哪裡是空的呀？紅蘋果要回到空的位置喔。'],
         place: L3PLACE,
         complete: ['紅蘋果整齊排好，客人可以清楚看到每一顆。', '你真棒！！']
       }),
