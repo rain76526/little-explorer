@@ -37,10 +37,10 @@ async function run(b, w, h) {
   for (const pic of ['village', pics.filter((x) => x !== 'village')[0]].filter(Boolean)) {
     const open = await p.evaluate((i) => document.querySelector('.pz-thumb[data-pic=' + i + ']').dataset.state === 'open', pic);
     if (!open) continue;
-    for (const n of [4, 6, 9, 12]) {
+    for (const n of [4, 6, 9, 12].filter((q) => w >= 340 || q <= 6)) {   // (below 340 px wide only 4 and 6 pieces are offered)
       const T = W + ' ' + pic + ' ' + n;
       let r = await probe(p, '.pz-thumb[data-pic=' + pic + ']'); await p.mouse.click(r.cx, r.cy); await p.waitForSelector('.pz-count'); await p.waitForTimeout(300);
-      if (n === 4) for (const k of [4, 6, 9, 12]) judge(W + ' ' + pic + ' count ' + k, await probe(p, '.pz-count[data-count="' + k + '"]'), 60);
+      if (n === 4) for (const k of [4, 6, 9, 12].filter((q) => w >= 340 || q <= 6)) judge(W + ' ' + pic + ' count ' + k, await probe(p, '.pz-count[data-count="' + k + '"]'), 60);
       r = await probe(p, '.pz-count[data-count="' + n + '"]'); await p.mouse.click(r.cx, r.cy); await p.waitForSelector('.pz-piece'); await p.waitForTimeout(300);
       // solve it with real mouse touches: a piece, then its own cell
       for (let q = 0; q < n; q++) {
