@@ -24,7 +24,7 @@ const SCREEN = () => {
     tray: [...document.querySelectorAll('#choices .opt .item')].map((e) => ({ art: art(e), id: e.dataset.item, ...R(e) })),
     curtain: vis(document.getElementById('curtain')), done: vis(document.getElementById('done')), dialog: dlg ? R(dlg) : null,
     lines: [...document.querySelectorAll('.sea-line')].map((l) => l.getAttribute('class')), glow: document.querySelectorAll('.sea-glow').length,
-    scrollY: (() => { const s = document.getElementById('scene-stage'); return s.scrollHeight - s.clientHeight; })(), said: window.__said.slice(), vw: innerWidth, vh: innerHeight
+    scrollY: (() => { const s = document.getElementById('scene-stage'); let m = Math.max(s.scrollHeight - s.clientHeight, s.scrollWidth - s.clientWidth, document.documentElement.scrollWidth - document.documentElement.clientWidth); document.querySelectorAll('body *').forEach((e) => { if (e.clientWidth > 0 && /auto|scroll/.test(getComputedStyle(e).overflowX)) m = Math.max(m, e.scrollWidth - e.clientWidth); }); return m; })(),   // (sideways too: a real scrollbar of any box) said: window.__said.slice(), vw: innerWidth, vh: innerHeight
   };
 };
 // can this frog see Bobo? from the screen only (tie between two cells: the cell nearer Bobo)

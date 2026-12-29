@@ -22,6 +22,7 @@ const snap = (p) => p.evaluate(() => {
   return {
     vw: innerWidth, vh: innerHeight, scroll: (() => { const a = [scrollX, scrollY]; scrollTo(99999, 99999); const m = [scrollX, scrollY]; scrollTo(a[0], a[1]); return [a[0], a[1], m[1], m[0]]; })(),   // (how far the page can really be scrolled)
     stageScroll: (() => { const s = document.getElementById('scene-stage'); return s ? Math.max(s.scrollHeight - s.clientHeight, s.scrollWidth - s.clientWidth) : 0; })(),
+    xScroll: (() => { let m = document.documentElement.scrollWidth - document.documentElement.clientWidth; document.querySelectorAll('body *').forEach((e) => { if (e.clientWidth > 0 && /auto|scroll/.test(getComputedStyle(e).overflowX)) m = Math.max(m, e.scrollWidth - e.clientWidth); }); return m; })(),   // (a real scrollbar of any box, the page's too: browser started with scrollbars on)
     dialog: dlg ? (() => { const a = R(dlg), b = nm ? R(nm) : a; return { l: Math.min(a.l, b.l), t: Math.min(a.t, b.t), r: Math.max(a.r, b.r), b: Math.max(a.b, b.b) }; })() : null,
     units: [...document.querySelectorAll('.shk-unit')].map((u) => ({ slot: u.dataset.unit, want: u.dataset.want, fit: u.dataset.fit || null, off: u.classList.contains('off'), shaker: R(u.querySelector('.shk-shaker')), invite: u.querySelector('.shk-shaker').classList.contains('invite'),
       held: (u.querySelector('.shk-shaker .item') || {}).dataset ? u.querySelector('.shk-shaker .item').dataset.item : null, chip: u.querySelector('.shk-shaker .item') ? R(u.querySelector('.shk-shaker .item')) : null,
@@ -40,7 +41,7 @@ async function level(b, w, h, tier, seed) {
   await p.waitForTimeout(1500);
   let s = await snap(p);
   const q = await p.evaluate(() => ({ wants: lvl.shaker.wants, mats: lvl.shaker.mats }));
-  chk(T + 'the middle of the screen does not scroll', s.stageScroll <= 1 && s.scroll[3] <= 1, [s.scroll, s.stageScroll]);   // (the middle of the screen does not scroll; the page as a whole has a hidden part below in every level)
+  chk(T + 'the middle of the screen does not scroll', s.stageScroll <= 1 && s.xScroll <= 1 && s.scroll[3] <= 1, [s.scroll, s.stageScroll]);   // (the middle of the screen does not scroll; the page as a whole has a hidden part below in every level)
   chk(T + 'before a shake no sound picture is shown and no card has a mark', s.units.every((u) => !u.res.hasPath && u.res.level === null && u.res.vis === 'hidden') && s.tray.every((t) => t.mark === null), s.units.map((u) => u.res));
   chk(T + 'the wanted sound is shown (moon + small wave / sun + big wave) except on the first difficulty', s.units.every((u) => (u.want === 'any') === (u.wantD === null)), s.units.map((u) => [u.want, !!u.wantD]));
   chk(T + 'everything that is touched is 48 px or more (the shakers, the cards, the green tick)', s.units.every((u) => u.shaker.w >= 48 && u.shaker.h >= 48) && s.tray.every((t) => t.w >= 44 && t.h >= 44) && s.done && s.done.w >= 44, [s.units.map((u) => [u.shaker.w, u.shaker.h]), s.tray.map((t) => [t.w, t.h]), s.done && [s.done.w, s.done.h]]);
@@ -69,7 +70,7 @@ async function level(b, w, h, tier, seed) {
   chk(T + 'the drawn waves differ by level: soft, loud and flat are three different drawings', (() => { const d = {}; s.units.forEach((u) => { d[u.res.level] = u.res.d; }); const v = Object.values(d); return new Set(v).size === v.length; })());
   chk(T + 'the wave of the wanted sound is the very drawing of the shaken one when they match (checked below)', true);
   chk(T + 'shaken materials wear a mark in the box (the ones that are still there), nothing else does', s.tray.every((t) => (t.mark === null) === !(t.id in LEVEL && wrong.includes(t.id))), s.tray.map((t) => [t.id, t.mark]));
-  chk(T + 'the middle still does not scroll and nothing is under the words', s.stageScroll <= 1 && (!s.dialog || s.units.every((u) => u.shaker.b <= s.dialog.t + 0.5)));
+  chk(T + 'the middle still does not scroll and nothing is under the words', s.stageScroll <= 1 && s.xScroll <= 1 && (!s.dialog || s.units.every((u) => u.shaker.b <= s.dialog.t + 0.5)));
   // pour out, then the right things
   for (const k of wrong) { await p.click('.shk-shaker [data-item="' + k + '"]'); await p.waitForTimeout(250); }
   s = await snap(p);

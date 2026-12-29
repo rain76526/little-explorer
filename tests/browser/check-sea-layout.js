@@ -67,6 +67,8 @@ const MEASURE = async () => {
     for (const id of ids) { const cell = free.pop(); await p.click('#choices [data-item="' + id + '"]'); await p.waitForTimeout(120); await p.click('[data-slot="' + cell + '"]'); await p.waitForTimeout(220); }
     await p.waitForTimeout(500);
     const m = await p.evaluate(MEASURE);
+    const xs = await p.evaluate(() => { let x = document.documentElement.scrollWidth - document.documentElement.clientWidth; document.querySelectorAll('body *').forEach((e) => { if (e.clientWidth > 0 && /auto|scroll/.test(getComputedStyle(e).overflowX)) x = Math.max(x, e.scrollWidth - e.clientWidth); }); return x; });
+    ok(xs <= 1, tag + 'nothing scrolls sideways (a real scrollbar of any box, the page too): ' + xs);
     const after = await p.evaluate(() => { const R = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }; return { c: R('curtain'), d: R('done') }; });
     // 1
     const gh = m.group.b - m.group.t, midH = m.mid.h;
