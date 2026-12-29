@@ -28,7 +28,7 @@ const SAVE = (() => {
   seed.story.chapters.ch06 = { ceremonyDone: null, mainlineCeremonyDone: D };
   return JSON.stringify(seed);
 })();
-const WRONG = { 1: '看看村民卡上是什麼顏色呀？再找一樣的圖案喔。', 2: '你看我的表情和動作，找出我現在的心情，再找一件可以和我一起做的事。', 3: '看看每一顆寶石是什麼顏色呀？再把它放回一樣顏色的樹枝喔。', 4: '沒關係啦，先聽一遍喔。再跟著鼓、鈴鐺和拍手一起做。' };
+const WRONG = { 1: '想一想喔，你幫了他什麼忙呀？他送你什麼顏色的寶石呢？', 2: '你看我的表情和動作，找出我現在的心情，再找一件可以和我一起做的事。', 3: '看看每一顆寶石是什麼顏色呀？再把它放回一樣顏色的樹枝喔。', 4: '沒關係啦，先聽一遍喔。再跟著鼓、鈴鐺和拍手一起做。' };
 const SIX = ['math', 'cognition', 'language', 'social', 'nature', 'creative'];
 const RIGHT = { 1: ['fruit', 'forest', 'story', 'garden', 'farm', 'home'], 2: ['lonely', 'play'], 3: SIX, 4: ['drum-1', 'bell-1', 'clap-1', 'drum-2', 'clap-2', 'bell-2'] };
 const BAD = { 1: [['forest', 'fruit', 'story', 'garden', 'farm', 'home'], ['fruit', 'forest', 'garden', 'story', 'farm', 'home'], ['home', 'farm', 'garden', 'story', 'forest', 'fruit']],
