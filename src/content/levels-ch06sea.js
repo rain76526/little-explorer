@@ -4,10 +4,10 @@
    Content only; the rules live in src/game/round.js. Classic script: window.LE.levelsCh06sea and require() in node. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) require('./voice-lines-ch06sea.js');   // the level's sentences are known wherever the levels are
-  var api = factory();
+  var api = factory(typeof module === 'object' && module.exports ? require('./sea-gen.js') : root.LE.seaGen);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.LE = root.LE || {}; root.LE.levelsCh06sea = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (seaGen) {
   'use strict';
 
   var P = 'sea.concert.';
@@ -24,5 +24,16 @@
     };
   }
 
-  return { LEVELS: [1, 2, 3, 4].map(level), TITLES: TITLES };
+  // level 1, the stage (src/content/sea-gen.js makes the questions, level-instances plays a new one each time; this one is what a page with fixed questions plays)
+  function stage() {
+    var q = seaGen.make(1, 20261229, null);
+    return Object.assign({
+      levelId: P + 'L1', title: TITLES[1], unit: '個', cardLook: 'big', stage: true,
+      noWrong: true,   // the green tick only wakes after a curtain try that all the frogs saw through: the page never sends a wrong arrangement
+      prompt: '想一想，高高的東西要放哪裡，小青蛙才看得到波波？放好了，就拉開布幕試試看。',
+      voice: voice(1)
+    }, q);
+  }
+  var LEVELS = [stage()].concat([2, 3, 4].map(level));
+  return { LEVELS: LEVELS, TITLES: TITLES };
 });

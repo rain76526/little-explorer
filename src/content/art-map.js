@@ -30,6 +30,8 @@
   };
   var CROSS = {
     'grow-plant': { 'g3-adult': 'card.help-friend.adult-help' },   // a picture from another task
+    // chapter 6, the sea concert (level 1: the things of the stage)
+    'concert': { tree: 'card.ch06.sea-tree', flag: 'card.ch06.sea-flag', lamp: 'card.ch06.sea-lamp', flower: 'card.ch06.sea-flower', shell: 'card.ch06.sea-shell', speaker: 'card.ch06.sea-speaker' },
     // chapter 3, the story house: the washing cards of the wash-hands task, and the nine pictures drawn for the chapter (card.ch03.*)
     'complete-stories': { water: 'card.wash-hands.tap-on', soap: 'card.wash-hands.wash', rinse: 'card.wash-hands.rinse',
       owl: 'card.ch03.owl', frog: 'card.ch03.frog', dog: 'card.ch03.dog', 'dark-sky': 'card.ch03.rain-dark', rain: 'card.ch03.rain', 'umbrella-home': 'card.ch03.umbrella-home',
@@ -127,7 +129,7 @@
   function certFor(taskId) { return has(CERTS, taskId) ? CERTS[taskId] : null; }
 
   function has(o, k) { return o !== undefined && Object.prototype.hasOwnProperty.call(o, k); }
-  function task(levelId) { var p = String(levelId || '').split('.'); return p[0] === 'story' ? p[2] : (p[0] === 'cloudhouse' || p[0] === 'home') ? p[1] : null; }   // the finale's task id is 'cloudhouse.restore-star'
+  function task(levelId) { var p = String(levelId || '').split('.'); return p[0] === 'story' ? p[2] : (p[0] === 'cloudhouse' || p[0] === 'home' || p[0] === 'sea') ? p[1] : null; }   // the finale's task id is 'cloudhouse.restore-star'
 
   function artFor(levelId, role, thing) {
     var id = String(levelId || ''), t = task(id), o = typeof thing === 'string' ? { glyph: thing } : (thing || {});
