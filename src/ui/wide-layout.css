@@ -166,3 +166,6 @@ html body.wide-ui .zybook{zoom:1.6}
 /* chapter 6 after a win in a big window: the yellow frames of the places are gone (story-ui.js endPanelWide) */
 html body.wide-on #visual.ch06-onstage.ch06-won .slot::after,html body.wide-on #visual.ch06-onstage.ch06-won .slot::before{display:none!important}
 html body.wide-on #visual.ch06-onstage.ch06-won .slot,html body.wide-on #visual.ch06-onstage.ch06-won .slot .item{outline:0!important;box-shadow:none!important}
+/* the mark of a place that wants more (after a wrong answer) stands on the corner of the place, it takes no room: a mark in the row made the row wider than the group, the places wrapped under the question and the cards went down under the box of words */
+body.wide-on .scene-stage .slot{position:relative}
+body.wide-on .scene-stage .slot > .shortmark{position:absolute;right:calc(var(--qp) * -.12);top:calc(var(--qp) * -.2);margin:0;font-size:calc(var(--qp) * .5);z-index:3;pointer-events:none}

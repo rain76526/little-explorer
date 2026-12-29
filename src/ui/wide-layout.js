@@ -79,6 +79,7 @@
     if (!ro) ro = new win.ResizeObserver(function () { schedule(); });
     if (roEl) ro.unobserve(roEl);
     roEl = st; ro.observe(st);
+    st.addEventListener('scroll', function () { if (doc.body.classList.contains('wide-on') && st.scrollTop !== 0) st.scrollTop = 0; });   // the group is made to fit; the stage never scrolls in a big window (a scroll would carry the question out of the window)
   }
   function fit() {
     raf = 0;
@@ -95,18 +96,21 @@
     setCls(doc.body, 'wide-on', true);
     var n = parseInt(ch.dataset.cards || '0', 10) || ch.querySelectorAll('.opt').length || 1;
     var lid = (typeof lvl !== 'undefined' && lvl && lvl.levelId) || hold.lid || '';   // (a moment with no level: the last one stays)
-    var key = lid + '|' + win.innerWidth + 'x' + win.innerHeight;
+    var inst = (root.LE && root.LE.levelInstances && root.LE.levelInstances.current && lid && (root.LE.levelInstances.current(lid) || {}).instance) || null;   // a changing question (chapter 1): another question is another size
+    var key = lid + '|' + (inst ? inst.key + '#' + inst.seed : '') + '|' + win.innerWidth + 'x' + win.innerHeight;
     if (hold.key !== key) hold = { key: key, lid: lid, n: 0, ow: 0, cnt: 0, ty: '', tyow: 0, locked: false, last: -1, rows: 0 };
     var cnt = ch.querySelectorAll('.opt').length;
     var fewer = (hold.locked || (cnt === 0 && hold.cnt > 0)) && cnt <= hold.cnt && hold.ow > 0;   // (or every card is gone: the level is won, the size it had stays)   // the child has begun (a touch): the size stays as it was, whatever is lifted out, framed or put in
     if (n > hold.n) hold.n = n;
     if (cnt > hold.cnt) hold.cnt = cnt;
     n = hold.n;
+    if (!fewer) setVar(st, '--wtop', '4px');   // (every size is tried with the group at the top, whatever the last drawing put as its top: what fits then does not depend on where the group stood a moment ago)
     var cs = win.getComputedStyle(st), inner = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     var H = win.innerHeight, avail = st.clientHeight - 4 - parseFloat(cs.paddingBottom);   // (4 = the least padding at the top: the real one holds the group in the middle, see --wtop)
     var lo = H * MIN_FRAC, hi = H * (ch.querySelector('.opt') ? MAX_FRAC : 0.34);   // a question without cards (the lights) may grow bigger
     var rowsWanted = hold.rows || 0;   // 0: as many to a row as the width allows (always, except a changing question of chapter 1 that is better with more rows)
-    function perOf(ow) { if (ch.classList.contains('ch06-tray')) return 3; var wFit = Math.floor(inner / (ow + 8 + GAP)); return balanced(n, rowsWanted ? Math.min(wFit, Math.ceil(n / rowsWanted)) : wFit); }
+    function perOf(ow) { if (ch.classList.contains('ch06-tray')) return 3; var wFit = Math.floor(inner / (ow + 8 + GAP)); if (rowsWanted) { var pr = Math.min(wFit, Math.ceil(n / rowsWanted)), lastRow = n - (Math.ceil(n / pr) - 1) * pr; if (lastRow >= pr - 1) return pr; }   // (a number of rows that leaves the last row short, 4 + 4 + 2, is not a number of rows: the usual rows)
+      return balanced(n, wFit); }
     // the green tick stands beside the cards: at least 8 px from the character
     function tickClear(ow) {
       var dn = $('done'), npc = doc.querySelector('.scene-npc .npcpic');
@@ -117,7 +121,8 @@
       var tw = ow * 0.72, a = { left: cr.right + 12, right: cr.right + 12 + tw };   // (its width is .72 of a card, wide-layout.css: not the one it has now, which may be an old size)
       return a.right + 8 <= b.left || b.right + 8 <= a.left;   // (sideways only: the character's height moves with the box of words, a size that depended on it would change at the first touch)
     }
-    function trial(ow) { apply(st, ow, perOf(ow)); return groupHeight() <= avail * TOP && !overflowX(st) && tickClear(ow); }
+    var topFrac = TOP;   // (the group fills 84 % of the free height at most; a low window that cannot give even the smallest size that much takes all of it, below)
+    function trial(ow) { apply(st, ow, perOf(ow)); return groupHeight() <= avail * topFrac && !overflowX(st) && tickClear(ow); }
     // the biggest card size (from 14 % of the height up) at which the group fits; null when even the smallest does not
     function search() {
       if (trial(hi)) return hi;
@@ -135,10 +140,11 @@
         best = search();
         if (best === null) setCls(st, 'wide-two', false);
       }
-      if (best === null) {   // even 14 % of the height does not fit (a low window, four rows): smaller, never under 56 px, so that nothing is cut or scrolls
-        var floor = Math.min(lo, Math.max(56, H * 0.08)), a2 = floor, b2 = lo;
-        best = lo;
-        if (trial(floor)) { best = floor; for (var j = 0; j < 8; j++) { var m2 = (a2 + b2) / 2; if (trial(m2)) { a2 = m2; best = m2; } else b2 = m2; } }
+      if (best === null) {   // even 14 % of the height does not fit (a low window, four rows): smaller, never under 44 px, so that nothing is cut or scrolls
+        var floor = Math.min(lo, Math.max(44, H * 0.08)), a2 = floor, b2 = lo;
+        best = lo; topFrac = 1;
+        if (trial(floor)) { best = floor; for (var j = 0; j < 9; j++) { var m2 = (a2 + b2) / 2; if (trial(m2)) { a2 = m2; best = m2; } else b2 = m2; } }
+        topFrac = TOP;
       }
       return best;
     }
@@ -152,9 +158,24 @@
       rowsWanted = hold.rows;
     }
     best = solve();
+    // the rows chosen for this level when the box of words was one line no longer fit (it took a second line, the group has less height): another number of rows that fits is taken
+    // (always the even ones: 10 cards are 10, 5 + 5 or 4 + 3 + 3, never 9 + 1); the size is chosen again, the cards are never put under the box of words
+    if (!hold.locked && n >= 4 && !trial(best)) {
+      var keepRows = rowsWanted, found = false;
+      [0, 2, 3, 4].forEach(function (r) { if (found || r === keepRows || (r !== 0 && r >= n)) return; rowsWanted = r; var b2 = solve(); if (trial(b2)) { best = b2; found = true; } });
+      if (!found) { rowsWanted = keepRows; best = solve(); }
+    }
+    // what was worked out must be what is drawn: a group that is still taller than the free height (a size that fits by a hair in the search and not in the drawing: the rows of the
+    // places change with the size) is made smaller, step by step, until it is inside (never under 44 px)
+    apply(st, best, perOf(best));
+    for (var sh = 0; sh < 14 && !hold.locked && groupHeight() > avail && best > 44; sh++) { best = Math.max(44, best * 0.94); apply(st, best, perOf(best)); }
     // a size that is not the one of the last time (something changed under the search: a picture, a flash, a line more): drawn once more a moment later, until it stays
-    if (!hold.locked && best !== hold.last) { hold.last = best; win.clearTimeout(settleTm); settleTm = win.setTimeout(schedule, 400); }
-    hold.ow = best; if (rowsWanted) hold.rows = rowsWanted;
+    // Two sizes less than 2 px apart that take turns (a size that fits only by a hair, then the picture it makes is a hair too tall, so the other fits, ...) would be drawn for ever:
+    // the second time the old size comes back the smaller of the two is kept for this window and this level, and a size that near it is that one.
+    if (hold.pin && Math.abs(best - hold.pin) < 2) best = hold.pin;
+    else if (!hold.locked && hold.prev !== undefined && Math.abs(best - hold.prev) < 0.01 && Math.abs(best - hold.last) < 2 && best !== hold.last) { hold.pin = best = Math.min(best, hold.last); }
+    if (!hold.locked && best !== hold.last) { hold.prev = hold.last; hold.last = best; win.clearTimeout(settleTm); settleTm = win.setTimeout(schedule, 400); }
+    hold.ow = best; hold.rows = rowsWanted;
     apply(st, best, perOf(best));
     var gh = groupHeight(), wt = Math.max(4, Math.round(4 + (avail - gh) / 2));   // the group is in the middle of the free height; its top is kept as a number (the box of words may change its height later)
     setVar(st, '--wtop', wt + 'px');
@@ -177,7 +198,7 @@
     var start = function () {
       w.addEventListener('resize', schedule);
       doc.addEventListener('load', function (e) { if (e.target && e.target.tagName === 'IMG' && !hold.locked) schedule(); }, true);   // a picture that arrives late may change a height: drawn again (until the child begins)
-      doc.addEventListener('pointerdown', function (e) { if (e.target && e.target.closest && e.target.closest('#scene-stage') && !hold.locked) { fit(); hold.locked = true; } }, true);   // (drawn once more as it is now, then kept)
+      doc.addEventListener('pointerdown', function (e) { if (e.target && e.target.closest && e.target.closest('#scene-stage') && !hold.locked) { if (!(hold.ow > 0 && hold.last === hold.ow)) fit(); hold.locked = true; } }, true);   // (a size that has settled is kept as it is: the held card and the places it leaves would only give another size)   // (drawn once more as it is now, then kept)
       obs = new w.MutationObserver(function () { schedule(); });
       [$('visual'), $('choices')].forEach(function (b) { if (b) obs.observe(b, { childList: true }); });
       obs.observe(doc.body, { attributes: true, attributeFilter: ['class'] });   // a scene opens / a level changes its look
