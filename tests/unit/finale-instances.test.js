@@ -39,3 +39,9 @@ test('the shared entry gives the level its question; the static test setting kee
   try { assert.equal(I.begin(LEVEL, {}, { seed: 7 }), null); } finally { delete globalThis.__LE_QUESTION; }
   assert.deepEqual(L.get(LEVEL).slots.map((s) => s.id), ['math', 'cognition', 'language', 'social', 'nature', 'creative']);
 });
+
+test('the picture of a card is the head of the one who gives that chapter\'s gem (read from the chapter)', () => {
+  const M = require('../../src/content/art-map.js');
+  const q = F.gen(3, null);
+  q.items.forEach((it) => assert.equal(M.artFor(LEVEL, 'item', it), 'npc.' + S.chapter(GEM_OF[it.id]).npcId + '.head.talk'));
+});

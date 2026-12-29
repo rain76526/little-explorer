@@ -1,7 +1,7 @@
 /* Level 1 of the finale ("whose gem is this?") hands its question maker to the shared entry (level-instances.js), as chapter 1 does: every time
    the level begins the six gems and the six villager cards are placed in a new order, never the same order twice in a row, and never so that
    the cards in the tray (as many as fit a row, in this order) stand right under their own gems (at most two do). The retry after three wrong answers keeps the question (the shared entry).
-   Which villager gave which gem is read from the chapters (the gemId of chapter 1 to 6, in the order of the chapters), nothing is written twice.
+   Which villager gave which gem, and who he is (the picture of his card), is read from the chapters (gemId and npcId of chapter 1 to 6, in the order of the chapters).
    gen(seed, lastKey) is pure (no DOM, no save); the key names the order of the gems and the order of the cards.
    Classic script: window.LE.finaleInstances and require() in node. */
 (function (root, factory) {
@@ -17,6 +17,8 @@
   var CHAPTER_IDS = ['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06'];   // the villagers of levels-finale CHAPTERS, in the same order
 
   function gemOf(i) { var c = d.stories.chapter(CHAPTER_IDS[i]); return c ? c.gemId : null; }
+  // the picture of the card: the head of the one who gives that chapter's gem (the chapter's npcId; a chapter that changes its giver changes the card)
+  function giverArt(i) { var c = d.stories.chapter(CHAPTER_IDS[i]); return c && c.npcId ? 'npc.' + c.npcId + '.head.talk' : null; }
   function shuffle(r, list) { var o = list.slice(), i, j, t; for (i = o.length - 1; i > 0; i--) { j = Math.floor(r() * (i + 1)); t = o[i]; o[i] = o[j]; o[j] = t; } return o; }
 
   // gen(seed, lastKey) -> the level's own parts: items (the cards, in the order of the tray), slots (the gems, in the order of the row), answer, key
@@ -35,7 +37,7 @@
       tries += 1;
     } while ((same > 2 || key === lastKey) && tries < 500);
     return {
-      items: kindOrder.map(function (c) { return itemOf[c]; }),
+      items: kindOrder.map(function (c) { var it = Object.assign({}, itemOf[c]), a = giverArt(kinds.indexOf(c)); if (a) it.art = a; return it; }),
       slots: gemOrder.map(function (g) { return slotOf[g]; }),
       answer: [{ type: 'match', pairs: gems.map(function (g, i) { return { slot: g, kind: kinds[i] }; }) }],
       trayOrder: kindOrder.slice(),   // the tray keeps this order (round.js), so "under its own gem" is what the child sees
