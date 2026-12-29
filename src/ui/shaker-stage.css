@@ -65,3 +65,18 @@ body.calm .shk-shaker.invite{outline:4px solid rgba(245,166,35,.7);outline-offse
 }
 /* the things wait in rows of three over the full width of the box, so the green tick always goes on a line of its own under them */
 .scene-stage:has(.shk-stage) .sea-tray{max-width:none}
+
+/* a small portrait window (a phone of 320 px): stacked like the 390 one - the shakers, the folk, the row of things, the tick under it - not side by side (the sea-stage.css
+   rule for windows under 720 px high puts the box of things beside the stage, and there 320 px are not enough: it scrolled sideways) */
+@media (max-width:420px) and (max-aspect-ratio:5/4) and (min-height:481px){
+  .scene-stage:has(.shk-stage){flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:6px;padding-left:4px;padding-right:4px}
+  .scene-stage:has(.shk-stage)::before{display:none}
+  .scene-stage:has(.shk-stage) #visual{flex:0 0 auto;width:100%}
+  .scene-stage:has(.shk-stage) #choices{width:100%;max-width:none;align-self:stretch;margin-top:0;flex:0 0 auto}
+  .scene-stage:has(.shk-stage) .sea-tray{max-width:none;flex-wrap:nowrap;gap:3px;min-height:0}
+  .scene-stage:has(.shk-stage) .sea-tray .opt,.scene-stage:has(.shk-stage) .sea-tray .opt .item{--sea-card:max(48px,min(calc(var(--sea-cell) * .8),calc((100vw - 56px) / 5)))}
+  .scene-stage:has(.shk-stage) .sea-tray .opt{width:max(48px,min(calc(var(--sea-cell) * .8),calc((100vw - 56px) / 5)))!important}
+  .scene-stage:has(.shk-stage) .sea-tray .opt .item{width:max(48px,min(calc(var(--sea-cell) * .8),calc((100vw - 56px) / 5)))!important;height:max(48px,min(calc(var(--sea-cell) * .8),calc((100vw - 56px) / 5)))!important}
+  .scene-stage:has(.shk-stage) #done{width:60px;height:60px}
+  :root{--sea-cell:clamp(44px,min(29vw,calc((var(--sea-mid) - 232px) / 4)),124px)}
+}
