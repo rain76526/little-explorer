@@ -1,6 +1,6 @@
 /* The sentences of the finale (the cloud house) that belong to the levels: what a level says by itself on the pages that are not the story,
    the names of the cards, the villagers' own first words (a tap on a picture of level 1 says them; they are the words of the chapters, 
-   with the names filled in) and the names of the lights and instruments. The story's own lines are in story-finale.js. 奶油's lines are
+   with the names filled in) and the names of the instruments (the gems' names are in voice-lines-gems.js). The story's own lines are in story-finale.js. 奶油's lines are
    the hints, word for word. None is recorded yet (speech synthesis); the six villager sentences are said twice in the game (here and in
    their own chapter), so they are recorded twice or the chapter's recording is reused by id.
    Classic script: window.LE.voiceLinesFinale and require() in node. */
@@ -14,13 +14,13 @@
 
   var P = 'cloudhouse.restore-star.';
   var INSTRUCTION = {
-    1: '請聽村民說的話，再把事情圖放到相同顏色的光旁邊。每一道光，都有自己的故事。接好了，就碰一碰畫面上的綠色勾勾吧。',
+    1: '請聽村民說的話，再把村民放到相同顏色的圖案旁邊。接好了，就碰一碰畫面上的綠色勾勾吧。',
     2: '請看看我的表情和動作，找出我現在的心情，再找一個可以一起做的事情。找好了，就碰一碰畫面上的綠色勾勾吧。',
-    3: '請把六道彩色光接到相同顏色的樹枝。接好了，就碰一碰畫面上的綠色勾勾吧。',
+    3: '可以請你和我們一起，把每顆寶石放回到相同顏色的樹枝嗎？六顆寶石都放好了，就碰一碰綠色勾勾吧。',
     4: '請聽鼓、鈴鐺和拍手的聲音，再把彩色圖卡排成一樣的節奏。排好了，就碰一碰畫面上的綠色勾勾吧。'
   };
-  var HINT = { 1: '想一想喔，你幫了他什麼忙呀？他送你什麼顏色的寶石呢？', 3: '看看每一顆寶石是什麼顏色呀？再把它放回一樣顏色的樹枝喔。', 4: '沒關係啦，先聽一遍喔。再跟著鼓、鈴鐺和拍手一起做。' };
-  var CORRECT = { 1: '六道光的故事都接起來了！', 2: '哇，你聽懂霧絨的心情了耶！', 3: '六道光都接好了！', 4: '彩虹風吹起來了！' };
+  var HINT = { 1: '看看村民卡上是什麼顏色呀？再找一樣的圖案喔。', 3: '看看每一顆寶石是什麼顏色呀？再把它放回一樣顏色的樹枝喔。', 4: '沒關係啦，先聽一遍喔。再跟著鼓、鈴鐺和拍手一起做。' };
+  var CORRECT = { 1: '六位村民都找到圖案了！', 2: '哇，你聽懂霧絨的心情了耶！', 3: '六顆寶石都放好了！', 4: '彩虹風吹起來了！' };
   // the first words of the six villagers (PLAN 3.7), names filled in (浣熊啵啵, 小種子)
   var VILLAGERS = {
     fruit: '風把水果吹得到處都是，有客人在等著我的水果，我一時找不到它們，如果沒辦法拿水果給他們，他們可是會餓肚子的。',
@@ -30,7 +30,6 @@
     farm: '我是山羊阿禾。農場的風把水壺吹到一邊，小種子躺在乾乾的土裡，好像在等水喝。',
     home: '這是你和我的家。回到家門口，我才發現門上的顏色和圖案都不見了，我都快認不出我們的家了。'
   };
-  var LIGHTS = { 'red-star': '紅色的星星', 'blue-wave': '藍色的波浪', 'yellow-leaf': '黃色的葉子', 'pink-heart': '粉色的愛心', 'green-seed': '綠色的種子', 'purple-cloud': '紫色的雲朵' };
   var MOODS = { happy: '開心', lonely: '孤單', 'run-away': '跑開', play: '一起玩' };
   var BEATS = { drum: '鼓', bell: '鈴鐺', clap: '拍手' };
 
@@ -42,9 +41,8 @@
   });
   Object.keys(VILLAGERS).forEach(function (k) { LINES['finale.f1.' + k] = VILLAGERS[k]; });
   Object.keys(MOODS).forEach(function (k) { LINES['finale.f2.' + k] = MOODS[k]; });
-  Object.keys(LIGHTS).forEach(function (k) { LINES['finale.f3.' + k] = LIGHTS[k]; });
   Object.keys(BEATS).forEach(function (k) { LINES['finale.f4.' + k] = BEATS[k]; });
 
   voiceLines.register(LINES);
-  return { LINES: LINES, VILLAGERS: VILLAGERS, LIGHTS: LIGHTS };
+  return { LINES: LINES, VILLAGERS: VILLAGERS };
 });

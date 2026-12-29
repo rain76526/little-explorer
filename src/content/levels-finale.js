@@ -1,15 +1,15 @@
 /* Level content of the finale, the cloud house (cloudhouse.restore-star), levels 1 to 4 (PLAN-CH2-FINALE.md section 2, PM-DECISIONS 9-12):
-     L1 six clues: the six villagers' troubles (one picture of each chapter's helper; a tap says the villager's own first words) go beside the
-        light of their chapter (red fruit shop, blue forest, yellow story house, pink garden, green farm, purple home);
+     L1 six clues: the six villagers (one picture of each chapter's helper; a tap says the villager's own first words) go beside the picture of
+        their chapter's colour and sign (red fruit shop, blue forest, yellow story house, pink garden, green farm, purple home);
      L2 the mood of 霧絨: two places, a face for how she feels and a picture of what to do with her (lonely + play);
-     L3 six lights: six lights, each with a colour AND a sign (star, wave, leaf, heart, seed, cloud), go to the branch with the same colour and sign;
+     L3 gems back on the tree: the six gems go to the branch with the same colour (a branch also has the shape of its gem);
      L4 the rainbow wind: a rhythm of six beats (drum, bell, clap, drum, clap, bell); three of each instrument lie on the table, the beats light
         up the six places when the rhythm is played (src/ui/finale-ui.js, the speaker button plays it again).
    L1, L3, L4 are under the wisdom tree, L2 in the cloud house. The finale has no gem: the tree is restored when the ending has been played
    (src/ui/finale-ui.js). Content only; the rules live in src/game/round.js.
    Classic script: window.LE.levelsFinale and require() in node. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) require('./voice-lines-finale.js');   // the level's sentences are known wherever the levels are
+  if (typeof module === 'object' && module.exports) { require('./voice-lines-finale.js'); require('./voice-lines-gems.js'); }   // the level's sentences are known wherever the levels are
   var api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.LE = root.LE || {}; root.LE.levelsFinale = api; }
@@ -19,7 +19,10 @@
   var P = 'cloudhouse.restore-star.';
   var COLORS = ['red', 'blue', 'yellow', 'pink', 'green', 'purple'];
   var COLOR_NAME = { red: '紅', blue: '藍', yellow: '黃', pink: '粉', green: '綠', purple: '紫' };
-  var SIGNS = { red: 'star', blue: 'wave', yellow: 'leaf', pink: 'heart', green: 'seed', purple: 'cloud' };
+  // the gem each villager gave, in the order of the chapters (the same order as COLORS; tests/unit/levels-finale.test.js checks it against the
+  // chapters' own gemId, and src/content/finale-instances.js reads the real data when a level begins)
+  var GEMS = ['math', 'cognition', 'language', 'social', 'nature', 'creative'];
+  var GEM_NAME = { math: '數學寶石', cognition: '認知寶石', language: '語文寶石', social: '社交寶石', nature: '自然寶石', creative: '創作寶石' };   // = gem.name.* of voice-lines-gems.js (tests compare)
   var CHAPTERS = ['fruit', 'forest', 'story', 'garden', 'farm', 'home'];
   var CHAPTER_NAME = { fruit: '水果商店', forest: '森林', story: '故事屋', garden: '花園', farm: '農場', home: '我的家' };
   var BEATS = ['drum', 'bell', 'clap', 'drum', 'clap', 'bell'];
@@ -34,13 +37,13 @@
   var LEVELS = [
     {
       levelId: P + 'L1',
-      title: '六道光的線索',
+      title: '六位村民的線索',
       unit: '張',
       cardLook: 'big',   // the big picture cards of the main story (cards-big.css)
       speakItems: true,   // a tap on a picture says the villager's own words first
-      prompt: '請聽村民說的話，再把事情圖放到相同顏色的光旁邊。每一道光，都有自己的故事。接好了，就碰一碰畫面上的綠色勾勾吧。',
+      prompt: '請聽村民說的話，再把村民放到相同顏色的圖案旁邊。放好了，就碰一碰畫面上的綠色勾勾吧。',
       items: CHAPTERS.map(function (c) { return it(c, c, '🙂', CHAPTER_NAME[c] + '的村民', 'finale.f1.' + c); }),
-      slots: COLORS.map(function (c) { return { id: c, capacity: 1, min: 1, glyph: tok('branch-' + c), label: COLOR_NAME[c] + '色的光' }; }),   // the place shows its colour and its sign (the villager's card carries the same two: src/ui/finale-levels.js); the words are for a reader
+      slots: COLORS.map(function (c) { return { id: c, capacity: 1, min: 1, glyph: tok('branch-' + c), label: COLOR_NAME[c] + '色的圖案' }; }),   // the place shows its colour and its sign (the villager's card carries the same two: src/ui/finale-levels.js); the words are for a reader
       answer: [{ type: 'match', pairs: COLORS.map(function (c, i) { return { slot: c, kind: CHAPTERS[i] }; }) }],
       voice: voice(1)
     },
@@ -63,14 +66,14 @@
     },
     {
       levelId: P + 'L3',
-      title: '接好六道光',
-      unit: '道',
+      title: '把寶石放回樹枝',
+      unit: '顆',
       cardLook: 'big',
-      prompt: '請把六道彩色光接到相同顏色的樹枝。接好了，就碰一碰畫面上的綠色勾勾吧。',
-      speakItems: true,   // a tap says the colour and the sign ("紅色的星星"): the colour is never the only way to tell the lights apart
-      items: COLORS.map(function (c) { return it(c + '-' + SIGNS[c], c + '-' + SIGNS[c], tok('light-' + c), COLOR_NAME[c] + '色光', 'finale.f3.' + c + '-' + SIGNS[c]); }),
-      slots: COLORS.map(function (c) { return { id: 'branch-' + c + '-' + SIGNS[c], capacity: 1, min: 1, glyph: tok('branch-' + c), label: COLOR_NAME[c] + '色樹枝' }; }),
-      answer: [{ type: 'match', pairs: COLORS.map(function (c) { return { slot: 'branch-' + c + '-' + SIGNS[c], kind: c + '-' + SIGNS[c] }; }) }],
+      prompt: '可以請你和我們一起，把每顆寶石放回到相同顏色的樹枝嗎？六顆寶石都放好了，就碰一碰綠色勾勾吧。',
+      speakItems: true,   // a tap says the name of the gem
+      items: GEMS.map(function (g) { return it(g, g, tok('gem-' + g), GEM_NAME[g], 'gem.name.' + g); }),
+      slots: GEMS.map(function (g, i) { return { id: 'twig-' + g, capacity: 1, min: 1, glyph: tok('twig-' + COLORS[i]), label: COLOR_NAME[COLORS[i]] + '色樹枝' }; }),   // the branch has the colour and the shape of its gem
+      answer: [{ type: 'match', pairs: GEMS.map(function (g) { return { slot: 'twig-' + g, kind: g }; }) }],
       voice: voice(3)
     },
     {
@@ -90,5 +93,5 @@
     }
   ];
 
-  return { LEVELS: LEVELS, COLORS: COLORS, CHAPTERS: CHAPTERS, BEATS: BEATS, SIGNS: SIGNS };
+  return { LEVELS: LEVELS, COLORS: COLORS, CHAPTERS: CHAPTERS, GEMS: GEMS, GEM_NAME: GEM_NAME, BEATS: BEATS };
 });

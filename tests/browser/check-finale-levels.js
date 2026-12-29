@@ -29,11 +29,11 @@ const SAVE = (() => {
   return JSON.stringify(seed);
 })();
 const WRONG = { 1: '想一想喔，你幫了他什麼忙呀？他送你什麼顏色的寶石呢？', 2: '你看我的表情和動作，找出我現在的心情，再找一件可以和我一起做的事。', 3: '看看每一顆寶石是什麼顏色呀？再把它放回一樣顏色的樹枝喔。', 4: '沒關係啦，先聽一遍喔。再跟著鼓、鈴鐺和拍手一起做。' };
-const SIX = ['red-star', 'blue-wave', 'yellow-leaf', 'pink-heart', 'green-seed', 'purple-cloud'];
+const SIX = ['math', 'cognition', 'language', 'social', 'nature', 'creative'];
 const RIGHT = { 1: ['fruit', 'forest', 'story', 'garden', 'farm', 'home'], 2: ['lonely', 'play'], 3: SIX, 4: ['drum-1', 'bell-1', 'clap-1', 'drum-2', 'clap-2', 'bell-2'] };
 const BAD = { 1: [['forest', 'fruit', 'story', 'garden', 'farm', 'home'], ['fruit', 'forest', 'garden', 'story', 'farm', 'home'], ['home', 'farm', 'garden', 'story', 'forest', 'fruit']],
   2: [['happy', 'play'], ['lonely', 'run-away'], ['happy', 'run-away']],
-  3: [['blue-wave', 'red-star'].concat(SIX.slice(2)), SIX.slice(0, 4).concat(['purple-cloud', 'green-seed']), SIX.slice().reverse()],
+  3: [['cognition', 'math'].concat(SIX.slice(2)), SIX.slice(0, 4).concat(['creative', 'nature']), SIX.slice().reverse()],
   4: [['bell-1', 'drum-1', 'clap-1', 'drum-2', 'clap-2', 'bell-2'], ['drum-1', 'bell-1', 'clap-1', 'clap-2', 'drum-2', 'bell-2'], ['clap-1', 'clap-2', 'clap-3', 'bell-1', 'bell-2', 'bell-3']] };
 const COUNT = { 1: 6, 2: 4, 3: 6, 4: 3 };   // (level 4: three piles of three)
 const SLOTS = { 1: 6, 2: 2, 3: 6, 4: 6 };
@@ -145,8 +145,8 @@ async function runSize(b, w, h) {
       chk(tag + 'L' + n + ': the level opens with everything in sight, the page does not scroll', entryScroll.sh <= entryScroll.ch + 1 && entryScroll.sw <= entryScroll.iw + 1 && entryScroll.sy === 0, entryScroll);
       const dupEntry = entry.filter((t, k) => entry.indexOf(t) !== k);
       chk(tag + 'L' + n + ': no sentence is said twice when the level opens', dupEntry.length === 0, dupEntry);
-      // the number the story says (six villagers, six lights) is the number of places
-      const spoken = { 1: /六位村民/, 3: /六道/ }[n];
+      // the number the story says (six villagers, six gems) is the number of places
+      const spoken = { 1: /六位村民/, 3: /六顆寶石和樹枝/ }[n];
       if (spoken) chk(tag + 'L' + n + ': the story says "six" and there are six places', entry.some((t) => spoken.test(t)) && geo.slots.length === 6, { slots: geo.slots.length, entry: entry.slice(0, 6) });
       // the scene: levels 1, 3 and 4 under the wisdom tree with 栗栗 (the name tag), level 2 in the cloud house with 霧絨
       const sc = await p.evaluate(() => ({ a: LE.scene.active() && LE.scene.area(), tag: (document.querySelector('.dlg-name') || {}).textContent }));

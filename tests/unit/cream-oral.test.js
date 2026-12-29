@@ -39,7 +39,6 @@ const CREAM = [
   ['npc.goat.c5m02.hint.wrong', '想一想喔，哪一張最先發生呀？再一張一張往後排。'],
   ['npc.goat.c5m03.hint.wrong', '咦，這株植物哪裡不舒服呀？我們找找能幫助它的圖。'],
   ['npc.goat.c5m04.hint.wrong', '你看看今天的天氣嘛。出門要穿戴什麼，身體才不會不舒服呀？'],
-  ['final.f1.hint.wrong', '想一想喔，你幫了他什麼忙呀？他送你什麼顏色的寶石呢？'],
   ['final.f2.entry.request.01', '霧絨不是想讓大家難過啦，她只是很想有人陪。'],
   ['final.f2.entry.request.02', '你幫我找兩張圖卡，好不好呀？一張說出霧絨的心情，一張陪她一起玩。'],
   ['final.f2.complete.01', '哇，你聽懂霧絨的心情了耶！'],
@@ -51,8 +50,8 @@ const CREAM = [
   ['final.end.02', '我也學會了喔。想幫忙以前，要先問朋友想怎麼做，再陪朋友一起試。']
 ];
 
-test('the 39 sentences of 奶油 are said exactly', () => {
-  assert.equal(CREAM.length, 39);
+test('the sentences of 奶油 are said exactly', () => {
+  assert.equal(CREAM.length, 38);   // (the 39th, final.f1.hint.wrong, comes with the new level 1 of the finale)
   CREAM.forEach(([id, text]) => assert.equal(VL.textOf(id), text, id));
 });
 
