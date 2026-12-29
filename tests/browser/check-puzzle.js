@@ -1,6 +1,8 @@
 'use strict';
-// Browser check: the puzzle in the games house. Four window sizes x four piece counts (4, 6, 9, 12): every piece and cell is at least 44 px on both sides,
-// nothing scrolls, the board and the tray are on the screen. Dragging: the right cell takes the piece, a wrong cell sends it back and changes nothing;
+// Browser check: the puzzle in the games house (a jigsaw: tabs and blanks, outlines for the empty places, an eye that shows the picture while it is held).
+// Eight window sizes x the piece counts (4, 6, 9, 12; below 340 px wide only 4 and 6): the core of every piece is at least 52 px, the touch squares of the tray
+// are at least 48 px and do not overlap, the tabs of the tray stay inside its frame and do not touch, the board and the tray use the room, nothing scrolls.
+// Every game is also put together with finger (touch) events. Dragging: the right cell takes the piece, a wrong cell sends it back and changes nothing;
 // touch a piece then a cell does the same; a placed piece cannot be moved; all placed = done, with the two buttons, and the done mark is kept
 // (its own key) while the main save is not touched. Locked pictures do not open; an old ceremonyDone alone never unlocks a new chapter.
 // After two misses the cell glows; a hand shows once at the start of a visit and again after 10 s, and 10 s after that a cell glows softly.
@@ -12,8 +14,8 @@ const fs = require('fs');
 const seedAll = require('../helpers/seed-all.js');
 const base = 'http://127.0.0.1:' + process.argv[2] + '/index.html';
 const SHOTS = process.env.SHOTS || '';
-const SIZES = [[320, 568], [390, 844], [568, 320], [1024, 768]].filter((s) => !process.env.ONLY || process.env.ONLY === s[0] + 'x' + s[1]);
-const COUNTS = [4, 6, 9, 12].filter((n) => !process.env.COUNT || +process.env.COUNT === n);   // COUNT=<n> runs one piece count
+const SIZES = [[320, 568], [390, 844], [568, 320], [1024, 768], [1366, 768], [1536, 864], [2000, 1022], [2560, 1300]].filter((s) => !process.env.ONLY || process.env.ONLY === s[0] + 'x' + s[1]);
+const COUNTS = [4, 6, 9, 12].filter((n) => !process.env.COUNT || +process.env.COUNT === n), offered = (w, n) => w >= 340 || n <= 6;   // COUNT=<n> runs one piece count
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 const table = [];
@@ -42,13 +44,18 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
   const rect = (p, sel) => p.evaluate((q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; }, sel);
   const dragTo = async (p, k, cell) => { const a = await rect(p, '.pz-piece[data-piece="' + k + '"]'), c = await rect(p, '.pz-cell[data-cell="' + cell + '"]'); await p.mouse.move(a.cx, a.cy); await p.mouse.down(); await p.mouse.move(a.cx + 12, a.cy + 6, { steps: 2 }); await p.mouse.move(c.cx, c.cy, { steps: 6 }); await p.mouse.up(); };
   const tapTap = async (p, k, cell) => { const a = await rect(p, '.pz-piece[data-piece="' + k + '"]'); await p.mouse.click(a.cx, a.cy); await p.waitForTimeout(60); const c = await rect(p, '.pz-cell[data-cell="' + cell + '"]'); await p.mouse.click(c.cx, c.cy); };
-  const home = (p, k) => p.evaluate((q) => { const e = document.querySelector('.pz-piece[data-piece="' + q + '"]'); return { l: parseFloat(e.style.left), t: parseFloat(e.style.top), hl: e._home.x, ht: e._home.y }; }, k);
+  // a finger: real touch events through the browser's own input path (they come to the page as pointer events of type touch)
+  const finger = async (p) => { const c = await p.context().newCDPSession(p); const send = (type, pts) => c.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id: id || 0 })) });
+    return { down: (x, y, id) => send('touchStart', [[x, y, id]]), move: (x, y, id) => send('touchMove', [[x, y, id]]), up: () => send('touchEnd', []), cancel: () => send('touchCancel', []) }; };
+  const touchDrag = async (p, f, k, cell, offx, offy) => { const a = await rect(p, '.pz-hit[data-piece="' + k + '"]'), c = await rect(p, '.pz-cell[data-cell="' + cell + '"]'); const ex = c.cx + (offx || 0), ey = c.cy + (offy || 0);
+    await f.down(a.cx, a.cy); await f.move(a.cx + 12, a.cy + 6); for (let i = 1; i <= 6; i++) await f.move(a.cx + (ex - a.cx) * i / 6, a.cy + (ey - a.cy) * i / 6); await f.up(); await p.waitForTimeout(40); };
+  const home = (p, k) => p.evaluate((q) => { const e = document.querySelector('.pz-piece[data-piece="' + q + '"]'); return { l: parseFloat(e.style.left) + e._pad, t: parseFloat(e.style.top) + e._pad, hl: e._home.x, ht: e._home.y }; }, k);
   const solidKeys = (s) => JSON.stringify([s.board, s.tray]);
 
   for (const [w, h] of SIZES) {
     const T = w + 'x' + h + ' ';
-    for (const n of COUNTS) {
-      const p = await open(w, h, FULL, true);   // (the hand has its own checks below; here it must not walk over the clicks)
+    for (const n of COUNTS.filter((q) => offered(w, q))) {
+      const p = await open(w, h, FULL, true, { hasTouch: true });   // (the hand has its own checks below; here it must not walk over the clicks)
       await toPuzzle(p); await toPlay(p, 'village', n);
       const info = await p.evaluate(() => {
         const stage = document.getElementById('scene-stage'), f = document.getElementById('pzfield').getBoundingClientRect(), sr = stage.getBoundingClientRect();
@@ -59,10 +66,12 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
       });
       const mt = await p.evaluate(() => { const m = LE.minigame.puzzleUI._mat(), r = document.getElementById('pzfield').getBoundingClientRect(); return { m, fit: document.getElementById('pz').dataset.fit, l: r.left, r: r.right, t: r.top, b: r.bottom }; });
       table.push([w + 'x' + h, n, info.mode + '/' + mt.fit, Math.round(info.pw) + 'x' + Math.round(info.ph), Math.round(info.minPiece)]);
-      chk(T + n + ' pieces: no piece is bigger than 160 px on a side (' + Math.round(info.pw) + 'x' + Math.round(info.ph) + ')', info.pw <= 160.5 && info.ph <= 160.5);
+      { const g = await p.evaluate(() => { const c = document.querySelector('.pz-cell').getBoundingClientRect(); return { w: c.width, h: c.height }; });
+        if (w >= 2000) chk(T + n + ' pieces: there is no top size - a big window gets big pieces (' + Math.round(g.w) + 'x' + Math.round(g.h) + ' px cells, more than 160)', g.w > 160 || g.h > 160, g); }
       if (mt.fit === 'mat') chk(T + n + ' pieces: the boards sit inside the leather mat and in the middle of it', mt.l >= mt.m.l - 1 && mt.r <= mt.m.r + 1 && mt.t >= mt.m.t - 1 && mt.b <= mt.m.b + 1 && Math.abs((mt.l + mt.r) / 2 - (mt.m.l + mt.m.r) / 2) <= 8, mt);
-      if (w === 1024 && mt.fit === 'mat' && (n === 9 || n === 12)) chk(T + n + ' pieces: the boards use 85 % of the mat width or more (' + Math.round((mt.r - mt.l) / (mt.m.r - mt.m.l) * 100) + ' %)', (mt.r - mt.l) >= 0.85 * (mt.m.r - mt.m.l), mt);
-      chk(T + n + ' pieces: ' + info.n + ' pieces on the tray, every piece and cell at least 44 px on both sides (smallest ' + Math.round(info.minPiece) + ')', info.n === n && info.minPiece >= 44 && info.minCell >= 44, info);
+      if (mt.fit === 'mat' && w >= 1024) { const uw = (mt.r - mt.l) / (mt.m.r - mt.m.l - 16), uh = (mt.b - mt.t) / (mt.m.b - mt.m.t - 16);   // (the usable part of the mat: 8 px of air at each side)
+        chk(T + n + ' pieces: the board and the tray together use 85 % of the usable mat in width or in height (' + Math.round(uw * 100) + ' % wide, ' + Math.round(uh * 100) + ' % high)', uw >= 0.85 || uh >= 0.85, mt); }
+      chk(T + n + ' pieces: ' + info.n + ' pieces on the tray, the core of every piece (its cell) is at least 52 px on both sides (smallest ' + Math.round(info.minCell) + ')', info.n === n && info.minCell >= 52, info);
       chk(T + n + ' pieces: nothing scrolls (the middle, the page) and the board and the tray are wholly inside the middle and the window', info.scrollY <= 1 && info.scrollX <= 1 && info.docX <= 1 && info.docY <= 1 && info.inside && info.vp, info);
       if (SHOTS && (n === 4 || n === 12)) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + '/puzzle-' + n + '-' + w + 'x' + h + '-0-entry.png' }); }
       if (n === 4 || n === 12) {
@@ -101,7 +110,7 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
             fwdSrc: document.querySelector('#pzpics img').getAttribute('src'), againSrc: document.querySelector('#pzagain img').getAttribute('src'), hop: document.getElementById('pzpics').classList.contains('hop'), npc: npc ? getComputedStyle(npc).display : 'none',
             apart: !hit(board, again) && !hit(board, fwd) && !hit(again, fwd), inWin: [again, fwd, board].every((r) => r.l >= 0 && r.t >= 0 && r.r <= innerWidth && r.b <= innerHeight) };
         });
-        chk(T + n + ': done: the empty tray is gone, the pieces give way to the whole picture (' + Math.round(dn.board.w) + ' px wide, it was ' + Math.round(dn.plan) + ')', dn.trayOpacity === '0' && dn.pieceOpacity === '0' && dn.board.w > dn.plan * 1.05, dn);
+        chk(T + n + ': done: the empty tray is gone, the pieces give way to the whole picture, not smaller than the board was (' + Math.round(dn.board.w) + ' px wide, it was ' + Math.round(dn.plan) + ')', dn.trayOpacity === '0' && dn.pieceOpacity === '0' && dn.board.w >= dn.plan, dn);
         if (dn.fit === 'mat') chk(T + n + ': done: the picture is inside the mat', dn.board.l >= dn.m.l - 1 && dn.board.r <= dn.m.r + 1 && dn.board.t >= dn.m.t - 1 && dn.board.b <= dn.m.b + 1, dn);
         chk(T + n + ': done: "go on" is icon.go-next, bigger than "again" (icon.story-again), and hops; nothing overlaps; all in the window', /icon\.go-next/.test(dn.fwdSrc) && /icon\.story-again/.test(dn.againSrc) && dn.fwd.w * dn.fwd.h > dn.again.w * dn.again.h * 1.2 && dn.hop && dn.apart && dn.inWin, dn);
         chk(T + n + ': done: Butter is there to cheer', dn.npc !== 'none', dn);
@@ -109,6 +118,114 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
         await p.click('#pzagain'); await p.waitForSelector('.pz-piece'); await p.waitForTimeout(200);
         s1 = await st(p);
         chk(T + n + ': play again gives a new shuffled board, nothing placed', s1.placed === 0 && s1.tray.some((v, i) => v !== i), s1);
+      }
+
+      // ===== a fresh game (after "again" for 4 and 12): the jigsaw's own checks =====
+      {
+        const sf = await st(p);
+        const jg = await p.evaluate(() => {
+          const nums = (t) => (String(t).match(/-?\d+(\.\d+)?/g) || []).map(Number), R = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+          const cells = [...document.querySelectorAll('.pz-cell')], holes = [...document.querySelectorAll('.pz-holes path')], faces = [...document.querySelectorAll('.pz-piece')];
+          const sameAsClip = holes.length === faces.length && holes.every((hp) => { const f = faces[+hp.dataset.cell], a = nums(hp.getAttribute('d')), b = nums(getComputedStyle(f.firstChild).clipPath); return a.length === b.length && a.every((v, j) => Math.abs(v - b[j]) < 0.02); });
+          const board = document.getElementById('pzboard'), peek = document.getElementById('pzpeek'), tray = R(document.getElementById('pztray'));
+          const hits = [...document.querySelectorAll('.pz-hit')].map((e) => Object.assign(R(e), { k: e.dataset.piece }));
+          let overlap = 0; for (let i = 0; i < hits.length; i++) for (let j = i + 1; j < hits.length; j++) { const a = hits[i], c = hits[j]; if (a.l < c.r - 0.5 && a.r > c.l + 0.5 && a.t < c.b - 0.5 && a.b > c.t + 0.5) overlap++; }
+          // the drawn outline (body and tabs) of every tray piece in page pixels: the path's extent, scaled about the middle of the box
+          const ext = faces.filter((e) => e.classList.contains('intray')).map((e) => { const r = R(e), n = nums(getComputedStyle(e.firstChild).clipPath), xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2 === 1), bw = e.offsetWidth, bh = e.offsetHeight, sc = r.w / bw, cx = r.l + r.w / 2, cy = r.t + r.h / 2;
+            return { l: cx + (Math.min(...xs) - bw / 2) * sc, r: cx + (Math.max(...xs) - bw / 2) * sc, t: cy + (Math.min(...ys) - bh / 2) * sc, b: cy + (Math.max(...ys) - bh / 2) * sc, sc: sc }; });
+          let outside = 0, touching = 0; const air = 2;
+          ext.forEach((a, i) => { if (a.l < tray.l + air || a.r > tray.r - air || a.t < tray.t + air || a.b > tray.b - air) outside++; for (let j = i + 1; j < ext.length; j++) { const c = ext[j]; if (a.l < c.r + air && a.r + air > c.l && a.t < c.b + air && a.b + air > c.t) touching++; } });
+          const eye = R(document.getElementById('pzeye')), back = R(document.getElementById('pzback'));
+          return { ghost: !!document.querySelector('.pz-ghost'), holes: holes.length, sameAsClip: sameAsClip, cellBorder: cells.map((e) => getComputedStyle(e).borderTopWidth).filter((v) => v !== '0px').length, boardBg: getComputedStyle(board).backgroundImage, peekOp: getComputedStyle(peek).opacity, peekBg: /url/.test(getComputedStyle(peek).backgroundImage),
+            hits: hits.length, minHit: Math.min(...hits.map((x) => Math.min(x.w, x.h))), overlap: overlap, outside: outside, touching: touching, scale: ext.length ? ext[0].sc : 0, eye: Math.min(eye.w, eye.h), back: Math.min(back.w, back.h), flat: document.getElementById('pzfield').classList.contains('flatcells') };
+        });
+        chk(T + n + ': no pale picture over the board (.pz-ghost is gone), the board holds no picture, the finished picture is hidden (' + jg.peekOp + ')', !jg.ghost && jg.boardBg === 'none' && jg.peekOp === '0' && jg.peekBg, jg);
+        chk(T + n + ': every empty place is a dashed knob outline that is the very path of its piece\'s cut, and no cell has a square border', jg.holes === n && jg.sameAsClip && jg.cellBorder === 0 && !jg.flat, jg);
+        chk(T + n + ': every tray piece has a transparent touch square of at least 48 px, no two overlap (' + jg.hits + ' squares, smallest ' + Math.round(jg.minHit) + ')', jg.hits === n && jg.minHit >= 48 && jg.overlap === 0, jg);
+        chk(T + n + ': the tabs of the tray pieces are inside the tray frame (2 px of air) and no two pieces touch (drawn at ' + jg.scale.toFixed(2) + ')', jg.outside === 0 && jg.touching === 0, jg);
+        chk(T + n + ': the back and the eye buttons are ' + (w >= 1200 ? '72' : '52') + ' px or more (' + Math.round(jg.back) + ', ' + Math.round(jg.eye) + ')', jg.back >= (w >= 1200 ? 71.5 : 51.5) && jg.eye >= (w >= 1200 ? 71.5 : 51.5), jg);
+        // a touch on the corner of the square, outside the .8 body, takes the piece (select, then drag)
+        { const k = sf.tray.find((v) => v !== null), hr = await rect(p, '.pz-hit[data-piece="' + k + '"]');
+          await p.mouse.click(hr.x + 3, hr.y + 3); await p.waitForTimeout(60);
+          chk(T + n + ': a touch on the corner of a square (outside the drawn piece) selects the piece', (await st(p)).selected === k);
+          await p.mouse.click(hr.x + 3, hr.y + 3); await p.waitForTimeout(60);
+          const f = await finger(p), ce = await rect(p, '.pz-cell[data-cell="' + k + '"]');
+          await f.down(hr.x + hr.w - 3, hr.y + hr.h - 3); await f.move(hr.x + hr.w + 6, hr.y + hr.h + 4);
+          for (let i = 1; i <= 6; i++) await f.move(hr.x + hr.w + 6 + (ce.cx - hr.x - hr.w - 6) * i / 6, hr.y + hr.h + 4 + (ce.cy - hr.y - hr.h - 4) * i / 6);
+          await f.up(); await p.waitForTimeout(400);
+          chk(T + n + ': a finger put on the corner of a square drags the piece into its cell', (await st(p)).board[k] === k && await p.evaluate((q) => !document.querySelector('.pz-hit[data-piece="' + q + '"]'), k), await st(p));
+        }
+        // the eye: held = the picture, let go = gone; a lost pointer, a lost focus also let go; it never takes a piece
+        { const e = await rect(p, '#pzeye'), peekOp = () => p.evaluate(() => getComputedStyle(document.getElementById('pzpeek')).opacity);
+          await p.mouse.move(e.cx, e.cy); await p.mouse.down(); await p.waitForTimeout(350);
+          const held = await peekOp(); await p.mouse.up(); await p.waitForTimeout(350);
+          chk(T + n + ': holding the eye shows the whole picture (opacity ' + held + '), letting go hides it (' + await peekOp() + ')', held === '1' && await peekOp() === '0');
+          const f = await finger(p); await f.down(e.cx, e.cy); await p.waitForTimeout(350); const h2 = await peekOp(); await f.cancel(); await p.waitForTimeout(350);
+          chk(T + n + ': a finger on the eye shows it, a lost touch hides it', h2 === '1' && await peekOp() === '0');
+          await f.down(e.cx, e.cy); await p.waitForTimeout(300); await p.evaluate(() => { const b = document.getElementById('pzeye'); b.focus(); b.blur(); }); await p.waitForTimeout(350);
+          chk(T + n + ': a lost focus hides it', await peekOp() === '0'); await f.up();
+          await p.focus('#pzeye'); await p.keyboard.down('Space'); await p.waitForTimeout(350); const kd = await peekOp(); await p.keyboard.up('Space'); await p.waitForTimeout(350);
+          chk(T + n + ': the space key holds it too', kd === '1' && await peekOp() === '0');
+          // the finger starts on the eye and slides over a tray piece: no piece is taken, nothing moves, nothing is selected
+          const before = await st(p), pk = before.tray.find((v) => v !== null), hr = await rect(p, '.pz-hit[data-piece="' + pk + '"]'), pr = await p.evaluate((q) => { const b = document.querySelector('.pz-piece[data-piece="' + q + '"]'); return [b.style.left, b.style.top]; }, pk);
+          await f.down(e.cx, e.cy); await f.move((e.cx + hr.cx) / 2, (e.cy + hr.cy) / 2); await f.move(hr.cx, hr.cy); await p.waitForTimeout(150); const mid = await st(p); await f.up(); await p.waitForTimeout(300);
+          const after = await st(p), pr2 = await p.evaluate((q) => { const b = document.querySelector('.pz-piece[data-piece="' + q + '"]'); return [b.style.left, b.style.top]; }, pk);
+          chk(T + n + ': a finger that holds the eye and slides over a piece takes no piece (nothing selected, nothing moved, nothing placed)', mid.selected === null && after.selected === null && after.placed === before.placed && JSON.stringify(pr) === JSON.stringify(pr2) && await peekOp() === '0', { before, after, pr, pr2 });
+        }
+        // the core decides, a tab never does: dropped with the core over another cell (its tab over its own) the piece goes back to the tray
+        { const g = await st(p), k = g.tray.find((v) => v !== null && v % g.cols < g.cols - 1 && g.board[v + 1] === null);
+          if (k !== undefined) {
+            const f = await finger(p), c1 = await rect(p, '.pz-cell[data-cell="' + (k + 1) + '"]'), before = JSON.stringify([g.board, g.tray]);
+            await touchDrag(p, f, k, k + 1, -0.4 * c1.w, 0); await p.waitForTimeout(450);
+            const g2 = await st(p), hm = await home(p, k);
+            chk(T + n + ': a piece let go half over the wrong cell (its tab reaching its own) goes back to the tray, nothing changes', JSON.stringify([g2.board, g2.tray]) === before && Math.abs(hm.l - hm.hl) < 1 && Math.abs(hm.t - hm.ht) < 1, { g2, hm });
+          }
+        }
+        // a tab that lies over the next cell does not take its taps: with the neighbour's piece selected, a tap on the tab's spot is a tap on the neighbour's cell
+        { const tt = await p.evaluate(() => { const g = LE.minigame.puzzleUI._state().game, M = LE.minigame.puzzle; for (let P = 0; P < g.n; P++) { const col = P % g.cols, row = Math.floor(P / g.cols), e = M.edgesOf(g, col, row);
+              for (const [dir, dc, dr] of [['r', 1, 0], ['l', -1, 0], ['b', 0, 1], ['t', 0, -1]]) if (e[dir] === 1) return { P: P, E: (row + dr) * g.cols + col + dc, dir: dir }; } return null; });
+          if (tt) {
+            const g0 = await st(p); if (g0.board[tt.P] === null) { await tapTap(p, tt.P, tt.P); await p.waitForTimeout(450); }
+            if ((await st(p)).board[tt.E] === null) {
+              const spot = await p.evaluate((t) => { const c = document.querySelector('.pz-cell[data-cell="' + t.P + '"]').getBoundingClientRect(), d = 0.2 * Math.min(c.width, c.height) / 2;
+                const x = t.dir === 'r' ? c.right + d : t.dir === 'l' ? c.left - d : c.left + c.width / 2, y = t.dir === 'b' ? c.bottom + d : t.dir === 't' ? c.top - d : c.top + c.height / 2;
+                const top = document.elementFromPoint(x, y); return { x: x, y: y, cell: top && top.classList.contains('pz-cell') ? +top.dataset.cell : (top ? top.className : null) }; }, tt);
+              chk(T + n + ': the tab of placed piece ' + tt.P + ' (' + tt.dir + ') lies over cell ' + tt.E + ' and the point under it belongs to cell ' + tt.E, spot.cell === tt.E, spot);
+              const hr = await rect(p, '.pz-hit[data-piece="' + tt.E + '"]'); await p.mouse.click(hr.cx, hr.cy); await p.waitForTimeout(80); await p.mouse.click(spot.x, spot.y); await p.waitForTimeout(450);
+              chk(T + n + ': the neighbour\'s piece, tapped onto the spot of the tab, goes into the neighbour\'s cell', (await st(p)).board[tt.E] === tt.E, await st(p));
+            }
+          }
+        }
+        // the pieces fit: with all but the last one in, the board looks the same as the finished picture (cell by cell)
+        if (n === 4 || n === 12) {
+          for (let q = 0; q < n - 1; q++) { const g = await st(p); if (g.board[q] === null) { await tapTap(p, q, q); await p.waitForTimeout(80); } }
+          await p.waitForTimeout(500);
+          const fb = await rect(p, '#pzboard'), clip = { x: Math.round(fb.x), y: Math.round(fb.y), width: Math.round(fb.w), height: Math.round(fb.h) };
+          await p.evaluate(() => document.querySelectorAll('.pz-piece').forEach((e) => { e.style.filter = 'none'; }));   // (without the seams: this is about where the pictures lie, the seams are drawn on purpose)
+          const A = (await p.screenshot({ clip })).toString('base64'), e = await rect(p, '#pzeye'); await p.mouse.move(e.cx, e.cy); await p.mouse.down(); await p.waitForTimeout(400);
+          const B = (await p.screenshot({ clip })).toString('base64'); await p.mouse.up(); await p.waitForTimeout(300);
+          const cmp = await p.evaluate(async ([a, b, cols, rows, total]) => {
+            const load = (d) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = 'data:image/png;base64,' + d; });
+            const [ia, ib] = await Promise.all([load(a), load(b)]), cv = (i) => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, i.width, i.height); }, da = cv(ia), db = cv(ib);
+            // every placed cell (a margin of 2 px off its edges; the missing piece's cell and the blanks it leaves in its neighbours are not looked at): the share of pixels that differ.
+            // The two pictures are drawn by different boxes, so a detailed edge may differ by a pixel (a few per cent); a piece that sits off by even 2 px or a wrong cut is far above that.
+            const cw = da.width / cols, ch = da.height / rows, per = []; let worstShare = 0;
+            for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { if (r * cols + c === total - 1) continue;
+              let n = 0, bad = 0; const x0 = Math.round(c * cw) + 2, x1 = Math.round((c + 1) * cw) - 2, y0 = Math.round(r * ch) + 2, y1 = Math.round((r + 1) * ch) - 2;
+              for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * da.width + x) * 4, d = Math.max(Math.abs(da.data[i] - db.data[i]), Math.abs(da.data[i + 1] - db.data[i + 1]), Math.abs(da.data[i + 2] - db.data[i + 2])); n++; if (d > 40) bad++; }
+              const share = bad / n; per.push(Math.round(share * 1000) / 10); worstShare = Math.max(worstShare, share); }
+            return { cells: per.length, worstShare: Math.round(worstShare * 1000) / 10, per: per };
+          }, [A, B, (await st(p)).cols, n / (await st(p)).cols, n]);
+          chk(T + n + ': the placed pieces and the finished picture agree in all ' + cmp.cells + ' placed cells (at most ' + cmp.worstShare + ' % of a cell\'s pixels differ, 25 % allowed: edge resampling only)', cmp.worstShare <= 25, cmp);
+          if (SHOTS) await p.screenshot({ path: SHOTS + '/puzzle-' + n + '-' + w + 'x' + h + '-3-almost.png' });
+          await tapTap(p, n - 1, n - 1); await p.waitForSelector('#pzagain', { timeout: 8000 }); await p.click('#pzagain'); await p.waitForSelector('.pz-piece'); await p.waitForTimeout(200);
+        }
+        // put the whole game together with a finger
+        { const f = await finger(p); for (let q = 0; q < n; q++) { const g = await st(p); if (g.board[q] === null) await touchDrag(p, f, q, q); await p.waitForTimeout(60); }
+          await p.waitForSelector('#pzagain', { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(300);
+          const g = await st(p);
+          chk(T + n + ': the whole game is put together with finger drags (' + g.placed + ' of ' + n + ') and the done screen comes', g.placed === n && await p.evaluate(() => !!document.querySelector('#pzfield.complete') && !!document.getElementById('pzagain')), g);
+          if (SHOTS && n === 12) await p.screenshot({ path: SHOTS + '/puzzle-' + n + '-' + w + 'x' + h + '-4-done-touch.png' }); }
       }
       await p.context().close();
     }
@@ -172,7 +289,7 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
     chk(T + 'pictures: no unreleased chapter is listed (no lock for a chapter that does not exist yet)', await p.evaluate(() => [...document.querySelectorAll('.pz-thumb')].every((e) => { const c = LE.minigame.puzzleCatalog.picture(e.dataset.pic).chapterId; return c === null || LE.stories.chapter(c); })));
     await p.click('.pz-thumb[data-pic=ch02]'); await p.waitForSelector('.pz-count');
     const cs = await p.evaluate(() => [...document.querySelectorAll('.pz-count')].map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.count, Math.round(r.width), Math.round(r.height)]; }));
-    chk(T + 'piece counts: four buttons, 4, 6, 9, 12, 64 px or more, no words on them', cs.map((c) => c[0]).join() === '4,6,9,12' && cs.every((c) => c[1] >= 64 && c[2] >= 48) && await p.evaluate(() => [...document.querySelectorAll('.pz-count')].every((e) => e.textContent.trim() === '')), cs);
+    chk(T + 'piece counts: the buttons 4, 6, 9, 12 (below 340 px wide only 4 and 6), 64 px or more, no words on them', cs.map((c) => c[0]).join() === [4, 6, 9, 12].filter((q) => offered(w, q)).join() && cs.every((c) => c[1] >= 64 && c[2] >= 48) && await p.evaluate(() => [...document.querySelectorAll('.pz-count')].every((e) => e.textContent.trim() === '')), cs);
     await p.click('.pz-count[data-count="4"]'); await p.waitForSelector('.pz-piece');
     // the first game of the visit: a hand shows how after half a second and no card flies or cell is filled; a touch stops it
     await p.waitForFunction(() => !!document.querySelector('.hint-hand'), null, { timeout: 4000 }).then(() => chk(T + 'the hand shows how at the start of the first game of the visit', true), () => chk(T + 'the hand shows how at the start of the first game of the visit', false));
@@ -246,8 +363,8 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
       await p.click('.pz-thumb[data-pic=village]'); await p.waitForSelector('.pz-count'); await p.waitForTimeout(300);
       chk('390x844 ' + gender + ': the piece counts load no big picture either: ' + JSON.stringify(big), big.length === 0);
       await p.click('.pz-count[data-count="4"]'); await p.waitForSelector('.pz-piece'); await p.waitForTimeout(500);
-      const bg = await p.evaluate(() => document.querySelector('.pz-piece').style.backgroundImage);
-      chk('390x844 ' + gender + ': the board shows the village picture of this explorer and fetches only that one big picture (' + big.join() + ')', want.test(bg) && big.length === 1 && want.test(big[0]), { bg, big });
+      const bg = await p.evaluate(() => document.getElementById('pzpeek').style.backgroundImage + document.querySelector('.pz-face').style.backgroundImage);
+      chk('390x844 ' + gender + ': the finished picture (under the eye) and the pieces use the village picture of this explorer and fetch only that one big picture (' + big.join() + ')', want.test(bg) && big.length === 1 && want.test(big[0]), { bg, big });
       await p.context().close();
     }
   }
