@@ -11,7 +11,7 @@
   // The three areas of the first version, then one area per place of the main story (chapters 2-6 and the finale).
   // tasks.byArea('story') is still only the three old story tasks: a new chapter lives in its own area.
   var LEGACY_AREAS = Object.freeze(['math', 'logic', 'story']);
-  var AREAS = Object.freeze(LEGACY_AREAS.concat(['forest', 'storyhouse', 'garden', 'farm', 'home', 'cloudhouse']));
+  var AREAS = Object.freeze(LEGACY_AREAS.concat(['forest', 'storyhouse', 'garden', 'farm', 'home', 'sea', 'cloudhouse']));
 
   function def(id, area, title) {
     return Object.freeze({ id: id, area: area, title: title });
@@ -32,7 +32,8 @@
     def('story.storyhouse.complete-stories', 'storyhouse', '第三章：故事屋'),
     def('story.garden.help-friends', 'garden', '第四章：花園'),
     def('story.farm.care-life', 'farm', '第五章：農場'),
-    def('home.make-together', 'home', '第六章：我的家'),
+    def('home.make-together', 'home', '第六章：我的家'),   // the old chapter 6 (kept for ever: its levels, stars and gem stay in every save); the sea chapter replaces it in the story
+    def('sea.concert', 'sea', '第六章：海邊音樂會'),
     def('cloudhouse.restore-star', 'cloudhouse', '終章：雲屋')
   ]);
   var DEFINITIONS = Object.freeze(LEGACY_DEFINITIONS.concat(MAINLINE_DEFINITIONS));

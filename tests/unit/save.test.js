@@ -3,12 +3,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { freshSave, isValidSave, isNonNegInt, SAVE_KEY } = require('../../src/domain/save.js');
 
-test('current key is explorer-v8 (explorer-v6, explorer-v5, -v4, -v3, -v2 and -v1 are only read for migration)', () => assert.equal(SAVE_KEY, 'explorer-v8'));
+test('current key is explorer-v9 (explorer-v6, explorer-v5, -v4, -v3, -v2 and -v1 are only read for migration)', () => assert.equal(SAVE_KEY, 'explorer-v9'));
 
 test('fresh save is valid and starts at zero (T01)', () => {
   const s = freshSave();
-  assert.deepEqual(s, { schemaVersion: 8, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: null, outfits: [], worn: null }, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: false, chapters: {} }, migration: null });
-  assert.equal(require('../../src/domain/save.js').validateV8(s), true);
+  assert.deepEqual(s, { schemaVersion: 9, coins: 0, stars: 0, records: [], furniture: [], levels: {}, certificates: [], placements: {}, hero: { gender: null, outfits: [], worn: null }, gems: {}, tree: { restoredOn: null }, story: { prologueSeen: false, chapters: {} }, migration: null, song: null });
+  assert.equal(require('../../src/domain/save.js').validateV9(s), true);
 });
 
 test('freshSave returns independent objects', () => {

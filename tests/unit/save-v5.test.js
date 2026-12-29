@@ -54,7 +54,7 @@ test('v5: a fresh save is a valid v5 with an empty hero; the hero is not shared 
   assert.equal(S.classify(f), 'v5');
   f.hero.outfits.push('x');
   assert.deepEqual(S.freshSaveV5().hero.outfits, []);
-  assert.deepEqual(S.freshSave(), S.freshSaveV8(), 'freshSave is the current version (v8)');
+  assert.deepEqual(S.freshSave(), S.freshSaveV9(), 'freshSave is the current version (v9)');
 });
 
 test('v5: the hero is judged by shape: gender, bought list, worn', () => {
@@ -85,8 +85,8 @@ test('v5: classify: v5 / unknown field (hero or top level) is unsupported / newe
   assert.equal(S.classify(Object.assign(S.freshSaveV5(), { hero: { gender: null, outfits: [], worn: null, hat: 'x' } })), 'unsupported');
   assert.equal(S.classify(Object.assign(S.freshSaveV5(), { hero: { gender: 'x', outfits: [], worn: null, hat: 'x' } })), 'damaged', 'unknown + broken is damaged');
   assert.equal(S.classify(Object.assign(S.freshSaveV5(), { schemaVersion: 6 })), 'damaged', 'a v5 shape claiming v6 has no gems: damaged');
-  assert.equal(S.classify(Object.assign(S.freshSaveV5(), { schemaVersion: 9 })), 'future');
-  assert.equal(S.classify({ schemaVersion: 9, coins: 'x' }), 'future');
+  assert.equal(S.classify(Object.assign(S.freshSaveV5(), { schemaVersion: 10 })), 'future');
+  assert.equal(S.classify({ schemaVersion: 10, coins: 'x' }), 'future');
   assert.equal(S.classify(Object.assign(S.freshSaveV4(), { schemaVersion: 5 })), 'damaged');
   assert.equal(S.classify(S.freshSaveV4()), 'v4', 'a v4 stays a v4 (it is read, never written)');
   assert.equal(S.validateV5(S.freshSaveV4()), false);

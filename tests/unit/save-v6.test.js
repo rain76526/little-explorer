@@ -37,7 +37,7 @@ test('v6: a fresh save is a valid v6 with no gems and the tree not restored; not
   assert.equal(S.validateV6(f), true); assert.equal(S.classify(f), 'v6');
   f.gems.math = {}; f.tree.restoredOn = 'x';
   assert.deepEqual(S.freshSaveV6().gems, {}); assert.deepEqual(S.freshSaveV6().tree, { restoredOn: null });
-  assert.equal(S.SAVE_KEY_V6, 'explorer-v6'); assert.equal(S.SAVE_KEY, 'explorer-v8');
+  assert.equal(S.SAVE_KEY_V6, 'explorer-v6'); assert.equal(S.SAVE_KEY, 'explorer-v9');
 });
 test('v6: a gem needs a known id, a date, its own source, and (task gems) all four levels won; the home gem needs nothing else', () => {
   const ok = v6({ levels: lv(FRUIT, 1), gems: { math: { date: D, source: 'task:' + FRUIT } } });
@@ -74,7 +74,7 @@ test('v6: classify: v6 / unknown field anywhere (top, gem entry, tree, hero) is 
   assert.equal(S.classify(Object.assign(clone(g), { tree: { restoredOn: null, glow: 1 } })), 'unsupported');
   assert.equal(S.classify(Object.assign(clone(g), { hero: { gender: null, outfits: [], worn: null, hat: 1 } })), 'unsupported');
   assert.equal(S.classify(Object.assign(clone(g), { extra: 1, gems: { ruby: { date: D, source: 'home' } } })), 'damaged');
-  assert.equal(S.classify({ schemaVersion: 9, whatever: 1 }), 'future');
+  assert.equal(S.classify({ schemaVersion: 10, whatever: 1 }), 'future');
   assert.equal(S.classify(Object.assign(S.freshSaveV5(), { schemaVersion: 6 })), 'damaged');
   assert.equal(S.classify(S.freshSaveV5()), 'v5', 'a v5 stays a v5 (it is read, never written)');
   assert.equal(S.validateV6(S.freshSaveV5()), false); assert.equal(S.validateV5(S.freshSaveV6()), false);

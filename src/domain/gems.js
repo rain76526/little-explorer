@@ -39,7 +39,7 @@
     language: Object.freeze(['task:story.sequence.wash-hands', 'chapter:story.storyhouse.complete-stories']),
     social: Object.freeze(['task:story.social.help-friend', 'chapter:story.garden.help-friends']),
     nature: Object.freeze(['task:story.cause-effect.grow-plant', 'chapter:story.farm.care-life']),
-    creative: Object.freeze(['home', 'chapter:home.make-together'])
+    creative: Object.freeze(['home', 'chapter:home.make-together', 'chapter:sea.concert'])
   });
   var FLOOR_SLOTS = Object.freeze(['rug', 'table', 'chair', 'lamp', 'plant']);
 

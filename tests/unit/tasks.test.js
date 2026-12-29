@@ -52,7 +52,7 @@ test('table is frozen: callers cannot change ids', () => {
 
 test('AREAS: the three of the first version, then one per place of the main story', () => {
   assert.deepEqual(T.LEGACY_AREAS, ['math', 'logic', 'story']);
-  assert.deepEqual(T.AREAS, ['math', 'logic', 'story', 'forest', 'storyhouse', 'garden', 'farm', 'home', 'cloudhouse']);
+  assert.deepEqual(T.AREAS, ['math', 'logic', 'story', 'forest', 'storyhouse', 'garden', 'farm', 'home', 'sea', 'cloudhouse']);
 });
 
 // ---- instances (step 2-2) ----
@@ -116,7 +116,7 @@ test('every task has exactly four levels with fixed ids <taskId>.L1..L4', () => 
     assert.deepEqual(T.levelIdsOf(d.id), [1, 2, 3, 4].map((n) => d.id + '.L' + n));
   }
   assert.equal(T.LEGACY_DEFINITIONS.flatMap((d) => T.levelIdsOf(d.id)).length, 20);
-  assert.equal(T.MAINLINE_DEFINITIONS.flatMap((d) => T.levelIdsOf(d.id)).length, 24);
+  assert.equal(T.MAINLINE_DEFINITIONS.flatMap((d) => T.levelIdsOf(d.id)).length, 28);
 });
 
 test('getLevel: known ids give taskId, area, order; everything else is null', () => {
@@ -167,15 +167,15 @@ test('a level definition with a wrong area or an unknown id is refused', () => {
 });
 
 // ---- the main story after chapter 1 (W0): 24 more level ids, each chapter in its own area ----
-test('main story: six tasks, 24 unique level ids, none of them a first-version id, each in its own new area', () => {
+test('main story: seven tasks (the old chapter 6 and the sea chapter both), 28 unique level ids, none of them a first-version id, each in its own new area', () => {
   assert.deepEqual(T.MAINLINE_DEFINITIONS.map((d) => d.id), [
     'story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends',
-    'story.farm.care-life', 'home.make-together', 'cloudhouse.restore-star'
+    'story.farm.care-life', 'home.make-together', 'sea.concert', 'cloudhouse.restore-star'
   ]);
-  assert.deepEqual(T.MAINLINE_DEFINITIONS.map((d) => d.area), ['forest', 'storyhouse', 'garden', 'farm', 'home', 'cloudhouse']);
+  assert.deepEqual(T.MAINLINE_DEFINITIONS.map((d) => d.area), ['forest', 'storyhouse', 'garden', 'farm', 'home', 'sea', 'cloudhouse']);
   const ids = T.MAINLINE_DEFINITIONS.flatMap((d) => T.levelIdsOf(d.id));
-  assert.equal(ids.length, 24);
-  assert.equal(new Set(ids).size, 24);
+  assert.equal(ids.length, 28);
+  assert.equal(new Set(ids).size, 28);
   const old = new Set(T.LEGACY_DEFINITIONS.flatMap((d) => T.levelIdsOf(d.id)));
   ids.forEach((id) => { assert.equal(old.has(id), false, id); assert.ok(T.isKnownLevelId(id), id); assert.ok(T.MAINLINE_DEFINITIONS.some((d) => d.id === T.getLevel(id).taskId && d.area === T.getLevel(id).area), id); });
   assert.deepEqual(T.DEFINITIONS, T.LEGACY_DEFINITIONS.concat(T.MAINLINE_DEFINITIONS));

@@ -30,7 +30,7 @@ test('v8: a chapter entry has both flags, each null or a date; anything else is 
 });
 
 test('v8: schemaVersion 9 is the future; an unknown top-level field is unsupported; a v7 shape claiming 8 is damaged', () => {
-  assert.equal(S.classify({ schemaVersion: 9, whatever: 1 }), 'future');
+  assert.equal(S.classify({ schemaVersion: 10, whatever: 1 }), 'future');
   assert.equal(S.classify(Object.assign(S.freshSaveV8(), { extra: 1 })), 'unsupported');
   assert.equal(S.classify(Object.assign(S.freshSaveV7(), { schemaVersion: 8, story: { prologueSeen: false, chapters: { ch01: { ceremonyDone: D } } } })), 'damaged');
 });

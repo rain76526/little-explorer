@@ -8,7 +8,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (tasks, home, gems) {
   'use strict';
 
-  var SAVE_KEY = 'explorer-v8'; // current key; explorer-v7, explorer-v6, explorer-v5, explorer-v4, explorer-v3, explorer-v2 and the v1 key (LEGACY_KEY) are read only, for migration
+  var SAVE_KEY = 'explorer-v9'; // current key; explorer-v8, explorer-v7, explorer-v6, explorer-v5, explorer-v4, explorer-v3, explorer-v2 and the v1 key (LEGACY_KEY) are read only, for migration
 
   function isNonNegInt(n) {
     return Number.isInteger(n) && n >= 0;
@@ -230,6 +230,7 @@
       if (fpCount > 4) fps.push(m.v5Fingerprint);
       if (fpCount > 5) fps.push(m.v6Fingerprint);
       if (fpCount > 6) fps.push(m.v7Fingerprint);
+      if (fpCount > 7) fps.push(m.v8Fingerprint);
       if (!fps.every(function (f) { return f === null || nonEmptyString(f); })) return false;
       if (fps.every(function (f) { return f === null; })) return false;
     }
@@ -331,6 +332,24 @@
       Object.keys(s.story.chapters).some(function (id) { return Object.keys(s.story.chapters[id]).some(function (k) { return CHAPTER_FIELDS_V8.indexOf(k) === -1; }); });
   }
 
+  // ---- schema v9 (the sea chapter) ----
+  // v9 adds one field, `song`: the last song the child made in chapter 6 (6 cells, see src/domain/song.js), or null. It is never judged: whatever
+  // is there (missing, null, a wrong shape) the save stays valid, and song.js reads it back as a song or as "none" (the default song). A wrong
+  // song must never make a whole save look damaged. Everything else is the v8 rules (eight migration fingerprints now). The "home gem" rule of
+  // older versions (five floor places furnished = the purple gem) ends here: from v9 on that gem comes from the sea chapter only; the migration
+  // (migrate.js) gives it once to a child who had furnished the home before. Its key is explorer-v9; explorer-v8 and older are only read.
+  var SAVE_KEY_V9 = 'explorer-v9';
+  var V9_FIELDS = V8_FIELDS.concat(['song']);
+  function freshSaveV9() { var f = freshSaveV8(); f.schemaVersion = 9; f.song = null; return f; }
+  function validateV9(s) {
+    return isPlainObject(s) && s.schemaVersion === 9 && validHero(s.hero) && validateV4Body(s, 8) && validGems(s) && validTree(s) && validStoryV8(s.story);
+  }
+  function hasUnknownFieldsV9(s) {
+    var rest = {};
+    Object.keys(s).forEach(function (k) { if (k !== 'song') rest[k] = s[k]; });
+    return hasUnknownFieldsV8(rest);
+  }
+
   function hasUnknownFieldsV5(s) {
     return hasUnknownFieldsV4(s, V5_FIELDS) || Object.keys(s.hero).some(function (k) { return HERO_FIELDS.indexOf(k) === -1; });
   }
@@ -356,7 +375,13 @@
     if (!isPlainObject(parsed)) return 'damaged';
     if (!Object.prototype.hasOwnProperty.call(parsed, 'schemaVersion')) return validateV1(parsed) ? 'v1' : 'damaged';
     var v = parsed.schemaVersion;
-    if (Number.isInteger(v) && v > 8) return 'future';
+    if (Number.isInteger(v) && v > 9) return 'future';
+    if (v === 9) {
+      var known9 = {};
+      V9_FIELDS.forEach(function (k) { if (k in parsed) known9[k] = parsed[k]; });
+      if (!validateV9(known9)) return 'damaged';
+      return hasUnknownFieldsV9(parsed) ? 'unsupported' : 'v9';
+    }
     if (v === 8) {
       var known8 = {};
       V8_FIELDS.forEach(function (k) { if (k in parsed) known8[k] = parsed[k]; });
@@ -407,11 +432,11 @@
   }
 
   return {
-    SAVE_KEY: SAVE_KEY, LEGACY_KEY: LEGACY_KEY, SAVE_KEY_V2: SAVE_KEY_V2, SAVE_KEY_V3: SAVE_KEY_V3, SAVE_KEY_V4: SAVE_KEY_V4, SAVE_KEY_V5: SAVE_KEY_V5, SAVE_KEY_V6: SAVE_KEY_V6, SAVE_KEY_V7: SAVE_KEY_V7, SAVE_KEY_V8: SAVE_KEY_V8,
+    SAVE_KEY: SAVE_KEY, LEGACY_KEY: LEGACY_KEY, SAVE_KEY_V2: SAVE_KEY_V2, SAVE_KEY_V3: SAVE_KEY_V3, SAVE_KEY_V4: SAVE_KEY_V4, SAVE_KEY_V5: SAVE_KEY_V5, SAVE_KEY_V6: SAVE_KEY_V6, SAVE_KEY_V7: SAVE_KEY_V7, SAVE_KEY_V8: SAVE_KEY_V8, SAVE_KEY_V9: SAVE_KEY_V9,
     COINS_BY_STARS: COINS_BY_STARS,
-    freshSave: freshSaveV8, freshSaveV6: freshSaveV6, freshSaveV7: freshSaveV7, freshSaveV8: freshSaveV8, freshSaveV5: freshSaveV5, freshHero: freshHero, GENDERS: GENDERS, freshSaveV2: freshSaveV2, freshSaveV3: freshSaveV3, freshSaveV4: freshSaveV4,
+    freshSave: freshSaveV9, freshSaveV9: freshSaveV9, freshSaveV6: freshSaveV6, freshSaveV7: freshSaveV7, freshSaveV8: freshSaveV8, freshSaveV5: freshSaveV5, freshHero: freshHero, GENDERS: GENDERS, freshSaveV2: freshSaveV2, freshSaveV3: freshSaveV3, freshSaveV4: freshSaveV4,
     isNonNegInt: isNonNegInt,
-    isValidSave: validateV1, validateV1: validateV1, validateV2: validateV2, validateV3: validateV3, validateV4: validateV4, validateV5: validateV5, validateV6: validateV6, validateV7: validateV7, validateV8: validateV8,
+    isValidSave: validateV1, validateV1: validateV1, validateV2: validateV2, validateV3: validateV3, validateV4: validateV4, validateV5: validateV5, validateV6: validateV6, validateV7: validateV7, validateV8: validateV8, validateV9: validateV9,
     classify: classify, fingerprint: fingerprint
   };
 });
