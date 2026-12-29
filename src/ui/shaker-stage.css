@@ -2,12 +2,12 @@
    sun and a big wave), the picture of the sound that came out under it (only after a shake), 波波 and the frogs at the bottom. The things to put in and the green tick are in
    the box of the sea levels (sea-stage.css: it also says where the stage stands in the window). One variable (--sea-cell, set in sea-stage.css) sets every size here.
    The waves are drawn like seams: thick, dashed, round ends, on a cream stitched panel (the colours of the felt pictures), never a thin black line. */
-.shk-stage{--shk:calc(var(--sea-cell) * 1.75);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;min-height:calc(var(--sea-cell) * 4 + 24px);padding:6px 4px;box-sizing:border-box}
-.shk-stage[data-n="2"]{--shk:calc(var(--sea-cell) * 1.45)}
+.shk-stage{--shk:calc(var(--sea-cell) * 2.05);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;min-height:calc(var(--sea-cell) * 4 + 24px);padding:6px 4px;box-sizing:border-box}
+.shk-stage[data-n="2"]{--shk:min(calc(var(--sea-cell) * 1.7), calc((100vw - 40px) / 2.35))}   /* (two shakers and the thing that hangs out of the right one: always inside the window's width) */
 .shk-units{display:flex;gap:calc(var(--shk) * .12);justify-content:center;align-items:flex-end}
 .shk-unit{display:flex;flex-direction:column;align-items:center;gap:5px;width:var(--shk);position:relative}
 .shk-want,.shk-res{display:flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:999px;background:#fff4d6;border:3px dashed #c9a46a;height:calc(var(--shk) * .27);min-height:30px}
-.shk-want{gap:4px;padding:2px 8px;min-width:calc(var(--shk) * .62)}
+.shk-want{margin-bottom:calc(var(--shk) * .1 + 6px);gap:4px;padding:2px 8px;min-width:calc(var(--shk) * .62)}
 .shk-want .g{display:flex;height:100%}
 .shk-want .g img.art{height:100%;width:auto;object-fit:contain}
 .shk-want .shk-w{height:80%;width:calc(var(--shk) * .34)}
@@ -42,7 +42,7 @@ body.calm .shk-shaker.invite{outline:4px solid rgba(245,166,35,.7);outline-offse
 .shk-bobo img.art,.shk-frog img.art{width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 2px rgba(70,45,10,.35))}
 /* a card of the box that has been shaken in this question: its little wave (the same drawing as the shaker's) */
 .sea-tray .opt .item{position:relative}
-.shk-mark{position:absolute;right:-8px;top:-10px;width:70%;aspect-ratio:2.4/1;height:auto;display:block;overflow:hidden;border-radius:999px;background:#fff4d6;border:2px dashed #c9a46a;box-sizing:border-box;z-index:2}
+.shk-mark{position:absolute;right:3px;top:3px;width:max(62%,48px);aspect-ratio:2.4/1;height:auto;display:block;overflow:hidden;border-radius:999px;background:#fff4d6;border:2px dashed #c9a46a;box-sizing:border-box;z-index:2}
 .shk-mark .shk-w{position:absolute!important;left:4px;top:2px;width:calc(100% - 8px)!important;height:calc(100% - 4px)!important;max-width:none!important;max-height:none!important}
 .shk-mark .shk-w path{stroke-width:15;stroke-dasharray:22 14}
 /* a short window (a phone on its side): the cells are the smallest a finger can touch, so the shaker gets a size of its own, and the wanted sound and the sound that came out stand
