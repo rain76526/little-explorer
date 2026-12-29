@@ -43,6 +43,27 @@
     if (st) ['--ow', '--qp', '--per', '--wtop'].forEach(function (k) { delVar(st, k); setCls(st, 'wide-two', false); });
     delVar($('choices'), '--ty');
   }
+  // A phone or a small window (not the big-window layout above): one thing the style sheets cannot do alone.
+  //  1. tidy rows: five cards are 3 + 2, never 4 + 1 (the width lets four stand in a row, the last row must not be short): the tray is made as wide as the even rows need.
+  var phoneKey = '';
+  function phoneFit(st) {
+    var ch = $('choices'), vis = $('visual');
+    if (!st || !ch || !vis || !doc.body.classList.contains('in-scene') || !doc.body.classList.contains('card-big') || doc.body.classList.contains('story-won') || doc.body.classList.contains('fin-lv')) return;
+    var opts = [].slice.call(ch.querySelectorAll('.opt')).filter(function (e) { return e.getBoundingClientRect().width > 1; });
+    // 1. the rows (measured with no limit of ours)
+    ch.style.removeProperty('max-width');
+    if (opts.length >= 4 && opts.length <= 11) {
+      var tops = {}, order = [];
+      opts.forEach(function (e) { var k = Math.round(e.getBoundingClientRect().top / 8); if (!tops[k]) { tops[k] = 0; order.push(k); } tops[k]++; });
+      var first = tops[order[0]], last = tops[order[order.length - 1]];
+      if (order.length > 1 && last < first - 1) {
+        var per = balanced(opts.length, first), r0 = opts[0].getBoundingClientRect(), r1 = opts[1].getBoundingClientRect();
+        var step = r1.top < r0.top + 4 ? r1.left - r0.left : r0.width + 8;
+        if (per < first && step > 0) ch.style.setProperty('max-width', Math.ceil(per * step + 2) + 'px', 'important');
+      }
+    }
+    if (st.scrollTop !== 0) st.scrollTop = 0;
+  }
   function overflowX(st) {
     var cs = win.getComputedStyle(st), r = st.getBoundingClientRect();
     var l = r.left + parseFloat(cs.paddingLeft) - 1, rr = r.right - parseFloat(cs.paddingRight) + 1, bad = false;
@@ -88,7 +109,7 @@
     var was = doc.body.classList.contains('wide-ui');
     setCls(doc.body, 'wide-ui', !!st && doc.body.classList.contains('in-scene') && isWide(win.innerWidth, win.innerHeight));   // the box of words and the bars of every scene
     if (was !== doc.body.classList.contains('wide-ui')) win.dispatchEvent(new win.Event('resize'));   // what draws itself by the window's size (the bottles) draws again
-    if (!st || !doc.body.classList.contains('in-scene') || !doc.body.classList.contains('card-big') || !isWide(win.innerWidth, win.innerHeight)) { clear(st); return; }
+    if (!st || !doc.body.classList.contains('in-scene') || !doc.body.classList.contains('card-big') || !isWide(win.innerWidth, win.innerHeight)) { clear(st); phoneFit(st); return; }
     var ch = $('choices');
     if (!ch) { clear(st); return; }
     if (doc.body.classList.contains('story-won')) return;   // the level is won: the finished work keeps its size (story-ui.js endPanel moves and enlarges it)
