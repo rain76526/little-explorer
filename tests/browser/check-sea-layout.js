@@ -40,7 +40,7 @@ const MEASURE = async () => {
   const hit = bobo ? document.elementFromPoint(R(bobo).x, R(bobo).y) : null;
   return {
     rows: rows.map(R), z: zs, mid: R(mid), group: { t: Math.min(...rows.map((e) => R(e).t)), b: Math.max(...rows.map((e) => R(e).b)), l: Math.min(...rows.map((e) => R(e).l)), r: Math.max(...rows.map((e) => R(e).r)) },
-    bobo: R(bobo), frog: R(frog), placedHeights, npcShown, dlgFace: !!document.querySelector('.scene-dialog .facepic, .scene-dialog img'),
+    bobo: R(bobo.querySelector('img.art') || bobo), frog: R(frog.querySelector('img.art') || frog), /* the picture as drawn, with its scale */ placedHeights, npcShown, dlgFace: !!document.querySelector('.scene-dialog .facepic, .scene-dialog img'),
     why: why ? (getComputedStyle(why).display === 'none' ? '' : why.textContent.trim()) : '',
     curtain: R(document.getElementById('curtain')), done: R(document.getElementById('done')),
     covered: !(hit && (hit === bobo || bobo.contains(hit))), vw: innerWidth, vh: innerHeight

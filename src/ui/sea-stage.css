@@ -5,7 +5,7 @@
    the window; the things and the curtain are beside it (a wide window) or under it (a narrow one). One variable (--sea-cell) sets every size. */
 :root{
   --sea-mid:calc(100vh - 187px);   /* about the height of the middle (the window without the top bar and the box of words) */
-  --sea-cell:clamp(44px,min(26vw,calc((var(--sea-mid) - 190px) / 4)),104px);   /* a narrow window: the things wait in a row under the stage */
+  --sea-cell:clamp(44px,min(29vw,calc((var(--sea-mid) - 232px) / 4)),124px);   /* a narrow window: the things wait in a row under the stage */
   --sea-card:calc(var(--sea-cell) * .8)
 }
 .sea-stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:6px 4px;box-sizing:border-box}
@@ -75,6 +75,8 @@ body.calm .sea-glow{animation:none}
 /* a narrow window: the stage, under it the things in one row, under them the curtain and the tick */
 @media not all and ((min-aspect-ratio:5/4) or (max-height:720px)){
   .scene-stage:has(.sea-stage){justify-content:flex-start!important}
+  #curtain,.scene-stage:has(.sea-stage) #done{width:76px;height:76px}
+  .scene-stage:has(.sea-stage) #choices{width:100%;align-self:stretch}   /* (as wide as the window: the curtain and the tick do not move when the row of things gets shorter) */
   .sea-tray{flex-wrap:nowrap}
   .sea-tray[data-n="5"],.sea-tray[data-n="6"]{min-height:var(--sea-card)}
   .sea-tray .opt,.sea-tray .opt .item{--sea-card:min(calc(var(--sea-cell) * .8),calc((100vw - 56px) / 5))}
