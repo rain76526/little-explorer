@@ -204,7 +204,19 @@ async function runSize(b, w, h) {
       // the right answer
       const lvNow = await p.evaluate(() => lvl.levelId);
       chk(tag + 'L' + n + ': still on the same level after the mistakes', lvNow === TASK + '.L' + n, lvNow);
-      await clear(); await fill(RIGHT[n]); await tap('#done'); await p.waitForTimeout(1200);
+      // the six cards of level 1 / 3 side by side in the row: with their frames (outline) they do not overlap and all lie inside the row's frame, when all are placed and after the win
+      const packed = async (when) => {
+        if (n !== 1 && n !== 3) return;
+        const g = await p.evaluate(() => {
+          const seq = document.querySelector('#visual .seq'); if (!seq) return null;
+          const sr = seq.getBoundingClientRect();
+          const it = [...seq.querySelectorAll('[data-slot] [data-item]')].map((e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e), o = c.outlineStyle === 'none' ? 0 : Math.max(0, parseFloat(c.outlineWidth) + parseFloat(c.outlineOffset)); return { l: r.left - o, r: r.right + o, t: r.top - o, b: r.bottom + o }; }).sort((x, y) => x.l - y.l);
+          return { sr: { l: sr.left, r: sr.right, t: sr.top, b: sr.bottom }, it };
+        });
+        const ok = !!g && g.it.length === 6 && g.it.every((q, i) => (i === 0 || g.it[i - 1].r <= q.l + 0.5) && q.l >= g.sr.l - 0.5 && q.r <= g.sr.r + 0.5 && q.t >= g.sr.t - 0.5 && q.b <= g.sr.b + 0.5);
+        chk(tag + 'L' + n + ': the six placed cards (frames included) do not overlap and all lie inside the row ' + when, ok, g);
+      };
+      await clear(); await fill(RIGHT[n]); await p.waitForTimeout(500); await packed('(all placed)'); await tap('#done'); await p.waitForTimeout(1200); await packed('(after the win)');
       const sr = await said();
       const st = await p.evaluate((t) => ({ lv: state.levels[t] || null, stars: state.stars }), TASK + '.L' + n);
       chk(tag + 'L' + n + ': the right answer is recorded and the story says its ending', !!st.lv && sr.length > 0, { st, sr });

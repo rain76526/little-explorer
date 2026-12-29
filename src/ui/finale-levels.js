@@ -32,7 +32,10 @@
     'html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot>.g{display:block;position:absolute;left:0;top:0;width:var(--fcell);height:var(--fcell);line-height:0}' +
     'html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot>.g svg,html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot>.g img{width:100%;height:100%;padding:3px;box-sizing:border-box}' +
     'html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot:has(.item)>.g,html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot:has(.stepdots)>.g{display:none}' +
-    'html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot .item{position:absolute;left:0;top:0;width:var(--fcell);height:var(--fcell)}' +
+    'html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot .item{position:absolute;left:-3px;top:-3px;box-sizing:border-box;width:var(--fcell);height:var(--fcell);min-width:0!important;min-height:0!important}' +
+    // a card in its place is as big as the place (its own border inside it) and its blue frame is drawn inside the edge: six cards side by side never overlap and the last one stays inside the tray
+    'html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot .item.sel,html body.fin-lv.card-big .scene-stage .seq[data-cells="6"] .feedback-correct,html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot .item.sel.feedback-wrong{outline-offset:-4px}' +
+    'html body.fin-lv.card-big .scene-stage .seq[data-cells="6"] .feedback-correct{box-shadow:inset 0 0 10px 2px #ffe066}' +
     'html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot .item img.art,html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot .item svg{width:var(--fcell);height:var(--fcell)}' +
     'html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot>.stepdots{position:static;display:block;font-size:10px;line-height:1;letter-spacing:1px;margin-top:2px;flex:none;order:2;white-space:nowrap}' +
     // a card in the hand: the places that take it show a frame (a line and a glow, nothing filling it) and hop
