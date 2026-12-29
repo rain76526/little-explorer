@@ -8,7 +8,7 @@
   'use strict';
   const LE = window.LE = window.LE || {};
   const $ = (id) => document.getElementById(id);
-  const DEMO_FIRST_MS = 500, DEMO_AGAIN_MS = 10000, DONE_MS = 6000, FWD_MS = 6000, MS_PER_CHAR = 230;
+  const DEMO_FIRST_MS = 500, DEMO_AGAIN_MS = 10000, DEMO_WAIT_MS = 400, DONE_MS = 6000, FWD_MS = 6000, MS_PER_CHAR = 230;
   const shown = new Set();   // tasks whose first showing was played in this visit
   let cur = null;            // { lvl, rnd } the round on the screen
 
@@ -21,10 +21,14 @@
   // level.hintDemo === 'answer' (the fruit level 2: its own sentence names where each fruit goes): the hand shows the right card going into its frame.
   // Every other level: the hand only shows HOW and teaches nothing wrong: it takes a card, every free place lights and hops, the hand slides over
   // them one after the other, and the card goes nowhere (a child copying it can only touch a card and then a place of their own choosing).
+  // a card the level has not shown yet (the story is still saying the task: visibility hidden) is not there for the hand to take
+  const visible = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
   function demo(lvl, rnd) {
     const H = LE.hintHand;
     if (!H || !cur || cur.rnd !== rnd || !untouched(rnd)) return;
     const v = rnd.view(), again = () => { if (cur && cur.rnd === rnd) H.idle('demo', DEMO_AGAIN_MS, () => demo(lvl, rnd)); };
+    // the cards are still hidden: look again in a moment, the hand does not wander over an empty place
+    if (!visible(document.querySelector('#choices [data-item]')) && !(lvl.startIn && document.querySelector('#visual [data-item]'))) { H.idle('demo', DEMO_WAIT_MS, () => demo(lvl, rnd)); return; }
     if (lvl.hintDemo === 'answer') {
       const rule = (lvl.answer || []).filter((a) => a.slot && a.kind)[0];
       const it = (rule && v.tray.filter((t) => t.kind === rule.kind)[0]) || v.tray[0];
