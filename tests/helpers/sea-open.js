@@ -9,6 +9,7 @@ module.exports = async function open(b, w, h, opts) {
   await p.goto('http://127.0.0.1:' + opts.port + '/index.html'); await p.waitForTimeout(900);
   await p.evaluate((passes) => { LE.stories.mainline().filter((e) => ['ch01','ch02','ch03','ch04','ch05'].includes(e.chapterId)).forEach((e) => [1,2,3,4].forEach((n) => { state.levels[e.taskId + '.L' + n] = { bestStars: 1, coinsEarned: 0 }; })); if (passes) state.levels['sea.concert.L1'] = { bestStars: 1, coinsEarned: 0, passes }; welcome(); }, opts.passes || 0);
   await p.waitForTimeout(500);
+  if (await p.$('#rolepick')) { for (let k = 0; k < 2; k++) { await p.click('#rolepick .rolecard[data-role=girl]', { timeout: 3000 }).catch(() => {}); await p.waitForTimeout(500); } }   // a new child picks a hero first
   await p.click('[data-place=sea]', { force: true }); await p.waitForTimeout(700);
   await p.click('[data-place=sea]', { force: true }).catch(() => {});
   await p.waitForFunction(() => document.body.classList.contains('in-scene'), null, { timeout: 15000 });
