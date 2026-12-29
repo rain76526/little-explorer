@@ -101,15 +101,19 @@ MG.watersortUI = (function () {
     const w = Math.max(280, Math.floor($('wsboard').parentElement.clientWidth || $('panel').clientWidth - 32));
     // in the scene the board gets what is left of the middle (not a window-height guess): the middle's height minus the button row
     const st = LE.scene && LE.scene.active() && $('scene-stage'), nav = document.querySelector('.wsnav');
+    const side = !!(window.matchMedia && window.matchMedia('(max-height:480px)').matches);   // a small window: the button row stands beside the board (minigame.css), it takes no height
     let h = Math.max(300, window.innerHeight - 240);
-    if (st) { const cs = getComputedStyle(st); h = Math.max(200, st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 2 * (parseFloat(cs.rowGap) || 8) - (nav ? nav.offsetHeight : 56)); }
+    if (st) { const cs = getComputedStyle(st); h = Math.max(side ? 120 : 200, st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (side ? 0 : 2 * (parseFloat(cs.rowGap) || 8) + ((nav && nav.offsetHeight) || 56))); }   // (a hidden button row, after the end panel, is still room the row takes when it comes back)
     const big = document.body.classList.contains('wide-ui');   // a big window (wide-layout.js): the bottles may grow to 3 times the phone's size
-    return LYT.planJar({ count: cur.state.bottles.length, capacity: cur.state.capacity, width: w, height: h, fitHeight: !!st, maxLayer: big ? 84 : undefined });
+    return LYT.planJar({ count: cur.state.bottles.length, capacity: cur.state.capacity, width: w, height: h, fitHeight: !!st, maxLayer: big ? 84 : undefined, maxPerRow: w >= 700 ? 8 : undefined });   // (a wide middle: up to 8 in a row, so a board of 16 bottles has 2 rows and the bottles stay big)
   }
 
   function render() {
     if (!cur || !$('wsboard')) return;
-    const c = cur, b = $('wsboard'), v = V.board(c.state), p = plan();
+    const c = cur, b = $('wsboard'), v = V.board(c.state);
+    document.body.classList.toggle('ws-over', !!((v.complete && c.result) || v.deadEnd));   // (before the plan: the button row is room only while it shows)
+    if (!document.body.classList.contains('ws-over')) b.style.transform = '';   // (the end panel scaled and moved the board: playing again puts it back first)
+    const p = plan();
     const had = document.activeElement && b.contains(document.activeElement) && document.activeElement.dataset ? document.activeElement.dataset.index : null;
     const image = jar === 'failed' ? null : D.IMG;
     b.style.height = p.boardH + 'px';
@@ -171,6 +175,23 @@ MG.watersortUI = (function () {
     const e = $('wsextra'), b = $('wsboard');
     if (!e || !b || !e.firstChild) return;
     if (LE.storyUi && LE.storyUi.endPanel) LE.storyUi.endPanel(e, b);
+    clearOfNpc(e, b);
+  }
+  // the end panel centres the board on the window; the big character stands at the side and the panel may stand at the other (wide, short window): when
+  // the board touches either, it is shrunk a little and moved into the room between them (so every bottle shows and nothing is covered)
+  function clearOfNpc(panel, b) {
+    const m = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)\s*scale\(([\d.]+)\)/.exec(b.style.transform || '');
+    if (!m) return;
+    const npc = document.querySelector('.scene-npc'), n = npc ? npc.getBoundingClientRect() : null, pr = panel.getBoundingClientRect(), br = b.getBoundingClientRect();
+    let u = null;
+    [].slice.call(b.querySelectorAll('.wsbottle')).forEach((e) => { const q = e.getBoundingClientRect(); u = u ? { l: Math.min(u.l, q.left), t: Math.min(u.t, q.top), r: Math.max(u.r, q.right), b: Math.max(u.b, q.bottom) } : { l: q.left, t: q.top, r: q.right, b: q.bottom }; });
+    if (!u) return;
+    const lo = n && n.width > 1 && n.top < u.b && n.bottom > u.t ? n.right + 8 : 8;
+    const hi = pr.width > 1 && pr.top < u.b && pr.bottom > u.t && pr.left > u.l ? pr.left - 12 : innerWidth - 8;
+    if (u.l >= lo - 1 && u.r <= hi + 1) return;
+    const uw = u.r - u.l, sc = Math.min(1, (hi - lo) / uw), L = lo + ((hi - lo) - uw * sc) / 2;
+    const left = br.left + (L - u.l) - (sc - 1) * (u.l - br.left), top = br.top - (sc - 1) * (u.t - br.top);
+    b.style.transform = 'translate(' + Math.round(+m[1] + (left - br.left)) + 'px,' + Math.round(+m[2] + (top - br.top)) + 'px) scale(' + (+m[3] * sc).toFixed(3) + ')';
   }
   window.addEventListener('resize', () => { if (cur && document.body.classList.contains('ws-over')) placeEnd(); });
   window.addEventListener('orientationchange', () => setTimeout(() => { if (cur && document.body.classList.contains('ws-over')) placeEnd(); }, 300));
