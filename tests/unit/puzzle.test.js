@@ -239,3 +239,17 @@ test('layout.trayScale: tabs of neighbours never touch and the outer tabs stay i
     assert.ok(sc * d + 2 <= ((1 - sc) / 2) * m + 1e-6, 'an outer tab stays 2 px inside the frame at m = ' + m);
   }
 });
+
+test('shape.outline: the four sides are paths of their own and make up the outline, so a shared border can be drawn once', () => {
+  S.use('jigsaw');
+  const strip = (t) => t.replace(/^M[-\d.]+ [-\d.]+/, ''), start = (t) => t.match(/^M[-\d.]+ [-\d.]+/)[0];
+  [[100, 80, { t: 0, r: 1, b: -1, l: 0 }], [60, 60, { t: 1, r: -1, b: 1, l: -1 }]].forEach(([w, h, e]) => {
+    const o = S.outline(w, h, e);
+    assert.deepEqual(Object.keys(o.sides).sort(), ['b', 'l', 'r', 't']);
+    assert.equal(start(o.sides.t), start(o.d));
+    assert.equal(o.d, start(o.d) + strip(o.sides.t) + strip(o.sides.r) + strip(o.sides.b) + strip(o.sides.l) + 'Z');
+  });
+  const o = S.outline(100, 80, { t: 0, r: 1, b: 0, l: 0 });
+  assert.ok(o.sides.r.length > o.sides.t.length, 'a side with a tab is longer than a flat one');
+  assert.equal(S.look({ w: 100, h: 80, edges: { t: 0, r: 1, b: 0, l: 0 } }).sides.r, o.sides.r);
+});

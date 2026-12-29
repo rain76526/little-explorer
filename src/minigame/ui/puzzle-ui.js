@@ -210,13 +210,22 @@
     if (jig) {   // one outline for each place, the same path as the cut of its piece
       const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
       svg.setAttribute('class', 'pz-holes'); svg.setAttribute('width', plan.boardW); svg.setAttribute('height', plan.boardH); svg.setAttribute('aria-hidden', 'true');
-      for (let i = 0; i < game.n; i++) {
+      // every border is drawn ONCE (two dashed lines of two places on one border would lie over each other and look solid): the place above or at the left
+      // owns the border below / at its right, a place at the rim owns its rim; a border is shown while one of its two places is still empty
+      const edge = (i, key, other) => {
         const q = at('board', i), pa = document.createElementNS(NS, 'path');
-        pa.setAttribute('d', looks[i].path); pa.setAttribute('transform', 'translate(' + (q.x - looks[i].pad) + ' ' + (q.y - looks[i].pad) + ')'); pa.dataset.cell = String(i);
-        if (game.board[i] !== null) pa.setAttribute('class', 'full');
-        svg.append(pa);
+        pa.setAttribute('d', looks[i].sides[key]); pa.setAttribute('transform', 'translate(' + (q.x - looks[i].pad) + ' ' + (q.y - looks[i].pad) + ')');
+        pa.dataset.a = String(i); pa.dataset.b = String(other); svg.append(pa);
+      };
+      for (let i = 0; i < game.n; i++) {
+        const col = i % c.cols, row = Math.floor(i / c.cols);
+        if (row === 0) edge(i, 't', -1);
+        if (col === 0) edge(i, 'l', -1);
+        edge(i, 'r', col === c.cols - 1 ? -1 : i + 1);
+        edge(i, 'b', row === c.rows - 1 ? -1 : i + c.cols);
       }
       field.append(svg);
+      syncHoles();
     }
     for (let i = 0; i < game.n; i++) {
       const cell = el('button', 'pz-cell', ''); cell.type = 'button'; cell.dataset.cell = String(i); cell.setAttribute('aria-label', '格子');
@@ -258,7 +267,9 @@
   function pieceEl(k) { return document.querySelector('.pz-piece[data-piece="' + k + '"]'); }
   function hitEl(k) { return document.querySelector('.pz-hit[data-piece="' + k + '"]'); }
   function cellEl(i) { return document.querySelector('.pz-cell[data-cell="' + i + '"]'); }
-  function holeEl(i) { return document.querySelector('.pz-holes path[data-cell="' + i + '"]'); }
+  function holeEls(i) { return [...document.querySelectorAll('.pz-holes path[data-a="' + i + '"], .pz-holes path[data-b="' + i + '"]')]; }
+  // a border shows while one of its places is empty (a rim border: while its one place is empty)
+  function syncHoles() { if (!game) return; document.querySelectorAll('.pz-holes path').forEach((e) => { const a = +e.dataset.a, b = +e.dataset.b; e.classList.toggle('full', game.board[a] !== null && (b < 0 || game.board[b] !== null)); }); }
   // a piece's place is the place of its core (the cell-sized part); its box is drawn a pad further out
   function put(b, x, y) { b.style.left = (x - b._pad) + 'px'; b.style.top = (y - b._pad) + 'px'; }
   function coreOf(b) { return { x: parseFloat(b.style.left) + b._pad, y: parseFloat(b.style.top) + b._pad }; }
@@ -278,7 +289,7 @@
       const h = hitEl(k); if (h) h.remove();
       b.classList.add('glide'); put(b, dest.x, dest.y);
       const ce = cellEl(cell); if (ce) ce.classList.add('full');
-      const ho = holeEl(cell); if (ho) ho.setAttribute('class', 'full');
+      syncHoles();
       setTimeout(() => { b.classList.remove('glide', 'drag'); }, SLIDE_MS + 40);
       if (r.done) { clearTimers(); setTimeout(() => showDone(false), SLIDE_MS + 60); } else arm();
     } else {
@@ -288,8 +299,8 @@
     }
   }
   function pulse(k) {
-    const ce = cellEl(k), ho = holeEl(k); if (!ce) return;
-    [ce, ho].forEach((e) => e && e.classList.remove('glow')); void ce.offsetWidth; [ce, ho].forEach((e) => e && e.classList.add('glow')); setTimeout(() => [ce, ho].forEach((e) => e && e.classList.remove('glow')), 2600);
+    const ce = cellEl(k), all = [ce].concat(holeEls(k)); if (!ce) return;
+    all.forEach((e) => e.classList.remove('glow')); void ce.offsetWidth; all.forEach((e) => e.classList.add('glow')); setTimeout(() => all.forEach((e) => e.classList.remove('glow')), 2600);
   }
 
   // ---- touch: a touch on a piece is a tap (select) unless the finger moves, then it is a drag ----

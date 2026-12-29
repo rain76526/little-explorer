@@ -30,18 +30,22 @@
         'L' + P(len, 0);
     }
     var x0 = pad, y0 = pad, x1 = pad + w, y1 = pad + h;
-    var dd = 'M' + f2(x0) + ' ' + f2(y0) +
-      side([x0, y0], [1, 0], [0, -1], w, e.t || 0) +
-      side([x1, y0], [0, 1], [1, 0], h, e.r || 0) +
-      side([x1, y1], [-1, 0], [0, 1], w, e.b || 0) +
-      side([x0, y1], [0, -1], [-1, 0], h, e.l || 0) + 'Z';
-    return { d: dd, pad: pad, w: w + 2 * pad, h: h + 2 * pad };
+    // the four sides one by one (each a path of its own, so a border shared by two places can be drawn once): `from` is where the side starts
+    var sides = {
+      t: { from: [x0, y0], seg: side([x0, y0], [1, 0], [0, -1], w, e.t || 0) },
+      r: { from: [x1, y0], seg: side([x1, y0], [0, 1], [1, 0], h, e.r || 0) },
+      b: { from: [x1, y1], seg: side([x1, y1], [-1, 0], [0, 1], w, e.b || 0) },
+      l: { from: [x0, y1], seg: side([x0, y1], [0, -1], [-1, 0], h, e.l || 0) }
+    };
+    var dd = 'M' + f2(x0) + ' ' + f2(y0) + sides.t.seg + sides.r.seg + sides.b.seg + sides.l.seg + 'Z';
+    ['t', 'r', 'b', 'l'].forEach(function (k) { sides[k] = 'M' + f2(sides[k].from[0]) + ' ' + f2(sides[k].from[1]) + sides[k].seg; });
+    return { d: dd, pad: pad, w: w + 2 * pad, h: h + 2 * pad, sides: sides };
   }
   var shapes = {
     jigsaw: {
       look: function (i) {
         var o = outline(i.w, i.h, i.edges);
-        return { radius: 0, seam: '', clip: 'path("' + o.d + '")', pad: o.pad, path: o.d };
+        return { radius: 0, seam: '', clip: 'path("' + o.d + '")', pad: o.pad, path: o.d, sides: o.sides };
       }
     },
     cloth: {
