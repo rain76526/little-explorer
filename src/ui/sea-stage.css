@@ -4,7 +4,7 @@
    about 40 %): the picture decides the height, nothing is scaled one by one. The whole group takes about 80 % of the height of the middle and stands in the middle of
    the window; the things and the curtain are beside it (a wide window) or under it (a narrow one). One variable (--sea-cell) sets every size. */
 :root{
-  --sea-mid:calc(100vh - 187px);   /* about the height of the middle (the window without the top bar and the box of words) */
+  --sea-mid:calc(100vh - 76px - var(--dlg-h, 111px));   /* about the height of the middle (the window without the top bar and the box of words) */
   --sea-cell:clamp(44px,min(29vw,calc((var(--sea-mid) - 232px) / 4)),124px);   /* a narrow window: the things wait in a row under the stage */
   --sea-card:calc(var(--sea-cell) * .8)
 }
@@ -105,11 +105,23 @@ body.calm .sea-glow{animation:none}
 /* a short window (a phone on its side, a small laptop zoomed in): the cells are the smallest a finger can touch, the bands close together, so the whole stage fits in the middle */
 @media (max-height:480px){
   :root{--sea-cell:44px;--sea-card:44px}
-  .sea-stage{gap:2px;padding:2px 4px}
+  .sea-stage{gap:0;padding:0 4px}
   .sea-row,.sea-bobo-row,.sea-frog-row{gap:4px}
-  .scene-stage:has(.sea-stage,.shk-stage,.sng-stage){padding-top:2px;padding-bottom:8px}
+  .scene-stage:has(.sea-stage,.shk-stage,.sng-stage){padding-top:2px}
   .scene-stage:has(.sea-stage,.shk-stage,.sng-stage)::before{display:none}
-  #curtain,#songplay,.scene-stage:has(.sea-stage,.shk-stage,.sng-stage) #done{width:60px;height:56px}
+  #curtain,#songplay,.scene-stage:has(.sea-stage,.shk-stage,.sng-stage) #done{width:60px;height:50px}
+  .scene-stage:has(.sea-stage,.shk-stage,.sng-stage) #choices{gap:3px 6px;justify-content:flex-start}
+  /* a phone on its side: the cards (three in a row) and the curtain / the tick side by side, so the column is as low as the cards and the round buttons over the box stay clear of it */
+  .scene-stage:has(.sea-stage,.shk-stage) #choices{width:calc(var(--sea-card) * 3 + 12px + 6px + 60px * 2 + 6px)}
+  .scene-stage:has(.sea-stage,.shk-stage) .sea-tray{flex:0 0 calc(var(--sea-card) * 3 + 12px)}
   #curtain .ib{width:44px;height:26px}
   #curtain .ib img.art{width:44px;height:22px}
 }
+
+/* The words in the box of the sea levels lie 6 px or more inside the stitched seams of the frame (the seams are 15-20 px in from the box's edge): padding 26 px above, below and to the right.
+   The box grows with it (scene.js lets it), the middle gives way. */
+div:has(> #scene-stage :is(.sea-stage,.shk-stage,.sng-stage)) > .scene-dialog.framed{padding-top:26px;padding-bottom:26px;padding-right:26px}
+#scene-stage:has(:is(.sea-stage,.shk-stage,.sng-stage)){padding-bottom:0!important}
+#scene-stage:has(:is(.sea-stage,.shk-stage,.sng-stage)) #choices{margin-bottom:var(--ctl-up,24px)}   /* (the round buttons over the box of words stay 8 px clear of the things the child touches, which are in the box of things; the picture on the left may reach down under them) */
+/* the things stand in a column (a tall window): the box of things has the round buttons' clearance under it too */
+@media (max-aspect-ratio:5/4) and (min-height:721px),(max-width:520px) and (max-aspect-ratio:5/4) and (min-height:481px){:root{--sea-mid:calc(100vh - 76px - var(--dlg-h, 111px) - var(--ctl-up, 24px) + 32px)}}

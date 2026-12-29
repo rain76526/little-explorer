@@ -25,6 +25,9 @@
 .sng-cell[data-fit="yes"] .shk-want,.sng-cell[data-fit="yes"] .sng-res{border-color:#2e9c4c;border-style:solid;background:#eaf7e6}
 .sng-cell.off .sng-slot{border-style:solid!important;border-color:#e0782a!important;background:#fff0dc!important}
 .sng-cell.off .shk-want,.sng-cell.off .sng-res{border-color:#e0782a;border-style:solid;background:#fff0dc}
+/* an instrument picked up out of a cell: the cell is lit and the picture lifted, it stays where it is */
+.sng-cell.carry .sng-slot{border-style:solid!important;border-color:#f5a623!important;background:#fff3c8!important;box-shadow:0 0 0 4px rgba(245,166,35,.55)!important}
+.sng-cell.carry .sng-slot .item .g{transform:translateY(-6%) scale(1.08)}
 @keyframes sngJump{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-12%) scale(1.12)}100%{transform:translateY(0) scale(1)}}
 body.calm .sng-cell.beat .sng-slot .item .g,body.calm .sng-cell.miss .sng-slot{animation:none}
 @media (prefers-reduced-motion:reduce){.sng-cell.beat .sng-slot .item .g,.sng-cell.miss .sng-slot{animation:none}}
@@ -52,8 +55,8 @@ body.calm .sng-cell.beat .sng-slot .item .g,body.calm .sng-cell.miss .sng-slot{a
   .scene-stage:has(.sng-stage) .sea-tray .opt{width:max(44px,min(calc(var(--sea-cell) * .9),calc((100vw - 56px) / 4.5)))!important}
   .scene-stage:has(.sng-stage) .sea-tray .opt .item{width:max(44px,min(calc(var(--sea-cell) * .9),calc((100vw - 56px) / 4.5)))!important;height:max(44px,min(calc(var(--sea-cell) * .9),calc((100vw - 56px) / 4.5)))!important}
   .scene-stage:has(.sng-stage) #done,#songplay{width:76px;height:76px}
-  :root{--sea-cell:clamp(44px,min(29vw,calc((var(--sea-mid) - 232px) / 4)),124px)}
-  .sng-stage{--sng:clamp(48px,min(calc((100vw - 44px) / 3.5),calc((var(--sea-mid) - 370px) / 2.6)),112px);gap:6px}
+  :root{--sea-cell:clamp(36px,min(29vw,calc((var(--sea-mid) - 232px) / 4)),124px)}
+  .sng-stage{--sng:clamp(44px,min(calc((100vw - 44px) / 3.5),calc((var(--sea-mid) - 370px) / 2.6)),112px);gap:6px}
   .sng-stage{min-height:0}
   .sng-folk{gap:calc(var(--sng) * .08)}
   .sng-folk .shk-bobo,.sng-folk .shk-frog{height:calc(var(--sng) * .72)}
@@ -67,17 +70,28 @@ body.calm .sng-cell.beat .sng-slot .item .g,body.calm .sng-cell.miss .sng-slot{a
   #songplay .sng-tri{border-width:11px 0 11px 19px;margin-left:4px}
   #songplay.playing .sng-tri{width:18px;height:18px}
   .scene-stage:has(.sng-stage){gap:2px}
-  .scene-stage:has(.sng-stage) #choices{gap:4px}
+  .scene-stage:has(.sng-stage) #choices{gap:4px;flex-wrap:nowrap;align-items:center;justify-content:center}   /* the four cards and the two buttons in one row */
+  .scene-stage:has(.sng-stage) .sea-tray{flex:0 1 auto;width:auto;min-width:0;gap:3px}
+  .scene-stage:has(.sng-stage) .sea-tray .opt,.scene-stage:has(.sng-stage) .sea-tray .opt .item{--sea-card:44px}
+  .scene-stage:has(.sng-stage) .sea-tray .opt{width:44px!important;flex-basis:44px}
+  .scene-stage:has(.sng-stage) .sea-tray .opt .item{width:44px!important;height:44px!important;min-height:0}
+  .scene-stage:has(.sng-stage) #done,#songplay{width:52px;height:52px;font-size:10px}
+  .sng-stage{gap:3px}
+  .sng-cells{gap:4px calc(var(--sng) * .12)}
 }
 /* a short window (a phone on its side): six cells in a row, the sound drawings small, no folk */
 @media (max-height:480px){
-  .sng-stage{--sng:min(calc(var(--sea-cell) * 1.15),calc((100vw - calc(var(--sea-card) * 3 + 12px) - 40px) / 6.4));gap:4px;padding:2px 4px;min-height:0}
+  .sng-stage{--sng:min(var(--sea-cell),calc((100vw - calc(var(--sea-card) * 3 + 12px) - 40px) / 6.4));gap:4px;padding:2px 4px;min-height:0}
   .sng-folk{display:none}
   .sng-cell{gap:2px}
   .sng-cell .shk-want{height:22px;min-height:0;padding:0 2px}
   .sng-n{font-size:9px}
   .sng-res{height:16px;width:80%}
-  #songplay,.scene-stage:has(.sng-stage) #done{width:56px;height:56px;font-size:11px}
+  #songplay,.scene-stage:has(.sng-stage) #done{width:56px;height:50px;font-size:11px}
+  .scene-stage:has(.sng-stage) .sea-tray{max-width:calc(44px * 4 + 9px);gap:3px}
+  .scene-stage:has(.sng-stage){gap:8px}
+  .scene-stage:has(.sng-stage) #choices{width:calc(44px * 4 + 9px)!important;justify-content:center}
+  .sng-cells{gap:4px calc(var(--sng) * .08)}
   #songplay .sng-tri{border-width:11px 0 11px 19px;margin-left:4px}
   #songplay.playing .sng-tri{width:18px;height:18px}
   .scene-stage:has(.sng-stage) #choices{gap:6px 8px}

@@ -32,6 +32,7 @@
   }
 
   function draw(v, slotView, defOf) {
+    if (LE.seaFit) LE.seaFit.watch();
     const q = lvl.stage, arr = arrangementOf(v), sig = sigOf(arr);
     if (S.rnd !== round) {
       S = { rnd: round, sig, res: null, fails: 0, said: false };

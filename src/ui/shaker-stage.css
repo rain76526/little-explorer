@@ -49,7 +49,7 @@ body.calm .shk-shaker.invite{outline:4px solid rgba(245,166,35,.7);outline-offse
    beside the shaker (not above and under it): the stage is wide, not high */
 @media (max-height:480px){
   .shk-stage{--shk:104px;gap:4px;min-height:0}
-  .shk-stage[data-n="2"]{--shk:74px}
+  .shk-stage[data-n="2"]{--shk:62px}
   .shk-stage[data-n="2"] .shk-units{flex-direction:column;gap:6px;align-items:flex-start}   /* two shakers: one over the other */
   .shk-units{gap:14px;align-items:center}
   .shk-folk{display:none}   /* (no room: 波波 is in the box of words, the frames and the waves carry the answer) */
@@ -69,7 +69,7 @@ body.calm .shk-shaker.invite{outline:4px solid rgba(245,166,35,.7);outline-offse
 /* a small portrait window (a phone of 320 px): stacked like the 390 one - the shakers, the folk, the row of things, the tick under it - not side by side (the sea-stage.css
    rule for windows under 720 px high puts the box of things beside the stage, and there 320 px are not enough: it scrolled sideways) */
 @media (max-width:420px) and (max-aspect-ratio:5/4) and (min-height:481px){
-  .scene-stage:has(.shk-stage){flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:6px;padding-left:4px;padding-right:4px}
+  .scene-stage:has(.shk-stage){flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:3px;padding-left:4px;padding-right:4px}
   .scene-stage:has(.shk-stage)::before{display:none}
   .scene-stage:has(.shk-stage) #visual{flex:0 0 auto;width:100%}
   .scene-stage:has(.shk-stage) #choices{width:100%;max-width:none;align-self:stretch;margin-top:0;flex:0 0 auto}
@@ -77,6 +77,7 @@ body.calm .shk-shaker.invite{outline:4px solid rgba(245,166,35,.7);outline-offse
   .scene-stage:has(.shk-stage) .sea-tray .opt,.scene-stage:has(.shk-stage) .sea-tray .opt .item{--sea-card:max(48px,min(calc(var(--sea-cell) * .8),calc((100vw - 56px) / 5)))}
   .scene-stage:has(.shk-stage) .sea-tray .opt{width:max(48px,min(calc(var(--sea-cell) * .8),calc((100vw - 56px) / 5)))!important}
   .scene-stage:has(.shk-stage) .sea-tray .opt .item{width:max(48px,min(calc(var(--sea-cell) * .8),calc((100vw - 56px) / 5)))!important;height:max(48px,min(calc(var(--sea-cell) * .8),calc((100vw - 56px) / 5)))!important}
-  .scene-stage:has(.shk-stage) #done{width:60px;height:60px}
-  :root{--sea-cell:clamp(44px,min(29vw,calc((var(--sea-mid) - 232px) / 4)),124px)}
+  .scene-stage:has(.shk-stage) #done{width:52px;height:52px}
+  .shk-stage[data-n="1"]{--shk:64px}   /* (one shaker: smaller so the green wave under it still fits when it has been shaken) */
+  :root{--sea-cell:clamp(36px,min(29vw,calc((var(--sea-mid) - 232px) / 4)),124px)}
 }

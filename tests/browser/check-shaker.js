@@ -5,6 +5,7 @@
 // shaker sounds as wanted the green tick wakes and a touch on it finishes the level; the wave pictures are the same drawing as the wanted ones. No scrolling, nothing under the
 // box of words, everything that is touched is 48 px or more, no page error.
 require('../helpers/answer-pick.js');
+const dialogOf = require('../helpers/sea-dialog.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const open = require('../helpers/sea-open.js');
 const port = +process.argv[2] || 8844, N = +(process.env.N || 4);
@@ -45,6 +46,7 @@ async function level(b, w, h, tier, seed) {
   chk(T + 'before a shake no sound picture is shown and no card has a mark', s.units.every((u) => !u.res.hasPath && u.res.level === null && u.res.vis === 'hidden') && s.tray.every((t) => t.mark === null), s.units.map((u) => u.res));
   chk(T + 'the wanted sound is shown (moon + small wave / sun + big wave) except on the first difficulty', s.units.every((u) => (u.want === 'any') === (u.wantD === null)), s.units.map((u) => [u.want, !!u.wantD]));
   chk(T + 'everything that is touched is 48 px or more (the shakers, the cards, the green tick)', s.units.every((u) => u.shaker.w >= 48 && u.shaker.h >= 48) && s.tray.every((t) => t.w >= 44 && t.h >= 44) && s.done && s.done.w >= 44, [s.units.map((u) => [u.shaker.w, u.shaker.h]), s.tray.map((t) => [t.w, t.h]), s.done && [s.done.w, s.done.h]]);
+  { const d = await dialogOf(p); chk(T + 'the words lie 6 px or more inside the stitched seams (26 px)', d && d.ins.top >= 25.5 && d.ins.bottom >= 25.5 && d.ins.right >= 25.5, d && d.ins); chk(T + 'the replay and back buttons are 8 px or more clear of the things touched', d && d.gap >= 8, d && [d.gap, d.who]); }
   chk(T + 'nothing is under the box of words', !s.dialog || (s.units.every((u) => u.shaker.b <= s.dialog.t + 0.5) && s.tray.every((t) => t.b <= s.dialog.t + 0.5) && s.done.b <= s.dialog.t + 0.5), s.dialog);
   chk(T + 'the cards are all in the window', s.tray.every((t) => t.l >= -0.5 && t.r <= s.vw + 0.5 && t.t >= -0.5 && t.b <= s.vh + 0.5), s.tray);
   chk(T + 'the green tick is shut', s.done && !s.canComplete);

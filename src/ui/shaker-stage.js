@@ -34,6 +34,7 @@
   const allDone = (v) => v.slots.length > 0 && v.slots.every((s) => fitNow(v, s.id) === true);
 
   function draw(v, slotView, defOf) {
+    if (LE.seaFit) LE.seaFit.watch();
     const q = lvl.shaker, n = q.wants.length;
     if (S.rnd !== round) {
       S = { rnd: round, shook: {}, tried: {}, prev: null, anim: null };

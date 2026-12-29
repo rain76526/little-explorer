@@ -8,6 +8,7 @@
 //  6 the big 波波 on the side is not there while the stage is, the little one in the box of words is
 // usage: node tests/browser/check-sea-layout.js PORT   env ONLY=WxH,WxH  OUT=folder for pictures
 require('../helpers/answer-pick.js');
+const dialogOf = require('../helpers/sea-dialog.js');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
 const open = require('../helpers/sea-open.js');
 const port = process.argv[2], OUT = process.env.OUT || '';
@@ -69,6 +70,7 @@ const MEASURE = async () => {
     const m = await p.evaluate(MEASURE);
     const xs = await p.evaluate(() => { let x = document.documentElement.scrollWidth - document.documentElement.clientWidth; document.querySelectorAll('body *').forEach((e) => { if (e.clientWidth > 0 && /auto|scroll/.test(getComputedStyle(e).overflowX)) x = Math.max(x, e.scrollWidth - e.clientWidth); }); return x; });
     ok(xs <= 1, tag + 'nothing scrolls sideways (a real scrollbar of any box, the page too): ' + xs);
+    { const d = await dialogOf(p); ok(d && d.ins.top >= 25.5 && d.ins.bottom >= 25.5 && d.ins.right >= 25.5, tag + 'the words lie 6 px or more inside the stitched seams (26 px)', d && d.ins); ok(d && d.gap >= 8, tag + 'the replay and back buttons are 8 px or more clear of the things touched', d && [d.gap, d.who]); }
     const after = await p.evaluate(() => { const R = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }; return { c: R('curtain'), d: R('done') }; });
     // 1
     const gh = m.group.b - m.group.t, midH = m.mid.h;
