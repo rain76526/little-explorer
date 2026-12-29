@@ -62,7 +62,13 @@
     prefetch(s.levelId);
     LE.scene.hold(s.holdPose);   // her face is the clue of some levels: it stays until the level is won (sayResult)
     const fin = finishLine(s) || [];
-    const beats = (told.has(s.id) ? s.replay : s.entry).filter((b) => !(b.role === 'finish' || b.ids.some((id) => fin.indexOf(id) !== -1)));   // the last sentence waits until all is placed
+    const again = told.has(s.id);   // told in this visit already: "play again" (not the first time in from the map or the list)
+    let beats = (again ? s.replay : s.entry).filter((b) => !(b.role === 'finish' || b.ids.some((id) => fin.indexOf(id) !== -1)));   // the last sentence waits until all is placed
+    // A level played again: the cards are there at once and the character says only the last sentence of what to do (chapter 1 says its request, which is different every time:
+    // how many this time). A level that is heard or watched first (its own call or lights at the start: level.replay.auto) is not hurried: the sentence, then the level.
+    const lv0 = LE.levels.get(s.levelId), listens = !!(lv0 && lv0.replay && lv0.replay.auto), fresh = !!(LE.levelInstances && LE.levelInstances.has(s.levelId));
+    if (again && !fresh && beats.length > 1) beats = beats.slice(-1);
+    const instant = again && !listens;
     told.add(s.id);
     wonBefore.set(s.id, !!LE.storyFlow.isDone(state, s.id));   // a level that was won before is a replay: "go on" after it never sends the child back to the village
     const sa = s.sceneArea || c.area;   // a story told in a scene of its own (chapter 6: the door, then the room)
@@ -73,6 +79,11 @@
     // another voice taking the box over, a page that was hidden, must never leave her with a story and no options. Once; and not when she has left.
     const myTell = ++tellToken;
     let begun = false;
+    if (instant) {   // the cards first, the sentence while the child already may touch them
+      begun = true; play(s.levelId); LE.scene.setReplay(taskLines(s), pointOf(s));
+      if (beats.length) LE.scene.say(lines(beats), () => { if (LE.coach) LE.coach.rest(); }, true);
+      return;
+    }
     LE.scene.sayGuarded(lines(beats), () => { if (begun || myTell !== tellToken) return; begun = true; play(s.levelId); LE.scene.setReplay(taskLines(s), pointOf(s)); });
   }
 
