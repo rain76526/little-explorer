@@ -1,6 +1,6 @@
 /* Chapter 5, the nature farm: 山羊阿禾的自然農場 (the green gem). The words are Ryder's final script, word for word (the same words are in
    tests/unit/story-ch05.test.js, which compares them). Every sentence is a voice line of its own (a sentence ends at 。 ！ or ？). None is
-   recorded yet (speech synthesis). {seedName} = 小芽芽 and {weatherName} = 大晴天 (the level's data: the sky of level 4 is the sunny one).
+   recorded yet (speech synthesis). {seedName} = 小種子 and {weatherName} = 大晴天 (the level's data: the sky of level 4 is the sunny one).
    奶油's one line per level is the story's `hints.wrong`. Registers the chapter and the farm scene when loaded (index.html loads it when the
    chapter goes live). Classic script: window.LE.storyCh05 and require() in node. */
 (function (root, factory) {
@@ -12,7 +12,7 @@
   'use strict';
 
   var P = 'story.farm.care-life.';
-  var SEED = '小芽芽', WEATHER = '大晴天';
+  var SEED = '小種子', WEATHER = '大晴天';
 
   function part(n, name, role, pose, texts) {
     return texts.map(function (t, i) {

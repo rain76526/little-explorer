@@ -33,10 +33,10 @@ test('the four stories say the script word for word (names not yet filled), and 
   });
 });
 
-test('the names are filled in: the seed is 小芽芽 and the day is 大晴天', () => {
+test('the names are filled in: the seed is 小種子 and the day is 大晴天', () => {
   const said = (id) => ST[id].entry.concat(ST[id].complete).map((b) => b.ids.map((i) => VL.textOf(i)).join('')).join('');
-  assert.match(said('farm.thirsty-seed'), /小芽芽躺在乾乾的土裡/);
-  assert.match(said('farm.seed-to-flower'), /小芽芽長大的圖卡/);
+  assert.match(said('farm.thirsty-seed'), /小種子躺在乾乾的土裡/);
+  assert.match(said('farm.seed-to-flower'), /小種子長大的圖卡/);
   assert.match(said('farm.safe-day'), /今天是大晴天/);
   Object.keys(ST).forEach((id) => assert.doesNotMatch(said(id), /[{}]/, id));
 });
