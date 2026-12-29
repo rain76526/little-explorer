@@ -48,6 +48,10 @@
       const m = matBox(window.innerWidth, window.innerHeight);
       box = { l: Math.max(box.l, m.l + MAT_GAP), t: Math.max(box.t, m.t + MAT_GAP), r: Math.min(box.r, m.r - MAT_GAP), b: Math.min(box.b, m.b - MAT_GAP) };
     }
+    if (inScene) {   // the three buttons of Butter's box lie over the lower right corner of the middle: nothing the child touches may lie under them
+      const tops = [...document.querySelectorAll('.dlg-ctl button')].filter((e) => getComputedStyle(e).visibility !== 'hidden' && e.offsetWidth > 0).map((e) => e.getBoundingClientRect().top);
+      if (tops.length) box.b = Math.min(box.b, Math.min.apply(null, tops) - 4);
+    }
     return { w: Math.max(0, Math.floor(box.r - box.l)), h: Math.max(0, Math.floor(box.b - box.t)), left: Math.round(box.l), top: Math.round(box.t), scene: inScene };
   }
   function clearTimers() { timers.forEach(clearTimeout); timers = []; if (LE.hintHand) LE.hintHand.stop(); }
