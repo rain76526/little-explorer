@@ -42,7 +42,7 @@
     'body.fin-lv .slot.target::after{content:"";position:absolute;left:-2px;top:-2px;right:-2px;bottom:-2px;border:3px solid #ffc933;border-radius:12px;box-shadow:0 0 10px 3px rgba(255,201,51,.8);background:none;pointer-events:none}' +
     'html body.fin-lv .slot.target{position:relative;border:3px dashed #b9c8ae;background:#fffdf5;box-shadow:none;animation:none}' +   // (the page's own blue frame is 2 px thicker and would move the places)
     // level 2: the four cards keep their size when one has gone into its place (the page makes three cards bigger than four), so the buttons beside them stay
-    'html body.fin-same.card-big .scene-stage #choices{--card:var(--card-many)}' +
+    'html body.fin-lv.card-big .scene-stage #choices{--card:var(--card-many)}' +
     'html body.fin-same .slot>.item{max-width:100%;box-sizing:border-box}' +
     '.fin-vcard{box-shadow:0 0 0 4px var(--fc) inset,0 2px 0 rgba(0,0,0,.08)!important;position:relative}' +
     // level 2: the two places start empty; a small hint sits in the corner of each (a face; two friends), gone when a card is in
@@ -63,9 +63,9 @@
   function holdTray() {
     var ch = document.getElementById('choices'), dn = document.getElementById('done'), id = typeof lvl !== 'undefined' && lvl ? lvl.levelId : null;
     if (!ch) return;
-    if (!document.body.classList.contains('fin-lv')) { ch.style.minHeight = ''; ch.style.minWidth = ''; ch.style.position = ''; if (dn) { dn.style.position = ''; dn.style.left = ''; dn.style.top = ''; dn.style.margin = ''; } trayFor = null; return; }
+    if (!document.body.classList.contains('fin-lv')) { ch.style.minHeight = ''; ch.style.minWidth = ''; ch.style.position = ''; ch.style.removeProperty('--card'); ch.style.gap = ''; [].forEach.call(ch.querySelectorAll(':scope>.fin-ph'), function (e) { e.remove(); }); if (dn) { dn.style.position = ''; dn.style.left = ''; dn.style.top = ''; dn.style.margin = ''; } trayFor = null; return; }
     if (trayFor === id) return;
-    trayFor = id; ch.style.minHeight = ''; ch.style.minWidth = ''; ch.style.position = '';
+    trayFor = id; ch.style.minHeight = ''; ch.style.minWidth = ''; ch.style.position = ''; ch.style.removeProperty('--card'); ch.style.gap = ''; [].forEach.call(ch.querySelectorAll(':scope>.fin-ph'), function (e) { e.remove(); });
     if (dn) { dn.style.position = ''; dn.style.left = ''; dn.style.top = ''; dn.style.margin = ''; }
     pinned = false;
   }
@@ -74,19 +74,45 @@
   function applyPin() {
     var ch = document.getElementById('choices'), dn = document.getElementById('done');
     if (!pinned || !pinAt || !ch) return;
+    if (pinAt.cards && ch.dataset.cards !== pinAt.cards) ch.dataset.cards = pinAt.cards;   // (the page sizes the tray by how many cards it holds: with the empty places it still holds that many)
+    if (pinAt.gap && ch.style.gap !== pinAt.gap) ch.style.gap = pinAt.gap;
+    if (pinAt.card && ch.style.getPropertyValue('--card') !== pinAt.card.trim()) ch.style.setProperty('--card', pinAt.card.trim());
     if (ch.style.minHeight !== pinAt.h + 'px') ch.style.minHeight = pinAt.h + 'px';
     if (ch.style.minWidth !== pinAt.w + 'px') ch.style.minWidth = pinAt.w + 'px';   // (the page draws the tray again after every card: the pin is put back)
     if (pinAt.sw) { var sl = document.querySelectorAll('#visual [data-slot]'); for (var i = 0; i < sl.length && i < pinAt.sw.length; i++) if (sl[i].style.width !== pinAt.sw[i] + 'px') { sl[i].style.boxSizing = 'border-box'; sl[i].style.width = pinAt.sw[i] + 'px'; sl[i].style.height = pinAt.sh[i] + 'px'; } }   // (a card that goes into its place must not make the place wider)
-    if (dn && pinAt.x !== null && dn.style.position !== 'fixed') {
-      dn.style.position = 'fixed'; dn.style.margin = '0'; dn.style.left = pinAt.x + 'px'; dn.style.top = pinAt.y + 'px'; dn.style.zIndex = '5';   // (fixed to the screen: the cards that stay may grow and the row may move, the button does not)
+    // a card that has gone into a place leaves an empty place in the tray (the same size, nothing in it), so the cards that stay do not move and the
+    // done button, which follows the last of them, stays where it stood and never lies over a card or a speaker; a card that comes back takes its place again
+    if (pinAt.order) {
+      var opts = ch.querySelectorAll(':scope>.opt:not(.fin-ph)'), have = {}, k;
+      for (k = 0; k < opts.length; k++) {
+        var key = keyOf(opts[k]), at = key ? pinAt.order.indexOf(key) : -1;
+        if (at >= 0) { have[key] = true; if (opts[k].style.order !== String(at)) opts[k].style.order = String(at); var bw = pinAt.box[at].w + 'px'; if (opts[k].style.width !== bw) { opts[k].style.width = bw; opts[k].style.flexBasis = bw; } }
+      }
+      var gone = ch.querySelectorAll(':scope>.fin-ph');
+      for (k = 0; k < gone.length; k++) if (have[gone[k].dataset.for]) gone[k].remove();
+      pinAt.order.forEach(function (id, n) {
+        if (have[id] || ch.querySelector(':scope>.fin-ph[data-for="' + id + '"]')) return;
+        var ph = document.createElement('div'), r = pinAt.box[n];
+        ph.className = 'opt fin-ph'; ph.dataset.for = id; ph.setAttribute('aria-hidden', 'true');
+        ph.style.cssText = 'order:' + n + ';visibility:hidden;pointer-events:none;flex:0 0 auto;width:' + r.w + 'px;height:' + r.h + 'px;min-width:0;max-width:none;margin:' + r.m;
+        ch.appendChild(ph);
+      });
     }
   }
+  // what an empty place is called: the id of the card, or for a pile (level 4: three of one kind, the top one changes when it leaves) the kind of the pile
+  function keyOf(opt) { var it = opt.querySelector('[data-item]'); return it ? (opt.classList.contains('stack') ? it.dataset.item.replace(/-\d+$/, '') : it.dataset.item) : null; }
   function pin() {
     var ch = document.getElementById('choices'), dn = document.getElementById('done');
     if (pinned || !ch || !document.body.classList.contains('fin-lv') || !ch.querySelector('[data-item]')) return;
     var c = ch.getBoundingClientRect(), d = dn ? dn.getBoundingClientRect() : null;
-    pinAt = { h: Math.round(c.height), w: Math.round(c.width), x: null, y: null };
-    if (d) { pinAt.x = Math.round(d.left); pinAt.y = Math.round(d.top); }
+    pinAt = { h: Math.round(c.height), w: Math.round(c.width), card: getComputedStyle(ch).getPropertyValue('--card'), gap: getComputedStyle(ch).gap, cards: ch.dataset.cards };   // (the page makes the cards of a tray with fewer cards bigger: the size of the full tray is kept)
+    var os = ch.querySelectorAll(':scope>.opt'), n;   // the cards of the tray, in the order they stand (an empty place keeps the number of the card that was there)
+    pinAt.order = []; pinAt.box = [];
+    for (n = 0; n < os.length; n++) {
+      var iid = keyOf(os[n]); if (!iid) continue;
+      var rr = os[n].getBoundingClientRect(), cs = getComputedStyle(os[n]);
+      pinAt.order.push(iid); pinAt.box.push({ w: Math.round(rr.width * 100) / 100, h: Math.round(rr.height * 100) / 100, m: cs.margin });
+    }
     if (document.body.classList.contains('fin-same')) { var sls = document.querySelectorAll('#visual [data-slot]'); pinAt.sw = Array.prototype.map.call(sls, function (e) { return Math.round(e.getBoundingClientRect().width); }); pinAt.sh = Array.prototype.map.call(sls, function (e) { return Math.round(e.getBoundingClientRect().height); }); }
     pinned = true;
     applyPin();
