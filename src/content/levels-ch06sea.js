@@ -28,7 +28,7 @@
   function stage() {
     var q = seaGen.make(1, 20261229, null);
     return Object.assign({
-      levelId: P + 'L1', title: TITLES[1], unit: '個', cardLook: 'big', stage: true,
+      levelId: P + 'L1', title: TITLES[1], unit: '個', stage: true,
       noWrong: true,   // the green tick only wakes after a curtain try that all the frogs saw through: the page never sends a wrong arrangement
       prompt: '想一想，高高的東西要放哪裡，小青蛙才看得到波波？放好了，就拉開布幕試試看。',
       voice: voice(1)

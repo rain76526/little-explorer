@@ -380,6 +380,12 @@ function renderRound(keepFeedback) {
         $('choices').append(trayOption(left[0] || lvl.items.find(i => i.kind === k && !i.fixed) || lvl.items.find(i => i.kind === k), { left: left.length }));
       });
       $('choices').dataset.cards = String(kinds.length);
+    } else if (lvl.stage) {   // the stage's things wait in one row of their own, the curtain below it (sea-stage.css)
+      const tr = document.createElement('div');
+      tr.className = 'sea-tray';
+      tr.dataset.n = String(lvl.items.filter(i => i.fixedIn === undefined).length);   // (how many things there were: the row keeps its height while they leave it)
+      v.tray.forEach(it => tr.append(trayOption(it)));
+      $('choices').append(tr);
     } else v.tray.forEach(it => $('choices').append(trayOption(it)));
   }
   if (lvl.stage && LE.seaStage) LE.seaStage.curtainButton($('choices'));   // the try before the green tick

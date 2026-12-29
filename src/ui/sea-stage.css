@@ -1,7 +1,8 @@
 /* chapter 6, level 1: the stage (src/ui/sea-stage.js). Six places in two rows of three, 波波 between the rows, the frogs under the front row. Every place is the same
    size square and what stands in it is bottom-aligned (tall things reach the top of the square, short ones about 40 %): the picture decides the height, nothing is scaled
    one by one. The sizes come from one variable (--sea-cell) so the stage keeps its size when words change. */
-.sea-stage{--sea-cell:clamp(52px,min(22vw,12vh),104px);position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:6px 4px;box-sizing:border-box}
+:root{--sea-cell:clamp(52px,min(22vw,12vh),104px);--sea-card:var(--sea-cell)}
+.sea-stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:6px 4px;box-sizing:border-box}
 .sea-row,.sea-bobo-row,.sea-frog-row{display:grid;grid-template-columns:repeat(3,var(--sea-cell));gap:6px;justify-content:center}
 .sea-stage .sea-row .slot{width:var(--sea-cell);height:var(--sea-cell);min-width:0!important;min-height:0!important;max-width:none;flex:none;margin:0;padding:0;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:center;position:relative;border-radius:14px;background:rgba(255,248,225,.55);border:2px dashed rgba(150,105,40,.55)}
 .sea-row .slot.filled{border-color:transparent;background:rgba(255,248,225,.25)}
@@ -26,6 +27,47 @@ body.calm .sea-glow{animation:none}
 @media (prefers-reduced-motion:reduce){.sea-glow{animation:none}}
 /* the curtain handle, in the box with the cards (the same size as the green tick) */
 #curtain{min-width:72px}
-#curtain .ib img.art{width:56px;height:28px;object-fit:contain}
+#curtain .ib{display:flex;align-items:center;justify-content:center;width:64px;height:44px}
+#curtain .ib img.art{width:64px;height:32px;object-fit:contain}
 #curtain.ready:not(.open){box-shadow:0 0 0 4px rgba(245,166,35,.7)}
 #curtain:disabled{opacity:.45}
+
+/* the things wait in one row (the same height whatever is left), the curtain under it */
+.sea-tray{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%;min-height:var(--sea-tray-h,0)}
+.sea-tray{min-height:var(--sea-card);align-content:flex-start}
+.sea-tray[data-n="5"],.sea-tray[data-n="6"]{min-height:calc(var(--sea-card) * 2 + 6px)}
+.sea-tray .opt{flex:0 0 auto;width:var(--sea-card)!important;min-width:0!important;padding:0!important;margin:0!important}
+.sea-tray .opt .item{width:var(--sea-card)!important;height:var(--sea-card)!important;min-width:0!important;min-height:0!important;padding:0!important;display:flex;align-items:flex-end;justify-content:center;border-radius:12px;background:rgba(255,248,225,.9)}
+.sea-tray .opt .item .g{display:flex;align-items:flex-end;justify-content:center;width:100%;height:100%}
+.sea-tray .opt .item img.art{width:100%;height:100%;object-fit:contain;object-position:center bottom}
+.sea-tray .opt .item small{display:none}
+.sea-tray .opt .replay{display:none}
+#curtain{align-self:center;flex:none}
+/* a wide window: the stage on one side, the things and the curtain on the other */
+@media (min-aspect-ratio:5/4){
+  .scene-stage:has(.sea-stage){flex-direction:row!important;align-items:flex-start!important;justify-content:center;gap:28px}
+  .scene-stage:has(.sea-stage) #feedback{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden;clip:rect(0 0 0 0)}   /* (still read aloud by a screen reader; it takes no room) */
+  .scene-stage:has(.sea-stage) #visual{flex:0 0 auto;width:auto}
+  .scene-stage:has(.sea-stage) #choices{flex:0 0 auto;width:calc(var(--sea-card) * 3 + 24px);max-width:none;flex-direction:column;align-items:center;justify-content:center}
+  .sea-tray{max-width:calc(var(--sea-card) * 3 + 18px)}
+  .sea-tray[data-n="4"]{min-height:calc(var(--sea-card) * 2 + 6px)}
+}
+
+/* the stage is fixed to the top of the middle: a sentence of one or two lines in the box under it changes the height of the middle, and nothing here may move because of that */
+.scene-stage:has(.sea-stage){padding-top:6px}
+@media not all and (min-aspect-ratio:5/4){.scene-stage:has(.sea-stage){justify-content:flex-start!important}}
+/* the small line under the curtain ("put something in first") keeps its room when it is empty, so the curtain does not move when it goes away */
+.scene-stage:has(.sea-stage) #why{display:block;min-height:30px;text-align:center}
+/* a short window (a phone on its side, a small laptop zoomed in): the cells are the smallest a finger can touch, the bands close together, so the whole stage fits in the middle */
+@media (max-height:480px){
+  :root{--sea-cell:44px}
+  .sea-stage{gap:2px;padding:2px 4px}
+  .sea-row,.sea-bobo-row,.sea-frog-row{gap:4px}
+  .sea-bobo{height:36px!important}
+  .sea-frog{height:36px!important}
+  .scene-stage:has(.sea-stage){padding-top:2px;padding-bottom:8px}
+  #curtain{min-width:0;min-height:0;padding:2px 6px}
+  #curtain .ib{width:48px;height:30px}
+  #curtain .ib img.art{width:48px;height:24px}
+  .scene-stage:has(.sea-stage) #why{min-height:20px}
+}
