@@ -9,7 +9,7 @@ const fileUrl = 'file:///' + path.resolve(__dirname, '..', '..', 'index.html').r
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 // where each place should sit on the 1536 x 1024 picture (centre, as a fraction of the picture): the landmark it stands on
-const SPOT = { logic: [0.16, 0.20, '森林'], story: [0.67, 0.25, '黃色田野左邊（農場開了，故事屋往左讓位）'], math: [0.66, 0.60, '水果攤旁'], home: [0.88, 0.64, '河邊'], games: [0.45, 0.44, '村莊中心'], garden: [0.263, 0.50, '粉紅屋頂小屋'], farm: [0.85, 0.19, '紅穀倉與風車'], cloudhouse: [0.50, 0.18, '天空（雲屋：六章完成、六顆寶石、終章開放後才出現）'] };   // (the garden: its chapter 4 is released, so its place is on the map)
+const SPOT = { logic: [0.16, 0.20, '森林'], story: [0.67, 0.25, '黃色田野左邊（農場開了，故事屋往左讓位）'], math: [0.66, 0.60, '水果攤旁'], home: [0.88, 0.64, '河邊'], games: [0.45, 0.44, '村莊中心'], sea: [0.09, 0.52, '左邊草地（海邊）'], garden: [0.263, 0.50, '粉紅屋頂小屋'], farm: [0.85, 0.19, '紅穀倉與風車'], cloudhouse: [0.50, 0.18, '天空（雲屋：六章完成、六顆寶石、終章開放後才出現）'] };   // (the garden: its chapter 4 is released, so its place is on the map)
 
 async function geometry(p) {
   return p.evaluate(() => {
@@ -43,7 +43,7 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
     const p = await open(base, w, h);
     const g = await geometry(p);
     const ids = Object.keys(g.places);
-    chk(w + ' the five places, the garden and the farm on the map (the cloud house is hidden for a new player), picture is the new one, map is 3:2', ids.length === 7 && ids.includes('garden') && ids.includes('farm') && !ids.includes('cloudhouse') && g.hidden.join() === 'cloudhouse' && /map-village\.webp/.test(g.bg) && Math.abs(g.map.w / g.map.h - 1.5) < 0.02, { ids, bg: g.bg.slice(-60), r: g.map.w / g.map.h });
+    chk(w + ' the five places, the garden and the farm on the map (the cloud house is hidden for a new player), picture is the new one, map is 3:2', ids.length === 8 && ids.includes('sea') && ids.includes('garden') && ids.includes('farm') && !ids.includes('cloudhouse') && g.hidden.join() === 'cloudhouse' && /map-village\.webp/.test(g.bg) && Math.abs(g.map.w / g.map.h - 1.5) < 0.02, { ids, bg: g.bg.slice(-60), r: g.map.w / g.map.h });
     const off = ids.filter((id) => { const s = SPOT[id], c = g.places[id]; return Math.abs(c.cx / g.map.w - s[0]) > 0.012 || Math.abs(c.cy / g.map.h - s[1]) > 0.012; });
     chk(w + ' each place is centred on its landmark spot (within 1.2 % of the picture)', off.length === 0, off);
     const inside = ids.filter((id) => { const c = g.places[id]; return c.x < 0 || c.y < 0 || c.x + c.w > g.map.w + 0.5 || c.y + c.h > g.map.h + 0.5; });
@@ -88,7 +88,7 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
       // the part that answers a touch (elementFromPoint down the middle): the plate may have an invisible strip above it, never below
       const touch = await p.evaluate(() => { const e = document.querySelector('[data-place=cloudhouse]'), r = e.getBoundingClientRect(), x = r.left + r.width / 2; let top = null, bot = null; for (let y = r.top - 24; y <= r.bottom + 24; y += 0.5) { const t = document.elementFromPoint(x, y); if (t === e || (t && e.contains(t))) { if (top === null) top = y; bot = y; } } return top === null ? 0 : bot - top; });
       const ids = Object.keys(g.places), c = g.places.cloudhouse, s0 = SPOT.cloudhouse;
-      chk(w + ' six chapters done, six gems: the cloud house is on the map (8 places)', !!c && ids.length === 8 && g.hidden.length === 0, { ids, hidden: g.hidden });
+      chk(w + ' six chapters done, six gems: the cloud house is on the map (9 places)', !!c && ids.length === 9 && g.hidden.length === 0, { ids, hidden: g.hidden });
       chk(w + ' the cloud house is centred on its spot in the sky (within 1.2 %)', !!c && Math.abs(c.cx / g.map.w - s0[0]) <= 0.012 && Math.abs(c.cy / g.map.h - s0[1]) <= 0.012, c);
       chk(w + ' the cloud house is wholly inside the map, the part that answers a touch is 44 px or more each way, and no other button touches the plate', !!c && c.x >= 0 && c.y >= 0 && c.x + c.w <= g.map.w + 0.5 && c.w >= 44 && touch >= 43.5 && ids.filter((id) => id !== 'cloudhouse').every((id) => { const a = g.places[id]; return a.x + a.w <= c.x || a.x >= c.x + c.w || a.y + a.h <= c.y || a.y >= c.y + c.h; }), { c, near: ids.filter((id) => { const a = g.places[id]; return id !== 'cloudhouse' && !(a.x + a.w <= c.x || a.x >= c.x + c.w || a.y + a.h <= c.y || a.y >= c.y + c.h); }).map((id) => [id, g.places[id]]) });
     }
@@ -98,7 +98,7 @@ const enterPlace = async (pg, sel) => { await pg.click(sel); await pg.waitForTim
   const q = await open(base, 375, 667, /map-village\.webp$/);
   await q.waitForTimeout(300);
   const gq = await geometry(q);
-  chk('blocked picture: map falls back to the old drawing (village.svg), five places still there and clickable', /village\.svg/.test(gq.bg) && Object.keys(gq.places).length === 7 && !/map-village/.test(gq.bg), gq.bg.slice(-60));
+  chk('blocked picture: map falls back to the old drawing (village.svg), five places still there and clickable', /village\.svg/.test(gq.bg) && Object.keys(gq.places).length === 8 && !/map-village/.test(gq.bg), gq.bg.slice(-60));
   await enterPlace(q, '[data-place=home]');
   chk('blocked picture: a place still opens', (await q.textContent('#title')) === '我的家園');
   await q.context().close();

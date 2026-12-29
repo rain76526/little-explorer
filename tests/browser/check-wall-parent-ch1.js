@@ -21,13 +21,13 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
     const p = await open(w, h), tag = w + ' ';
     await p.evaluate(() => document.querySelector('[data-place=home]').click()); await p.waitForTimeout(400);
     const certs = await p.evaluate(() => [...document.querySelectorAll('.certs .cert')].map((c) => c.dataset.cert));
-    const made = await p.evaluate(() => ['story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends', 'story.farm.care-life', 'home.make-together', 'cloudhouse.restore-star'].filter((t) => [1, 2, 3, 4].every((k) => LE.levels.has(t + '.L' + k))));
+    const made = await p.evaluate(() => ['story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends', 'story.farm.care-life', 'sea.concert', 'cloudhouse.restore-star'].filter((t) => [1, 2, 3, 4].every((k) => LE.levels.has(t + '.L' + k))));
     const oldIds = await p.evaluate(() => LE.tasks.LEGACY_DEFINITIONS.filter(d=>!LE.storyFlow.legacyHidden(d.id)).map((d) => d.id)), oldN = oldIds.length;   // old places that can still be earned (help-friend is replaced by chapter 4, grow-plant by chapter 5)
     chk(tag + 'A1 the home wall has the old places that can still be earned and only the new places whose chapter is made', certs.length === oldN + made.length && certs.slice(0, oldN).join() === oldIds.join() && certs.slice(oldN).join() === made.join(), { certs, made });
     chk(tag + 'A2 no sideways scroll at home', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await p.evaluate(() => document.getElementById('parent').click()); await p.waitForTimeout(300);
     const txt = await p.evaluate(() => document.getElementById('visual').innerText);
-    const NAME = { 'story.forest.return-home': '森林', 'story.storyhouse.complete-stories': '故事屋', 'story.garden.help-friends': '花園', 'story.farm.care-life': '農場', 'home.make-together': '我的家', 'cloudhouse.restore-star': '雲屋' };
+    const NAME = { 'story.forest.return-home': '森林', 'story.storyhouse.complete-stories': '故事屋', 'story.garden.help-friends': '花園', 'story.farm.care-life': '農場', 'sea.concert': '海邊', 'cloudhouse.restore-star': '雲屋' };
     const shown = made.map((t) => NAME[t]), hidden = Object.keys(NAME).filter((t) => !made.includes(t)).map((t) => NAME[t]);
     chk(tag + 'B1 the parent page lists math, logic and story, the places of the chapters that are made, and none of the others', /數學：/.test(txt) && /邏輯：/.test(txt) && /語文與社交：/.test(txt) && shown.every((n) => txt.includes(n + '：')) && hidden.every((n) => !txt.includes(n + '：')), txt.slice(0, 200));
     await p.context().close();

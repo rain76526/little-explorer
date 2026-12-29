@@ -30,7 +30,7 @@ async function run(b, w, h) {
   await p.addInitScript((raw) => { window.__LE_NO_OPENING = true; if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', raw); } }, seed.before('final'));
   await p.goto(base); await p.waitForSelector('[data-place=story]', { state: 'attached' }); await p.waitForTimeout(900);
   const ids = await p.evaluate(() => [...document.querySelectorAll('#map .place')].filter((e) => !e.hidden && e.getBoundingClientRect().width > 0).map((e) => e.dataset.place || 'games'));
-  chk(T + 'all eight places are on the map', ids.length === 8 && ids.includes('cloudhouse'), ids);
+  chk(T + 'all nine places are on the map', ids.length === 9 && ids.includes('sea') && ids.includes('cloudhouse'), ids);
   const places = () => p.evaluate(() => { document.getAnimations().forEach((a) => a.cancel()); return [...document.querySelectorAll('#map .place')].map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.place || 'games', Math.round(r.left), Math.round(r.top)]; }); });   // (at rest: the picked place wiggles and glows)
   const before = await places();
   await p.evaluate(() => { const w = LE.hero.walkPath; window.__walks = []; LE.hero.walkPath = function (pts, o) { window.__walks.push({ from: LE.hero.pos(), pts: (pts || []).map((q) => [q.x, q.y]) }); return w.call(LE.hero, pts, o); }; });

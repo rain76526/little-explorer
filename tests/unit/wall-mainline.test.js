@@ -7,7 +7,7 @@ const H = require('../../src/domain/home.js');
 const S = require('../../src/domain/save.js');
 
 const OLD = ['math.count.fruit', 'logic.pattern.abab', 'story.sequence.wash-hands', 'story.social.help-friend', 'story.cause-effect.grow-plant'];
-const NEW = ['story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends', 'story.farm.care-life', 'home.make-together', 'sea.concert', 'cloudhouse.restore-star'];
+const NEW = ['story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends', 'story.farm.care-life', 'sea.concert', 'cloudhouse.restore-star'];
 
 test('nothing released, nothing held: the wall is the five old places', () => {
   const w = H.wallCertificates(S.freshSaveV8());
@@ -40,4 +40,14 @@ test('with the page\'s story flow loaded (only chapter 1 out) the default is sti
     assert.equal(H.wallCertificates(S.freshSaveV8()).length, 11);
     assert.equal(H.areaReleased('forest'), true);
   } finally { globalThis.LE = saved; }
+});
+
+test('chapter 6 is one place on the wall: the old home certificate fills the sea concert place; holding both never makes a twelfth cell', () => {
+  const certs = [{ taskId: 'home.make-together', date: 'd' }, { taskId: 'sea.concert', date: 'd' }];
+  const only = H.wallCertificates(Object.assign(S.freshSaveV8(), { certificates: [certs[0]] }), () => false);
+  assert.deepEqual(only.map((c) => [c.taskId, c.filled]), OLD.map((id) => [id, false]).concat([['sea.concert', true]]));
+  const both = H.wallCertificates(Object.assign(S.freshSaveV8(), { certificates: certs }), () => true);
+  assert.equal(both.length, 11);
+  assert.equal(both.filter((c) => c.taskId === 'sea.concert').length, 1);
+  assert.equal(both.some((c) => c.taskId === 'home.make-together'), false);
 });

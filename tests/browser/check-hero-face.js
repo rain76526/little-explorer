@@ -21,7 +21,7 @@ const SIZES = [[390, 664], [844, 390], [1280, 800], [2000, 1022]];
     const ctx = await b.newContext({ viewport: { width: w, height: h } }), p = await ctx.newPage();
     p.on('pageerror', (e) => errs.push(e.message));
     await p.addInitScript(() => { window.__LE_NO_OPENING = true; Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { setTimeout(() => u.onend && u.onend(), 900); } }, configurable: true }); });
-    await p.addInitScript((s) => { if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', s); } }, JSON.stringify(v));
+    await p.addInitScript((s) => { if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v9', JSON.stringify(Object.assign(JSON.parse(s), { schemaVersion: 9, song: null }))); } }, JSON.stringify(v));
     await p.goto(base); await p.waitForTimeout(1000);
     await p.evaluate(() => { window.__res = null; LE.gemsUi.runCeremony('ch06').then((r) => { window.__res = r; }); });
     const seen = {};

@@ -21,7 +21,7 @@ const SAVE = JSON.stringify(seed);
   const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
   async function open(query) {
     const p = await (await b.newContext({ viewport: { width: 375, height: 667 } })).newPage();
-    await p.addInitScript((s) => { window.__LE_NO_OPENING = true; if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', s); } }, SAVE);
+    await p.addInitScript((s) => { window.__LE_NO_OPENING = true; if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v9', JSON.stringify(Object.assign(JSON.parse(s), { schemaVersion: 9, song: null }))); } }, SAVE);
     await p.goto(base + (query || '')); await p.waitForTimeout(900);
     return p;
   }

@@ -205,7 +205,7 @@ async function story(b, w, h) {
       try {
         if (c === 'final') {
           if (/\.L1$/.test(id)) { await p.goto(base, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => typeof showArea === 'function' && window.LE && LE.finaleLevels); await p.waitForTimeout(800); await p.evaluate(() => showArea('cloudhouse')); }
-        } else if (c === 'ch06') {   // my home has no list of levels: the room's replay button starts the story at the door, and "go on" (pressed at the end of the one before) brings the next level
+        } else if (c === 'ch06' && stories.chapter('ch06').area === 'home') {   // (the old chapter 6) my home has no list of levels: the room's replay button starts the story at the door, and "go on" (pressed at the end of the one before) brings the next level
           if (/\.L1$/.test(id)) {
             await p.goto(base, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('[data-place=' + place + ']', { state: 'attached' }); await p.waitForTimeout(500);
             await p.evaluate((q) => document.querySelector('[data-place=' + q + ']').click(), place);

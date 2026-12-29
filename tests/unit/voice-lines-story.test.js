@@ -29,11 +29,11 @@ test('nothing a child hears or reads about a result takes anything away', () => 
 
 test('every line exists and is pending (not recorded yet); none is empty', () => {
   V.PENDING.forEach((id) => { assert.equal(VL.has(id), true, id); assert.ok(VL.textOf(id).length >= 6, id); });
-  assert.equal(V.PENDING.length, 5 + 7, 'five story lines and the guide sentence of the seven places');
+  assert.equal(V.PENDING.length, 5 + 8, 'five story lines and the guide sentence of the seven places and the sea');
 });
 
 test('the guide sentence: the same words for each place of the main story, only its name changes; it takes nothing away', () => {
-  const names = { math: '水果商店', logic: '智慧森林', story: '故事屋', garden: '花園', farm: '農場', home: '我的家', cloudhouse: '雲屋' };
+  const names = { math: '水果商店', logic: '智慧森林', story: '故事屋', garden: '花園', farm: '農場', home: '我的家', sea: '海邊', cloudhouse: '雲屋' };
   Object.keys(names).forEach((p) => {
     assert.equal(VL.textOf('guide.follow.' + p), '我們先跟著發光腳印，去' + names[p] + '。', p);
     assert.doesNotMatch(VL.textOf('guide.follow.' + p), /少|扣|失去|沒拿到|失敗|不對|輸|不能|不行/);

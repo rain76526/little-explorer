@@ -23,7 +23,7 @@ const chk = (n, c, x) => { if (c) { pass++; console.log('PASS', n); } else { fai
     return p;
   };
   let p = await open();
-    const levels = await p.evaluate(() => { const out = []; LE.stories.MAINLINE.forEach((e) => { const c = LE.stories.chapter(e.chapterId); if (c) c.stories.forEach((s) => out.push(s.levelId)); }); return out; });
+    const levels = await p.evaluate(() => { const out = []; LE.stories.mainline().forEach((e) => { const c = LE.stories.chapter(e.chapterId); if (c) c.stories.forEach((s) => out.push(s.levelId)); }); return out; });
   chk('the main story has levels to look at (chapters 1 to 4 at least 16 levels)', levels.length >= 16, levels.length);
   await p.context().close();
 

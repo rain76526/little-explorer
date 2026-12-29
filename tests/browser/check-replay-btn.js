@@ -52,7 +52,7 @@ const WIN = function (levelId) {
   return true;
 };
 
-const CASES = [['ch02', 4, 'look'], ['ch03', 2, 'listen'], ['ch06', 3, 'listen'], ['final', 4, 'listen']];
+const CASES = [['ch02', 4, 'look'], ['ch03', 2, 'listen'], ['final', 4, 'listen']];
 const SIZES = [[390, 664], [844, 390], [1280, 800], [2000, 1022]];
 async function level(b, ch, n, kind, w, h) {
   const ctx = await b.newContext({ viewport: { width: w, height: h } });

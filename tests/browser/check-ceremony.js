@@ -27,7 +27,7 @@ const OWED = save({ ceremonyDone: null, mainlineCeremonyDone: null }), SEEN = sa
     await p.addInitScript((a) => {
       Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { cancel() {}, speak(u) { setTimeout(() => u.onend && u.onend(), a.speech); } } });
       if (a.noAudio) { delete window.AudioContext; delete window.webkitAudioContext; }
-      if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', a.raw); }
+      if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v9', JSON.stringify(Object.assign(JSON.parse(a.raw), { schemaVersion: 9, song: null }))); }
     }, { raw, speech: o.speech || 150, noAudio: !!o.noAudio });
     await p.goto(base);
     return p;

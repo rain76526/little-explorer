@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const S = require('../../src/content/stories.js');
 const old = S.mainlineEntry('ch06');
 const SEA = require('../../src/content/story-ch06sea.js');
-const VL = require('../../src/content/voice-lines.js');
+const VL = require('../../src/content/voice-lines.js'); require('../../src/content/voice-lines-story.js');
 const F = require('../../src/domain/story-flow.js');
 const G = require('../../src/domain/gems.js');
 const H = require('../../src/domain/home.js');
@@ -81,4 +81,8 @@ test('the sea is a map place: its stop is reachable from every other place, no r
   assert.equal(require('../../src/content/art-map.js').place('sea'), 'place.sea-otter');
   assert.equal(N.idsFor('ch06')[0], 'npc.mayor.next.sea.01');
   assert.equal(H.MAINLINE_TASKS.indexOf('sea.concert') !== -1, true);
+});
+
+test('the guide has its sentence for the sea, in the same words as for the other places', () => {
+  assert.equal(VL.textOf('guide.follow.sea'), '我們先跟著發光腳印，去海邊。');
 });

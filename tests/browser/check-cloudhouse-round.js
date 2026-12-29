@@ -39,7 +39,7 @@ async function run(b, w, h) {
   const T = w + 'x' + h + ' ';
   const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true })).newPage(); p.setDefaultTimeout(30000);
   const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
-  await p.addInitScript((s) => { window.__LE_NO_OPENING = true; try { Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { setTimeout(() => u.onend && u.onend(), 30); } }, configurable: true }); } catch (e) { /* the page's own */ } if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', s); } }, seed.before('final'));
+  await p.addInitScript((s) => { window.__LE_NO_OPENING = true; try { Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { setTimeout(() => u.onend && u.onend(), 30); } }, configurable: true }); } catch (e) { /* the page's own */ } if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v9', JSON.stringify(Object.assign(JSON.parse(s), { schemaVersion: 9, song: null }))); } }, seed.before('final'));
   await p.goto(base); await p.waitForSelector('[data-place=cloudhouse]', { state: 'attached' }); await p.waitForTimeout(1500);
   const i = await p.evaluate(() => { const e = document.querySelector('[data-place=cloudhouse]'); const r = e.getBoundingClientRect(); return { shown: !e.hidden && r.width > 0, trail: document.querySelectorAll('.lead-step, .map-trail .step, [data-lead-step]').length, lead: e.classList.contains('place-lead') || !!(window.LE && LE.mapLead && LE.mapLead.active && LE.mapLead.active()) }; });
   chk(T + 'the map shows the cloud house', i.shown, i);
@@ -90,7 +90,7 @@ const four = (v, n) => { for (let k = 1; k <= n; k++) v.levels['cloudhouse.resto
 async function open(b, w, h, save) {
   const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true })).newPage(); p.setDefaultTimeout(30000);
   p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) p.errs.push(m.text()); });
-  await p.addInitScript((s) => { window.__LE_NO_OPENING = true; try { Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { setTimeout(() => u.onend && u.onend(), 30); } }, configurable: true }); } catch (e) { /* the page's own */ } if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', s); } }, JSON.stringify(save));
+  await p.addInitScript((s) => { window.__LE_NO_OPENING = true; try { Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { setTimeout(() => u.onend && u.onend(), 30); } }, configurable: true }); } catch (e) { /* the page's own */ } if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v9', JSON.stringify(Object.assign(JSON.parse(s), { schemaVersion: 9, song: null }))); } }, JSON.stringify(save));
   await p.goto(base); await p.waitForTimeout(1800);
   return p;
 }
@@ -153,7 +153,7 @@ async function runHalf(b, w, h) {
 // 3. six gems from the old way, the chapters not all done: the tree page does not send the child to a cloud house that is not on the map
 async function runGemsFirst(b, w, h) {
   const T = w + 'x' + h + ' six gems, chapters not done: ';
-  const v = JSON.parse(seed.before('final')); const keep = Object.keys(v.levels).filter((k) => !/^home\.|^cloudhouse\./.test(k)); const lv = {}; keep.forEach((k) => { lv[k] = v.levels[k]; }); v.levels = lv; v.story.chapters = {}; v.certificates = v.certificates.filter((c) => !/^home\./.test(c.taskId));
+  const v = JSON.parse(seed.before('final')); const keep = Object.keys(v.levels).filter((k) => !/^home\.|^sea\.|^cloudhouse\./.test(k)); const lv = {}; keep.forEach((k) => { lv[k] = v.levels[k]; }); v.levels = lv; v.story.chapters = {}; v.certificates = v.certificates.filter((c) => !/^home\.|^sea\./.test(c.taskId));
   v.gems = JSON.parse(seed.before('final')).gems; v.gems.creative = { date: LIT, source: 'home' };   // (the old way: the sixth gem from the furnished room, its chapter not played) v.tree = { restoredOn: null };
   const p = await open(b, w, h, v);
   const info = await p.evaluate(() => ({ ready: LE.storyFlow.finaleReady(state), cur: LE.storyFlow.currentMainline(state), six: Object.keys(state.gems).length }));

@@ -50,7 +50,7 @@ const partSave = (c) => { const v = JSON.parse(seed.before(c)); v.levels[levelsO
     b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
     const L = levelsOf(c), place = entry(c).placeId;
     // a save of everything done: from the list, level 1, then "go on" all the way to level 4, then the list
-    for (const kind of (c === 'ch06' || c === 'final' ? ['full', 'first'] : ['full', 'part', 'first'])) {
+    for (const kind of (c === 'final' ? ['full', 'first'] : ['full', 'part', 'first'])) {
       const T = c + ' ' + (kind === 'full' ? 'all done' : kind === 'part' ? 'only level 1 done' : 'first time through') + ': ';
       const p = await open(kind === 'full' ? fullSave(c) : kind === 'part' ? partSave(c) : seed.before(c));
       await p.click('[data-place=' + place + ']', { force: true });
@@ -66,7 +66,7 @@ const partSave = (c) => { const v = JSON.parse(seed.before(c)); v.levels[levelsO
         await p.context().close();
         continue;
       }
-      if (c === 'ch06' && kind === 'full') {   // my home: the room opens; the replay button starts the story from the door; level 1 to 4 by "go on"; after level 4 the room again
+      if (false) {   // (chapter 6 was my home's door and room; it is the sea now and plays like the other chapters)   // my home: the room opens; the replay button starts the story from the door; level 1 to 4 by "go on"; after level 4 the room again
         chk(T + 'the room opens (not a story)', await atHome(p));
         await p.click('#ch06-replay-btn');
         chk(T + 'level 1 opens (a replay)', await onLevel(p, L[0]), await levelNow(p));

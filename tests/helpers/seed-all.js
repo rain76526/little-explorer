@@ -11,8 +11,9 @@ const D = '2026-12-20T00:00:00.000Z';
 const stories = require(path.join(root, 'stories.js'));
 const tasks = require(path.join(__dirname, '..', '..', 'src', 'domain', 'tasks.js'));
 require(path.join(root, 'levels.js'));   // loads the chapter level files (and their voice lines)
-fs.readdirSync(root).filter((f) => /^story-ch\d\d\.js$/.test(f)).sort().forEach((f) => require(path.join(root, f)));
-const RELEASED = stories.MAINLINE.filter((m) => m.chapterId !== 'final' && stories.chapter(m.chapterId));
+fs.readdirSync(root).filter((f) => /^story-ch\d\d(sea)?\.js$/.test(f) && f !== 'story-ch06.js').sort()   // chapter 6 is the sea chapter (the page loads story-ch06sea.js, not the old home story)
+  .forEach((f) => require(path.join(root, f)));
+const RELEASED = stories.mainline().filter((m) => m.chapterId !== 'final' && stories.chapter(m.chapterId));
 const levels = {}, certificates = [], gems = {}, chapters = {};
 RELEASED.forEach((m) => {
   if (m.chapterId === 'ch01') { chapters.ch01 = { ceremonyDone: D, mainlineCeremonyDone: null }; return; }   // as in seed-ch12: no star, no certificate, no gem record of its own
@@ -33,7 +34,7 @@ function install(page) {
 // A save of a child who has finished every released chapter BEFORE the given one (chapter 1 with its fruit-shop stars, certificate and gem, so
 // that the next chapter is the one of the day): for the checks that play a chapter from its first level. before('ch04') -> the garden is next.
 function before(chapterId) {
-  const lv = {}, certs = [], gm = {}, ch = {}, order = stories.MAINLINE.map((m) => m.chapterId);
+  const lv = {}, certs = [], gm = {}, ch = {}, order = stories.mainline().map((m) => m.chapterId);
   RELEASED.filter((m) => order.indexOf(m.chapterId) < order.indexOf(chapterId)).forEach((m) => {
     if (m.chapterId === 'ch01') {
       tasks.levelIdsOf(m.taskId).forEach((id) => { lv[id] = { bestStars: 3, coinsEarned: 1 }; });

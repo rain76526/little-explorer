@@ -45,7 +45,7 @@ async function open(b, w, h, raw, opts) {
   await p.addInitScript((a) => {
     window.__LE_NO_OPENING = true; window.__said = []; window.__t0 = Date.now();
     Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { cancel() {}, speak(u) { window.__said.push({ t: Date.now() - window.__t0, text: u.text }); setTimeout(() => u.onend && u.onend(), a.ms); } } });
-    if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v8', a.raw); }
+    if (!sessionStorage.getItem('__s')) { sessionStorage.setItem('__s', '1'); localStorage.setItem('explorer-v9', JSON.stringify(Object.assign(JSON.parse(a.raw), { schemaVersion: 9, song: null }))); }
   }, { raw, ms: opts.ms || 700 });
   await p.goto(base);
   return { ctx, p, errs };

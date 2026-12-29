@@ -9,7 +9,7 @@ const c=await b.newContext({viewport:{width:768,height:1024},hasTouch:true});
 const p=await c.newPage();const cons=[];
 p.on('console',m=>{if(['error','warning'].includes(m.type()))cons.push(m.text())});p.on('pageerror',e=>cons.push(e.message));
 await p.goto(URL);
-const ids=(await p.evaluate(()=>LE.levels.ids())).filter(id=>!/^(story\.(forest\.return-home|storyhouse|garden|farm)|home\.make-together|cloudhouse)/.test(id));   // the chapters' levels are another matter (check-ch02 and the like)
+const ids=(await p.evaluate(()=>LE.levels.ids())).filter(id=>!/^(story\.(forest\.return-home|storyhouse|garden|farm)|home\.make-together|sea\.concert|cloudhouse)/.test(id));   // the chapters' levels are another matter (check-ch02 and the like)
 chk('20 older levels found',ids.length===20,ids.length);
 for(const id of ids){
   // open every level directly, with the gate bypassed by a save that has stars everywhere

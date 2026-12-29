@@ -38,7 +38,7 @@ const MEASURE = () => {
   };
   const launch = () => chromium.launch({ executablePath: process.env.CHROME, headless: true });
   let b = await launch(), c0 = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await open(c0);
-  const levels = await p.evaluate(() => { const out = []; LE.stories.MAINLINE.forEach((e) => { const c = LE.stories.chapter(e.chapterId); if (c) c.stories.forEach((s) => out.push(s.levelId)); }); return out; });
+  const levels = await p.evaluate(() => { const out = []; LE.stories.mainline().forEach((e) => { const c = LE.stories.chapter(e.chapterId); if (c) c.stories.forEach((s) => out.push(s.levelId)); }); return out; });
   chk('the main story has levels (chapters 1 to 6 and the finale, at least 28)', levels.length >= 28, levels.length);
   await p.context().close(); await b.close();
   // one size: its own browser, every level of the main story

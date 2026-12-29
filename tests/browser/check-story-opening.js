@@ -26,7 +26,7 @@ async function open(b, w, h, opts) {
   await p.addInitScript(fakeSpeech());
   await p.addInitScript((ms) => { window.__speechMs = ms; }, opts.speechMs || 300);
   if (opts.never) await p.addInitScript(() => { window.__speechNever = true; });
-  if (opts.seed) await p.addInitScript((s) => { if (!sessionStorage.getItem('__seeded')) { sessionStorage.setItem('__seeded', '1'); localStorage.setItem('explorer-v8', s); } }, opts.seed);
+  if (opts.seed) await p.addInitScript(([s, k]) => { if (!sessionStorage.getItem('__seeded')) { sessionStorage.setItem('__seeded', '1'); localStorage.setItem(k, s); } }, [opts.seed, opts.seedKey || 'explorer-v8']);
   await p.goto(base); await p.waitForTimeout(500);
   return { p, ctx, errs, reqs };
 }
@@ -132,7 +132,7 @@ const holdSkip = async (p) => { const r = await p.evaluate(() => { const r = doc
     await ctx.close();
 
     // ---------- I: a save that cannot be written still gets the opening (once for the page load), writes nothing ----------
-    ({ p, ctx, errs } = await open(b, w, h, { seed: JSON.stringify({ schemaVersion: 99, coins: 1 }) }));
+    ({ p, ctx, errs } = await open(b, w, h, { seed: JSON.stringify({ schemaVersion: 99, coins: 1 }), seedKey: KEY }));
     await p.waitForTimeout(1500);
     const blockedPlays = await has(p);
     chk(tag + ' I1 a save from a newer version (cannot be written): the opening is still shown, once, nothing is written', blockedPlays && (await stored(p)) === JSON.stringify({ schemaVersion: 99, coins: 1 }));

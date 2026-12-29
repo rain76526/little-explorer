@@ -14,7 +14,7 @@ const seed = require('../helpers/seed-all.js');
 const port = process.argv[2];
 const SIZES = (process.argv[3] || '390x664,390x844,568x320,768x1024,1024x768,1366x768,1536x864,1920x1080,2000x1022,2560x1300').split(',').map((s) => s.split('x').map(Number));
 const WINS = (process.env.WIN === undefined ? '2000x1022,1366x768' : process.env.WIN).split(',');
-const CHS = (process.argv[4] || 'ch01,ch02,ch03,ch04,ch05,ch06').split(',');
+const CHS = (process.argv[4] || 'ch01,ch02,ch03,ch04,ch05').split(',');   // chapter 6 (the sea) joins when its levels are built: pass ch06 by hand; the old home levels are not played any more
 let pass = 0, fail = 0;
 const chk = (n, c, x) => { if (c) { pass++; if (process.env.V) console.log('PASS', n); } else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
 
