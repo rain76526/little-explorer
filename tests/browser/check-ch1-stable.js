@@ -19,7 +19,7 @@ const look = (p, full) => p.evaluate((full) => {
   const o = [], R = (e) => e.getBoundingClientRect(), q = (s) => [...document.querySelectorAll(s)].filter((e) => R(e).width > 1);
   const st = document.getElementById('scene-stage'), S = R(st), d = R(document.querySelector('.scene-dialog'));
   if (st.scrollTop !== 0) o.push('the stage is scrolled by ' + st.scrollTop);
-  if (full && st.scrollHeight - st.clientHeight > 1) o.push('the stage has ' + (st.scrollHeight - st.clientHeight) + ' px more than it shows');
+  if (st.scrollHeight - st.clientHeight > 1) o.push('the stage has ' + (st.scrollHeight - st.clientHeight) + ' px more than it shows');
   q('#choices [data-item],#choices .replay,#visual [data-slot]').forEach((e) => { const r = R(e); if (r.bottom > d.top + 1) o.push('under the words by ' + Math.round(r.bottom - d.top)); if (r.top < S.top - 2 || r.left < -1 || r.right > innerWidth + 1) o.push('outside the screen'); });
   const dn = document.getElementById('done');
   if (dn && R(dn).width > 1) {
@@ -30,8 +30,7 @@ const look = (p, full) => p.evaluate((full) => {
   }
   const rows = {}; q('#choices [data-item]').forEach((e) => { const t = Math.round(R(e).top / 12); rows[t] = (rows[t] || 0) + 1; });
   const rs = Object.keys(rows).sort((a, b) => a - b).map((k) => rows[k]);
-  const back = typeof lvl !== 'undefined' && lvl && lvl.startIn && Object.keys(lvl.startIn).some((id) => document.querySelector('#visual [data-item="' + id + '"]'));   // what comes back from the baskets fills the last row: the rows are for the full tray
-  if (full && !back && rs.length > 1 && rs[rs.length - 1] < rs[0] - 1) o.push('cards in rows ' + rs.join('+') + ' per ' + st.style.getPropertyValue('--per') + ' ow ' + st.style.getPropertyValue('--ow'));
+  if (full && rs.length > 1 && rs[rs.length - 1] < rs[0] - 1) o.push('cards in rows ' + rs.join('+') + ' per ' + st.style.getPropertyValue('--per') + ' ow ' + st.style.getPropertyValue('--ow'));
   return o;
 }, full);
 // the group's geometry (to see that it does not move)

@@ -12,7 +12,6 @@ body.wide-on .npc-left .scene-stage,body.wide-on .npc-right .scene-stage{padding
 html body.wide-on .scene-stage:has(.seq[data-look="rows"]){justify-content:flex-start}
 html body.wide-on .scene-stage #visual,html body.wide-on .scene-stage #choices{width:auto;max-width:100%;flex:0 0 auto}
 body.wide-on .scene-stage #visual{gap:calc(var(--ow) * .05);align-items:center}
-html body.wide-on:not(.story-won) .scene-stage #choices[style*="--cols"]:has(.opt){min-width:calc(var(--cols) * (var(--ow) + 8px + 12px) - 18px)}
 html body.wide-on .scene-stage #choices{position:relative;width:max-content;gap:calc(var(--ow) * .04) 12px;justify-content:center;align-items:flex-start;max-width:calc(var(--per) * (var(--ow) + 8px + 12px))!important}
 
 /* ---- the cards of the box ---- */
@@ -174,3 +173,7 @@ body.wide-on .scene-stage .slot > .shortmark{position:absolute;right:calc(var(--
 html body.wide-on .scene-stage .slot.target{border-width:3px;box-shadow:0 0 0 5px rgba(36,93,153,.28)}
 /* the group is made to fit and the stage never scrolls in a big window: a card in the hand that lifts or grows a pixel past the edge must not bring a scroll bar (it would take 15 px of width and move everything) */
 html body.wide-on .scene-stage{overflow-y:hidden}
+/* fewer cards in the tray than its full width (fruit still in the baskets): the tray keeps its full width, padded to the width of the rows of the cards that are there */
+html body.wide-on:not(.story-won):not(.fin-lv) .scene-stage #choices[style*="--padc"]{box-sizing:border-box;padding-left:calc(var(--padc) * (var(--ow) + 20px) / 2);padding-right:calc(var(--padc) * (var(--ow) + 20px) / 2)}
+html body.wide-on:not(.story-won):not(.fin-lv) .scene-stage #choices[style*="--padc"]:has(.opt){min-width:calc(var(--cols) * (var(--ow) + 8px + 12px) - 12px)}   /* (exactly the width of the full row: the tick does not move when a fruit comes back) */
+html body.wide-on:not(.story-won):not(.fin-lv) .scene-stage #choices[style*="--trayw"]{min-width:var(--trayw)}

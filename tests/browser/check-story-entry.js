@@ -83,6 +83,7 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   const m3 = await mark(p);
   await enter(p, 'math');
   await p.waitForFunction(() => !!round, null, { timeout: 15000 });
+  await p.waitForTimeout(1500);   // (the cards are there at once; the short line is said while the child may already touch them)
   const s4 = (await since(p, m3)).filter((t) => t !== '我們去' && t !== '水果商店');
   chk('S11 the same story again in this visit: only the short line (the last sentence waits until all is placed), then the level', s4[0] === '我有兩個籃子，一個裝蘋果，一個裝香蕉。' && s4[s4.length - 1] === '可以請你幫我把水果分到籃子裡嗎？' && !s4.includes('水果分好了，就碰一碰綠色勾勾吧。') && !s4.includes('風把水果牌吹歪了，蘋果和香蕉混在一起，' + NAME2 + '找不到自己的水果。'), s4);
   chk('S12 the place now opens at the second story (the first is done), not the first', await p.evaluate(() => lvl.levelId) === 'math.count.fruit.L2');
@@ -95,6 +96,7 @@ const BAD = /少|扣|失去|沒拿到|失敗/;
   const m4 = await mark(p);
   await p.click('.story-pic.ib-again');
   await p.waitForFunction(() => !!round && round.view().tray.length === 8, null, { timeout: 15000 });
+  await p.waitForTimeout(1500);
   const s5 = await since(p, m4);
   chk('S13 again: the short line of the story, the same level', s5[0] === R1 && (await p.evaluate(() => lvl.levelId)) === 'math.count.fruit.L1', s5);
   await p.context().close();

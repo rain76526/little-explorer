@@ -45,10 +45,22 @@
   }
   // A phone or a small window (not the big-window layout above): one thing the style sheets cannot do alone.
   //  1. tidy rows: five cards are 3 + 2, never 4 + 1 (the width lets four stand in a row, the last row must not be short): the tray is made as wide as the even rows need.
-  var phoneKey = '';
+  // how many of the cards and speakers of the tray touch the box of words, its name tag or its buttons (the lowest row is the one that can)
+  function coverCount(ch) {
+    var boxes = [].slice.call(doc.querySelectorAll('.scene-dialog,.dlg-name,.dlg-ctl button')).map(function (e) {
+      var r = e.getBoundingClientRect();
+      return e.classList.contains('scene-dialog') ? { left: r.left, right: r.right, top: r.top - 34, bottom: r.bottom, width: r.width } : r;   // (the name tag stands on the box: 34 px above its top are the tag's too, drawn or not yet)
+    }).filter(function (r) { return r.width > 1; }), n = 0;
+    [].slice.call(ch.querySelectorAll('.opt,.replay')).forEach(function (e) {
+      var q = e.getBoundingClientRect(); if (q.width < 1) return;
+      if (boxes.some(function (r) { return Math.min(q.right, r.right) - Math.max(q.left, r.left) > 2 && Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 2; })) n++;
+    });
+    return n;
+  }
+  var phoneKey = '', phoneH = 0, phoneZ = 1;
   function phoneFit(st) {
     var ch = $('choices'), vis = $('visual');
-    if (!st || !ch || !vis || !doc.body.classList.contains('in-scene') || !doc.body.classList.contains('card-big') || doc.body.classList.contains('story-won') || doc.body.classList.contains('fin-lv')) return;
+    if (!st || !ch || !vis || !doc.body.classList.contains('in-scene') || !doc.body.classList.contains('card-big') || doc.body.classList.contains('story-won') || doc.body.classList.contains('fin-lv') || ch.classList.contains('ch06-tray')) { if (ch) ch.style.removeProperty('min-height'); return; }   // (the old home chapter lays out its own tray)
     var opts = [].slice.call(ch.querySelectorAll('.opt')).filter(function (e) { return e.getBoundingClientRect().width > 1; });
     // 1. the rows (measured with no limit of ours)
     ch.style.removeProperty('max-width');
@@ -60,12 +72,19 @@
         var per = balanced(opts.length, first), r0 = opts[0].getBoundingClientRect(), r1 = opts[1].getBoundingClientRect();
         var step = r1.top < r0.top + 4 ? r1.left - r0.left : r0.width + 8;
         if (per < first && step > 0) {
-          var over0 = st.scrollHeight - st.clientHeight;
+          var over0 = st.scrollHeight - st.clientHeight, hit0 = coverCount(ch);
           ch.style.setProperty('max-width', Math.ceil(per * step + 2) + 'px', 'important');
-          if (st.scrollHeight - st.clientHeight > Math.max(over0, 0)) ch.style.removeProperty('max-width');   // tidy rows must not make the level taller than the screen
+          if (st.scrollHeight - st.clientHeight > Math.max(over0, 0) || coverCount(ch) > hit0) ch.style.removeProperty('max-width');   // tidy rows must not make the level taller than the screen, nor bring a card or a speaker under the name tag, the buttons or the box of words
         }
       }
     }
+    // 2. the tray keeps the tallest height it has had in this level at this size: the places above do not move when a card goes in and the rows close up
+    var lid = (typeof lvl !== 'undefined' && lvl && lvl.levelId) || '', inst = (root.LE && root.LE.levelInstances && root.LE.levelInstances.current && lid && (root.LE.levelInstances.current(lid) || {}).instance) || null;
+    var key = lid + '|' + (inst ? inst.key + '#' + inst.seed : '') + '|' + win.innerWidth + 'x' + win.innerHeight;
+    ch.style.removeProperty('min-height');
+    var h = Math.ceil(ch.getBoundingClientRect().height);
+    if (phoneKey !== key) { phoneKey = key; phoneH = h; } else if (h > phoneH) phoneH = h;
+    if (opts.length) ch.style.setProperty('min-height', phoneH + 'px');   // (set at once, at the opening: the tray may shrink before the next drawing)
     if (st.scrollTop !== 0) st.scrollTop = 0;
   }
   function overflowX(st) {
@@ -87,15 +106,34 @@
       if (!box || box.hidden) return;
       var q = box.getBoundingClientRect();
       if (q.height < 1) return;
-      top = Math.min(top, q.top); bottom = Math.max(bottom, q.bottom);
+      top = Math.min(top, q.top); bottom = Math.max(bottom, q.top + Math.max(q.height, box.scrollHeight));   // (what hangs out of the box at its foot - the speakers under the last row - counts)
     });
     return bottom > top ? bottom - top : 0;
+  }
+  // The size and the width of the tray are worked out for the cards the tray will have with the fruit that start in a basket back in it; what is drawn is the cards that are there now, in
+  // rows as even as the cards allow (6 cards: one row of 6 or 3 + 3, never 5 + 1), as wide as those rows. Taking a fruit out puts a card in the tray: the rows are worked out again.
+  function visPer(st, per) {
+    var chn = $('choices'); if (!chn || !(hold.back > 0)) return;
+    var vis = chn.querySelectorAll('.opt').length;
+    if (vis < 1) return;
+    var pe = balanced(vis, per);
+    var full = Math.min(hold.n, per);   // the width stays that of the full tray (the tick and the group do not move when a fruit is taken out); the rows are of the cards that are there: the tray is padded on both sides to the width of those rows
+    setVar(chn, '--per', String(pe)); setVar(chn, '--cols', String(full));
+    if (full > pe) setVar(chn, '--padc', String(full - pe)); else chn.style.removeProperty('--padc');
+  }
+  // The tray keeps the widest width it has had at this size (the full row of cards): the group and the tick do not move when a card is lifted or put in.
+  function trayWidth(ch, ow) {
+    if (!ch || hold.back > 0 || doc.body.classList.contains('fin-lv')) { if (ch) ch.style.removeProperty('--trayw'); return; }
+    if (!ch.querySelector('.opt')) return;
+    var w = Math.ceil(ch.getBoundingClientRect().width);
+    if (hold.trayOw !== ow || !hold.trayW) { hold.trayOw = ow; hold.trayW = w; } else if (w > hold.trayW) hold.trayW = w;
+    setVar(ch, '--trayw', hold.trayW + 'px');
   }
   function apply(st, ow, per) {
     setVar(st, '--ow', ow.toFixed(1) + 'px');
     setVar(st, '--qp', (ow / ASPECT).toFixed(1) + 'px');
     setVar(st, '--per', String(per));
-    var chn = $('choices'); if (chn) { if (chn.querySelector('.opt')) setVar(chn, '--cols', String(Math.min(hold.n, per))); else chn.style.removeProperty('--cols'); }   // (the tray keeps the width of the full tray: the group and the tick do not move when a card is lifted or put in)
+    var chn = $('choices'); if (chn && !(hold.back > 0)) { chn.style.removeProperty('--cols'); chn.style.removeProperty('--padc'); }
   }
   // The stage's own size changing (the box of words takes a second line, a bar appears) draws the group again. (The body's class used to do this by accident: fit() wrote
   // it at every call, which woke the observer below and made fit() run at every frame, for ever.)
@@ -117,7 +155,8 @@
     if (!st || !doc.body.classList.contains('in-scene') || !doc.body.classList.contains('card-big') || !isWide(win.innerWidth, win.innerHeight)) { clear(st); phoneFit(st); return; }
     var ch = $('choices');
     if (!ch) { clear(st); return; }
-    if (doc.body.classList.contains('story-won')) { ch.style.removeProperty('--cols'); return; }   // the level is won: the finished work keeps its size (story-ui.js endPanel moves and enlarges it)
+    ch.style.removeProperty('min-height');   // (what a phone window did to the last level is not carried into a big one)
+    if (doc.body.classList.contains('story-won')) { ch.style.removeProperty('--cols'); ch.style.removeProperty('--trayw'); return; }   // the level is won: the finished work keeps its size (story-ui.js endPanel moves and enlarges it)
     busy = true;
     setCls(doc.body, 'wide-on', true);
     var n = parseInt(ch.dataset.cards || '0', 10) || ch.querySelectorAll('.opt').length || 1;
@@ -128,13 +167,14 @@
     var cnt = ch.querySelectorAll('.opt').length;
     // what starts in a basket but may be taken out (level.startIn) comes back to the tray: the tray is sized for it from the opening, so taking it out changes nothing
     var back = 0, si = (typeof lvl !== 'undefined' && lvl && lvl.startIn) || null;
-    if (si) Object.keys(si).forEach(function (id) { if (doc.querySelector('#visual [data-item="' + id + '"]')) back++; });
+    if (si && !doc.body.classList.contains('fin-lv')) Object.keys(si).forEach(function (id) { if (doc.querySelector('#visual [data-item="' + id + '"]')) back++; });
     cnt += back; n += back; hold.back = back || hold.back || 0;
     var fewer = (hold.locked || (cnt === 0 && hold.cnt > 0)) && cnt <= hold.cnt && hold.ow > 0;   // (or every card is gone: the level is won, the size it had stays)   // the child has begun (a touch): the size stays as it was, whatever is lifted out, framed or put in
     if (n > hold.n) hold.n = n;
     if (cnt > hold.cnt) hold.cnt = cnt;
     n = hold.n;
-    if (!fewer) setVar(st, '--wtop', '4px');   // (every size is tried with the group at the top, whatever the last drawing put as its top: what fits then does not depend on where the group stood a moment ago)
+    if (!fewer) setVar(st, '--wtop', '4px');
+    if (!fewer) { ch.style.removeProperty('--per'); ch.style.removeProperty('--padc'); ch.style.removeProperty('--trayw'); }   // (the rows drawn for the cards that are there (visPer) must not take part in the search for the size)   // (every size is tried with the group at the top, whatever the last drawing put as its top: what fits then does not depend on where the group stood a moment ago)
     var cs = win.getComputedStyle(st), inner = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     var H = win.innerHeight, avail = st.clientHeight - 4 - parseFloat(cs.paddingBottom);   // (4 = the least padding at the top: the real one holds the group in the middle, see --wtop)
     var lo = H * MIN_FRAC, hi = H * (ch.querySelector('.opt') ? MAX_FRAC : 0.34);   // a question without cards (the lights) may grow bigger
@@ -161,7 +201,7 @@
       for (var i = 0; i < 9; i++) { var mid = (a + b) / 2; if (trial(mid)) { a = mid; best = mid; } else b = mid; }
       return best;
     }
-    if (fewer) { apply(st, hold.ow, perOf(hold.ow)); if (hold.ty) setVar(ch, '--ty', hold.ty); busy = false; return; }   // (the tick stays where it was too)
+    if (fewer) { apply(st, hold.ow, perOf(hold.ow)); visPer(st, perOf(hold.ow)); trayWidth(ch, hold.ow); if (hold.ty) setVar(ch, '--ty', hold.ty); busy = false; return; }   // (the tick stays where it was too)
     function solve() {
       setCls(st, 'wide-two', false);
       var best = search();
@@ -197,8 +237,8 @@
     }
     // what was worked out must be what is drawn: a group that is still taller than the free height (a size that fits by a hair in the search and not in the drawing: the rows of the
     // places change with the size) is made smaller, step by step, until it is inside (never under 44 px)
-    apply(st, best, perOf(best));
-    for (var sh = 0; sh < 14 && !hold.locked && groupHeight() > avail && best > 44; sh++) { best = Math.max(44, best * 0.94); apply(st, best, perOf(best)); }
+    apply(st, best, perOf(best)); visPer(st, perOf(best));
+    for (var sh = 0; sh < 14 && !hold.locked && groupHeight() > avail && best > 44; sh++) { best = Math.max(44, best * 0.94); apply(st, best, perOf(best)); visPer(st, perOf(best)); }
     // a size that is not the one of the last time (something changed under the search: a picture, a flash, a line more): drawn once more a moment later, until it stays
     // Two sizes less than 2 px apart that take turns (a size that fits only by a hair, then the picture it makes is a hair too tall, so the other fits, ...) would be drawn for ever:
     // the second time the old size comes back the smaller of the two is kept for this window and this level, and a size that near it is that one.
@@ -207,6 +247,7 @@
     if (!hold.locked && best !== hold.last) { hold.prev = hold.last; hold.last = best; win.clearTimeout(settleTm); settleTm = win.setTimeout(schedule, 400); }
     hold.ow = best; hold.rows = rowsWanted;
     apply(st, best, perOf(best));
+    visPer(st, perOf(best)); trayWidth(ch, best);
     var gh = groupHeight(), wt = Math.max(4, Math.round(4 + (avail - gh) / 2));   // the group is in the middle of the free height; its top is kept as a number (the box of words may change its height later)
     setVar(st, '--wtop', wt + 'px');
     if (hold.ty && hold.tyow === best) setVar(ch, '--ty', hold.ty);   // the same size as before: the tick stays (a card that is held is out of its place)
