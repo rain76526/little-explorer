@@ -61,11 +61,13 @@ const saveFor = (n) => { const levels = {}; for (let k = 1; k < n; k++) levels[I
       const heard = await tellMistake('a card in the wrong basket', 'kind', async () => {
         await p.evaluate(() => { const v = round.view(); const first = v.tray[0], other = v.slots.find((sl) => sl.items.length === 0 && !(sl.id.endsWith(first.kind))); const wrongSlot = v.slots.find((sl) => sl.id !== 'basket-' + first.kind); v.tray.forEach((it, k) => round.tap(it.id, v.slots[(v.slots.findIndex((sl) => sl.id === 'basket-' + it.kind) + 1) % v.slots.length].id)); renderRound(); });
       });
+      await tellMistake('cards left on the table', 'short', async () => { await p.evaluate(() => { const v = round.view(), it = v.tray[0]; round.tap(it.id, v.slots.find((sl) => sl.id.endsWith(it.kind)).id); renderRound(); }); await p.waitForTimeout(300); });
       chk(tag + 'wrong basket: the basket-pictures line', heard.some((t) => /籃子上的|籃子/.test(t)), heard);
     } else {
-      const lists = async () => { const tray = await trayIds(); return { right: tray.filter((id) => !q.kind || id.indexOf(q.kind + '-') === 0), wrong: tray.filter((id) => q.kind && id.indexOf(q.kind + '-') !== 0) }; };
+    const lists = async () => { const tray = await trayIds(); return { right: tray.filter((id) => !q.kind || id.indexOf(q.kind + '-') === 0), wrong: tray.filter((id) => q.kind && id.indexOf(q.kind + '-') !== 0) }; };
       if (n === 1) await tellMistake('a card of the wrong kind', 'kind', async () => { await put((await lists()).wrong.slice(0, 1)); });
       await tellMistake('too few (one card)', 'short', async () => { await put((await lists()).right.slice(0, 1)); });
+      if (n === 4) await tellMistake('a leaf in the basket', 'foreign', async () => { await put((await lists()).wrong.filter((id) => /leaf/.test(id)).slice(0, 1)); });
       if (q.cap > q.total) await tellMistake('too many (more than asked)', 'extra', async () => { await put((await lists()).right); });
     }
     await p.context().close();

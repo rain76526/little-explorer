@@ -613,13 +613,13 @@ function win(c) {
   const afterReward = () => { if (gate) gate.then(showButtons, showButtons); else showButtons(); };
   if (sty) {
     // the character thanks, shows the result, says the stars and asks; the two pictures come when he has asked (and not before 1.6 s)
-    const info = LE.storyFlow.afterWin(before, r.settled ? r.state : before, sty.id), ask = info.nextStoryId ? 'story.choose' : 'story.choose.end';
+    const info = LE.storyFlow.afterWin(before, r.settled ? r.state : before, sty.id), ask = LE.storyUi.hasNextStop(sty, info) ? 'story.choose' : 'story.choose.end';
     let waited = false, asked = false, shown = false;
     // The two pictures come when 1.6 s have passed: not after the words (a child who has heard enough must not wait for the stars and the question to be
     // said). A press on one of them cuts the voice (the screen changes: scene.screenChanged) and the words after it never run (the screen's number moved).
     const go = () => { if (shown || !waited) return; shown = true; afterReward(); };
     const pickedSlot = lvl.result && round.view().slots.filter((x) => x.id === lvl.result.slot)[0], choice = pickedSlot && pickedSlot.items[0] ? pickedSlot.items[0].kind : null;   // level.result: the card that tells which ending is said
-    const speakResult = () => LE.storyUi.sayResult(sty, c.stars, !!info.nextStoryId, () => { if (LE.scene && LE.scene.gen() !== seq) return; LE.storyUi.runAfterWin(lvl, $('visual'), () => { asked = true; go(); }); }, choice);
+    const speakResult = () => LE.storyUi.sayResult(sty, c.stars, LE.storyUi.hasNextStop(sty, info), () => { if (LE.scene && LE.scene.gen() !== seq) return; LE.storyUi.runAfterWin(lvl, $('visual'), () => { asked = true; go(); }); }, choice);
     if (lvl.beforeResult) LE.storyUi.runAfterWin({ afterWin: lvl.beforeResult }, $('visual'), speakResult); else speakResult();   // level.beforeResult: a pause on the finished picture before the character speaks   // level.afterWin: an action of the level (a picture, footprints) before the buttons
     LE.coach.use(() => [ask]);
     buttonTimer = setTimeout(() => { waited = true; go(); buttonTimer = setTimeout(() => { buttonTimer = null; asked = true; go(); }, 23400); }, 1600);   // a voice that never ends cannot hide the pictures (25 s)
@@ -672,7 +672,8 @@ function play(levelId, seed) {
   held = null;
   seedUsed = seed === undefined ? Math.floor(Math.random() * 4294967296) : seed;
   current = instances.make(L, { seed: seedUsed });
-  const sty = LE.storyUi && LE.storyUi.storyOf(levelId);   // a level of a story: the story's own words say what to do (the level's instruction is not said)
+  const sty = LE.storyUi && LE.storyUi.storyOf(levelId);   // a level of a story
+  if (sty && LE.storyUi.began) LE.storyUi.began(levelId);   // (won before? where "go on" goes after it): the story's own words say what to do (the level's instruction is not said)
   clear(lvl.title, sty ? LE.voiceLines.textOf(LE.storyUi.instructionOf(sty).slice(-1)[0]) : lvl.prompt, sty ? LE.storyUi.instructionOf(sty) : [].concat(lvl.voice.instruction));
   if (LE.bgmWire) LE.bgmWire.level(lvl);   // a level that must be listened to plays without the music
   round = LE.round.createRound(lvl, { seed: seedUsed });

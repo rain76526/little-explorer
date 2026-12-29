@@ -216,6 +216,7 @@ body.card-big .scene-stage .item small{display:none}
 /* ---- chapter 1 (rows look): sized by the height too, so that the frames, the cards and the tick all fit above the box without scrolling ---- */
 body.card-big:has(.seq[data-look="rows"]){--card:clamp(52px,min(calc(24vw - 16px),8.4vh),104px);--card-many:var(--card)}
 body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices{--card:clamp(52px,min(calc(24vw - 16px),8.4vh),104px);gap:3px}
+body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices:is([data-cards="7"],[data-cards="8"],[data-cards="9"],[data-cards="10"],[data-cards="11"]){row-gap:9px}   /* the small speaker stands 7 px above its card: two rows of cards keep it off the row above */
 body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices .opt{width:calc(var(--card) + 6px);flex:0 0 calc(var(--card) + 6px)}
 @media (max-width:340px){body.card-big .scene-stage:has(.seq[data-look="rows"]) #choices{--card:clamp(46px,min(calc(24vw - 16px),7.8vh),104px)}}
 body.card-big .scene-stage:has(.seq[data-look="rows"]){justify-content:flex-start}   /* the frames stay where they are when the box below them gets emptier */
