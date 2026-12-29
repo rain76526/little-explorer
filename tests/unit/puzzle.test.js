@@ -197,8 +197,8 @@ const winRooms = (W, H, dlg) => {
   const room = (b, wide) => { const r = { w: Math.floor(b.r - b.l), h: Math.floor(b.b - b.t), left: b.l }, row = r.w > r.h * 1.5, out = row && !wide && r.left >= 70; return row ? { w: r.w - (out ? 0 : 64), h: r.h } : { w: r.w, h: r.h - 62 }; };
   return { mat: room(box, false), stage: room(st, true) };
 };
-test('layout: the core of a piece on the mat / on the whole stage in the six windows is what the design says (a change of the mat or of MIN shows here)', () => {
-  const want = { '390x844': [[117, 120], [104, 123], [78, 92], [78, 92]], '375x667': [[88, 104], [78, 93], [58, 69], [58, 69]], '360x640': [[83, 97], [74, 87], [55, 65], [55, 65]],
+test('layout: the core of a piece on the mat / on the whole stage in the six windows is what the design says, now without the 160 px top size (a change of the mat or of MIN shows here)', () => {
+  const want = { '390x844': [[117, 139], [104, 123], [78, 92], [78, 92]], '375x667': [[88, 104], [78, 93], [58, 69], [58, 69]], '360x640': [[83, 97], [74, 87], [55, 65], [55, 65]],
     '320x568': [[71, 79], [63, 71], [47, 53], [47, 53]], '667x375': [[81, 107], [72, 95], [54, 71], [54, 71]], '568x320': [[68, 88], [60, 79], [45, 59], [45, 59]] };
   [[390, 844, 120], [375, 667, 120], [360, 640, 120], [320, 568, 120], [667, 375, 75], [568, 320, 75]].forEach(([W, H, dlg]) => {
     const r = winRooms(W, H, dlg);
@@ -220,4 +220,22 @@ test('layout.choose: the mat if the core is 52 px, else the whole stage if it is
   assert.deepEqual(L.countsFor(339, C.COUNTS).map((c) => c.n), [4, 6]); assert.deepEqual(L.countsFor(340, C.COUNTS).map((c) => c.n), [4, 6, 9, 12]);
   assert.ok(ask(390, 844, 120, 9).plan.minEdge >= 52);
   assert.equal(L.choose({ cols: 4, rows: 3, aspect: 4 / 3, mat: { w: 100, h: 100 }, stage: { w: 120, h: 100 }, winW: 800 }).where, null);   // a room too small even on the stage
+});
+
+test('layout: no top size - a big room gets big pieces (the board and the tray together use the room)', () => {
+  const p = L.plan({ w: 1400, h: 760, cols: 4, rows: 3, aspect: 4 / 3 });
+  assert.ok(p.cellW > 160, JSON.stringify(p));
+  assert.ok(p.totalW >= 0.85 * 1400 || p.totalH >= 0.85 * 760, JSON.stringify(p));
+  C.COUNTS.forEach((c) => [[1400, 760], [1100, 600], [1900, 980], [900, 520]].forEach(([w, h]) => {
+    const q = L.plan({ w, h, cols: c.cols, rows: c.rows, aspect: 4 / 3 });
+    assert.ok(q.totalW <= w && q.totalH <= h && (q.totalW >= 0.85 * w || q.totalH >= 0.85 * h), c.n + ' ' + w + 'x' + h + ' ' + JSON.stringify(q));
+  }));
+});
+test('layout.trayScale: tabs of neighbours never touch and the outer tabs stay inside the tray frame, for every piece size', () => {
+  for (let m = 52; m <= 400; m += 4) {
+    const sc = L.trayScale(m), d = 0.2 * m;
+    assert.ok(sc <= 0.8 && sc >= 0.6, m + ' ' + sc);
+    assert.ok(2 * sc * d + 4 <= (1 - sc) * m + 1e-6, 'two facing tabs leave 4 px at m = ' + m);   // (the smaller side; the longer side has more room)
+    assert.ok(sc * d + 2 <= ((1 - sc) / 2) * m + 1e-6, 'an outer tab stays 2 px inside the frame at m = ' + m);
+  }
 });

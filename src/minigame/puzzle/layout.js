@@ -9,11 +9,11 @@
   else { root.LE = root.LE || {}; root.LE.minigame = root.LE.minigame || {}; root.LE.minigame.puzzleLayout = api; }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  var MIN = 52, GAP = 10, SMALL_W = 340, MAX_CELL = 160;   // a piece is never bigger than 160 px on a side
+  var MIN = 52, GAP = 10, SMALL_W = 340;   // (no top size: on a big window the board and the tray grow with the mat)
   function plan(o) {
     var w = Math.max(0, o.w), h = Math.max(0, o.h), a = o.aspect || 4 / 3, gap = o.gap === undefined ? GAP : o.gap;
     // stacked: board width bw, height bw / a; two of them plus a gap in the height
-    var cap = o.cols * (o.maxCell || MAX_CELL);
+    var cap = o.maxCell ? o.cols * o.maxCell : Infinity;
     var stackedW = Math.min(w, (h - gap) / 2 * a, cap);
     // side by side: two boards plus a gap in the width, one in the height
     var sideW = Math.min((w - gap) / 2, h * a, cap);
@@ -41,6 +41,9 @@
     var b = plan({ w: o.stage.w, h: o.stage.h, cols: o.cols, rows: o.rows, aspect: o.aspect });
     return b.ok ? { where: 'stage', plan: b } : { where: null, plan: null };
   }
+  // How big a tray piece is drawn (a fraction of its core). A tab is .20 of the smaller side m deep, so at scale s a tab reaches .2 s m beyond the body. Two
+  // facing tabs of neighbours need room together with a gap of 4 px, and the outer tabs must stay inside the tray's frame: s = (m - 4) / (1.4 m), at most .8.
+  function trayScale(m) { return Math.min(0.8, Math.max(0.4, (m - 4) / (1.4 * m))); }
   function countsFor(winW, counts) { return counts.filter(function (c) { return winW >= SMALL_W || c.n <= 6; }); }
   // the picture cut for one cell: the picture (natural aspect nat) covers a board of bw x bh from the middle; returns the background of piece (col, row)
   function cut(o) {
@@ -60,5 +63,5 @@
     }
     return best;
   }
-  return { MIN: MIN, GAP: GAP, SMALL_W: SMALL_W, matBox: matBox, choose: choose, countsFor: countsFor, plan: plan, cut: cut, gridFit: gridFit };
+  return { MIN: MIN, GAP: GAP, SMALL_W: SMALL_W, matBox: matBox, choose: choose, countsFor: countsFor, trayScale: trayScale, plan: plan, cut: cut, gridFit: gridFit };
 });
