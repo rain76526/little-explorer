@@ -4,10 +4,10 @@
    Content only; the rules live in src/game/round.js. Classic script: window.LE.levelsCh06sea and require() in node. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) require('./voice-lines-ch06sea.js');   // the level's sentences are known wherever the levels are
-  var api = factory(typeof module === 'object' && module.exports ? require('./sea-gen.js') : root.LE.seaGen);
+  var api = factory(typeof module === 'object' && module.exports ? require('./sea-gen.js') : root.LE.seaGen, typeof module === 'object' && module.exports ? require('./shaker-gen.js') : root.LE.shakerGen);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.LE = root.LE || {}; root.LE.levelsCh06sea = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (seaGen) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (seaGen, shakerGen) {
   'use strict';
 
   var P = 'sea.concert.';
@@ -34,6 +34,16 @@
       voice: voice(1)
     }, q);
   }
-  var LEVELS = [stage()].concat([2, 3, 4].map(level));
+  // level 2, the shaker (src/content/shaker-gen.js makes the questions): the green tick only wakes after a shake that sounded as wanted, so the page never sends a wrong answer
+  function shaker() {
+    var q = shakerGen.make(1, 20261230, null);
+    return Object.assign({
+      levelId: P + 'L2', title: TITLES[2], unit: '個', shaker: true,
+      noWrong: true,
+      prompt: '選一個放進去，搖一搖，聽聽看有沒有聲音。',
+      voice: voice(2)
+    }, q);
+  }
+  var LEVELS = [stage(), shaker()].concat([3, 4].map(level));
   return { LEVELS: LEVELS, TITLES: TITLES };
 });
