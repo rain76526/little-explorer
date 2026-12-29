@@ -441,7 +441,7 @@ function afterMove(r) {
   }
   viewBefore = now;
   held = null;
-  if (sty && LE.scene && LE.scene.showAfter) LE.scene.showAfter(allPlaced(now) ? LE.storyUi.finishLine(sty) : LE.storyUi.pointOf(sty), allPlaced(now) && finLines ? finLines : LE.storyUi.taskLines(sty));   // the box and the replay button: the last sentence once all is placed, the task otherwise
+  if (sty && LE.scene && LE.scene.showAfter) LE.scene.showAfter(allPlaced(now) ? LE.storyUi.finishLine(sty) : LE.storyUi.pointOf(sty), allPlaced(now) && finLines ? finLines : LE.storyUi.taskLines(sty), true);   // the box and the replay button: the last sentence once all is placed, the task otherwise
   renderRound();
   // once a card is down and all is placed, the box says what to do next (a story: the last sentence, once, when it becomes true)
   if (!spokeStory && LE.scene && LE.scene.active() && (sty ? becameReady && !lvl.beforeResult : wasHeld && now.canComplete)) say(levelIdle());
@@ -664,8 +664,9 @@ function play(levelId, seed) {
   seedUsed = seed === undefined ? Math.floor(Math.random() * 4294967296) : seed;
   current = instances.make(L, { seed: seedUsed });
   const sty = LE.storyUi && LE.storyUi.storyOf(levelId);   // a level of a story
-  if (sty && LE.storyUi.began) LE.storyUi.began(levelId);   // (won before? where "go on" goes after it): the story's own words say what to do (the level's instruction is not said)
+  if (sty && LE.storyUi.began) LE.storyUi.began(levelId);
   clear(lvl.title, sty ? LE.voiceLines.textOf(LE.storyUi.instructionOf(sty).slice(-1)[0]) : lvl.prompt, sty ? LE.storyUi.instructionOf(sty) : [].concat(lvl.voice.instruction));
+  if (sty && LE.scene && LE.scene.active()) LE.scene.setReplay(LE.storyUi.taskLines(sty), LE.storyUi.pointOf(sty));   // (a level begun from the list too: after a card is put down the box goes back to what the level asks; tell() sets the same)   // (won before? where "go on" goes after it): the story's own words say what to do (the level's instruction is not said)
   if (LE.bgmWire) LE.bgmWire.level(lvl);   // a level that must be listened to plays without the music
   round = LE.round.createRound(lvl, { seed: seedUsed });
   // after the task: what to do with the pictures in the box (also what the listen button says again)

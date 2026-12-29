@@ -385,9 +385,9 @@
   }
   // What the box shows after a short sentence changes while the level is played: the pointer while there is work to do, the last sentence (touch the green tick)
   // once everything is placed. Only the words of the box; the replay button still says the whole task.
-  function showAfter(ids, replayLines) {
+  function showAfter(ids, replayLines, now) {
     if (replayList && ids && ids.length) replayShow = [].concat(ids).map(text).join('');
-    if (replayShow && root && !(dlg && dlg.state().running)) showText(replayShow);   // nothing is being said: the box shows it now (a card taken out: the pointer is back)
+    if (replayShow && root && (now || !(dlg && dlg.state().running))) showText(replayShow);   // (now: a card has just been put down, the box changes its words at once, the voice that is running goes on and is not said again)   // nothing is being said: the box shows it now (a card taken out: the pointer is back)
     if (replayList && replayLines && replayLines.length) replayList = replayLines;   // the replay button says the same: the task, or the last sentence once all is placed
   }
   // Keep a mood (a pose name) on the character until hold(null): while a child works on a puzzle whose clue is her face, it does not change. Draws it now.
