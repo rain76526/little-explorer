@@ -357,7 +357,56 @@
     return a.ok ? migrateV7toV8(a.state, null, nowIso) : a;
   }
 
+  // ---- v8 -> v9 (the sea chapter) ----
+  // Same promises (pure, no shared objects, a valid v9 comes back as the very same object, the input is not touched). Nothing a child earned changes.
+  // Two things are new: `song` starts as null, and the old "home gem" ends. Until v8 a home with all five floor places furnished gave the purple gem
+  // (afterHome); from v9 on that gem comes from the sea chapter only. This migration is the one moment that tells "before" from "after": a child
+  // whose v8 save shows a furnished home and no creative gem gets it now, once (it was owed), with the source 'home'. Later furnishing gives nothing.
+  // The migration runs once per child (the v9 key it writes exists afterwards), and running it again on the same v8 text gives the same gem.
+  // v8Raw = the exact stored text of the v8 save (fingerprinted); null when `v8` is only an in-memory step of an older chain.
+  function migrateV8toV9(v8, v8Raw, nowIso) {
+    if (v8 && typeof v8 === 'object' && v8.schemaVersion === 9) {
+      return saveRules.classify(v8) === 'v9' ? { ok: true, state: v8, reason: null } : fail();
+    }
+    if (saveRules.classify(v8) !== 'v8' || typeof nowIso !== 'string') return fail();
+    var m = v8.migration;
+    var f = [m ? m.v1Fingerprint : null, m ? m.v2Fingerprint : null, m ? m.v3Fingerprint : null, m ? m.v4Fingerprint : null, m ? m.v5Fingerprint : null, m ? m.v6Fingerprint : null, m ? m.v7Fingerprint : null];
+    var f8 = typeof v8Raw === 'string' ? saveRules.fingerprint(v8Raw) : null;
+    var out = {
+      schemaVersion: 9,
+      coins: v8.coins,
+      stars: v8.stars,
+      records: v8.records.map(function (r) { return Object.assign({}, r); }),
+      furniture: v8.furniture.slice(),
+      levels: {},
+      certificates: v8.certificates.map(function (c) { return Object.assign({}, c); }),
+      placements: Object.assign({}, v8.placements),
+      hero: { gender: v8.hero.gender, outfits: v8.hero.outfits.slice(), worn: v8.hero.worn },
+      gems: {},
+      tree: { restoredOn: v8.tree.restoredOn },
+      story: { prologueSeen: v8.story.prologueSeen, chapters: {} },
+      migration: (f.every(function (x) { return x === null; }) && f8 === null) ? null
+        : { v1Fingerprint: f[0], v2Fingerprint: f[1], v3Fingerprint: f[2], v4Fingerprint: f[3], v5Fingerprint: f[4], v6Fingerprint: f[5], v7Fingerprint: f[6], v8Fingerprint: f8, at: nowIso },
+      song: null
+    };
+    Object.keys(v8.levels).forEach(function (k) { out.levels[k] = Object.assign({}, v8.levels[k]); });
+    Object.keys(v8.gems).forEach(function (k) { out.gems[k] = Object.assign({}, v8.gems[k]); });
+    Object.keys(v8.story.chapters).forEach(function (id) { out.story.chapters[id] = Object.assign({}, v8.story.chapters[id]); });
+    if (!Object.prototype.hasOwnProperty.call(out.gems, 'creative') && gems.homeFurnished(out)) out.gems.creative = { date: nowIso, source: gems.HOME_SOURCE };
+    return saveRules.validateV9(out) ? { ok: true, state: out, reason: null } : fail();
+  }
+
+  // v7, v6, v5, v4, v3, v2 and v1 -> v9 in one go. The fingerprint of the stored text they start from is kept.
+  function migrateV7toV9(v7, v7Raw, nowIso) { var a = migrateV7toV8(v7, v7Raw, nowIso); return a.ok ? migrateV8toV9(a.state, null, nowIso) : a; }
+  function migrateV6toV9(v6, v6Raw, nowIso, chapterList) { var a = migrateV6toV8(v6, v6Raw, nowIso, chapterList); return a.ok ? migrateV8toV9(a.state, null, nowIso) : a; }
+  function migrateV5toV9(v5, v5Raw, nowIso, chapterList) { var a = migrateV5toV8(v5, v5Raw, nowIso, chapterList); return a.ok ? migrateV8toV9(a.state, null, nowIso) : a; }
+  function migrateV4toV9(v4, v4Raw, nowIso, chapterList) { var a = migrateV4toV8(v4, v4Raw, nowIso, chapterList); return a.ok ? migrateV8toV9(a.state, null, nowIso) : a; }
+  function migrateV3toV9(v3, v3Raw, nowIso, chapterList) { var a = migrateV3toV8(v3, v3Raw, nowIso, chapterList); return a.ok ? migrateV8toV9(a.state, null, nowIso) : a; }
+  function migrateV2toV9(v2, v2Raw, nowIso, chapterList) { var a = migrateV2toV8(v2, v2Raw, nowIso, chapterList); return a.ok ? migrateV8toV9(a.state, null, nowIso) : a; }
+  function migrateV1toV9(v1, v1Raw, nowIso, chapterList) { var a = migrateV1toV8(v1, v1Raw, nowIso, chapterList); return a.ok ? migrateV8toV9(a.state, null, nowIso) : a; }
+
   return {
+    migrateV8toV9: migrateV8toV9, migrateV7toV9: migrateV7toV9, migrateV6toV9: migrateV6toV9, migrateV5toV9: migrateV5toV9, migrateV4toV9: migrateV4toV9, migrateV3toV9: migrateV3toV9, migrateV2toV9: migrateV2toV9, migrateV1toV9: migrateV1toV9,
     migrateV7toV8: migrateV7toV8, migrateV6toV8: migrateV6toV8, migrateV5toV8: migrateV5toV8, migrateV4toV8: migrateV4toV8, migrateV3toV8: migrateV3toV8, migrateV2toV8: migrateV2toV8, migrateV1toV8: migrateV1toV8,
     migrateV6toV7: migrateV6toV7, migrateV5toV7: migrateV5toV7, migrateV4toV7: migrateV4toV7, migrateV3toV7: migrateV3toV7, migrateV2toV7: migrateV2toV7, migrateV1toV7: migrateV1toV7,
     migrateV5toV6: migrateV5toV6, migrateV4toV6: migrateV4toV6, migrateV3toV6: migrateV3toV6, migrateV2toV6: migrateV2toV6, migrateV1toV6: migrateV1toV6,
