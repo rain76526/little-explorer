@@ -3,11 +3,13 @@ body.pz-on #balance{display:none}
 .pz{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;box-sizing:border-box;overflow:visible}
 /* the mat of the games house is the room: the stage's padding for the character at the left does not apply while the character stays away */
 body.pz-on .scene-games .scene-stage{padding-left:10px!important}
-.pz-nav{display:flex;justify-content:space-between;align-items:center;width:100%;height:52px;flex:none}
-.pz-back,.pz-btn{width:52px;height:52px;min-width:52px;min-height:52px;padding:0;border-radius:50%;background:#fffaf0;border:3px solid #e8a33d;box-shadow:0 3px 0 #c98f22;display:flex;align-items:center;justify-content:center}
-.pz-back img.art,.pz-btn img.art{width:34px;height:34px;object-fit:contain;pointer-events:none}
+.pz-nav{display:flex;justify-content:space-between;align-items:center;width:100%;height:var(--pzbtn,52px);flex:none}
+.pz{--pzbtn:52px}
+@media (min-width:1200px){.pz{--pzbtn:72px}}
+.pz-back,.pz-btn{width:var(--pzbtn);height:var(--pzbtn);min-width:var(--pzbtn);min-height:var(--pzbtn);padding:0;border-radius:50%;background:#fffaf0;border:3px solid #e8a33d;box-shadow:0 3px 0 #c98f22;display:flex;align-items:center;justify-content:center}
+.pz-back img.art,.pz-btn img.art{width:calc(var(--pzbtn) * .65);height:calc(var(--pzbtn) * .65);object-fit:contain;pointer-events:none}
 .pz-eye{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.pz-eye .ib,.pz-eye .ib svg{width:34px;height:34px;display:block;pointer-events:none}
+.pz-eye .ib,.pz-eye .ib svg{width:calc(var(--pzbtn) * .65);height:calc(var(--pzbtn) * .65);display:block;pointer-events:none}
 .pz-eye:active{background:#ffe9b0}
 .pz-nav .pz-eye{margin-left:auto}
 .pz.row .pz-nav .pz-eye{margin-left:0}
@@ -57,7 +59,7 @@ body.pz-on .scene-games .scene-stage{padding-left:10px!important}
   filter:drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff) drop-shadow(0 1px 1px rgba(120,90,50,.45))}   /* the seam follows the clipped face, knobs too */
 .pz-face{position:absolute;inset:0;display:block;background-color:#fffaf0;background-repeat:no-repeat;pointer-events:none}
 /* in the tray a piece is drawn at .8 (its knobs then stay clear of the next body) and takes no touch: the square .pz-hit above it does */
-.pz-piece.intray{scale:.8;pointer-events:none}
+.pz-piece.intray{scale:var(--ts,.8);pointer-events:none}
 .pz-hit{position:absolute;box-sizing:border-box;padding:0;margin:0;min-width:0;min-height:0;border:0;border-radius:0;box-shadow:none;background:transparent;z-index:4;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent}
 .pz-hit:focus-visible{outline:3px solid #ffb300;outline-offset:-3px}
 .pz-piece.glide{transition:left .26s ease,top .26s ease,scale .26s ease}
@@ -81,7 +83,7 @@ body.pz-on.pz-done .scene-npc{display:flex;animation:pzcheer 1.1s ease-in-out 3;
 @media (prefers-reduced-motion:reduce){body.pz-on.pz-done .scene-npc{animation:none}.pz-lock.shake{animation:none}}
 /* a wide short window: the way back stands in a column at the left (on the wall, outside the mat when there is room), the pictures take the mat */
 .pz.row{flex-direction:row;align-items:center;justify-content:center;gap:8px}
-.pz.row .pz-nav{flex-direction:column;justify-content:flex-start;gap:10px;width:52px;height:auto;align-self:flex-start}
+.pz.row .pz-nav{flex-direction:column;justify-content:flex-start;gap:10px;width:var(--pzbtn);height:auto;align-self:flex-start}
 .pz.row.out .pz-nav{position:absolute;right:100%;top:0;margin-right:6px}
 .pz.row .pz-field,.pz.row .pz-thumbs,.pz.row .pz-counts{margin-top:0;margin-bottom:0;align-self:center}
 /* the two buttons at the end: a row under the picture, or a column at its right */

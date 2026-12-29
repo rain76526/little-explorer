@@ -15,6 +15,7 @@
   const $ = (id) => document.getElementById(id);
   // the sentences are the editor's: these ids stay silent until the lines exist (nothing here waits for them)
   const VOICE = { pick: 'minigame.puzzle.pick', locked: 'minigame.puzzle.locked', count: 'minigame.puzzle.count', play: 'minigame.puzzle.play', done: 'minigame.puzzle.done' };
+  const TRAY_OUT = 6;
   const DRAG_AT = 8, SLIDE_MS = 260;
   const idleMs = () => (typeof window.__pzIdle === 'number' ? window.__pzIdle : 10000);   // (a check that plays fast sets it high so the hand does not walk over its clicks)
   let games = 0, ctx = null, store = null, view = 'pick', picId = null, countN = null, game = null, selected = null, drag = null, timers = [], sizeKey = '', locked = false, fieldBox = null, shownDemo = false, wide = false;
@@ -78,12 +79,13 @@
     b.addEventListener('contextmenu', (ev) => ev.preventDefault());
     return b;
   }
-  const NAV_H = 56, NAV_W = 56;
+  // the back and eye buttons: 52 px, and 72 px from 1200 px wide on (a big window, a bigger hand), with 4 px of air
+  const navPx = () => (window.innerWidth >= 1200 ? 72 : 52) + 4;
   // a wide short window puts the way back (and, at the end, the two buttons) in a column at the left, so the pictures get the whole height
   function usable(wideRoom) {
     if (wideRoom === undefined) wideRoom = wide;
-    const r = room(wideRoom), row = r.w > r.h * 1.5, out = row && r.scene && !wideRoom && r.left >= NAV_W + 14;   // `out`: the column stands on the wall at the left of the mat
-    return row ? { w: Math.max(0, r.w - (out ? 0 : NAV_W + 8)), h: r.h, row: true, out: out } : { w: r.w, h: Math.max(0, r.h - NAV_H - 6), row: false, out: false };
+    const r = room(wideRoom), row = r.w > r.h * 1.5, out = row && r.scene && !wideRoom && r.left >= navPx() + 14;   // `out`: the column stands on the wall at the left of the mat
+    return row ? { w: Math.max(0, r.w - (out ? 0 : navPx() + 8)), h: r.h, row: true, out: out } : { w: r.w, h: Math.max(0, r.h - navPx() - 6), row: false, out: false };
   }
   // (the two buttons at the end take a column at the right of the picture, or a row under it)
   const END_W = 124, END_H = 104;
@@ -194,7 +196,7 @@
     const geo = 'left:0;top:0;width:' + plan.boardW + 'px;height:' + plan.boardH + 'px;';
     // the board holds no picture: only the outlines of the empty places (an eye shows the picture while it is held)
     const board = el('div', 'pz-board'); board.id = 'pzboard'; board.style.cssText = geo;
-    const tray = el('div', 'pz-tray'); tray.id = 'pztray'; tray.style.cssText = 'left:' + tx + 'px;top:' + ty + 'px;width:' + plan.boardW + 'px;height:' + plan.boardH + 'px';
+    const tray = el('div', 'pz-tray'); tray.id = 'pztray'; tray.style.cssText = 'left:' + (tx - TRAY_OUT) + 'px;top:' + (ty - TRAY_OUT) + 'px;width:' + (plan.boardW + 2 * TRAY_OUT) + 'px;height:' + (plan.boardH + 2 * TRAY_OUT) + 'px';   // (the frame stands a little outside the slots: the outer tabs have air)
     field.append(board, tray);
     const at = (kind, i) => kind === 'board' ? { x: (i % c.cols) * plan.cellW, y: Math.floor(i / c.cols) * plan.cellH } : { x: tx + (i % c.cols) * plan.cellW, y: ty + Math.floor(i / c.cols) * plan.cellH };
     const looks = [];
@@ -229,7 +231,7 @@
       const b = el('button', 'pz-piece' + (placed ? ' placed' : ' intray') + (selected === k ? ' sel' : ''));
       b.type = 'button'; b.dataset.piece = String(k); b.setAttribute('aria-label', '拼圖片'); if (placed) b.disabled = true;
       b._pad = pad; b._home = home; b._cut = cut;
-      b.style.cssText = 'left:' + (home.x - pad) + 'px;top:' + (home.y - pad) + 'px;width:' + (plan.cellW + 2 * pad) + 'px;height:' + (plan.cellH + 2 * pad) + 'px';
+      b.style.cssText = 'left:' + (home.x - pad) + 'px;top:' + (home.y - pad) + 'px;width:' + (plan.cellW + 2 * pad) + 'px;height:' + (plan.cellH + 2 * pad) + 'px'; if (!placed) b.style.setProperty('--ts', String(L.trayScale(Math.min(plan.cellW, plan.cellH))));  // (after the text above: that one would wipe it)
       const face = el('span', 'pz-face');
       face.style.cssText = 'border-radius:' + look.radius + 'px;box-shadow:' + look.seam + (look.clip ? ';clip-path:' + look.clip : '') + ';background-image:url("' + C.srcFor(p, gender()) + '");background-size:' + cut.size + ';background-position:' + (pp[0] + pad) + 'px ' + (pp[1] + pad) + 'px';
       b.append(face);
