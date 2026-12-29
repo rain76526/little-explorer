@@ -86,7 +86,7 @@
     {
       levelId: P + 'L4', cardLook: 'big',
       title: '帶螢火蟲回家',
-      prompt: '三道光依序亮起。記住光走的方向，再把螢火蟲送到那條路。',
+      prompt: '三個箭頭依序亮起。記住箭頭指的方向，再把螢火蟲送到那條路。',
       items: [
         card('arrow-up', 'up', '↑', '往上', 'item.ch02.up'),
         card('arrow-right', 'right', '→', '往右', 'item.ch02.right'),
@@ -94,9 +94,9 @@
         card('arrow-down', 'down', '↓', '往下', 'item.ch02.down')
       ],
       slots: [
-        { id: 'gap1', capacity: 1, min: 1, glyph: '❓', label: '第一道光' },
-        { id: 'gap2', capacity: 1, min: 1, glyph: '❓', label: '第二道光' },
-        { id: 'gap3', capacity: 1, min: 1, glyph: '❓', label: '第三道光' }
+        { id: 'gap1', capacity: 1, min: 1, glyph: '❓', label: '第一個箭頭' },
+        { id: 'gap2', capacity: 1, min: 1, glyph: '❓', label: '第二個箭頭' },
+        { id: 'gap3', capacity: 1, min: 1, glyph: '❓', label: '第三個箭頭' }
       ],
       answer: [{ type: 'sequence', slots: ['gap1', 'gap2', 'gap3'], expect: ['up', 'right', 'left'] }],
       // the three lights, shown in turn before the direction cards appear (src/ui/ch02-lights.js); the speaker button shows them again
