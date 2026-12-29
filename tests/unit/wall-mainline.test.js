@@ -7,7 +7,7 @@ const H = require('../../src/domain/home.js');
 const S = require('../../src/domain/save.js');
 
 const OLD = ['math.count.fruit', 'logic.pattern.abab', 'story.sequence.wash-hands', 'story.social.help-friend', 'story.cause-effect.grow-plant'];
-const NEW = ['story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends', 'story.farm.care-life', 'home.make-together', 'cloudhouse.restore-star'];
+const NEW = ['story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends', 'story.farm.care-life', 'home.make-together', 'sea.concert', 'cloudhouse.restore-star'];
 
 test('nothing released, nothing held: the wall is the five old places', () => {
   const w = H.wallCertificates(S.freshSaveV8());

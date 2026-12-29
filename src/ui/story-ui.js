@@ -11,7 +11,7 @@
   let tellToken = 0;   // the story that is being told now (a new tell, or the level beginning, ends the watch of the one before)
   const told = new Set();   // stories already told in this visit (memory only: a reload tells them again in full)
   const wonBefore = new Map();   // story id -> was it already won when it began (a replay)
-  const TITLE = { math: '兔子的水果商店', logic: '狐狸的智慧森林', story: '小熊故事屋', garden: '小鳥的花園', farm: '山羊的農場', home: '我的家' };
+  const TITLE = { math: '兔子的水果商店', logic: '狐狸的智慧森林', story: '小熊故事屋', garden: '小鳥的花園', farm: '山羊的農場', home: '我的家', sea: '海邊音樂會' };
   const off = () => /[?&]story=off(&|$)/.test(location.search);
   const sceneOn = () => !!(LE.scene && LE.scene.active());
 

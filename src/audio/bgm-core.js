@@ -46,7 +46,7 @@
     gem: { id: 'gem', file: 'assets/audio/bgm/gem.mp3', seconds: 26, lufs: -23.8, once: true }
   };
   // place (what the page tells us) -> track. A place that is not here has no music: it fades out to quiet (the last song does not carry on).
-  var PLACES = { map: 'village', 'area:math': 'fruitShop', 'area:logic': 'forest', 'area:story': 'storyHouse', 'area:garden': 'garden', 'area:farm': 'farm', 'area:home': 'home', 'area:homedoor': 'home', 'area:homeroom': 'home', 'area:cloudhouse': 'cloudHouse', ending: 'ending', ceremony: 'gem' };
+  var PLACES = { map: 'village', 'area:math': 'fruitShop', 'area:logic': 'forest', 'area:story': 'storyHouse', 'area:garden': 'garden', 'area:farm': 'farm', 'area:home': 'home', 'area:sea': 'home', 'area:homedoor': 'home', 'area:homeroom': 'home', 'area:cloudhouse': 'cloudHouse', ending: 'ending', ceremony: 'gem' };
 
   function dbToLin(db) { return Math.pow(10, db / 20); }
   // linear gain that puts this track `below` dB under the voice

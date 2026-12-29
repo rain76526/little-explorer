@@ -87,7 +87,7 @@ test('every picture is inside its weight budget, and all together under 19 MB; s
     assert.ok(f[id].w === stand.w && f[id].h === stand.h, id + ' is not the size of the other frames of its set (frames must share one canvas)');
     assert.equal(f[id].h, 256, id + ' is not 256 px high');
   }));
-  assert.deepEqual(Object.keys(f).filter((id) => kind(id) === 'avatar').sort(), ['place.cloud-house', 'place.forest-fox', 'place.fruit-rabbit', 'place.games-bulldog', 'place.home-house', 'place.story-bear']);
+  assert.deepEqual(Object.keys(f).filter((id) => kind(id) === 'avatar').sort(), ['place.cloud-house', 'place.forest-fox', 'place.fruit-rabbit', 'place.games-bulldog', 'place.home-house', 'place.sea-otter', 'place.story-bear']);
   assert.ok(f.favicon && f.favicon.w === 64 && f.favicon.h === 64, 'favicon 64 px');
 });
 

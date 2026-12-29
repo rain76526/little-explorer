@@ -101,7 +101,7 @@
   // Fixed places, in this order: the five old tasks (the old three areas, in task order), then the six mainline tasks (chapters 2 to 6 and the
   // finale). The old five never move or disappear; a mainline place shows up once tasks.js knows its task. A place is filled when that
   // task has its certificate.
-  var MAINLINE_TASKS = Object.freeze(['story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends', 'story.farm.care-life', 'home.make-together', 'cloudhouse.restore-star']);
+  var MAINLINE_TASKS = Object.freeze(['story.forest.return-home', 'story.storyhouse.complete-stories', 'story.garden.help-friends', 'story.farm.care-life', 'home.make-together', 'sea.concert', 'cloudhouse.restore-star']);
   // A mainline place appears only when its chapter is released (the page asks the story flow) or the child already holds that certificate;
   // `isReleased(taskId)` can be given (tests, other callers). A chapter that is not released leaves the wall as it was.
   function releasedEntry(match) {

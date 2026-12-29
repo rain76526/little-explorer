@@ -7,7 +7,7 @@
   var isNode = typeof module === 'object' && module.exports;
   // The chapters of the main story each bring their own level file (levels-ch02.js ... levels-finale.js, window.LE.levelsCh02 ...
   // levelsFinale, same { LEVELS } shape). A file that is not there yet (the chapter is not made) is simply not loaded.
-  var CHAPTER_FILES = ['ch02', 'ch03', 'ch04', 'ch05', 'ch06', 'finale'];
+  var CHAPTER_FILES = ['ch02', 'ch03', 'ch04', 'ch05', 'ch06', 'ch06sea', 'finale'];
   function chapterLevels() {
     return CHAPTER_FILES.map(function (k) {
       if (!isNode) return root.LE['levels' + k.charAt(0).toUpperCase() + k.slice(1)] || null;

@@ -407,6 +407,7 @@
     "place.fruit-rabbit": {"file":"assets/art/places/place.fruit-rabbit.webp","w":186,"h":256,"bytes":16536},
     "place.games-bulldog": {"file":"assets/art/places/place.games-bulldog.webp","w":206,"h":256,"bytes":20366},
     "place.home-house": {"file":"assets/art/places/place.home-house.webp","w":242,"h":256,"bytes":21410},
+    "place.sea-otter": {"file":"assets/art/places/place.sea-otter.webp","w":197,"h":256,"bytes":2302},
     "place.story-bear": {"file":"assets/art/places/place.story-bear.webp","w":197,"h":256,"bytes":17974},
     "puzzle.ch01": {"file":"assets/art/story/puzzle/puzzle.ch01.webp","w":1200,"h":900,"bytes":215274},
     "puzzle.ch01.thumb": {"file":"assets/art/story/puzzle/thumb/puzzle.ch01.thumb.webp","w":300,"h":225,"bytes":21282},

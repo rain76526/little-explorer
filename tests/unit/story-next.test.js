@@ -19,7 +19,7 @@ const save = (done) => {
 const ALL = ['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06'];
 
 test('every destination (the shop, the forest, the story house, the garden, the farm, home, the tree) has its own sentences, each a voice line of its own', () => {
-  assert.deepEqual(N.KEYS, ['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06', 'tree']);
+  assert.deepEqual(N.KEYS, ['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06', 'sea', 'tree']);
   N.KEYS.forEach((k) => { const ids = N.idsFor(k); assert.ok(ids.length >= 1, k); ids.forEach((id) => { assert.equal(VL.has(id), true, id); assert.match(VL.textOf(id), /[。！？]$/, id); assert.equal((VL.textOf(id).match(/[。！？]/g) || []).length, 1, id + ' is one sentence'); }); });
   assert.deepEqual(N.idsFor('nowhere'), []);
 });

@@ -151,10 +151,19 @@
   }
   function cardIds(card) { return card ? (card.base ? [card.base] : []).concat(card.ids) : []; }
 
-  function mainline() { return MAINLINE.slice(); }
-  function mainlineEntry(chapterId) { return MAINLINE.filter(function (e) { return e.chapterId === chapterId; })[0] || null; }
-  function mainlineAt(placeId) { return MAINLINE.filter(function (e) { return e.placeId === placeId; }); }
+  // The plan can be changed once, by a chapter file that takes over a chapter's place (chapter 6: the sea chapter replaces my home; its file calls this when
+  // it is loaded, so a page that loads the old chapter 6 file keeps the old plan). Same chapter id, same order; nothing else moves.
+  var plan = MAINLINE.slice();
+  function takeOver(entry) {
+    var i = plan.map(function (e) { return e.chapterId; }).indexOf(entry && entry.chapterId);
+    if (i === -1) throw new Error('no such chapter in the plan: ' + (entry && entry.chapterId));
+    plan[i] = Object.freeze(Object.assign({}, entry));
+    return plan[i];
+  }
+  function mainline() { return plan.slice(); }
+  function mainlineEntry(chapterId) { return plan.filter(function (e) { return e.chapterId === chapterId; })[0] || null; }
+  function mainlineAt(placeId) { return plan.filter(function (e) { return e.placeId === placeId; }); }
 
-  return { MAINLINE: MAINLINE, mainline: mainline, mainlineEntry: mainlineEntry, mainlineAt: mainlineAt, build: build, register: register, fill: fill, chapters: chapters, chapter: chapter, story: story, storyOfLevel: storyOfLevel,
+  return { MAINLINE: MAINLINE, takeOver: takeOver, mainline: mainline, mainlineEntry: mainlineEntry, mainlineAt: mainlineAt, build: build, register: register, fill: fill, chapters: chapters, chapter: chapter, story: story, storyOfLevel: storyOfLevel,
     chaptersOfArea: chaptersOfArea, chapterOfStory: chapterOfStory, voiceIds: voiceIds, imageIds: imageIds, cardOf: cardOf, cardIds: cardIds, speakerOf: speakerOf, registerSpeaker: registerSpeaker, POSES: POSES, PARTS: PARTS };
 });
