@@ -48,7 +48,7 @@
     var base = baseOf(levelId);
     if (!base || !q) return null;
     var level = Object.assign({}, base, q);
-    level.voice = base.voice;
+    level.voice = q.voice ? Object.assign({}, base.voice, q.voice) : base.voice;   // (a question may say its own hint lines: voice.hintsBy)
     level.instance = { key: q.key, tier: q.tier, seed: q.seed };
     lastKey[levelId] = q.key;
     now[levelId] = { level: level, question: q };
