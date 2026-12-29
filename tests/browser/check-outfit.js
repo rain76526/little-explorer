@@ -173,7 +173,7 @@ const real4 = () => JSON.stringify({ schemaVersion: 4, coins: 12, stars: 9, furn
     await goHome(p); await openWardrobe(p);
     const w0 = await writes(p);
     await tapItem(p, 'princess-a');
-    chk('D13 not enough coins: nothing bought, nothing written, the message says how many are missing', (await writes(p)) === w0 && (await stored(p)).coins === 5 && (await stored(p)).hero.outfits.length === 0 && (await msg(p)) === '金幣還不夠，還差 3 枚。', { m: await msg(p) });
+    chk('D13 not enough coins: nothing bought, nothing written, the message says how many are missing', (await writes(p)) === w0 && (await p.evaluate(() => state.coins)) === 5 && (await p.evaluate(() => state.hero.outfits.length)) === 0 && (await msg(p)) === '金幣還不夠，還差 3 枚。', { m: await msg(p) });
     chk('D14 the button of an outfit she cannot afford is marked short, not disabled', await p.evaluate(() => { const x = document.querySelector('[data-outfit="princess-a"]'); return x.classList.contains('short') && !x.disabled; }));
     await p.context().close();
   }
