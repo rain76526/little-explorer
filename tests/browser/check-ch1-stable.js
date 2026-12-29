@@ -30,7 +30,8 @@ const look = (p, full) => p.evaluate((full) => {
   }
   const rows = {}; q('#choices [data-item]').forEach((e) => { const t = Math.round(R(e).top / 12); rows[t] = (rows[t] || 0) + 1; });
   const rs = Object.keys(rows).sort((a, b) => a - b).map((k) => rows[k]);
-  if (full && rs.length > 1 && rs[rs.length - 1] < rs[0] - 1) o.push('cards in rows ' + rs.join('+') + ' per ' + st.style.getPropertyValue('--per') + ' ow ' + st.style.getPropertyValue('--ow'));
+  const back = typeof lvl !== 'undefined' && lvl && lvl.startIn && Object.keys(lvl.startIn).some((id) => document.querySelector('#visual [data-item="' + id + '"]'));   // what comes back from the baskets fills the last row: the rows are for the full tray
+  if (full && !back && rs.length > 1 && rs[rs.length - 1] < rs[0] - 1) o.push('cards in rows ' + rs.join('+') + ' per ' + st.style.getPropertyValue('--per') + ' ow ' + st.style.getPropertyValue('--ow'));
   return o;
 }, full);
 // the group's geometry (to see that it does not move)
@@ -72,9 +73,12 @@ async function one(b, w, h, lv, tier, seed) {
   const g0 = await geo(p);
   await p.mouse.click(c0[0], c0[1]); await p.waitForTimeout(600);
   await step('the first touch');
+  const gt = await geo(p);
+  chk(T + 'touching a card moves nothing (the question, the places, the tick; a card in the hand may lift)', near(g0, gt), { g0: g0.slice(0, 120), g1: gt.slice(0, 120) });
+  // what was in the baskets from the start is taken out (it goes back to the tray): the size was made for it at the opening
   await p.evaluate(() => { const v = round.view(); v.slots.forEach((s) => s.items.forEach((it) => { if (!/^fixed|^shelf/.test(it.id) && !it.fixedIn) round.tap(it.id); })); renderRound(); }); await p.waitForTimeout(400);
   const g1 = await geo(p);
-  chk(T + 'the first touch moves nothing (the question, the places, the tick; a card in the hand may lift)', near(g0, g1), { g0: g0.slice(0, 120), g1: g1.slice(0, 120) });
+  chk(T + 'taking out what was in the baskets from the start moves nothing (the question, the places, the tick)', near(gt, g1), { g0: gt.slice(0, 120), g1: g1.slice(0, 120) });
   // card by card to the right answer, looking at each
   const pl = await plan(p, lv);
   for (let k = 0; k < pl.length; k++) { await put(p, pl[k][0], pl[k][1]); await step('card ' + (k + 1) + ' put in'); }

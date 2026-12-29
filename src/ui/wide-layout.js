@@ -91,6 +91,7 @@
     setVar(st, '--ow', ow.toFixed(1) + 'px');
     setVar(st, '--qp', (ow / ASPECT).toFixed(1) + 'px');
     setVar(st, '--per', String(per));
+    var chn = $('choices'); if (chn) { if (hold.back > 0) setVar(chn, '--cols', String(Math.min(hold.n, per))); else chn.style.removeProperty('--cols'); }   // (a tray that gets cards back from the baskets keeps the width of the full tray: the group does not narrow when a card is lifted)
   }
   // The stage's own size changing (the box of words takes a second line, a bar appears) draws the group again. (The body's class used to do this by accident: fit() wrote
   // it at every call, which woke the observer below and made fit() run at every frame, for ever.)
@@ -121,6 +122,10 @@
     var key = lid + '|' + (inst ? inst.key + '#' + inst.seed : '') + '|' + win.innerWidth + 'x' + win.innerHeight;
     if (hold.key !== key) hold = { key: key, lid: lid, n: 0, ow: 0, cnt: 0, ty: '', tyow: 0, locked: false, last: -1, rows: 0 };
     var cnt = ch.querySelectorAll('.opt').length;
+    // what starts in a basket but may be taken out (level.startIn) comes back to the tray: the tray is sized for it from the opening, so taking it out changes nothing
+    var back = 0, si = (typeof lvl !== 'undefined' && lvl && lvl.startIn) || null;
+    if (si) Object.keys(si).forEach(function (id) { if (doc.querySelector('#visual [data-item="' + id + '"]')) back++; });
+    cnt += back; n += back; hold.back = back || hold.back || 0;
     var fewer = (hold.locked || (cnt === 0 && hold.cnt > 0)) && cnt <= hold.cnt && hold.ow > 0;   // (or every card is gone: the level is won, the size it had stays)   // the child has begun (a touch): the size stays as it was, whatever is lifted out, framed or put in
     if (n > hold.n) hold.n = n;
     if (cnt > hold.cnt) hold.cnt = cnt;

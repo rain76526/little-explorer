@@ -12,6 +12,7 @@ body.wide-on .npc-left .scene-stage,body.wide-on .npc-right .scene-stage{padding
 html body.wide-on .scene-stage:has(.seq[data-look="rows"]){justify-content:flex-start}
 html body.wide-on .scene-stage #visual,html body.wide-on .scene-stage #choices{width:auto;max-width:100%;flex:0 0 auto}
 body.wide-on .scene-stage #visual{gap:calc(var(--ow) * .05);align-items:center}
+html body.wide-on .scene-stage #choices[style*="--cols"]{min-width:calc(var(--cols) * (var(--ow) + 8px + 12px) - 12px)}
 html body.wide-on .scene-stage #choices{position:relative;width:max-content;gap:calc(var(--ow) * .04) 12px;justify-content:center;align-items:flex-start;max-width:calc(var(--per) * (var(--ow) + 8px + 12px))!important}
 
 /* ---- the cards of the box ---- */
