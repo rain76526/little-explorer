@@ -61,8 +61,8 @@
     l1more: function (k) { var f = FRUIT[k]; return line(V + '1.v.point.more.' + k, '再數數看，還差幾' + f.m + '？'); },
     sure: function (n) { return line(V + n + '.v.finish.sure', '覺得剛剛好了，就碰一碰綠色勾勾吧。'); },   // tier 3 of levels 1, 3, 4: the places are more than the number asked for, so the last sentence does not say it is done
     l1finish: function (k) { var f = FRUIT[k]; return line(V + '1.v.finish.' + k, f.red + '放好了，就碰一碰綠色勾勾吧。'); },
-    l1idle: function (k) { var f = FRUIT[k]; return line(V + '1.v.hint.idle.' + k, '慢慢看，' + f.color + '的' + f.name + '在這裡。'); },
-    l1kind: function (k) { var f = FRUIT[k]; return line(V + '1.v.hint.kind.' + k, '客人要的是' + f.red + '。看看桌上，哪些是' + f.red + '？'); },
+    l1idle: function (k) { var f = FRUIT[k]; return line(V + '1.v.hint.idle.' + k, '慢慢看喔，' + f.color + '的' + f.name + '就在這裡。'); },
+    l1kind: function (k) { var f = FRUIT[k]; return line(V + '1.v.hint.kind.' + k, '嗯……客人要的是' + f.red + '喔。你看看桌上，哪些是' + f.red + '呀？'); },
     // level 2 (level 2 of the tiers: fruit; the others: cards of animals, food and tools - no word 水果 there)
     l2baskets: function (a, b) { return line(V + '2.v.request.' + a + '.' + b, '我有兩個籃子，一個裝' + (FRUIT[a] || CATS[a]).name + '，一個裝' + (FRUIT[b] || CATS[b]).name + '。'); },
     l2baskets3: function () { return line(V + '2.v.request.three', '我有三個籃子，分別裝動物、食物和工具。'); },
@@ -72,8 +72,8 @@
     l2pointCards: function () { return line(V + '2.v.point.sort.cards', '你看籃子上的圖案，想一想，每張圖卡是哪一個籃子的？'); },
     l2problemCards: function () { return line(V + '2.v.problem.cards', '風把圖卡吹得亂七八糟，全都混在一起了。'); },
     l2finish: function (kind) { return line(V + '2.v.finish.' + kind, (kind === 'fruit' ? '水果' : '圖卡') + '分好了，就碰一碰綠色勾勾吧。'); },
-    l2idleCards: function () { return line(V + '2.v.hint.idle.cards', '我們一起看看籃子上的圖案，好嗎？'); },
-    l2kindCards: function () { return line(V + '2.v.hint.kind.cards', '再看看籃子的圖案，慢慢想，跟著圖片。'); },
+    l2idleCards: function () { return line(V + '2.v.hint.idle.cards', '我們一起看看籃子上的圖案，好不好呀？'); },
+    l2kindCards: function () { return line(V + '2.v.hint.kind.cards', '啊，再看看籃子上的圖案嘛。不急喔，慢慢想。'); },
     l2done1Cards: function () { return line(V + '2.v.complete.cards.01', '圖卡都分好了，現在一眼就能找到。'); },
     // level 3
     l3need: function (n) { return line(V + '3.v.request.need.' + n, '可以請你先數一數，再陪我把' + w(n) + '顆紅蘋果放回空的位置嗎？'); },
@@ -87,9 +87,9 @@
     l4pick: function () { return line(V + '4.v.request.pick', '你看桌上的水果，把野餐籃裝得剛剛好吧。'); },
     l4has: function (a, b) { return line(V + '4.v.point.has.' + a + '.' + b, '籃子裡已經有' + (a ? w(a) + '顆蘋果' : '') + (a && b ? '和' : '') + (b ? w(b) + '根香蕉' : '') + '了。'); },
     l4check: function () { return line(V + '4.v.point.check', '再數數看，每一種都剛剛好嗎？'); },
-    l4idle: function () { return line(V + '4.v.hint.idle', '我們一起數數看，每一種各要幾個，好嗎？'); },
-    l4over: function () { return line(V + '4.v.hint.kind.over', '看看籃子裡，多的可以拿出來唷。'); },
-    l4short: function () { return line(V + '4.v.hint.kind.short', '看看籃子裡，少的可以再放進去唷。'); },
+    l4idle: function () { return line(V + '4.v.hint.idle', '我們一起數數看嘛，每一種各要幾個呀？'); },
+    l4over: function () { return line(V + '4.v.hint.kind.over', '咦，籃子裡好像太多了耶。多的可以拿出來喔。'); },
+    l4short: function () { return line(V + '4.v.hint.kind.short', '咦，籃子裡好像還不夠耶。少的再放進去就好啦。'); },
     l4finish: function (t) { return line(V + '4.v.finish.' + t, w(t) + '個水果放好了，就碰一碰綠色勾勾吧。'); }
   };
 

@@ -33,7 +33,7 @@
     { n: 12, art: '10', seconds: 8, speaker: 'mayor', pose: 'wonder', id: 'story.prologue.17.mayor.mist', lines: ['寶石不見以後，小鎮失去了色彩。', '村民們，也開始遇到困難。'] },
     { n: 13, art: '11', seconds: 6, speaker: 'mayor', pose: 'talk', id: 'story.prologue.06.mayor.ask', lines: ['請你幫幫他們，讓寶石回到智慧樹上吧。'] },
     { n: 14, art: '12', seconds: 6, speaker: 'mayor', pose: 'talk', id: 'story.prologue.08.mayor.route', lines: ['你看每條路都通往一位村民唷。'] },
-    { n: 15, art: '13', seconds: 13, speaker: 'butter', pose: 'happy', id: 'story.prologue.09.cream.scarf', lines: ['冒險家，我是奶油，我也是位冒險家。', '讓我陪你幫助這些村民吧。', '這條紅圍巾送給你，陪你一起出發。'] },
+    { n: 15, art: '13', seconds: 15, speaker: 'butter', pose: 'happy', id: 'story.prologue.09.cream.scarf', lines: ['嘿，冒險家！我是奶油，我也是冒險家喔！', '我陪你一起去幫忙村民，好不好呀？', '來，這條紅圍巾送給你。戴好了，我們就出發囉！'] },
     { n: 16, art: '14', seconds: 12, speaker: 'mayor', pose: 'happy', id: 'story.prologue.07.mayor.home', lines: ['冒險家，你有看到那個黃色屋頂的小屋嗎，那是你的家。', '你先回家以後再出發幫助村民們吧。'] }
   ];
 

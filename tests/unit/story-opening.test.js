@@ -9,7 +9,7 @@ const O = require('../../src/content/story-opening.js');
 const AM = require('../../tools/build-art-manifest.js');
 
 const ROOT = path.join(__dirname, '..', '..');
-const SECONDS = [10, 10, 10, 11, 10, 7, 10, 10, 11, 8, 8, 8, 6, 6, 13, 12];
+const SECONDS = [10, 10, 10, 11, 10, 7, 10, 10, 11, 8, 8, 8, 6, 6, 15, 12];
 const ART = ['01', '02', '03', '04', '05', '06', '07', '08', '08a', '08b', '09', '10', '11', '12', '13', '14'];
 // Ryder's final script (opening table), word for word, scene by scene; the half-width "!" of the script is the full-width one here
 const SCRIPT = [
@@ -27,7 +27,7 @@ const SCRIPT = [
   ['mayor', ['寶石不見以後，小鎮失去了色彩。', '村民們，也開始遇到困難。']],
   ['mayor', ['請你幫幫他們，讓寶石回到智慧樹上吧。']],
   ['mayor', ['你看每條路都通往一位村民唷。']],
-  ['butter', ['冒險家，我是奶油，我也是位冒險家。', '讓我陪你幫助這些村民吧。', '這條紅圍巾送給你，陪你一起出發。']],
+  ['butter', ['嘿，冒險家！我是奶油，我也是冒險家喔！', '我陪你一起去幫忙村民，好不好呀？', '來，這條紅圍巾送給你。戴好了，我們就出發囉！']],
   ['mayor', ['冒險家，你有看到那個黃色屋頂的小屋嗎，那是你的家。', '你先回家以後再出發幫助村民們吧。']]
 ];
 const BANNED = ['選關', '按鈕', '步驟', '選項', '空格', '點一下', '按一下'];

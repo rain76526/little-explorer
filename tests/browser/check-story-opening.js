@@ -76,7 +76,7 @@ const holdSkip = async (p) => { const r = await p.evaluate(() => { const r = doc
     await p.click('.sp-prev'); await p.waitForTimeout(400);
     chk(tag + ' B3 back goes to scene 15 (picture 13)', (await art(p)) === 'storyboard.opening.13.' + dir);
     await p.click('.sp-say'); await p.waitForTimeout(300);
-    chk(tag + ' B4 "again" stays on the scene and says its first sentence again', (await art(p)) === 'storyboard.opening.13.' + dir && (await p.evaluate(() => window.__said.slice(-1)[0])) === '冒險家，我是奶油，我也是位冒險家。');
+    chk(tag + ' B4 "again" stays on the scene and says its first sentence again', (await art(p)) === 'storyboard.opening.13.' + dir && (await p.evaluate(() => window.__said.slice(-1)[0])) === '嘿，冒險家！我是奶油，我也是冒險家喔！');
     const before = await stored(p);
     await p.click('.sp-next'); await p.waitForTimeout(450); await p.click('.sp-next'); await p.waitForTimeout(700);
     chk(tag + ' C1 forward on the last scene ends the opening: the player is gone, the child is on the map', !(await has(p)) && (await p.evaluate(() => !!document.getElementById('map') && document.getElementById('title').textContent.includes('歡迎'))));
