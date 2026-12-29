@@ -59,3 +59,36 @@ body:not(.calm) .wsinner{transition:transform .15s}
 
 /* the end panels of the colour water sort (done / nothing can move) are the story's: scene.css (#choices .wsend, #choices .storyend) */
 body.ws-over .wsnav{display:none}
+
+/* a small window (a phone on its side, or any window under 480 px tall): the big character is only in the dialog box's corner, the button row stands beside the board
+   (one column, it stays in view when a long board scrolls), so the bottles never lie under a button or the dialog; a phone standing up has no room for the character either */
+@media (max-width:700px){body.ws-play .scene-npc{display:none}}
+@media (max-height:480px){
+  body.ws-play .scene-npc{display:none}
+  body.ws-play .scene-games .scene-stage{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-auto-rows:min-content;align-content:start;column-gap:8px;padding-bottom:6px}
+  body.ws-play .scene-games .scene-stage #visual{grid-column:1;grid-row:1}
+  body.ws-play .scene-games .scene-stage #choices{grid-column:2;grid-row:1;position:sticky;top:0;align-self:start}
+  body.ws-play .scene-games .scene-stage .wsnav{flex-direction:column;align-items:stretch;gap:6px;padding:0}
+  body.ws-play .scene-games .scene-stage .wsnav .gnav{justify-content:center}
+  body.ws-play .scene-games .scene-stage .wsmoves{margin:0;padding:2px 0;text-align:center}
+}
+
+/* the list of levels stays on the mat of the games house (the picture's cream mat ends at about 92.5% of the window width, its middle at 56.7%) and, on a short window, its rows are lower
+   (15 levels = 3 rows: the list never scrolls) */
+@media (min-width:701px),(max-height:480px){html body .scene-games .scene-stage:has(.levelgrid){padding-right:4.5vw}}
+@media (max-height:700px){html body.wide-ui .scene-games .scene-stage .levelgrid .levelcard{min-height:calc(44px * var(--gk, 1))}}
+/* a small window (under 480 px tall): the list has no big character (it stood on the first row), the endless card and the difficulty tabs are lower, and the
+   levels stand 8 in a row (two rows), so the whole list is in view */
+@media (max-height:480px){
+  html body .scene-games:has(.levelgrid) .scene-npc{display:none}
+  html body .scene-games .scene-stage .levelgrid{grid-template-columns:repeat(8,minmax(0,1fr))}
+  html body .scene-games .scene-stage .levelgrid .levelcard.levelcard{min-height:44px}
+  html body .scene-games .scene-stage .levelgrid .levelcard .lnum{font-size:20px}
+  html body .scene-games .scene-stage .levelgrid .levelcard small{display:none}
+  html body .scene-games .scene-stage .endlessbtn.endlessbtn{min-height:48px;margin:0;width:auto;flex:0 1 150px}   /* the endless card stands in the row of the tabs */
+  html body .scene-games:has(.levelgrid) .scene-stage #choices{align-items:center;gap:6px}
+  html body .scene-games .scene-stage .tierbtn{min-height:48px}
+  html body .scene-games .scene-stage .tierbtn small,html body .scene-games .scene-stage .levelgrid .levelcard .gicon{display:none}
+  html body .scene-games:has(.levelgrid) .scene-stage{padding-bottom:6px}
+}
+
