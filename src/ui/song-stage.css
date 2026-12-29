@@ -96,3 +96,13 @@ body.calm .sng-cell.beat .sng-slot .item .g,body.calm .sng-cell.miss .sng-slot{a
   #songplay.playing .sng-tri{width:18px;height:18px}
   .scene-stage:has(.sng-stage) #choices{gap:6px 8px}
 }
+/* level 4 (the wind): the instrument the wind left stays in its cell, locked (a little paler, no dashes); the blown ones lift off to the right before the cells empty */
+.sng-cell.locked .sng-slot{border-style:solid!important;border-color:#b9a070!important;background:#efe6cf!important;opacity:.92;cursor:default}
+.sng-cell.locked.lit .sng-slot{border-color:#f5a623!important;background:#fff3c8!important}
+.sng-ghost{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:2;pointer-events:none}
+.sng-ghost .g,.sng-ghost img.art{width:84%;height:84%;object-fit:contain;display:block}
+.sng-ghost.blown{animation:sngBlow 1s ease-in forwards}
+@keyframes sngBlow{0%{transform:translateX(0) rotate(0);opacity:1}30%{transform:translateX(-6%) rotate(-8deg)}100%{transform:translateX(320%) translateY(-30%) rotate(50deg);opacity:0}}
+body.calm .sng-ghost.blown{animation:sngFade 1s ease-in forwards}
+@keyframes sngFade{from{opacity:1}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.sng-ghost.blown{animation:sngFade 1s ease-in forwards}}
