@@ -52,7 +52,7 @@
       ready: '歌接好了，就碰一碰綠色勾勾吧。',
       complete: Object.freeze(['海風來搗蛋也沒關係，我們有想到新方法耶！', THANKS]),
       wrong: '看看空空的格子旁邊嘛。還有哪個樂器可以幫忙呀？',
-      react: Object.freeze({ wind: '啊！海風把我的樂器吹走了！', gapOne: '歌裡面空了一格，可以請你幫我想辦法嗎？', gapMany: '歌裡面空了好幾格，可以請你幫我想辦法嗎？', off: '好像還差一點點，我們再換換看。', ok: '接回來了！歌又可以唱下去了！' })
+      react: Object.freeze({ wind: '啊！海風把我的樂器吹走了！', gapOne: '歌裡面空了一格，可以請你幫我想辦法嗎？', gapMany: '歌裡面空了幾格，可以請你幫我想辦法嗎？', off: '好像還差一點點，我們再換換看。', ok: '接回來了！歌又可以唱下去了！' })
     }),
     // the end of the chapter: 波波 three times, 栗栗 (the mayor) last; a child who already holds the gem hears the first two only
     end: Object.freeze(['音樂會好好玩喔！大家都聽到你編的歌了。', '第一次沒成功，你也沒有放棄，還陪我再試一次。真是感謝你。', '這顆紫寶石送給你吧。', '紫色的寶石回到樹上了。'])

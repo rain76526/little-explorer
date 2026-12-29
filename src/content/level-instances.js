@@ -44,7 +44,7 @@
     var fixed = cfg() && typeof cfg() === 'object' ? cfg() : {};
     var seed = Number.isInteger(opts.seed) ? opts.seed >>> 0 : Number.isInteger(fixed.seed) ? fixed.seed >>> 0 : Math.floor(Math.random() * 4294967296);
     var tier = opts.tier || fixed.tier || tierOf(passesOf(state, levelId), seed);
-    var q = makers[levelId].make(tier, seed, lastKey[levelId] || null);
+    var q = makers[levelId].make(tier, seed, lastKey[levelId] || null, state);
     var base = baseOf(levelId);
     if (!base || !q) return null;
     var level = Object.assign({}, base, q);

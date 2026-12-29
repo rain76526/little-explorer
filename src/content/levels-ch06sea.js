@@ -4,10 +4,10 @@
    Content only; the rules live in src/game/round.js. Classic script: window.LE.levelsCh06sea and require() in node. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) require('./voice-lines-ch06sea.js');   // the level's sentences are known wherever the levels are
-  var api = factory(typeof module === 'object' && module.exports ? require('./sea-gen.js') : root.LE.seaGen, typeof module === 'object' && module.exports ? require('./shaker-gen.js') : root.LE.shakerGen, typeof module === 'object' && module.exports ? require('./song-gen.js') : root.LE.songGen);
+  var api = factory(typeof module === 'object' && module.exports ? require('./sea-gen.js') : root.LE.seaGen, typeof module === 'object' && module.exports ? require('./shaker-gen.js') : root.LE.shakerGen, typeof module === 'object' && module.exports ? require('./song-gen.js') : root.LE.songGen, typeof module === 'object' && module.exports ? require('./wind-gen.js') : root.LE.windGen);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.LE = root.LE || {}; root.LE.levelsCh06sea = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (seaGen, shakerGen, songGen) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (seaGen, shakerGen, songGen, windGen) {
   'use strict';
 
   var P = 'sea.concert.';
@@ -54,6 +54,16 @@
       voice: voice(3)
     }, q);
   }
-  var LEVELS = [stage(), shaker(), song()].concat([4].map(level));
+  // level 4 (the wind): the question is made new each time from the child's song (wind-instances.js); this one is made from the default song so the level is complete without it
+  function wind() {
+    var q = windGen.make(1, ['bell', 'shaker', 'drum', 'clap', 'drum', 'clap'], 20261231, null);
+    return Object.assign({
+      levelId: P + 'L4', title: TITLES[4], unit: '個', song: true, wind: true,
+      noWrong: true,
+      prompt: '聽聽看，哪裡沒有聲音了？換別的樂器試試看，讓歌接回來。',
+      voice: voice(4)
+    }, q);
+  }
+  var LEVELS = [stage(), shaker(), song(), wind()];
   return { LEVELS: LEVELS, TITLES: TITLES };
 });
