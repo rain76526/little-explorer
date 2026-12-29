@@ -34,9 +34,9 @@
     'html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot .item img.art,html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot .item svg{width:var(--fcell);height:var(--fcell)}' +
     'html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot>.stepdots{position:static;display:block;font-size:10px;line-height:1;letter-spacing:1px;margin-top:2px;flex:none;order:2;white-space:nowrap}' +
     // level 1: a villager put on a gem stands BELOW it, the gem stays in sight (who goes with which gem is what the child looks at)
-    'html body.fin-lv.fin-l1.card-big .scene-stage .seq[data-cells="6"]>.slot{min-height:calc(var(--fcell) * 2 + 10px)}' +
+    'html body.fin-lv.fin-l1.card-big .scene-stage .seq[data-cells="6"]>.slot{min-height:calc(var(--fcell) * 2 + 6px)}' +
     'html body.fin-lv.fin-l1.card-big .scene-stage .seq[data-cells="6"]>.slot:has(.item)>.g{display:block}' +
-    'html body.fin-lv.fin-l1.card-big .scene-stage .seq[data-cells="6"]>.slot .item{top:calc(var(--fcell) + 6px)}' +
+    'html body.fin-lv.fin-l1.card-big .scene-stage .seq[data-cells="6"]>.slot .item{top:calc(var(--fcell) + 3px)}' +
     // a card in the hand: the places that take it show a frame (a line and a glow, nothing filling it) and hop
     'body.fin-lv .slot.target::after{content:"";position:absolute;left:-2px;top:-2px;right:-2px;bottom:-2px;border:3px solid #ffc933;border-radius:12px;box-shadow:0 0 10px 3px rgba(255,201,51,.8);background:none;pointer-events:none}' +
     'html body.fin-lv .slot.target{position:relative;border:3px dashed #b9c8ae;background:#fffdf5;box-shadow:none;animation:none}' +   // (the page's own blue frame is 2 px thicker and would move the places)
