@@ -16,7 +16,7 @@ const SCREEN = () => {
   const art = (e) => { const i = e.querySelector('img.art'); return i ? i.dataset.art : null; };
   const cell = (e) => ({ id: e.dataset.slot, art: art(e), ...R(e) });
   const vis = (e) => { if (!e) return null; const s = getComputedStyle(e); return { ...R(e), disabled: !!e.disabled, shown: s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05 }; };
-  const dlg = document.querySelector('.scene-dialog');
+  const dlg = (() => { const a = document.querySelector('.scene-dialog'), n = document.querySelector('.dlg-name'); if (!a) return null; const x = a.getBoundingClientRect(), y = n ? n.getBoundingClientRect() : x; return { getBoundingClientRect: () => ({ left: Math.min(x.left, y.left), right: Math.max(x.right, y.right), top: Math.min(x.top, y.top), bottom: Math.max(x.bottom, y.bottom), width: 0, height: 0 }) }; })();   // (the box and its name plate, which stands on the box)
   return {
     back: [...document.querySelectorAll('.sea-back .slot')].map(cell), front: [...document.querySelectorAll('.sea-front .slot')].map(cell),
     bobo: (() => { const e = document.querySelector('.sea-bobo'); return e && { ...R(e), art: art(e) }; })(),
@@ -171,9 +171,20 @@ const run = async (b, tier, seed, w, h) => open(b, w || 1366, h || 768, { port, 
         [['curtain', st.curtain], ['done', st.done]].concat(st.tray.map((t) => [t.art, t])).forEach(([n, r]) => ok(r && r.w >= 44 && r.h >= 44, tag + ' ' + what + ' ' + n + ' is at least 44 px: ' + (r && Math.round(r.w) + 'x' + Math.round(r.h))));
       };
       check(S, 'question');
+      await p.waitForTimeout(2500); S = await S_(p); check(S, 'question, later');
       const put = solveFromScreen(S), cells = Object.keys(put);
       for (let k = 0; k < cells.length; k++) await place(p, put[cells[k]], cells[k]);
+      S = await S_(p); check(S, 'all placed');
       await p.click('#curtain'); await p.waitForTimeout(600); S = await S_(p); check(S, 'after the try');
+      await p.waitForTimeout(2500); S = await S_(p); check(S, 'after the try, later');
+      // the longest words: the same question put the wrong way (Bobo and the helper speak, the box grows)
+      const { p: q, ctx: c2 } = await run(b, tier, 31 + tier, w, h); let T = await S_(q), bad = null;
+      const free = cellsOf(T).filter((c) => !c.art).map((c) => c.id), things = T.tray.map((t) => t.art);
+      (function go(i, used, put2) { if (bad) return; if (i === things.length) { if (!allSeen(hypo(T, put2))) bad = { ...put2 }; return; } free.forEach((c) => { if (used.has(c)) return; used.add(c); put2[c] = things[i]; go(i + 1, used, put2); used.delete(c); delete put2[c]; }); })(0, new Set(), {});
+      for (const c of Object.keys(bad)) await place(q, bad[c], c);
+      await q.click('#curtain');
+      for (const ms of [300, 1500, 3000]) { await q.waitForTimeout(ms); S = await S_(q); check(S, 'blocked try +' + ms); }
+      await c2.close();
       ok(p.errs.length === 0, tag + ' no page error'); await ctx.close();
     }
   }

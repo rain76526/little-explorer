@@ -1,13 +1,13 @@
 /* chapter 6, level 1: the stage (src/ui/sea-stage.js). Six places in two rows of three, 波波 between the rows, the frogs under the front row. Every place is the same
    size square and what stands in it is bottom-aligned (tall things reach the top of the square, short ones about 40 %): the picture decides the height, nothing is scaled
    one by one. The sizes come from one variable (--sea-cell) so the stage keeps its size when words change. */
-:root{--sea-cell:clamp(52px,min(22vw,12vh),104px);--sea-card:var(--sea-cell)}
+:root{--sea-cell:clamp(44px,min(20vw,10.5vh),104px);--sea-card:var(--sea-cell)}
 .sea-stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:6px 4px;box-sizing:border-box}
 .sea-row,.sea-bobo-row,.sea-frog-row{display:grid;grid-template-columns:repeat(3,var(--sea-cell));gap:6px;justify-content:center}
 .sea-stage .sea-row .slot{width:var(--sea-cell);height:var(--sea-cell);min-width:0!important;min-height:0!important;max-width:none;flex:none;margin:0;padding:0;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:center;position:relative;border-radius:14px;background:rgba(255,248,225,.55);border:2px dashed rgba(150,105,40,.55)}
 .sea-row .slot.filled{border-color:transparent;background:rgba(255,248,225,.25)}
 .sea-row .slot.target{border-color:#f5a623;background:rgba(255,236,170,.7)}
-.sea-row .slot .item{width:100%;height:100%;min-height:0;padding:0;display:flex;align-items:flex-end;justify-content:center;background:none;border:0;box-shadow:none}
+.sea-row .slot .item,.sea-row .slot .item.sel{border:0!important;outline:0!important;box-shadow:none!important;width:100%;height:100%;min-height:0;padding:0;display:flex;align-items:flex-end;justify-content:center;background:none;border:0;box-shadow:none}
 .sea-row .slot .item .g{display:flex;align-items:flex-end;justify-content:center;width:100%;height:100%}
 .sea-row .slot .item .g img.art{width:100%;height:100%;object-fit:contain;object-position:center bottom}
 .sea-row .slot .item small{display:none}
@@ -44,7 +44,8 @@ body.calm .sea-glow{animation:none}
 .sea-tray .opt .replay{display:none}
 #curtain{align-self:center;flex:none}
 /* a wide window: the stage on one side, the things and the curtain on the other */
-@media (min-aspect-ratio:5/4){
+@media (min-aspect-ratio:5/4),(max-height:720px){
+  :root{--sea-cell:clamp(44px,min(15vw,11vh),104px)}
   .scene-stage:has(.sea-stage){flex-direction:row!important;align-items:flex-start!important;justify-content:center;gap:28px}
   .scene-stage:has(.sea-stage) #feedback{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden;clip:rect(0 0 0 0)}   /* (still read aloud by a screen reader; it takes no room) */
   .scene-stage:has(.sea-stage) #visual{flex:0 0 auto;width:auto}
@@ -55,7 +56,7 @@ body.calm .sea-glow{animation:none}
 
 /* the stage is fixed to the top of the middle: a sentence of one or two lines in the box under it changes the height of the middle, and nothing here may move because of that */
 .scene-stage:has(.sea-stage){padding-top:6px}
-@media not all and (min-aspect-ratio:5/4){.scene-stage:has(.sea-stage){justify-content:flex-start!important}}
+@media not all and ((min-aspect-ratio:5/4) or (max-height:720px)){.scene-stage:has(.sea-stage){justify-content:flex-start!important}}
 /* the small line under the curtain ("put something in first") keeps its room when it is empty, so the curtain does not move when it goes away */
 .scene-stage:has(.sea-stage) #why{display:block;min-height:30px;text-align:center}
 /* a short window (a phone on its side, a small laptop zoomed in): the cells are the smallest a finger can touch, the bands close together, so the whole stage fits in the middle */
@@ -69,5 +70,21 @@ body.calm .sea-glow{animation:none}
   #curtain{min-width:0;min-height:0;padding:2px 6px}
   #curtain .ib{width:48px;height:30px}
   #curtain .ib img.art{width:48px;height:24px}
-  .scene-stage:has(.sea-stage) #why{min-height:20px}
+  .scene-stage:has(.sea-stage) #why{display:none}
+}
+
+/* a narrow window: the box under the stage can be four lines tall, the tick stands above it; the things wait in two columns */
+@media (max-width:700px){
+  .scene-stage:has(.sea-stage) #done{bottom:180px!important}
+  .scene-stage:has(.sea-stage) #choices{width:calc(var(--sea-card) * 2 + 12px)!important}
+  .scene-stage:has(.sea-stage){gap:12px!important}
+  .sea-tray{max-width:calc(var(--sea-card) * 2 + 6px)!important}
+  .sea-tray[data-n="3"],.sea-tray[data-n="4"]{min-height:calc(var(--sea-card) * 2 + 6px)!important}
+  .sea-tray[data-n="5"],.sea-tray[data-n="6"]{min-height:calc(var(--sea-card) * 3 + 12px)!important}
+}
+@media (max-width:700px) and (min-height:721px) and (max-aspect-ratio:5/4){
+  .scene-stage:has(.sea-stage) #choices{width:100%!important}
+  .sea-tray{max-width:none!important}
+  .sea-tray[data-n="3"],.sea-tray[data-n="4"]{min-height:var(--sea-card)!important}
+  .sea-tray[data-n="5"],.sea-tray[data-n="6"]{min-height:calc(var(--sea-card) * 2 + 6px)!important}
 }
