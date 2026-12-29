@@ -41,8 +41,15 @@
     var c = stories.chapter(s.chapterId);
     return isDone(state, c.stories[s.order - 2].id);
   }
+  // Chapter 6 used to be my home (home.make-together); the sea chapter replaced it. A child who had won the four old levels has finished chapter 6: the finale
+  // stays open and the guide does not send her back (the sea levels are new things to play, never owed). Nothing is stored for this: it is read from the levels.
+  var LEGACY_DONE = { ch06: ['home.make-together.L1', 'home.make-together.L2', 'home.make-together.L3', 'home.make-together.L4'] };
+  function legacyDone(state, chapterId) {
+    return has(LEGACY_DONE, chapterId) && LEGACY_DONE[chapterId].every(function (id) { return bestOf(state, id) >= 1; });
+  }
   function chapterDone(state, chapterId) {
     var c = stories.chapter(chapterId);
+    if (c && legacyDone(state, chapterId)) return true;
     return !!c && c.stories.length > 0 && c.stories.every(function (s) { return exists(s) && bestOf(state, s.levelId) >= 1; });
   }
   function firstUndone(state, c) {
@@ -105,7 +112,7 @@
   }
 
   // ---- the main story across places ----
-  var NEW_PLACES = ['garden', 'farm', 'cloudhouse'];   // places that exist on the map only once their chapter is released
+  var NEW_PLACES = ['garden', 'farm', 'sea', 'cloudhouse'];   // places that exist on the map only once their chapter is released
   var ALWAYS_OPEN = ['games', 'home'];
   function released(entry) {
     var c = stories.chapter(entry.chapterId);
@@ -153,14 +160,14 @@
       var e = list[i];
       if (!takesPart(state, e)) continue;
       var c = stories.chapter(e.chapterId), s = firstUndone(state, c);
-      if (s === null) continue;
+      if (s === null || legacyDone(state, e.chapterId)) continue;
       return { mode: 'story', chapterId: e.chapterId, placeId: e.placeId, storyId: s.id, levelId: s.levelId, fresh: s.order === 1 };
     }
     return { mode: 'free', chapterId: null, placeId: null, storyId: null, levelId: null, fresh: false };
   }
 
   // The pieces of the map (map-paths.js) that the released chapters add: the road to the garden when chapter 4 is released, and so on.
-  var PIECES = { ch03: ['storyMoved'], ch04: ['garden'], ch05: ['farm'], final: ['cloudhouse'] };
+  var PIECES = { ch03: ['storyMoved'], ch04: ['garden'], ch05: ['farm'], ch06: ['sea'], final: ['cloudhouse'] };
   function mapPieces(state) {
     var out = [];
     stories.mainline().forEach(function (e) { if (has(PIECES, e.chapterId) && takesPart(state, e)) PIECES[e.chapterId].forEach(function (p) { if (out.indexOf(p) === -1) out.push(p); }); });

@@ -151,7 +151,7 @@ test('two chapters owed their show: the earlier one first', () => {
 
 test('mapPieces: the pieces of the map that the released chapters add, in chapter order; a chapter not released adds nothing', () => {
   const st = { levels: {}, gems: {} };
-  const PIECES = { ch03: 'storyMoved', ch04: 'garden', ch05: 'farm', final: 'cloudhouse' };
+  const PIECES = { ch03: 'storyMoved', ch04: 'garden', ch05: 'farm', ch06: 'sea', final: 'cloudhouse' };
   const want = () => E.filter((e) => PIECES[e.chapterId] && F.released(e) && (!e.needsAll || F.finaleReady(st))).map((e) => PIECES[e.chapterId]);
   assert.deepEqual(F.mapPieces(st), want());
   if (!F.released(S.mainlineEntry('ch04'))) release('ch04');

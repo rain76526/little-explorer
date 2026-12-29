@@ -65,14 +65,14 @@ test('the first point of a route is the nearest road point to where she stands',
 });
 
 // ---- the places of the main story (not on the map yet): every combination of what may be added, the map of today unchanged ----
-const COMBOS = [[], ['garden'], ['storyMoved'], ['storyMoved', 'farm'], ['storyMoved', 'farm', 'cloudhouse'], ['garden', 'storyMoved', 'farm', 'cloudhouse']];
+const COMBOS = [[], ['garden'], ['storyMoved'], ['storyMoved', 'farm'], ['storyMoved', 'farm', 'cloudhouse'], ['garden', 'storyMoved', 'farm', 'cloudhouse'], ['sea'], ['garden', 'sea'], ['storyMoved', 'farm', 'sea', 'cloudhouse'], ['garden', 'storyMoved', 'farm', 'sea', 'cloudhouse']];
 const START = { x: 50, y: 80 };
 
 test('map of today: nothing active (or unknown names) gives exactly the old nodes, edges, places, stops and routes', () => {
   assert.deepEqual(MP.layout([]).PLACES, ['logic', 'games', 'story', 'math', 'home']);
   assert.equal(MP.layout(), MP.layout([]));
   assert.equal(MP.layout(['nope']), MP.layout([]));
-  assert.equal(MP.stop('garden'), null); assert.equal(MP.stop('farm'), null); assert.equal(MP.stop('cloudhouse'), null);
+  assert.equal(MP.stop('sea'), null); assert.equal(MP.stop('garden'), null); assert.equal(MP.stop('farm'), null); assert.equal(MP.stop('cloudhouse'), null);
   assert.equal(MP.route(START, 'garden'), null);
   assert.deepEqual(MP.stop('story'), { x: 80, y: 27 });
   assert.deepEqual(MP.BUILDINGS.story, { x: 73, y: 22, hw: 6, hh: 9 });

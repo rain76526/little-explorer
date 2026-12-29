@@ -186,8 +186,12 @@
     var chs = storyOf(state).chapters, f = ceremonyFlagOf(chapterId);
     return has(chs, chapterId) && !!chs[chapterId][f];
   }
+  // Chapter 6 (the sea) gives its show only to the child who was given the gem by it: a child who already held the purple gem (from the home, or from the old
+  // chapter 6) is not handed it a second time, so no show (the chapter says its first two lines of the end instead; see story-ch06sea.js OWNER_END).
+  var OWN_GEM_ONLY = { ch06: true };
   function ceremonyOwed(state, ch) {
     if (!owned(state, ch.gemId) || ceremonySeen(state, ch.id)) return false;
+    if (has(OWN_GEM_ONLY, ch.id) && state.gems[ch.gemId].source !== 'chapter:' + taskIdOfLevel(ch.levelIds[0])) return false;
     return ch.id === FIRST_CHAPTER ? true : chapterCleared(state, ch);
   }
   function ceremonyPending(state, list) {
