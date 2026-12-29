@@ -51,9 +51,9 @@
   CROSS['restore-star'] = { fruit: 'npc.rabbit.head.talk', forest: 'npc.fox.head.talk', story: 'npc.bear.head.talk', garden: 'npc.bird.head.talk', farm: 'npc.goat.head.talk', home: 'npc.butter.head.talk',
     lonely: 'card.final.lonely', happy: 'card.final.happy', play: 'card.final.play', 'run-away': 'card.final.run-away',
     'drum-1': 'card.rhythm.drum', 'drum-2': 'card.rhythm.drum', 'drum-3': 'card.rhythm.drum', 'bell-1': 'card.rhythm.bell', 'bell-2': 'card.rhythm.bell', 'bell-3': 'card.rhythm.bell', 'clap-1': 'card.rhythm.clap', 'clap-2': 'card.rhythm.clap', 'clap-3': 'card.rhythm.clap' };   // level 4: the three instruments are the rhythm cards (one picture each)
-  // level 2: both places are empty (a small hint of a face and of two friends in the corner is drawn by src/ui/finale-levels.js)
+  // level 1: the six places are the real gems; level 2: both places are empty (a small hint of a face and of two friends in the corner is drawn by src/ui/finale-levels.js)
   var FINAL_SLOTS = {};
-  ['math', 'cognition', 'language', 'social', 'nature', 'creative'].forEach(function (g) { CROSS['restore-star'][g] = 'icon.gem-' + g; });   // (level 3: the six gems are its cards)
+  ['math', 'cognition', 'language', 'social', 'nature', 'creative'].forEach(function (g) { FINAL_SLOTS[g] = 'icon.gem-' + g; CROSS['restore-star'][g] = 'icon.gem-' + g; });   // (level 3: the six gems are its cards)
   // the pictures of the empty places of chapter 5 (the seed, the three troubles of the plants, the sunny sky)
   var CARE_SLOTS = { seed: 'card.ch05.thirsty-seed', dry: 'card.ch05.plant-dry', dark: 'card.ch05.plant-dark', bug: 'card.ch05.leaf-bitten', wear: 'card.ch05.weather-sunny' };
   // what a place shows once it was answered right: wet soil for the seed, a healthy plant for each trouble (role 'after'); the animals on their way home (level 4)
@@ -136,6 +136,7 @@
     if (id.indexOf(FOREST) === 0) return forest(id, role, o);
     if (id.indexOf(GARDEN) === 0) return garden(id, role, o);
     if (t) {
+      if (role === 'item' && t === 'restore-star' && typeof o.art === 'string' && o.art) return o.art;   // finale level 1: the giver's head, from the chapter (src/content/finale-instances.js)
       if (role === 'item' && has(CROSS[t], o.id)) return CROSS[t][o.id];
       if (role === 'item' && has(ITEMS[t], o.id)) return C + t + '.' + ITEMS[t][o.id];
       if (role === 'item' && t === 'grow-plant' && o.id === 'g3-adult') return 'card.help-friend.adult-help';

@@ -146,7 +146,7 @@ async function runSize(b, w, h) {
       const dupEntry = entry.filter((t, k) => entry.indexOf(t) !== k);
       chk(tag + 'L' + n + ': no sentence is said twice when the level opens', dupEntry.length === 0, dupEntry);
       // the number the story says (six villagers, six gems) is the number of places
-      const spoken = { 1: /六位村民/, 3: /六顆寶石和樹枝/ }[n];
+      const spoken = { 1: /六顆寶石，是六位朋友/, 3: /六顆寶石和樹枝/ }[n];
       if (spoken) chk(tag + 'L' + n + ': the story says "six" and there are six places', entry.some((t) => spoken.test(t)) && geo.slots.length === 6, { slots: geo.slots.length, entry: entry.slice(0, 6) });
       // the scene: levels 1, 3 and 4 under the wisdom tree with 栗栗 (the name tag), level 2 in the cloud house with 霧絨
       const sc = await p.evaluate(() => ({ a: LE.scene.active() && LE.scene.area(), tag: (document.querySelector('.dlg-name') || {}).textContent }));

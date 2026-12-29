@@ -1,18 +1,13 @@
 /* UI of the finale's levels (levels-finale.js): what the shared round screen does not know.
-   Level 1: each villager's card carries the colour and the sign of its chapter's light (a coloured frame and the little light of glyphs.js,
-   the same two the empty places show), so a child who cannot read can match a card to a place by looking: the sign is never the only way
-   (the frame is the colour), and the colour is never the only way (the sign). The card keeps its place in the tray and in the slot.
+   Level 1: six villager cards that look alike, six gems for places: nothing on a card tells which gem it goes to (no frame, no sign).
    Level 4: the six places light with the beats (finale-ui.js flash). Nothing here changes a rule.
    Classic script: needs window.LE.levelsFinale and the page's `lvl` (round-ui.js). */
 (function () {
   'use strict';
   if (!(window.LE && LE.levelsFinale && LE.glyphs)) return;
-  var F = LE.levelsFinale, HEX = { red: '#d9342b', blue: '#2f6fd6', yellow: '#e0a800', pink: '#e0508c', green: '#3c9a3c', purple: '#8148c8' };
-  var colourOf = {};
-  F.CHAPTERS.forEach(function (c, i) { colourOf[c] = F.COLORS[i]; });
   var css = document.createElement('style');
   // body.fin-lv: a level of the finale. Six places in ONE row on every screen (a place is 44 px or more: (width - 24) / 6 - 3, 72 at most), each place
-  // draws its colour and its sign (levels 1 and 3) or its dots (level 4); a card put in it shrinks to the place and keeps its picture.
+  // draws a gem (level 1), its colour and shape (level 3) or its dots (level 4); a card put in it shrinks to the place and keeps its picture.
   css.textContent =
     'body.fin-lv{--fcell:clamp(44px,calc((100vw - 24px) / 6 - 3px),72px)}' +
     // a short window (a phone on its side): everything in one band between the top bar and the speech box, and clear of the three round buttons
@@ -38,25 +33,23 @@
     'html body.fin-lv.card-big .scene-stage .seq[data-cells="6"] .feedback-correct{box-shadow:inset 0 0 10px 2px #ffe066}' +
     'html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot .item img.art,html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot .item svg{width:var(--fcell);height:var(--fcell)}' +
     'html body.fin-lv.card-big .scene-stage .seq[data-cells="6"]>.slot>.stepdots{position:static;display:block;font-size:10px;line-height:1;letter-spacing:1px;margin-top:2px;flex:none;order:2;white-space:nowrap}' +
+    // level 1: a villager put on a gem stands BELOW it, the gem stays in sight (who goes with which gem is what the child looks at)
+    'html body.fin-lv.fin-l1.card-big .scene-stage .seq[data-cells="6"]>.slot{min-height:calc(var(--fcell) * 2 + 10px)}' +
+    'html body.fin-lv.fin-l1.card-big .scene-stage .seq[data-cells="6"]>.slot:has(.item)>.g{display:block}' +
+    'html body.fin-lv.fin-l1.card-big .scene-stage .seq[data-cells="6"]>.slot .item{top:calc(var(--fcell) + 6px)}' +
     // a card in the hand: the places that take it show a frame (a line and a glow, nothing filling it) and hop
     'body.fin-lv .slot.target::after{content:"";position:absolute;left:-2px;top:-2px;right:-2px;bottom:-2px;border:3px solid #ffc933;border-radius:12px;box-shadow:0 0 10px 3px rgba(255,201,51,.8);background:none;pointer-events:none}' +
     'html body.fin-lv .slot.target{position:relative;border:3px dashed #b9c8ae;background:#fffdf5;box-shadow:none;animation:none}' +   // (the page's own blue frame is 2 px thicker and would move the places)
     // level 2: the four cards keep their size when one has gone into its place (the page makes three cards bigger than four), so the buttons beside them stay
     'html body.fin-same.card-big .scene-stage #choices{--card:var(--card-many)}' +
     'html body.fin-same .slot>.item{max-width:100%;box-sizing:border-box}' +
-    '.fin-vcard{box-shadow:0 0 0 4px var(--fc) inset,0 2px 0 rgba(0,0,0,.08)!important;position:relative}' +
     // level 2: the two places start empty; a small hint sits in the corner of each (a face; two friends), gone when a card is in
     'html body.fin-same .slot[data-slot]{position:relative}' +
     'html body.fin-same .slot>.fin-hint{position:absolute;right:4px;top:4px;width:34%;max-width:44px;aspect-ratio:1/1;opacity:.9;pointer-events:none;line-height:0}' +
     'html body.fin-same .slot.filled>.fin-hint{display:none}' +
-    'html body.fin-same .slot>.fin-hint svg{display:block;width:100%;height:100%}' +
-    // the colour sign is a small badge at the lower right (about a third of the card); the villager (his picture) is the card
-    'html body .fin-vcard>.fin-sign{position:absolute!important;right:3px!important;bottom:3px!important;left:auto!important;top:auto!important;width:32%!important;height:auto!important;aspect-ratio:1/1;display:block!important;pointer-events:none;line-height:0;z-index:2;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}' +
-    'html body .fin-vcard>.fin-sign svg,html body .fin-vcard>.fin-sign img{display:block!important;width:100%!important;height:100%!important;max-width:none!important}' +
-    'html body .slot .fin-vcard>.fin-sign{width:34%!important;right:1px!important;bottom:1px!important}';
+    'html body.fin-same .slot>.fin-hint svg{display:block;width:100%;height:100%}';
   document.head.appendChild(css);
 
-  function onLevel1() { return typeof lvl !== 'undefined' && lvl && lvl.levelId === 'cloudhouse.restore-star.L1'; }
   // the tray keeps the height it had when the level opened, and the done button stays where it stood (a card that leaves the tray lets the others
   // move up; the button beside them must not follow). Level 2 does this in CSS (fin-same); here the others pin the button to its first place.
   var trayFor = null;
@@ -101,6 +94,7 @@
   window.addEventListener('resize', function () { trayFor = null; });
   function decorate() {
     document.body.classList.toggle('fin-lv', typeof lvl !== 'undefined' && !!lvl && /^cloudhouse\.restore-star\./.test(lvl.levelId));
+    document.body.classList.toggle('fin-l1', typeof lvl !== 'undefined' && !!lvl && lvl.levelId === 'cloudhouse.restore-star.L1');
     document.body.classList.toggle('fin-same', typeof lvl !== 'undefined' && !!lvl && lvl.levelId === 'cloudhouse.restore-star.L2');
     holdTray();
     applyPin();
@@ -115,19 +109,9 @@
         if (h && !sl[k].querySelector(':scope>.fin-hint')) { var d = document.createElement('span'); d.className = 'fin-hint'; d.innerHTML = h; sl[k].appendChild(d); }
       }
     }
-    if (!onLevel1()) return;
-    var cards = document.querySelectorAll('#choices [data-item], #visual [data-slot] [data-item]');
-    for (var i = 0; i < cards.length; i++) {
-      var el = cards[i], c = colourOf[el.dataset.item];
-      if (!c || el.dataset.fin) continue;
-      el.dataset.fin = c; el.classList.add('fin-vcard'); el.style.setProperty('--fc', HEX[c]);
-      var s = document.createElement('span'); s.className = 'fin-sign'; s.setAttribute('aria-hidden', 'true');
-      s.innerHTML = LE.glyphs.html(['svg', 'light-' + c].join(':'), null);
-      el.appendChild(s);
-    }
   }
   var queued = false;
   new MutationObserver(function () { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; decorate(); }); })
     .observe(document.body, { childList: true, subtree: true });
-  LE.finaleLevels = { decorate: decorate, HEX: HEX };
+  LE.finaleLevels = { decorate: decorate };
 })();

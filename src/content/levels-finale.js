@@ -1,6 +1,6 @@
 /* Level content of the finale, the cloud house (cloudhouse.restore-star), levels 1 to 4 (PLAN-CH2-FINALE.md section 2, PM-DECISIONS 9-12):
-     L1 six clues: the six villagers (one picture of each chapter's helper; a tap says the villager's own first words) go beside the picture of
-        their chapter's colour and sign (red fruit shop, blue forest, yellow story house, pink garden, green farm, purple home);
+     L1 whose gem is it: six villager cards that look alike (the picture of each chapter's helper; a tap says the villager's own first words) go
+        beside the gem he gave (the question changes every time: src/content/finale-instances.js);
      L2 the mood of 霧絨: two places, a face for how she feels and a picture of what to do with her (lonely + play);
      L3 gems back on the tree: the six gems go to the branch with the same colour (a branch also has the shape of its gem);
      L4 the rainbow wind: a rhythm of six beats (drum, bell, clap, drum, clap, bell); three of each instrument lie on the table, the beats light
@@ -37,14 +37,15 @@
   var LEVELS = [
     {
       levelId: P + 'L1',
-      title: '六位村民的線索',
+      title: '這顆寶石是誰送的？',
       unit: '張',
       cardLook: 'big',   // the big picture cards of the main story (cards-big.css)
-      speakItems: true,   // a tap on a picture says the villager's own words first
-      prompt: '請聽村民說的話，再把村民放到相同顏色的圖案旁邊。放好了，就碰一碰畫面上的綠色勾勾吧。',
-      items: CHAPTERS.map(function (c) { return it(c, c, '🙂', CHAPTER_NAME[c] + '的村民', 'finale.f1.' + c); }),
-      slots: COLORS.map(function (c) { return { id: c, capacity: 1, min: 1, glyph: tok('branch-' + c), label: COLOR_NAME[c] + '色的圖案' }; }),   // the place shows its colour and its sign (the villager's card carries the same two: src/ui/finale-levels.js); the words are for a reader
-      answer: [{ type: 'match', pairs: COLORS.map(function (c, i) { return { slot: c, kind: CHAPTERS[i] }; }) }],
+      speakItems: true,   // a tap on a picture says the villager's own words (the trouble he had)
+      prompt: '六顆寶石，是六位朋友送給你的。你還記得，哪一顆是誰送的嗎？把每位朋友，放到他送你的寶石旁邊吧。每位朋友都找到寶石了，就碰一碰綠色勾勾吧。',
+      // six cards that look alike (no colour, no sign, one word for all: nothing on a card tells which gem it goes to); the six gems are the places
+      items: CHAPTERS.map(function (c) { return it(c, c, '🙂', '村民', 'finale.f1.' + c); }),
+      slots: GEMS.map(function (g) { return { id: g, capacity: 1, min: 1, glyph: tok('gem-' + g), label: GEM_NAME[g] }; }),
+      answer: [{ type: 'match', pairs: GEMS.map(function (g, i) { return { slot: g, kind: CHAPTERS[i] }; }) }],
       voice: voice(1)
     },
     {

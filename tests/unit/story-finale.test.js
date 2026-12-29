@@ -23,7 +23,7 @@ const joined = (lines) => norm(lines.map((l) => l.text).join(''));
 const who = (lines) => lines.map((l) => l.speaker).join();
 
 const SCRIPT = {
-  'final.clues': { entry: '六顆寶石回來了，可是樹心裡原本有一顆星光種子，現在不見了。星光種子會讓智慧之樹長出星光葉。灰霧從雲屋那邊飄來，我們去找找看吧。六位村民都帶來自己遇到的事情。可以請你陪我把每件事情和它需要的幫忙放在一起嗎？請聽村民說的話，再把村民放到相同顏色的圖案旁邊。接好了，就碰一碰畫面上的綠色勾勾吧。', speakers: 'mayor,mayor,mayor,mayor,mayor', complete: '六位村民都找到圖案了！雲屋就在那片灰霧後面。真是感謝你。', hint: '看看村民卡上是什麼顏色呀？再找一樣的圖案喔。' },
+  'final.clues': { entry: '六顆寶石回來了，可是樹心裡原本有一顆星光種子，現在不見了。星光種子會讓智慧之樹長出星光葉。灰霧從雲屋那邊飄來，我們去找找看吧。出發以前，我們先看看這六顆寶石。六顆寶石，是六位朋友送給你的。你還記得，哪一顆是誰送的嗎？把每位朋友，放到他送你的寶石旁邊吧。每位朋友都找到寶石了，就碰一碰綠色勾勾吧。', speakers: 'mayor,mayor,mayor,mayor,mayor,mayor', complete: '你都記得耶！每一顆寶石，都有一位朋友的故事。雲屋就在那片灰霧後面。真是感謝你。', hint: '想一想喔，你幫了他什麼忙呀？他送你什麼顏色的寶石呢？' },
   'final.mood': { entry: '我是霧絨，我住在這間雲屋裡。我把星光種子帶來了，因為我不想一個人待在這裡。大家都在忙著幫忙，我一直等不到有人來陪我。我把種子抱在懷裡，想讓大家來找我，可是小鎮變得暗暗的。霧絨不是想讓大家難過啦，她只是很想有人陪。你幫我找兩張圖卡，好不好呀？一張說出霧絨的心情，一張陪她一起玩。你看我的表情和動作，找出我現在的心情，再找一件可以和我一起做的事。心情和想做的事都找到了，就碰一碰綠色勾勾吧。', speakers: 'mist,mist,mist,mist,butter,butter,mist,mist', complete: '哇，你聽懂霧絨的心情了耶！霧絨，我們一起玩嘛！也一起照顧智慧之樹，好不好呀？真的嗎？有人願意陪我一起做，我心裡暖暖的。謝謝你。', hint: null },
   'final.lights': { entry: '霧絨帶著星光種子回到樹旁了，可是忘記風還在樹葉間吹。忘記風把寶石吹得搖搖晃晃。可以請你和我們一起，把每顆寶石放回到相同顏色的樹枝嗎？你看六顆寶石和樹枝，找找看，每顆寶石要回到哪一根樹枝？六顆寶石都放好了，就碰一碰綠色勾勾吧。', speakers: 'mayor,mayor,mayor,mayor,mayor', complete: '我也想一起做。寶石都放穩了，就不會再搖搖晃晃了。六顆寶石都放好了，謝謝你。接下來，我們一起做出一陣溫柔的彩虹風。', hint: '看看每一顆寶石是什麼顏色呀？再把它放回一樣顏色的樹枝喔。' },
   'final.wind': { entry: '你聽，忘記風還在樹葉間吹耶。我們一起跟著節奏做嘛，讓它變成溫柔的彩虹風，好不好呀？你聽聽鼓、鈴鐺和拍手的節奏，做出一樣的彩虹風。彩虹風做好了，就碰一碰綠色勾勾吧。', speakers: 'butter,butter,mist,mist', complete: '彩虹風吹起來了！樹葉不再亂飛，大家又可以一起做事了。真是感謝你。', hint: '沒關係啦，先聽一遍喔。再跟著鼓、鈴鐺和拍手一起做。' }
@@ -62,9 +62,13 @@ test('the chapter is the finale of the main story: cloudhouse, no gem, needs all
 const play = (level, order) => { const r = R.createRound(level, { seed: 1 }); level.slots.forEach((s, k) => r.place(order[k], s.id)); return r.complete().outcome; };
 const perms = (a) => (a.length <= 1 ? [a] : a.flatMap((x, i) => perms(a.slice(0, i).concat(a.slice(i + 1))).map((p) => [x].concat(p))));
 
-test('level 1: each chapter\'s villager goes to the picture of its colour; exactly one of the 720 orders is right', () => {
+test('level 1: each chapter\'s villager goes to the gem he gave; the gems are the real ones of the chapters; exactly one of the 720 orders is right', () => {
   const l = L.get(TASK + '.L1'), ok = ['fruit', 'forest', 'story', 'garden', 'farm', 'home'];
-  assert.deepEqual(l.slots.map((s) => s.id), ['red', 'blue', 'yellow', 'pink', 'green', 'purple']);
+  assert.deepEqual(l.slots.map((s) => s.id), ['math', 'cognition', 'language', 'social', 'nature', 'creative']);
+  ['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06'].forEach((c, i) => assert.equal(require('../../src/content/stories.js').chapter(c).gemId, l.slots[i].id, 'the gem of ' + c));
+  assert.deepEqual(l.slots.map((s) => s.label), l.slots.map((s) => VL.textOf('gem.name.' + s.id)));
+  assert.equal(new Set(l.items.map((i) => i.label)).size, 1, 'the six cards are named alike: a label tells nothing');
+  assert.ok(l.items.every((i) => i.glyph === l.items[0].glyph));
   assert.equal(l.speakItems, true);
   assert.equal(perms(ok).filter((o) => play(l, o) === 'correct').length, 1);
   assert.equal(play(l, ok), 'correct');
@@ -109,9 +113,9 @@ test('the villagers of level 1 say their own first words: the same words as in t
 test('the pictures: each villager, the four moods, the lights and the instruments, the six lights\' places, the mood places', () => {
   const l1 = L.get(TASK + '.L1');
   assert.deepEqual(l1.items.map((i) => M.artFor(l1.levelId, 'item', i)), ['npc.rabbit.head.talk', 'npc.fox.head.talk', 'npc.bear.head.talk', 'npc.bird.head.talk', 'npc.goat.head.talk', 'npc.butter.head.talk']);
-  // the six places show their colour AND sign (the drawn branch of glyphs.js): a villager's card carries the same colour and sign
-  assert.deepEqual(l1.slots.map((i) => M.artFor(l1.levelId, 'slot', i)), [null, null, null, null, null, null]);
-  assert.deepEqual(l1.slots.map((i) => i.glyph), ['red', 'blue', 'yellow', 'pink', 'green', 'purple'].map((c) => 'svg:branch-' + c));
+  // the six places are the real gems (the same pictures as the gem row and the ceremony)
+  assert.deepEqual(l1.slots.map((i) => i.glyph), ['math', 'cognition', 'language', 'social', 'nature', 'creative'].map((g) => 'svg:gem-' + g));
+  assert.deepEqual(l1.slots.map((i) => M.artFor(l1.levelId, 'slot', i)), ['math', 'cognition', 'language', 'social', 'nature', 'creative'].map((g) => 'icon.gem-' + g));
   const l2 = L.get(TASK + '.L2');
   assert.deepEqual(l2.items.map((i) => M.artFor(l2.levelId, 'item', i)).sort(), ['card.final.happy', 'card.final.lonely', 'card.final.play', 'card.final.run-away']);
   assert.deepEqual(l2.slots.map((i) => M.artFor(l2.levelId, 'slot', i)), [null, null], 'both places start empty (a small hint is drawn in the corner by finale-levels.js)');

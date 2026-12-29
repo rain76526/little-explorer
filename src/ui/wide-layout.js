@@ -145,7 +145,7 @@
     var best;
     // a changing question of chapter 1 (not the fixed ones, not another chapter): the number of rows that gives the biggest cards is chosen once for the level
     var fresh = !hold.locked && hold.rows === 0 && !hold.rowsDone;
-    if (n >= 4 && fresh && lid && root.LE && root.LE.levelInstances && root.LE.levelInstances.current && root.LE.levelInstances.current(lid)) {
+    if (n >= 4 && fresh && lid && /^math\.count\.fruit\./.test(lid) && root.LE && root.LE.levelInstances && root.LE.levelInstances.current && root.LE.levelInstances.current(lid)) {
       var cands = [];
       [0, 2, 3].forEach(function (r) { if (r !== 0 && r >= n) return; rowsWanted = r; var b = solve(); cands.push({ rows: r, ow: (r === 0 || trial(b)) ? b : null }); });   // (another number of rows counts only when its group really fits: no scroll, nothing cut)
       hold.rows = pickRows(cands); hold.rowsDone = true;

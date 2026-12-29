@@ -311,3 +311,11 @@ test('a level that sets speakItems (the pictures are the sound, e.g. a listening
   assert.deepEqual([quiet.tap('a1').speak, quiet.tap('a1').speak], [[], []]);
   assert.equal(COUNT.speakItems, undefined);
 });
+
+test('level.trayOrder: the tray lies in the order the level says (any seed); a list that is not the cards of the level is ignored', () => {
+  const l = L.get('cloudhouse.restore-star.L1') || L.get('math.count.fruit.L1');
+  const ids = l.items.map((i) => i.id), want = ids.slice().reverse();
+  [1, 2, 3].forEach((seed) => assert.deepEqual(R.createRound(Object.assign({}, l, { trayOrder: want }), { seed }).view().tray.map((t) => t.id || t), want));
+  const bad = R.createRound(Object.assign({}, l, { trayOrder: want.slice(1) }), { seed: 1 }).view().tray.map((t) => t.id || t);
+  assert.deepEqual(bad.slice().sort(), ids.slice().sort());
+});

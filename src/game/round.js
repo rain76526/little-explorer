@@ -198,6 +198,8 @@
     level.slots.forEach(function (s) { slotDef[s.id] = s; });
     var movable = level.items.filter(function (it) { return it.fixedIn === undefined; });
     var order = shuffled(movable.map(function (it) { return it.id; }), mulberry32(seed));
+    // level.trayOrder: the level itself says in what order the cards lie in the tray (a level whose question was already put in order, finale level 1)
+    if (Array.isArray(level.trayOrder) && level.trayOrder.length === order.length && level.trayOrder.every(function (id) { return order.indexOf(id) !== -1; }) && new Set(level.trayOrder).size === order.length) order = level.trayOrder.slice();
     // level.trayNeverSolved: a level of putting cards in order never starts with the cards already lying in the right order
     if (level.trayNeverSolved && order.length > 1) {
       var seqAnswer = (level.answer || []).filter(function (c) { return c.type === 'sequence'; })[0];

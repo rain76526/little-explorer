@@ -94,8 +94,7 @@
   });
 
   // --- the finale (the cloud house): the six coloured lights with their sign, and the three instruments of the rainbow wind ---
-  // A light is a colour AND a sign (star, wave, leaf, heart, seed, cloud): the colour is never the only way to tell them apart.
-  // 'light-<colour>' is the villager card's badge (level 1), 'branch-<colour>' the empty place it goes to (the same sign, pale, with the colour's ring); level 4 draws its dots on a branch.
+  // 'branch-<colour>' (a colour's ring and a sign, level 4 draws its dots on it); the gems themselves are the gem tokens above.
   var LIGHT_SIGNS = {
     star: 'M24 12 L27.500 20.500 L37 21 L29.500 27 L32 36 L24 31 L16 36 L18.500 27 L11 21 L20.500 20.500 Z',
     wave: 'M10 28 C14 18 19 18 24 26 C29 34 34 34 38 22 M10 36 C14 28 19 28 24 34 C29 40 34 40 38 32',
@@ -108,7 +107,6 @@
   var LIGHT_PAIRS = { red: 'star', blue: 'wave', yellow: 'leaf', pink: 'heart', green: 'seed', purple: 'cloud' };
   Object.keys(LIGHT_PAIRS).forEach(function (c) {
     var f = LIGHT_COLORS[c][0], d = LIGHT_COLORS[c][1], path = LIGHT_SIGNS[LIGHT_PAIRS[c]];
-    SVG['light-' + c] = svg('<circle cx="24" cy="24" r="21" fill="' + f + '" stroke="' + d + '" stroke-width="3"/><path d="' + path + '" fill="#fff" fill-opacity=".9" stroke="#fff" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"/>');
     SVG['branch-' + c] = svg('<circle cx="24" cy="24" r="21" fill="#fbf6e8" stroke="' + f + '" stroke-width="4" stroke-dasharray="5 3"/><path d="' + path + '" fill="none" stroke="' + d + '" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"/>');
     // 'twig-<colour>': the branch of a gem (level 3 of the finale): the colour's dashed ring, and the shape of the gem it takes inside, pale
     var gem = { red: 'math', blue: 'cognition', yellow: 'language', pink: 'social', green: 'nature', purple: 'creative' }[c];
