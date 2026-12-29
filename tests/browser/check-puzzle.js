@@ -50,6 +50,16 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
   const touchDrag = async (p, f, k, cell, offx, offy) => { const a = await rect(p, '.pz-hit[data-piece="' + k + '"]'), c = await rect(p, '.pz-cell[data-cell="' + cell + '"]'); const ex = c.cx + (offx || 0), ey = c.cy + (offy || 0);
     await f.down(a.cx, a.cy); await f.move(a.cx + 12, a.cy + 6); for (let i = 1; i <= 6; i++) await f.move(a.cx + (ex - a.cx) * i / 6, a.cy + (ey - a.cy) * i / 6); await f.up(); await p.waitForTimeout(40); };
   const home = (p, k) => p.evaluate((q) => { const e = document.querySelector('.pz-piece[data-piece="' + q + '"]'); return { l: parseFloat(e.style.left) + e._pad, t: parseFloat(e.style.top) + e._pad, hl: e._home.x, ht: e._home.y }; }, k);
+  // Butter's words: whole inside the box (12 px or more in from its top and bottom: the stitched seams lie 14 to 17 px in) and not under any of its buttons
+  const words = (p) => p.evaluate(() => { const tx = document.querySelector('.dlg-text'), dg = document.querySelector('.scene-dialog'); if (!tx || !dg || getComputedStyle(tx).display === 'none') return { none: true };
+    const rg = document.createRange(); rg.selectNodeContents(tx); const t = rg.getBoundingClientRect(), d = dg.getBoundingClientRect(), f = dg.classList.contains('framed') ? 12 : 4;
+    const under = [...document.querySelectorAll('.dlg-ctl button')].filter((e) => getComputedStyle(e).visibility !== 'hidden').some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left < t.right - 1 && r.right > t.left + 1 && r.top < t.bottom - 1 && r.bottom > t.top + 1; });
+    const lines = Math.round(t.height / (parseFloat(getComputedStyle(tx).lineHeight) || 20));
+    // the child's touch squares (tray squares, board cells) must not lie under a button of the box (a press on the piece would be a press on replay or skip)
+    const bt = [...document.querySelectorAll('.dlg-ctl button')].filter((e) => getComputedStyle(e).visibility !== 'hidden').map((e) => e.getBoundingClientRect());
+    const covered = [...document.querySelectorAll('.pz-hit, .pz-cell')].filter((e) => { const r = e.getBoundingClientRect(); return bt.some((b) => r.left < b.right - 1 && r.right > b.left + 1 && r.top < b.bottom - 1 && r.bottom > b.top + 1); }).length;
+    return { covered: covered, ok: covered === 0 && t.top >= d.top + f - 1 && t.bottom <= d.bottom - f + 1 && t.left >= d.left && t.right <= d.right && tx.scrollHeight <= tx.clientHeight + 1 && !under, top: Math.round(t.top - d.top), bottom: Math.round(d.bottom - t.bottom), under: under, lines: lines, cut: tx.scrollHeight > tx.clientHeight + 1 }; });
+  const wordsOk = async (p, T) => { const r = await words(p); chk(T + ': the words are whole inside the box (' + (r.lines || '?') + ' line(s), ' + r.top + ' px from its top, ' + r.bottom + ' px from its bottom), no button of the box covers them or a touch square (' + r.covered + ' covered)', r.none || r.ok, r); };
   const solidKeys = (s) => JSON.stringify([s.board, s.tray]);
 
   for (const [w, h] of SIZES) {
@@ -73,6 +83,7 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
         chk(T + n + ' pieces: the board and the tray together use 85 % of the usable mat in width or in height (' + Math.round(uw * 100) + ' % wide, ' + Math.round(uh * 100) + ' % high)', uw >= 0.85 || uh >= 0.85, mt); }
       chk(T + n + ' pieces: ' + info.n + ' pieces on the tray, the core of every piece (its cell) is at least 52 px on both sides (smallest ' + Math.round(info.minCell) + ')', info.n === n && info.minCell >= 52, info);
       chk(T + n + ' pieces: nothing scrolls (the middle, the page) and the board and the tray are wholly inside the middle and the window', info.scrollY <= 1 && info.scrollX <= 1 && info.docX <= 1 && info.docY <= 1 && info.inside && info.vp, info);
+      await wordsOk(p, T + n + ' pieces, at the start');
       if (SHOTS && (n === 4 || n === 12)) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + '/puzzle-' + n + '-' + w + 'x' + h + '-0-entry.png' }); }
       if (n === 4 || n === 12) {
         // a wrong cell: nothing changes and the piece goes back home
@@ -126,7 +137,11 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
         const jg = await p.evaluate(() => {
           const nums = (t) => (String(t).match(/-?\d+(\.\d+)?/g) || []).map(Number), R = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
           const cells = [...document.querySelectorAll('.pz-cell')], holes = [...document.querySelectorAll('.pz-holes path')], faces = [...document.querySelectorAll('.pz-piece')];
-          const sameAsClip = holes.length === faces.length && holes.every((hp) => { const f = faces[+hp.dataset.cell], a = nums(hp.getAttribute('d')), b = nums(getComputedStyle(f.firstChild).clipPath); return a.length === b.length && a.every((v, j) => Math.abs(v - b[j]) < 0.02); });
+          // every border once: an inner border has ONE path (of the place above / at the left), a rim border one, and each is a stretch of the cut of its place
+          const cols = LE.minigame.puzzleUI._state().game.cols, rows = LE.minigame.puzzleUI._state().game.rows, keys = new Set(); let inner = 0, outer = 0, dup = 0, stretch = 0;
+          holes.forEach((hp) => { const a = +hp.dataset.a, b = +hp.dataset.b; if (b < 0) outer++; else { inner++; const k = Math.min(a, b) + '-' + Math.max(a, b); if (keys.has(k)) dup++; keys.add(k); }
+            const e = nums(hp.getAttribute('d')), c = nums(getComputedStyle(faces[a].firstChild).clipPath); let at = false; for (let i = 0; i + e.length <= c.length && !at; i++) at = e.every((v, j) => Math.abs(v - c[i + j]) < 0.02); if (at) stretch++; });
+          const sameAsClip = inner === rows * (cols - 1) + cols * (rows - 1) && outer === 2 * (cols + rows) && dup === 0 && stretch === holes.length;
           const board = document.getElementById('pzboard'), peek = document.getElementById('pzpeek'), tray = R(document.getElementById('pztray'));
           const hits = [...document.querySelectorAll('.pz-hit')].map((e) => Object.assign(R(e), { k: e.dataset.piece }));
           let overlap = 0; for (let i = 0; i < hits.length; i++) for (let j = i + 1; j < hits.length; j++) { const a = hits[i], c = hits[j]; if (a.l < c.r - 0.5 && a.r > c.l + 0.5 && a.t < c.b - 0.5 && a.b > c.t + 0.5) overlap++; }
@@ -136,11 +151,11 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
           let outside = 0, touching = 0; const air = 2;
           ext.forEach((a, i) => { if (a.l < tray.l + air || a.r > tray.r - air || a.t < tray.t + air || a.b > tray.b - air) outside++; for (let j = i + 1; j < ext.length; j++) { const c = ext[j]; if (a.l < c.r + air && a.r + air > c.l && a.t < c.b + air && a.b + air > c.t) touching++; } });
           const eye = R(document.getElementById('pzeye')), back = R(document.getElementById('pzback'));
-          return { ghost: !!document.querySelector('.pz-ghost'), holes: holes.length, sameAsClip: sameAsClip, cellBorder: cells.map((e) => getComputedStyle(e).borderTopWidth).filter((v) => v !== '0px').length, boardBg: getComputedStyle(board).backgroundImage, peekOp: getComputedStyle(peek).opacity, peekBg: /url/.test(getComputedStyle(peek).backgroundImage),
+          return { ghost: !!document.querySelector('.pz-ghost'), holes: holes.length, inner: inner, outer: outer, dup: dup, stretch: stretch, sameAsClip: sameAsClip, cellBorder: cells.map((e) => getComputedStyle(e).borderTopWidth).filter((v) => v !== '0px').length, boardBg: getComputedStyle(board).backgroundImage, peekOp: getComputedStyle(peek).opacity, peekBg: /url/.test(getComputedStyle(peek).backgroundImage),
             hits: hits.length, minHit: Math.min(...hits.map((x) => Math.min(x.w, x.h))), overlap: overlap, outside: outside, touching: touching, scale: ext.length ? ext[0].sc : 0, eye: Math.min(eye.w, eye.h), back: Math.min(back.w, back.h), flat: document.getElementById('pzfield').classList.contains('flatcells') };
         });
         chk(T + n + ': no pale picture over the board (.pz-ghost is gone), the board holds no picture, the finished picture is hidden (' + jg.peekOp + ')', !jg.ghost && jg.boardBg === 'none' && jg.peekOp === '0' && jg.peekBg, jg);
-        chk(T + n + ': every empty place is a dashed knob outline that is the very path of its piece\'s cut, and no cell has a square border', jg.holes === n && jg.sameAsClip && jg.cellBorder === 0 && !jg.flat, jg);
+        chk(T + n + ': the empty places are dashed knob outlines: every border is drawn ONCE (' + jg.inner + ' inner, ' + jg.outer + ' rim, ' + jg.dup + ' twice), each is a stretch of the cut of its place, and no cell has a square border', jg.sameAsClip && jg.cellBorder === 0 && !jg.flat, jg);
         chk(T + n + ': every tray piece has a transparent touch square of at least 48 px, no two overlap (' + jg.hits + ' squares, smallest ' + Math.round(jg.minHit) + ')', jg.hits === n && jg.minHit >= 48 && jg.overlap === 0, jg);
         chk(T + n + ': the tabs of the tray pieces are inside the tray frame (2 px of air) and no two pieces touch (drawn at ' + jg.scale.toFixed(2) + ')', jg.outside === 0 && jg.touching === 0, jg);
         chk(T + n + ': the back and the eye buttons are ' + (w >= 1200 ? '72' : '52') + ' px or more (' + Math.round(jg.back) + ', ' + Math.round(jg.eye) + ')', jg.back >= (w >= 1200 ? 71.5 : 51.5) && jg.eye >= (w >= 1200 ? 71.5 : 51.5), jg);
@@ -196,6 +211,12 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
             }
           }
         }
+        { const rb = await p.evaluate(() => { const g = LE.minigame.puzzleUI._state().game, vis = [...document.querySelectorAll('.pz-holes path')].filter((e) => getComputedStyle(e).display !== 'none'); let bad = [], shownFull = 0;
+            for (let i = 0; i < g.n; i++) { const col = i % g.cols, row = Math.floor(i / g.cols), want = 4; let have = vis.filter((e) => +e.dataset.a === i || +e.dataset.b === i).length;
+              if (g.board[i] === null && have !== want) bad.push([i, have]); if (g.board[i] !== null && have > 0 && vis.filter((e) => (+e.dataset.a === i && (+e.dataset.b < 0 || g.board[+e.dataset.b] !== null)) || (+e.dataset.b === i && g.board[+e.dataset.a] !== null)).length) shownFull++; }
+            return { placed: g.placed, bad: bad, shownFull: shownFull }; });
+          chk(T + n + ': with ' + rb.placed + ' piece(s) in, every empty place still shows all four of its borders and no border between two filled places shows', rb.bad.length === 0 && rb.shownFull === 0, rb); }
+        await wordsOk(p, T + n + ' pieces, half way');
         // the pieces fit: with all but the last one in, the board looks the same as the finished picture (cell by cell)
         if (n === 4 || n === 12) {
           for (let q = 0; q < n - 1; q++) { const g = await st(p); if (g.board[q] === null) { await tapTap(p, q, q); await p.waitForTimeout(80); } }
@@ -225,6 +246,7 @@ const OLD = (() => { const v = JSON.parse(seedAll.SAVE); Object.keys(v.levels).f
           await p.waitForSelector('#pzagain', { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(300);
           const g = await st(p);
           chk(T + n + ': the whole game is put together with finger drags (' + g.placed + ' of ' + n + ') and the done screen comes', g.placed === n && await p.evaluate(() => !!document.querySelector('#pzfield.complete') && !!document.getElementById('pzagain')), g);
+          await wordsOk(p, T + n + ' pieces, done');
           if (SHOTS && n === 12) await p.screenshot({ path: SHOTS + '/puzzle-' + n + '-' + w + 'x' + h + '-4-done-touch.png' }); }
       }
       await p.context().close();
