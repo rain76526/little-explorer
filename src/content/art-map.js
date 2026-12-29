@@ -51,6 +51,8 @@
   };
   // the finale: the helper of each chapter stands for the villager's trouble (level 1), the four pictures of the mood (level 2); the gems of
   // level 3 are the gem icons, the branches and the instruments of levels 3 and 4 are drawn tokens (glyphs.js)
+  // chapter 6, level 3 (the song): the four instruments, six copies of each (bell-1 ... bell-6): the bell, the drum and the hands are the pictures of the rhythm levels
+  [1, 2, 3, 4, 5, 6].forEach(function (n) { CROSS.concert['bell-' + n] = 'card.rhythm.bell'; CROSS.concert['shaker-' + n] = 'card.ch06.shaker'; CROSS.concert['drum-' + n] = 'card.rhythm.drum'; CROSS.concert['clap-' + n] = 'card.rhythm.clap'; });
   CROSS['restore-star'] = { fruit: 'npc.rabbit.head.talk', forest: 'npc.fox.head.talk', story: 'npc.bear.head.talk', garden: 'npc.bird.head.talk', farm: 'npc.goat.head.talk', home: 'npc.butter.head.talk',
     lonely: 'card.final.lonely', happy: 'card.final.happy', play: 'card.final.play', 'run-away': 'card.final.run-away',
     'drum-1': 'card.rhythm.drum', 'drum-2': 'card.rhythm.drum', 'drum-3': 'card.rhythm.drum', 'bell-1': 'card.rhythm.bell', 'bell-2': 'card.rhythm.bell', 'bell-3': 'card.rhythm.bell', 'clap-1': 'card.rhythm.clap', 'clap-2': 'card.rhythm.clap', 'clap-3': 'card.rhythm.clap' };   // level 4: the three instruments are the rhythm cards (one picture each)
