@@ -6,7 +6,7 @@
    Loading this file makes chapter 6 the sea chapter (stories.takeOver): index.html loads either this or story-ch06.js, never both.
    Classic script: window.LE.storyCh06Sea and require() in node. */
 (function (root, factory) {
-  var deps = (typeof module === 'object' && module.exports) ? { voiceLines: require('./voice-lines.js'), stories: require('./stories.js'), levels: require('./levels-ch06sea.js'), scenes: require('./scenes.js'), sea: require('./voice-lines-ch06sea.js') } : { voiceLines: root.LE.voiceLines, stories: root.LE.stories, levels: root.LE.levelsCh06Sea, scenes: root.LE.scenes, sea: root.LE.voiceLinesCh06Sea };
+  var deps = (typeof module === 'object' && module.exports) ? { voiceLines: require('./voice-lines.js'), stories: require('./stories.js'), levels: require('./levels-ch06sea.js'), scenes: require('./scenes.js'), sea: require('./voice-lines-ch06sea.js') } : { voiceLines: root.LE.voiceLines, stories: root.LE.stories, levels: root.LE.levelsCh06sea, scenes: root.LE.scenes, sea: root.LE.voiceLinesCh06Sea };
   var api = factory(deps.voiceLines, deps.stories, deps.levels, deps.scenes, deps.sea);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.LE = root.LE || {}; root.LE.storyCh06Sea = api; }

@@ -1,12 +1,12 @@
 /* Level content of chapter 6, the sea concert (sea.concert.L1 to L4): 6-1 the stage, 6-2 the shaker, 6-3 a song of our own, 6-4 the concert (SEA-SPEC.md).
    STEP 0: the four levels are placeholders (one card, one place, always right) so that the chapter, the map and the save can be built and tested around them;
    each level is replaced by its real content in the step that builds it. `placeholder: true` marks them; nothing reads that but the tests.
-   Content only; the rules live in src/game/round.js. Classic script: window.LE.levelsCh06Sea and require() in node. */
+   Content only; the rules live in src/game/round.js. Classic script: window.LE.levelsCh06sea and require() in node. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) require('./voice-lines-ch06sea.js');   // the level's sentences are known wherever the levels are
   var api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
-  else { root.LE = root.LE || {}; root.LE.levelsCh06Sea = api; }
+  else { root.LE = root.LE || {}; root.LE.levelsCh06sea = api; }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
