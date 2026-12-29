@@ -38,6 +38,7 @@
       problem: Object.freeze(['我想唱一首只有我們才有的歌。']),
       request: Object.freeze(['可以請你陪我一起編嗎？']),
       point: Object.freeze(['先碰碰樂器，聽聽看是什麼聲音。', '有小月亮的地方要小小聲，有大太陽的地方要大聲，其他的你自己想。', '編好了，就放出來聽聽看。']),
+      pointBy: Object.freeze({ moon: '有小月亮的地方要小小聲，其他的你自己想。' }),   // tier 1 (only the moon is on the cells): the script's second sentence without the sun part
       ready: '歌編好了，就碰一碰綠色勾勾吧。',
       complete: Object.freeze(['等一下的音樂會，我們就唱這首！', THANKS]),
       wrong: '看看格子上的圖嘛。月亮要小小聲，太陽要大聲喔。',
@@ -66,6 +67,7 @@
     Object.keys(w.react).forEach(function (k) { LINES[P + 'L' + n + '.react.' + k] = w.react[k]; });
   });
   LINES[P + 'L2.point.soft'] = WORDS.s2.pointBy.soft; LINES[P + 'L2.point.loud'] = WORDS.s2.pointBy.loud; LINES[P + 'L2.point.two'] = WORDS.s2.pointBy.two;
+  LINES[P + 'L3.point.moon'] = WORDS.s3.pointBy.moon;
   LINES[P + 'L4.request.default'] = WORDS.s4.requestDefault;
   var PENDING = Object.freeze(Object.keys(LINES));
   Object.freeze(LINES);

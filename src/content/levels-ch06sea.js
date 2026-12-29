@@ -4,10 +4,10 @@
    Content only; the rules live in src/game/round.js. Classic script: window.LE.levelsCh06sea and require() in node. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) require('./voice-lines-ch06sea.js');   // the level's sentences are known wherever the levels are
-  var api = factory(typeof module === 'object' && module.exports ? require('./sea-gen.js') : root.LE.seaGen, typeof module === 'object' && module.exports ? require('./shaker-gen.js') : root.LE.shakerGen);
+  var api = factory(typeof module === 'object' && module.exports ? require('./sea-gen.js') : root.LE.seaGen, typeof module === 'object' && module.exports ? require('./shaker-gen.js') : root.LE.shakerGen, typeof module === 'object' && module.exports ? require('./song-gen.js') : root.LE.songGen);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.LE = root.LE || {}; root.LE.levelsCh06sea = api; }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (seaGen, shakerGen) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (seaGen, shakerGen, songGen) {
   'use strict';
 
   var P = 'sea.concert.';
@@ -44,6 +44,16 @@
       voice: voice(2)
     }, q);
   }
-  var LEVELS = [stage(), shaker()].concat([3, 4].map(level));
+  // level 3, the song (src/content/song-gen.js makes the questions): the green tick only wakes after a play of the whole song that was right in every cell, so the page never sends a wrong answer
+  function song() {
+    var q = songGen.make(1, 20261231, null);
+    return Object.assign({
+      levelId: P + 'L3', title: TITLES[3], unit: '個', song: true,
+      noWrong: true,
+      prompt: '先碰碰樂器，聽聽看是什麼聲音。編好了，就放出來聽聽看。',
+      voice: voice(3)
+    }, q);
+  }
+  var LEVELS = [stage(), shaker(), song()].concat([4].map(level));
   return { LEVELS: LEVELS, TITLES: TITLES };
 });
