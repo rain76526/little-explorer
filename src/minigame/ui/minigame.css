@@ -75,8 +75,11 @@ body.ws-over .wsnav{display:none}
 
 /* the list of levels stays on the mat of the games house (the picture's cream mat ends at about 92.5% of the window width, its middle at 56.7%) and, on a short window, its rows are lower
    (15 levels = 3 rows: the list never scrolls) */
-@media (min-width:701px),(max-height:480px){html body .scene-games .scene-stage:has(.levelgrid){padding-right:4.5vw}}
-@media (max-height:700px){html body.wide-ui .scene-games .scene-stage .levelgrid .levelcard{min-height:calc(44px * var(--gk, 1))}}
+@media (min-width:701px),(max-height:480px){html body .scene-games .scene-stage:has(.levelgrid){padding-right:9vw}}
+/* the three rows of the list end above the round buttons of the dialog (they stand 160 px above the bottom of the window): a row is as high as the height allows, 56 to 96 px */
+@media (min-width:701px) and (min-height:481px){html body.wide-ui .scene-games .scene-stage .levelgrid .levelcard{min-height:clamp(56px,calc((100vh - 440px) / 3),96px);gap:0;padding:0}
+  html body.wide-ui .scene-games .scene-stage .levelgrid .levelcard .lnum{font-size:clamp(20px,calc((100vh - 440px) * .12),38px);line-height:1.1}
+  html body.wide-ui .scene-games .scene-stage .levelgrid .levelcard .gicon{font-size:clamp(12px,calc((100vh - 440px) * .07),24px);line-height:1}}
 /* a small window (under 480 px tall): the list has no big character (it stood on the first row), the endless card and the difficulty tabs are lower, and the
    levels stand 8 in a row (two rows), so the whole list is in view */
 @media (max-height:480px){
