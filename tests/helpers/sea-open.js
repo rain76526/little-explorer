@@ -2,7 +2,7 @@
 // Every sentence the page speaks is kept in window.__said.
 module.exports = async function open(b, w, h, opts) {
   opts = opts || {};
-  const ctx = await b.newContext({ viewport: { width: w, height: h } });
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: opts.dsf || 1 });
   const p = await ctx.newPage(); p.errs = [];
   p.on('pageerror', (e) => p.errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') p.errs.push(m.text()); });
   await p.addInitScript((o) => { window.__LE_NO_OPENING = true; window.__said = []; if (o.tier) window.__LE_QUESTION = { tier: o.tier, seed: o.seed || 1 }; Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend({}), 30); }, getVoices() { return []; }, addEventListener() {} } }); }, opts);

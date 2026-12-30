@@ -57,6 +57,7 @@ async function level(b, w, h, tier, seed) {
   chk(T + 'the cells are in reading order (left to right, then down)', s.cells.every((c, i) => i === 0 || (sameRow(c, s.cells[i - 1]) ? c.box.l > s.cells[i - 1].box.l : c.box.t > s.cells[i - 1].box.t)));
   chk(T + 'no card wears a wave before it has sounded, no cell shows one', s.cards.every((c) => !c.mark) && s.cells.every((c) => !c.wave));
   chk(T + 'the tick is shut', !s.canComplete);
+  { const c = await require('../helpers/sea-chips.js')(p); chk(T + 'every sign chip shows its whole wave', c.cut.length === 0, c.cut); if (w <= 330 && h <= 600) chk(T + 'a song cell is 56 px or more at 320x568', c.cell >= 55.5, c.cell); }
   const small = Math.min(...s.cells.map((c) => Math.min(c.box.w, c.box.h)), ...s.cards.map((c) => Math.min(c.box.w, c.box.h)), s.play.w, s.play.h, s.done.w, s.done.h);
   chk(T + 'everything touched is 44 px or more' + (h >= 481 ? ' (48 in a window that is tall)' : ''), small >= 43.5 && (h < 481 || w < 380 || small >= 47.5), small);
   chk(T + 'nothing scrolls (the middle, sideways, the page)', s.stageScroll <= 1 && s.xScroll <= 1, [s.stageScroll, s.xScroll]);
