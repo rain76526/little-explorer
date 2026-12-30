@@ -26,6 +26,7 @@
   function demo(lvl, rnd) {
     const H = LE.hintHand;
     if (!H || !cur || cur.rnd !== rnd || !untouched(rnd)) return;
+    if (lvl.wind && LE.songStage && LE.songStage.waiting && LE.songStage.waiting()) { H.idle('demo', DEMO_WAIT_MS * 2, () => demo(lvl, rnd)); return; }   // 6-4: the opening plays and 波波 asks first
     const v = rnd.view(), again = () => { if (cur && cur.rnd === rnd) H.idle('demo', DEMO_AGAIN_MS, () => demo(lvl, rnd)); };
     // the cards are still hidden: look again in a moment, the hand does not wander over an empty place
     if (!visible(document.querySelector('#choices [data-item]')) && !(lvl.startIn && document.querySelector('#visual [data-item]'))) { H.idle('demo', DEMO_WAIT_MS, () => demo(lvl, rnd)); return; }

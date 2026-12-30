@@ -12,15 +12,17 @@
   'use strict';
   const LE = window.LE = window.LE || {};
   // the artists' hand (assets/art/icons/hint.hand.webp, 256 x 256 with a transparent border: the hand is 39 % wide and 72 % high; the fingertip is at 50.8 % / 18.0 %)
-  const S = 112, TIP = { x: 0.508, y: 0.18 };
+  const SIZE = 112, TIP = { x: 0.508, y: 0.18 };
+  let S = SIZE;   // (this showing's size: smaller over a small card that has something under it, see demoSweep)
   const handArt = () => (LE.art && LE.art.files && LE.art.files['hint.hand'] && LE.art.files['hint.hand'].file) || 'assets/art/icons/hint.hand.webp';
   let hand = null, running = null, lit = [], timers = new Map(), seen = new Set(), clones = [];
   const reduced = () => { try { if (typeof motion !== 'undefined' && motion.motionOn) return !motion.motionOn(); return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  function center(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  // (a card marked data-tip-top is touched near its top edge: the hand's body hangs below the fingertip and must not cover what stands under the card)
+  function center(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: el.dataset && el.dataset.tipTop ? r.top + r.height * 0.1 : r.top + r.height / 2 }; }
   function place(pt) { hand.style.left = Math.round(pt.x - TIP.x * S) + 'px'; hand.style.top = Math.round(pt.y - TIP.y * S) + 'px'; }
-  function mk() { const h = document.createElement('div'); h.className = 'hint-hand'; h.setAttribute('aria-hidden', 'true'); h.innerHTML = '<img src="' + handArt() + '" width="' + S + '" height="' + S + '" alt="" draggable="false"><i class="ring"></i>'; document.body.appendChild(h); return h; }
+  function mk() { const h = document.createElement('div'); h.className = 'hint-hand'; h.style.width = h.style.height = S + 'px'; h.setAttribute('aria-hidden', 'true'); h.innerHTML = '<img src="' + handArt() + '" width="' + S + '" height="' + S + '" alt="" draggable="false"><i class="ring"></i>'; document.body.appendChild(h); return h; }
   // a press: the hand moves 6 px toward the fingertip and shrinks to 92 %, a ring of light opens at the fingertip
   function press() { if (hand) { hand.classList.remove('press'); void hand.offsetWidth; hand.classList.add('press'); } }
   function release() { if (hand) hand.classList.remove('press'); }
@@ -37,6 +39,7 @@
   document.addEventListener('keydown', () => stop(), true);
 
   async function demoPlace(from, to, done) {
+    S = SIZE;
     stop();
     if (!from || !to) { if (done) done(); return; }
     const me = running = { cancelled: false };
@@ -70,6 +73,7 @@
     const ok = () => !me.cancelled && document.body.contains(from) && slots.every((x) => document.body.contains(x));
     const lightSlots = () => slots.forEach((x) => { light(x, true); x.classList.add('demo-hop'); });
     if (reduced()) { light(from, true); lightSlots(); await wait(5000); if (!me.cancelled) stop(); if (done) done(); return; }
+    S = from.dataset && from.dataset.tipTop ? Math.round(Math.min(SIZE, Math.max(56, from.getBoundingClientRect().height * 0.9 / 0.54))) : SIZE;   // the hand's body hangs about 54 % of its size below the fingertip: it stays inside the card
     hand = mk(); hand.style.transition = 'left .6s ease, top .6s ease';
     const a = center(from);
     place({ x: a.x + 60, y: a.y + 70 }); await wait(60); if (!ok()) return;
@@ -84,6 +88,7 @@
   }
 
   async function pointAt(el, done) {
+    S = SIZE;
     stop();
     if (!el) { if (done) done(); return; }
     const me = running = { cancelled: false };

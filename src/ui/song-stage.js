@@ -30,6 +30,7 @@
   const isWind = () => !!(lvl && lvl.wind && lvl.wind.order);
   const orderOf = () => (isWind() ? lvl.wind.order : lvl.song.order);
   const wantOf = (i) => (isWind() ? lvl.wind.sign[i] || null : lvl.song.wants[i]);
+  const pre = () => isWind() && !!S.intro && !S.intro.gone;   // the wind has not finished: the screen is the whole song, nothing says what will happen
   const lockedAt = (v, i) => !!(v.slots[i].fixed && v.slots[i].fixed[0]);
   const artOf = (kind) => LE.artMap.artFor(lvl.levelId, 'item', { id: kind + '-1', glyph: '⭐' });
 
@@ -48,19 +49,21 @@
   }
   function tellWind() {
     const w = lvl.wind, sty = LE.storyUi && LE.storyUi.storyOf(lvl.levelId);
-    if (!LE.scene || !LE.scene.active()) return;
+    if (!LE.scene || !LE.scene.active()) { S.asked = true; return; }
     const gap = w.empty.length > 1 ? 'gapMany' : 'gapOne';
-    LE.scene.say([{ ids: ['sea.concert.L4.react.wind'], pose: 'wonder' }, { ids: ['sea.concert.L4.react.' + gap], pose: 'wonder' }].concat(w.pointIds && w.pointIds.length ? [{ ids: w.pointIds, pose: 'talk' }] : []), () => { if (LE.coach) LE.coach.rest(); }, true);
+    LE.scene.say([{ ids: ['sea.concert.L4.react.wind'], pose: 'wonder' }, { ids: ['sea.concert.L4.react.' + gap], pose: 'wonder' }].concat(w.pointIds && w.pointIds.length ? [{ ids: w.pointIds, pose: 'talk' }] : []), () => { S.asked = true; if (LE.coach) LE.coach.rest(); }, true);
     void sty;
   }
+  // the pointing hand waits until the opening is over and 波波 has asked (hint-wire.js asks)
+  function waiting() { return isWind() && !!round && S.rnd === round && (!!S.intro || !S.asked); }
   function startIntro() {
-    if (!isWind() || S.intro || S.rnd !== round) return;
-    const w = lvl.wind, first = Math.min.apply(null, w.empty), it = S.intro = { timers: [], blown: false, gone: false };
+    if (!isWind() || !S.intro || S.rnd !== round) return;
+    const w = lvl.wind, first = Math.min.apply(null, w.empty), it = S.intro;
     const mine = round, T = (fn, ms) => { it.timers.push(setTimeout(() => { if (S.intro === it && round === mine) fn(); }, ms)); };
     const kinds = (n) => w.song.map((k, i) => (i < n ? SFX[k] : null));
     const gust = () => {
       it.blown = true; renderRound();   // the instruments lift and fly off to the right (css)
-      T(() => { it.gone = true; renderRound(); const v = round.view(); const run = LE.sfx && LE.sfx.playSong ? LE.sfx.playSong(songOf(v).map((k) => (k ? SFX[k] : null)), { step: STEP, onCell: lightCell, onEnd: () => { if (S.intro === it) endIntro(); } }) : null; S.run = run; if (!run) T(() => endIntro(), STEP * 6000); }, 1100);
+      T(() => { it.gone = true; renderRound(); const v = round.view(); const run = LE.sfx && LE.sfx.playSong ? LE.sfx.playSong(songOf(v).map((k) => (k ? SFX[k] : null)), { step: STEP, onCell: lightCell, onEnd: () => { if (S.intro === it) endIntro(); } }) : null; S.run = run; renderRound(); if (!run) T(() => endIntro(), STEP * 6000); }, 1100);
     };
     renderRound();
     const run = first > 0 && LE.sfx && LE.sfx.playSong ? LE.sfx.playSong(kinds(first), { step: STEP, onCell: lightCell, onEnd: () => { if (S.intro === it) { S.run = null; gust(); } } }) : null;
@@ -72,7 +75,7 @@
     if (S.rnd !== round) {
       if (S.intro) S.intro.timers.forEach(clearTimeout);
       stop();
-      S = { rnd: round, tried: {}, res: null, prev: null, run: null, cur: -1, hand: null, intro: null };
+      S = { rnd: round, tried: {}, res: null, prev: null, run: null, cur: -1, hand: null, intro: isWind() ? { timers: [], blown: false, gone: false } : null };   // (the wind's opening starts in the same draw: the screen shows the whole song from the first beat)
       const mine = round;
       if (isWind()) setTimeout(() => { if (round === mine) startIntro(); }, 1500);
       setTimeout(() => { if (round === mine && LE.scene && LE.scene.active() && LE.scene.showAfter) LE.scene.showAfter(); }, 80);   // the box of words stops on the whole pointer
@@ -95,21 +98,23 @@
     const cells = document.createElement('div');
     cells.className = 'sng-cells';
     v.slots.forEach((sv, i) => {
-      const want = wantOf(i), kind = song[i], cell = document.createElement('div');
+      const want = pre() ? null : wantOf(i), kind = song[i] || (pre() ? lvl.wind.song[i] : null), cell = document.createElement('div');
       cell.className = 'sng-cell'; cell.dataset.i = String(i); cell.dataset.want = want || '';
       if (want) cell.insertAdjacentHTML('beforeend', '<span class="shk-want sng-want" role="img" aria-label="這一格要' + LABEL_OF[want] + '" data-want="' + want + '">' + art(ART[want], 'g') + wave(want) + '</span>');
       else cell.insertAdjacentHTML('beforeend', '<span class="shk-want sng-want shk-blank" aria-hidden="true"></span>');
       const d = slotElement(sv, { label: '第' + (i + 1) + '格' });
       d.classList.add('sng-slot');
       d.setAttribute('aria-label', '第' + (i + 1) + '格' + (kind ? '，' + G.LABEL[kind] : '，空的'));
+      if (pre()) cell.classList.add('pre');
       d.insertAdjacentHTML('beforeend', '<span class="sng-n" aria-hidden="true">' + (i + 1) + '</span>');
-      const locked = isWind() && lockedAt(v, i);
+      const locked = isWind() && !pre() && lockedAt(v, i);
+      if (isWind() && pre() && lockedAt(v, i)) d.querySelectorAll('.item').forEach((b) => { b.disabled = false; });   // (a disabled button would swallow the touch that ends the opening)
       if (locked) {   // the instrument the wind left: it stays, it can be heard, it cannot be taken
         cell.classList.add('locked'); cell.dataset.locked = '1';
         d.querySelectorAll('.item').forEach((b) => { b.disabled = false; b.setAttribute('aria-disabled', 'true'); b.classList.add('locked'); });
         d.setAttribute('aria-label', d.getAttribute('aria-label') + '，吹不走的，不能拿');
       }
-      if (S.intro && isWind() && lvl.wind.empty.includes(i) && !S.intro.gone) {   // before the wind has finished: the blown instruments are still there (a picture on the empty cell)
+      if (pre() && lvl.wind.empty.includes(i)) {   // before the wind has finished: the blown instruments are still there (a picture on the empty cell)
         d.insertAdjacentHTML('beforeend', '<span class="sng-ghost' + (S.intro.blown ? ' blown' : '') + '" aria-hidden="true">' + LE.glyphs.html('⭐', artOf(lvl.wind.song[i])) + '</span>');
       }
       d.addEventListener('click', (e) => cellTap(i, e), true);
@@ -152,7 +157,7 @@
       if (!it) return;
       if (seen[it.kind]) { o.remove(); return; }   // (the other five copies wait out of sight)
       seen[it.kind] = o;
-      b.dataset.kind = it.kind;
+      b.dataset.kind = it.kind; b.dataset.tipTop = '1';
       const lv = S.tried[it.kind];
       if (lv) b.insertAdjacentHTML('beforeend', '<span class="shk-mark sng-mark" data-level="' + lv + '" aria-hidden="true">' + wave(lv) + '</span>');
       b.addEventListener('click', (e) => {
@@ -165,10 +170,16 @@
     // the cards always stand in the order of the question (the round shuffles its tray, and a card that comes back would land at the end)
     const tray = box.querySelector('.sea-tray');
     if (tray) orderOf().forEach((k) => { if (seen[k]) tray.append(seen[k]); });
+    if (tray && pre()) {   // the instrument the wind will take is still in the box until it is blown
+      const lost = document.createElement('div'); lost.className = 'opt sng-lost' + (S.intro.blown ? ' leaving' : ''); lost.setAttribute('aria-hidden', 'true');
+      lost.innerHTML = '<span class="item" style="pointer-events:none"><span class="g">' + LE.glyphs.html('⭐', artOf(lvl.wind.gone)) + '</span></span>';
+      tray.append(lost);
+    }
+    const running = !!(S.run || S.intro);
     const play = document.createElement('button');
-    play.id = 'songplay'; play.className = 'iconbtn ib-play' + (S.run ? ' playing' : '');
-    play.setAttribute('aria-label', S.run ? '停止' : '播放');
-    play.innerHTML = '<span class="ib sng-tri" aria-hidden="true"></span>' + (S.run ? '停止' : '播放');
+    play.id = 'songplay'; play.className = 'iconbtn ib-play' + (running ? ' playing' : '');
+    play.setAttribute('aria-label', running ? '停止' : '播放');
+    play.innerHTML = '<span class="ib sng-tri" aria-hidden="true"></span>' + (running ? '停止' : '播放');
     play.onclick = () => { S.hand = null; if (S.intro) { endIntro(); return; } if (S.run) { stop(); renderRound(); } else play_(); };
     box.append(play);
   }
@@ -245,7 +256,8 @@
     if (!c) return;
     c.classList.add('lit', 'beat');
     const w = wantOf(i), v = round.view(), k = songOf(v)[i], res = S.res && S.res.cells ? S.res : null;
-    if (isWind()) {
+    if (S.intro) { /* (the opening only plays: nothing in it is a mistake) */ }
+    else if (isWind()) {
       // an empty cell with the wrong instrument shakes, and so does the neighbour it clashes with (orange only on the empty cell)
       const clash = (res && res.clash) || {}, theirs = Object.keys(clash).some((a) => clash[a] === i);
       if ((res && res.cells[i] === false) || (isWind() && !lockedAt(v, i) && w && !(k && G.fits(w, k))) || theirs) c.classList.add('miss');
@@ -270,5 +282,5 @@
     return r.state;
   }
 
-  LE.songStage = { draw, afterChoices, play: play_, stop, afterWin, startIntro, endIntro, state: () => S };
+  LE.songStage = { draw, afterChoices, play: play_, stop, afterWin, startIntro, endIntro, waiting, state: () => S };
 })();

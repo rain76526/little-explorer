@@ -31,7 +31,8 @@ const snap = (p) => p.evaluate(() => {
     cells: [...document.querySelectorAll('.sng-cell')].map((c, i) => ({ i, want: c.dataset.want || null, locked: c.classList.contains('locked'), off: c.classList.contains('off'), lit: c.classList.contains('lit'), carry: c.classList.contains('carry'), fit: c.dataset.fit || null, box: R(c.querySelector('.sng-slot')),
       ghost: !!c.querySelector('.sng-ghost'), kind: (v.slots[i].items[0] || {}).kind || null })),
     cards: [...document.querySelectorAll('#choices .opt .item')].map((e) => ({ kind: e.dataset.kind || null, box: R(e) })),
-    play: play ? R(play) : null, done: document.getElementById('done') ? R(document.getElementById('done')) : null,
+    play: play ? R(play) : null, playText: play ? play.textContent + '|' + play.getAttribute('aria-label') : null, chips: document.querySelectorAll('.sng-want[data-want]').length, lockedLook: document.querySelectorAll('.sng-cell.locked').length,
+    hand: (() => { const h = document.querySelector('.hint-hand'); return h ? Object.assign(R(h), { press: h.classList.contains('press') }) : null; })(), cardsAll: [...document.querySelectorAll('#choices .opt')].length, done: document.getElementById('done') ? R(document.getElementById('done')) : null,
     canComplete: !!v.canComplete, status: v.status, log: LE.sfx.log.slice(), saved: (typeof state !== 'undefined' && state) ? state.song : 'n/a'
   };
 });
@@ -46,19 +47,25 @@ async function level(b, w, h, tier, seed, songIdx) {
   const q = await p.evaluate(() => ({ wind: lvl.wind, sol: lvl.answer[0].solutions }));
   const W = q.wind, base = saved && saved.every((k) => LEVEL[k]) ? saved : DEFAULT;
   chk(T + 'the question is made from the child\'s song, or the default song when the save has none or a damaged one', JSON.stringify(W.song) === JSON.stringify(base), W.song);
-  // a touch on anything ends the start at once
+  // before the wind: the whole song stands there (six filled cells, no signs, no lock look), all four cards are in the box, the button says 停止, no hand
   let s = await snap(p);
-  chk(T + 'the start is playing by itself at first (or has finished: a slow machine)', true);
-  await p.waitForTimeout(2200);
-  s = await snap(p);
-  if (s.intro) { await p.mouse.click(...centre(s.cells[W.locked[0] !== undefined ? W.locked[0] : 0].box)); await p.waitForTimeout(400); s = await snap(p); chk(T + 'a touch ends the start at once', !s.intro); }
-  else chk(T + 'the start ended on its own', true);
-  if (!(await waitIntroEnd(p, 12000))) chk(T + 'the start ends', false);
+  chk(T + 'before the wind the opening is on and the button says 停止 (aria too)', s.intro && s.playText === '停止|停止', s.playText);
+  chk(T + 'before the wind: six cells look filled, no signs, no lock look, four cards', s.cells.every((c) => c.kind || c.ghost) && s.chips === 0 && s.lockedLook === 0 && s.cardsAll === 4, [s.cells.map((c) => [c.kind, c.ghost]), s.chips, s.lockedLook, s.cardsAll]);
+  const early = (seed % 2) === 1;
+  if (early) { await p.mouse.click(...centre(s.cells[0].box)); await p.waitForTimeout(500); s = await snap(p); chk(T + 'a touch ends the opening at once, to the same end state', !s.intro); }
+  else {
+    let seenHand = false, seenPlay = true; const t0 = Date.now();
+    while (Date.now() - t0 < 14000) { s = await snap(p); if (!s.intro) break; if (s.hand) seenHand = true; if (s.playText !== '停止|停止') seenPlay = false; await p.waitForTimeout(300); }
+    chk(T + 'no hand while the opening plays', !seenHand); chk(T + 'the button says 停止 all through the opening', seenPlay);
+    chk(T + 'the opening ends on its own', !s.intro);
+  }
+  await p.waitForTimeout(300);
   s = await snap(p);
   chk(T + 'no blown instrument is left on a cell after the wind', s.cells.every((c) => !c.ghost));
   chk(T + 'the box holds three cards, not the lost instrument, in the question\'s order', JSON.stringify(s.cards.map((c) => c.kind)) === JSON.stringify(W.order) && !s.cards.some((c) => c.kind === W.gone), [s.cards.map((c) => c.kind), W.order, W.gone]);
   chk(T + 'locked cells hold what the song had; the empty ones are empty and wear the sign of what was there', s.cells.every((c, i) => (W.locked.includes(i) ? c.locked && c.kind === W.song[i] && !c.want : !c.locked && c.kind === null && c.want === LEVEL[W.song[i]])), s.cells.map((c) => [c.locked, c.kind, c.want]));
   chk(T + 'the tick is shut', !s.canComplete);
+  { const c = await require('../helpers/sea-chips.js')(p); chk(T + 'every sign chip shows its whole wave', c.cut.length === 0, c.cut); if (w <= 330 && h <= 600) chk(T + 'a song cell is 56 px or more at 320x568', c.cell >= 55.5, c.cell); }
   const small = Math.min(...s.cells.map((c) => Math.min(c.box.w, c.box.h)), ...s.cards.map((c) => Math.min(c.box.w, c.box.h)), s.play.w, s.play.h, s.done.w, s.done.h);
   chk(T + 'everything touched is 44 px or more' + (h >= 481 && w >= 380 ? ' (48: the window is tall)' : ''), small >= 43.5 && (h < 481 || w < 380 || small >= 47.5), small);
   chk(T + 'nothing scrolls (the middle, sideways, the page)', s.stageScroll <= 1 && s.xScroll <= 1, [s.stageScroll, s.xScroll]);
@@ -66,6 +73,20 @@ async function level(b, w, h, tier, seed, songIdx) {
   { const d = await dialogOf(p);
     chk(T + 'the words lie 6 px or more inside the stitched seams (26 px)', d && d.ins.top >= 25.5 && d.ins.bottom >= 25.5 && d.ins.right >= 25.5, d && d.ins);
     chk(T + 'the replay and back buttons are 8 px or more clear of everything touched', d && d.gap >= 8, d && [d.gap, d.who]); }
+  // the pointing hand comes after 波波 has asked; when its fingertip is on a card its body must not cover the tick (or the play button)
+  if (tier === 3 && early) {
+    let onCard = null; const t0 = Date.now();
+    while (Date.now() - t0 < 22000 && !onCard) {
+      const q2 = await snap(p);
+      if (q2.hand && q2.hand.press) { const sc = q2.hand.w / 112, tip = [q2.hand.l + 0.508 * q2.hand.w, q2.hand.t + 0.18 * q2.hand.w], card = q2.cards.find((c) => tip[0] >= c.box.l && tip[0] <= c.box.r && tip[1] >= c.box.t && tip[1] <= c.box.b);
+        if (card) { onCard = { tip, body: [tip[0] - 20 * sc, tip[1], tip[0] + 20 * sc, tip[1] + 60 * sc], boxes: [q2.done, q2.play] }; } }
+      await p.waitForTimeout(120);
+    }
+    chk(T + 'the hand shows once the opening is over', !!onCard);
+    if (onCard) chk(T + 'the fingertip is on a card and its body does not cover 完成 or 播放', onCard.boxes.every((b) => onCard.body[2] <= b.l || onCard.body[0] >= b.r || onCard.body[3] <= b.t || onCard.body[1] >= b.b), onCard);
+    await p.mouse.click(1, 1); await p.waitForTimeout(200);
+    s = await snap(p);
+  }
   // a locked cell: a touch lets it be heard, nothing is picked up, the song does not change
   const before = s.cells.map((c) => c.kind);
   if (W.locked.length) {
